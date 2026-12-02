@@ -5,11 +5,13 @@ import java.io.StringReader;
 import java.util.HashSet;
 import java.util.List;
 
+import com.limelight.binding.PlatformBinding;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.grid.AppGridAdapter;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
+import com.limelight.nvstream.http.HostHttpResponseException;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -143,6 +145,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                     // Start updates
                     startComputerUpdates();
+
+                    // CLUE: show the sleep button if this host lets us put the PC to sleep
+                    refreshSleepAction();
 
                     runOnUiThread(new Runnable() {
                         @Override
@@ -379,6 +384,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         inForeground = true;
         startComputerUpdates();
+        refreshSleepAction(); // CLUE
     }
 
     @Override
@@ -620,6 +626,144 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
             }
         });
+    }
+
+    // CLUE: "put the PC to sleep" button in the top bar, next to the clock and the battery.
+    // Uses the host's paired-client sleep protocol (Vibepollo/ClueHost, power-actions v1).
+    private NvHTTP newHostConnection() throws IOException {
+        return new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
+                managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(this));
+    }
+
+    private void refreshSleepAction() {
+        if (computer == null || managerBinder == null || launcherUi == null) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean permitted = false;
+                try {
+                    NvHTTP.PowerActions actions = newHostConnection().getPowerActions();
+                    permitted = actions != null && actions.permitted();
+                } catch (Exception e) {
+                    LimeLog.info("Power actions unavailable: " + e.getMessage());
+                }
+                final boolean show = permitted;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || launcherUi == null) {
+                            return;
+                        }
+                        launcherUi.setAction(R.id.action_sleep_pc, show, show ? new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                confirmSleep();
+                            }
+                        } : null);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private String runningAppName(int appId) {
+        if (appGridAdapter != null) {
+            for (int i = 0; i < appGridAdapter.getCount(); i++) {
+                AppObject app = (AppObject) appGridAdapter.getItem(i);
+                if (app.app.getAppId() == appId) {
+                    return DesktopCover.isDesktop(app.app) ? getString(R.string.launcher_desktop) : app.app.getAppName();
+                }
+            }
+        }
+        return getString(R.string.launcher_desktop);
+    }
+
+    private void confirmSleep() {
+        if (computer == null) {
+            return;
+        }
+        final int runningId = computer.runningGameId;
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.sleep_pc_title, computer.name))
+                .setMessage(runningId != 0 ? getString(R.string.sleep_pc_message_running, runningAppName(runningId))
+                        : getString(R.string.sleep_pc_message))
+                .setPositiveButton(R.string.sleep_pc_confirm, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        doSleep(runningId != 0);
+                    }
+                })
+                .setNegativeButton(R.string.sleep_pc_cancel, null)
+                .show();
+    }
+
+    private void doSleep(final boolean quitRunningApp) {
+        final String pcName = computer.name;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String message;
+                boolean accepted = false;
+                try {
+                    NvHTTP http = newHostConnection();
+                    if (quitRunningApp) {
+                        // The host refuses to sleep while an app is retained for Resume
+                        http.quitApp();
+                    }
+                    // Discovery (not the sleep request) may be repeated while the host finishes
+                    // tearing the session down; the sleep POST itself is sent once.
+                    NvHTTP.PowerActions actions = http.getPowerActions();
+                    for (int i = 0; i < 10 && actions != null && actions.permitted() && !actions.available; i++) {
+                        Thread.sleep(500);
+                        actions = http.getPowerActions();
+                    }
+                    if (actions == null || !actions.permitted()) {
+                        message = getString(R.string.sleep_pc_not_allowed);
+                    } else if (!actions.available || actions.sleepToken == null) {
+                        message = getString(R.string.sleep_pc_busy);
+                    } else if (http.requestSleep(actions.sleepToken)) {
+                        accepted = true;
+                        message = getString(R.string.sleep_pc_accepted, pcName);
+                    } else {
+                        message = getString(R.string.sleep_pc_failed, "not accepted");
+                    }
+                } catch (HostHttpResponseException e) {
+                    switch (e.getErrorCode()) {
+                        case 409:
+                        case 503:
+                            message = getString(R.string.sleep_pc_busy);
+                            break;
+                        case 401:
+                        case 403:
+                            message = getString(R.string.sleep_pc_not_allowed);
+                            break;
+                        case 501:
+                            message = getString(R.string.sleep_pc_unsupported);
+                            break;
+                        default:
+                            message = getString(R.string.sleep_pc_failed, e.getMessage());
+                            break;
+                    }
+                } catch (Exception e) {
+                    message = getString(R.string.sleep_pc_failed, e.getMessage());
+                }
+
+                final String toast = message;
+                final boolean done = accepted;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(AppView.this, toast, Toast.LENGTH_LONG).show();
+                        if (done) {
+                            // The PC is going away: back to the PC list, where it will show as asleep
+                            finish();
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     // CLUE: console-style launcher (Library tab)

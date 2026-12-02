@@ -126,6 +126,15 @@
                 android:src="@drawable/ic_help"
                 android:contentDescription="@string/launcher_help" />
 
+            <!-- CLUE: put the current host PC to sleep; AppView shows it when the host allows it -->
+            <ImageButton
+                android:id="@+id/action_sleep_pc"
+                style="@style/ClueLauncherAction"
+                android:nextFocusDown="@+id/launcher_carousel"
+                android:src="@drawable/ic_power"
+                android:visibility="gone"
+                android:contentDescription="@string/launcher_sleep_pc" />
+
             <com.limelight.ui.LauncherStatusView
                 android:id="@+id/launcher_status"
                 android:layout_width="wrap_content"

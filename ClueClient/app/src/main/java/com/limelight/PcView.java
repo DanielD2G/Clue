@@ -119,6 +119,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     private final static int PAIR_ID = 2;
     private final static int UNPAIR_ID = 3;
     private final static int WOL_ID = 4;
+
+    // CLUE: PCs this activity sent a Wake-on-LAN packet to, and when. Shown as "Waking…" until
+    // they answer, so one tap is enough and nothing wakes a PC without the user asking.
+    private static final long WAKE_TIMEOUT_MS = 90_000;
+    private final java.util.HashMap<String, Long> wakingSince = new java.util.HashMap<>();
     private final static int DELETE_ID = 5;
     private final static int RESUME_ID = 6;
     private final static int QUIT_ID = 7;
@@ -281,8 +286,17 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             action = R.string.launcher_hint_options;
         }
         else if (details.state == ComputerDetails.State.OFFLINE) {
-            chip = R.string.launcher_chip_offline;
-            action = R.string.launcher_hint_options;
+            if (isWaking(details)) {
+                chip = R.string.launcher_chip_waking;
+                action = R.string.launcher_hint_options;
+            } else if (details.macAddress != null) {
+                // CLUE: a sleeping PC is woken with one tap, never automatically
+                chip = R.string.launcher_chip_asleep;
+                action = R.string.launcher_hint_wake;
+            } else {
+                chip = R.string.launcher_chip_offline;
+                action = R.string.launcher_hint_options;
+            }
         }
         else if (details.pairState != PairState.PAIRED) {
             chip = R.string.launcher_chip_unpaired;
@@ -313,7 +327,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return;
         }
         ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(position);
-        if (computer.details.state == ComputerDetails.State.UNKNOWN ||
+        if (computer.details.state == ComputerDetails.State.OFFLINE &&
+            computer.details.macAddress != null && !isWaking(computer.details)) {
+            // CLUE: one tap wakes a sleeping PC; it stays here until it answers
+            doWakeOnLan(computer.details);
+        } else if (computer.details.state == ComputerDetails.State.UNKNOWN ||
             computer.details.state == ComputerDetails.State.OFFLINE) {
             // Open the context menu if a PC is offline or refreshing
             openContextMenu(carousel);
@@ -680,6 +698,20 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         }).start();
     }
 
+    // CLUE: true while a Wake-on-LAN sent from here is still waiting for the PC to answer
+    private boolean isWaking(ComputerDetails computer) {
+        Long since = wakingSince.get(computer.uuid);
+        if (since == null) {
+            return false;
+        }
+        if (computer.state == ComputerDetails.State.ONLINE ||
+                android.os.SystemClock.elapsedRealtime() - since > WAKE_TIMEOUT_MS) {
+            wakingSince.remove(computer.uuid);
+            return false;
+        }
+        return true;
+    }
+
     private void doWakeOnLan(final ComputerDetails computer) {
         if (computer.state == ComputerDetails.State.ONLINE) {
             Toast.makeText(PcView.this, getResources().getString(R.string.wol_pc_online), Toast.LENGTH_SHORT).show();
@@ -695,18 +727,30 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             @Override
             public void run() {
                 String message;
+                boolean sent;
                 try {
                     WakeOnLanSender.sendWolPacket(computer);
                     message = getResources().getString(R.string.wol_waking_msg);
+                    sent = true;
                 } catch (IOException e) {
                     message = getResources().getString(R.string.wol_fail);
+                    sent = false;
                 }
 
                 final String toastMessage = message;
+                final boolean wakeSent = sent;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         Toast.makeText(PcView.this, toastMessage, Toast.LENGTH_LONG).show();
+                        if (wakeSent) {
+                            // CLUE: show "Waking…" and poll the PC again right away
+                            wakingSince.put(computer.uuid, android.os.SystemClock.elapsedRealtime());
+                            if (managerBinder != null) {
+                                managerBinder.invalidateStateForComputer(computer.uuid);
+                            }
+                            updateSelectionInfo();
+                        }
                     }
                 });
             }
