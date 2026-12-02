@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public final class TraceWriter {
     static final String FRAMES_HEADER =
-            "frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs";
+            "frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs,captureUs";
     static final String INPUT_HEADER = "type,eventNs,sentNs";
 
     private TraceWriter() {}
@@ -47,6 +47,8 @@ public final class TraceWriter {
             w.write('\n');
             final IOException[] error = new IOException[1];
             final StringBuilder sb = new StringBuilder(128);
+            final long[] capture = frames.captureTimesUs();
+            final int[] row = new int[1];
             frames.forEach((frameNumber, firstPacketUs, completeUs, hostLatency01ms, decodeInNs,
                             decodeOutNs, releaseNs, targetVsyncNs, presentNs) -> {
                 if (error[0] != null) {
@@ -56,7 +58,9 @@ public final class TraceWriter {
                 sb.append(frameNumber).append(',').append(firstPacketUs).append(',').append(completeUs)
                         .append(',').append(hostLatency01ms).append(',').append(decodeInNs)
                         .append(',').append(decodeOutNs).append(',').append(releaseNs)
-                        .append(',').append(targetVsyncNs).append(',').append(presentNs).append('\n');
+                        .append(',').append(targetVsyncNs).append(',').append(presentNs)
+                        .append(',').append(row[0] < capture.length ? capture[row[0]] : 0).append('\n');
+                row[0]++;
                 try {
                     w.append(sb);
                 } catch (IOException e) {

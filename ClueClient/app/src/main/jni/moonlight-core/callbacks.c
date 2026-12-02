@@ -28,6 +28,16 @@ static uint64_t clueToMonoUs(uint64_t commonUs) {
     return (uint64_t)((int64_t)commonUs + offsetUs);
 }
 
+// CLUE: host capture time of a decode unit on the CLOCK_MONOTONIC trace clock (us), or 0 when the
+// host did not stamp the frame (captureTiming not negotiated) or the clock offset is not known yet.
+static jlong clueCaptureMonoUs(PDECODE_UNIT decodeUnit) {
+    int64_t offsetUs;
+    if (decodeUnit->hostCaptureTimeUs == 0 || !LiGetHostClockOffset(&offsetUs, NULL)) {
+        return 0;
+    }
+    return (jlong)clueToMonoUs((uint64_t)((int64_t)decodeUnit->hostCaptureTimeUs - offsetUs));
+}
+
 static OpusMSDecoder* Decoder;
 static OPUS_MULTISTREAM_CONFIGURATION OpusConfig;
 
@@ -103,7 +113,7 @@ Java_com_limelight_nvstream_jni_MoonBridge_init(JNIEnv *env, jclass clazz) {
     BridgeDrStartMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeDrStart", "()V");
     BridgeDrStopMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeDrStop", "()V");
     BridgeDrCleanupMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeDrCleanup", "()V");
-    BridgeDrSubmitDecodeUnitMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeDrSubmitDecodeUnit", "([BIIIICJJJ)I") /* CLUE: + host presentationTimeUs */;
+    BridgeDrSubmitDecodeUnitMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeDrSubmitDecodeUnit", "([BIIIICJJJJ)I") /* CLUE: + host presentationTimeUs, host capture time */;
     BridgeArInitMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeArInit", "(III)I");
     BridgeArStartMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeArStart", "()V");
     BridgeArStopMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeArStop", "()V");
@@ -187,7 +197,7 @@ int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
                                               DecodedFrameBuffer, currentEntry->length, currentEntry->bufferType,
                                               decodeUnit->frameNumber, decodeUnit->frameType, (jchar)decodeUnit->frameHostProcessingLatency,
                                               (jlong)clueToMonoUs(decodeUnit->receiveTimeUs), (jlong)clueToMonoUs(decodeUnit->enqueueTimeUs),
-                                              (jlong)decodeUnit->presentationTimeUs);
+                                              (jlong)decodeUnit->presentationTimeUs, clueCaptureMonoUs(decodeUnit));
             if ((*env)->ExceptionCheck(env)) {
                 // We will crash here
                 (*JVM)->DetachCurrentThread(JVM);
@@ -209,7 +219,7 @@ int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
                                        DecodedFrameBuffer, offset, BUFFER_TYPE_PICDATA,
                                        decodeUnit->frameNumber, decodeUnit->frameType, (jchar)decodeUnit->frameHostProcessingLatency,
                                        (jlong)clueToMonoUs(decodeUnit->receiveTimeUs), (jlong)clueToMonoUs(decodeUnit->enqueueTimeUs),
-                                              (jlong)decodeUnit->presentationTimeUs);
+                                              (jlong)decodeUnit->presentationTimeUs, clueCaptureMonoUs(decodeUnit));
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
         (*JVM)->DetachCurrentThread(JVM);

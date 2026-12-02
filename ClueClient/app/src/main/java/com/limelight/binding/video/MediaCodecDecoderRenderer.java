@@ -1701,7 +1701,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     public int submitDecodeUnit(byte[] decodeUnitData, int decodeUnitLength, int decodeUnitType,
                                 int frameNumber, int frameType, char frameHostProcessingLatency,
                                 long receiveTimeUs, long enqueueTimeUs,
-                                long hostPresentationTimeUs) { // CLUE: host capture time
+                                long hostPresentationTimeUs, // CLUE: host capture time
+                                long hostCaptureUs) { // CLUE: captureTiming, trace clock (0 = unknown)
         if (stopping) {
             // Don't bother if we're stopping
             return MoonBridge.DR_OK;
@@ -1955,7 +1956,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         // CLUE: picture data for this frame was fully received (timestamps already CLOCK_MONOTONIC)
         com.clue.trace.FrameTrace clueTrace = com.clue.trace.TraceSession.activeFrames();
         if (clueTrace != null) {
-            clueTrace.onReceived(frameNumber, receiveTimeUs, enqueueTimeUs, frameHostProcessingLatency);
+            clueTrace.onReceived(frameNumber, receiveTimeUs, enqueueTimeUs, frameHostProcessingLatency, hostCaptureUs);
         }
 
         if (!FRAME_RENDER_TIME_ONLY) {

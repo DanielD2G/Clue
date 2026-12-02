@@ -22,7 +22,7 @@ public class TraceWriterTest {
     public void writesHeadersAndRows() throws Exception {
         FrameTrace ft = new FrameTrace(8);
         for (int n = 1; n <= 2; n++) {
-            ft.onReceived(n, 10 * n, 10 * n + 5, 3);
+            ft.onReceived(n, 10 * n, 10 * n + 5, 3, n == 1 ? 7 : 0);
             ft.onDecodeInput(n, 1000L * n, 100L * n);
             ft.onPresented(1000L * n, 100L * n + 50);
         }
@@ -35,10 +35,11 @@ public class TraceWriterTest {
         assertTrue(TraceWriter.write(ft, it, counters, dir, Collections.singletonMap("fps", "120")));
 
         List<String> frames = Files.readAllLines(new File(dir, "frames.csv").toPath(), StandardCharsets.UTF_8);
-        assertEquals("frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs",
+        assertEquals("frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs,captureUs",
                 frames.get(0));
         assertEquals(3, frames.size());
-        assertEquals("1,10,15,3,100,0,0,0,150", frames.get(1));
+        assertEquals("1,10,15,3,100,0,0,0,150,7", frames.get(1));
+        assertEquals("2,20,25,3,200,0,0,0,250,0", frames.get(2));
 
         List<String> input = Files.readAllLines(new File(dir, "input.csv").toPath(), StandardCharsets.UTF_8);
         assertEquals("type,eventNs,sentNs", input.get(0));
