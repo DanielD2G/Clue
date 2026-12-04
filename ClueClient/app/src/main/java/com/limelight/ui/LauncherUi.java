@@ -43,6 +43,8 @@ public class LauncherUi {
     private final View info;
     private final TextView title;
     private final TextView chip;
+    private final TextView play;
+    private CharSequence shownTitle;
     private final View empty;
     private final View emptyProgress;
     private final TextView emptyText;
@@ -64,6 +66,7 @@ public class LauncherUi {
         info = activity.findViewById(R.id.launcher_info);
         title = activity.findViewById(R.id.launcher_title);
         chip = activity.findViewById(R.id.launcher_chip);
+        play = activity.findViewById(R.id.launcher_play);
         empty = activity.findViewById(R.id.launcher_empty);
         emptyProgress = activity.findViewById(R.id.launcher_empty_progress);
         emptyText = activity.findViewById(R.id.launcher_empty_text);
@@ -108,11 +111,28 @@ public class LauncherUi {
         View hint = activity.findViewById(hintId);
         if (label == null) {
             hint.setVisibility(View.GONE);
+            if (hintId == R.id.hint_a) {
+                setPrimary(null, null);
+            }
             return;
         }
         hint.setVisibility(View.VISIBLE);
         ((TextView) activity.findViewById(labelId)).setText(label);
         hint.setOnClickListener(listener);
+        if (hintId == R.id.hint_a) {
+            setPrimary(label, listener);
+        }
+    }
+
+    // CLUE: the hero's primary button repeats the A action (Play, Connect, Pair...)
+    private void setPrimary(String label, View.OnClickListener listener) {
+        if (label == null) {
+            play.setVisibility(View.GONE);
+            return;
+        }
+        play.setText(label);
+        play.setOnClickListener(listener);
+        play.setVisibility(View.VISIBLE);
     }
 
     public void setFooter(CharSequence text, int iconRes) {
@@ -142,10 +162,15 @@ public class LauncherUi {
     public void setInfo(CharSequence titleText, CharSequence chipText, int chipIconRes) {
         if (titleText == null) {
             info.setVisibility(View.INVISIBLE);
+            shownTitle = null;
             return;
         }
         info.setVisibility(View.VISIBLE);
         title.setText(titleText);
+        if (!titleText.toString().equals(shownTitle == null ? null : shownTitle.toString())) {
+            shownTitle = titleText;
+            rise();
+        }
         if (chipText == null) {
             chip.setVisibility(View.GONE);
         }
@@ -161,6 +186,23 @@ public class LauncherUi {
             else {
                 chip.setCompoundDrawablesRelative(null, null, null, null);
             }
+        }
+    }
+
+    // CLUE: DroidDeck's Rise when the selection changes: each hero piece fades in from 14dp
+    // below, 450 ms on Motion.Ease, 60 ms apart
+    private void rise() {
+        float dy = 14 * activity.getResources().getDisplayMetrics().density;
+        android.view.animation.Interpolator ease =
+                android.view.animation.AnimationUtils.loadInterpolator(activity, R.interpolator.clue_ease);
+        View[] pieces = {chip, title, play};
+        for (int i = 0; i < pieces.length; i++) {
+            View v = pieces[i];
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setTranslationY(dy);
+            v.animate().alpha(1f).translationY(0f).setStartDelay(i * 60L).setDuration(450)
+                    .setInterpolator(ease).start();
         }
     }
 

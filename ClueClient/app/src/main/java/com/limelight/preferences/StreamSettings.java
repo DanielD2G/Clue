@@ -26,8 +26,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.view.KeyEvent;
 import android.widget.AbsListView;
 import android.widget.ListAdapter;
@@ -393,14 +391,25 @@ public class StreamSettings extends Activity {
 
         @Override
         public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-            View view = super.onCreateView(inflater, container, savedInstanceState);
+            // CLUE: our own list, so every adapter PreferenceFragment binds is wrapped into
+            // DroidDeck SettingsGroup cards (one card per category, 1dp dividers between rows).
+            // The focus ring is drawn on top of the rows.
+            android.widget.FrameLayout view = new android.widget.FrameLayout(getActivity());
+            ListView list = new ListView(getActivity()) {
+                @Override
+                public void setAdapter(ListAdapter adapter) {
+                    super.setAdapter(adapter == null || adapter instanceof com.clue.ui.GroupedSettingsAdapter
+                            ? adapter : new com.clue.ui.GroupedSettingsAdapter(adapter));
+                }
+            };
+            list.setId(android.R.id.list);
+            view.addView(list, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             UiHelper.applyStatusBarPadding(view);
-            // CLUE: rows are cards with gaps; the focus ring is drawn on top of them
-            ListView list = view.findViewById(android.R.id.list);
-            if (list != null) {
+            {
                 float density = getResources().getDisplayMetrics().density;
-                list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-                list.setDividerHeight(Math.round(8 * density));
+                list.setDivider(null);
+                list.setDividerHeight(0);
                 list.setSelector(R.drawable.clue_pref_selector);
                 list.setDrawSelectorOnTop(true);
                 list.setPadding(Math.round(16 * density), 0, Math.round(48 * density), Math.round(48 * density));
@@ -418,9 +427,10 @@ public class StreamSettings extends Activity {
             ListView list = view != null ? view.findViewById(android.R.id.list) : null;
             if (list != null && getActivity() instanceof StreamSettings) {
                 ((StreamSettings) getActivity()).buildCategoryNav(getPreferenceScreen(), list);
-                // PreferenceFragment applies its own divider after onCreateView()
-                list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-                list.setDividerHeight(Math.round(8 * getResources().getDisplayMetrics().density));
+                // PreferenceFragment applies its own divider after onCreateView(); the group
+                // backgrounds draw the row dividers themselves
+                list.setDivider(null);
+                list.setDividerHeight(0);
             }
         }
 

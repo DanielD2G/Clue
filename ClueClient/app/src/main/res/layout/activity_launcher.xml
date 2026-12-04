@@ -203,41 +203,57 @@
                 android:focusable="true"
                 android:focusableInTouchMode="true" />
 
+            <!-- CLUE: DroidDeck-style hero next to the selected cover: status pill, big title and the
+                 primary action (mirrors the A hint). Placed by LauncherUi.positionInfo(). -->
             <LinearLayout
                 android:id="@+id/launcher_info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:visibility="invisible">
-
-                <TextView
-                    android:id="@+id/launcher_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:textColor="@color/clue_launcher_text"
-                    android:textSize="26sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:shadowColor="#99000000"
-                    android:shadowRadius="6" />
 
                 <TextView
                     android:id="@+id/launcher_chip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
                     android:paddingStart="10dp"
                     android:paddingEnd="10dp"
                     android:paddingTop="4dp"
                     android:paddingBottom="4dp"
                     android:drawablePadding="6dp"
-                    android:background="@drawable/launcher_chip"
+                    android:drawableTint="@color/clue_accent"
+                    android:background="@drawable/clue_chip"
                     android:singleLine="true"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.1"
+                    android:textColor="@color/clue_accent"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/launcher_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:textColor="@color/clue_launcher_text"
-                    android:textSize="15sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:textSize="40sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif"
+                    android:shadowColor="#99000000"
+                    android:shadowRadius="12" />
+
+                <Button
+                    android:id="@+id/launcher_play"
+                    style="@style/CluePrimaryButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:focusable="false"
                     android:visibility="gone" />
             </LinearLayout>
 
