@@ -170,6 +170,7 @@ Clue stands on the work of others:
 
 - **[Moonlight](https://github.com/moonlight-stream/moonlight-android)** by Cameron Gutman and contributors: Clue is a fork of moonlight-android 12.2, and streams through [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c).
 - **[Artemis](https://github.com/ClassicOldSong/moonlight-android)** by ClassicOldSong: the in-stream game menu and the touchscreen modes, and Apollo's protocol extensions.
+- **[DroidDeck](https://github.com/Droid-Deck/DroidDeck)**: the look and feel of the app. The Graphite palette, the motion, the settings cards, the frame meter and the in-stream menu follow its design.
 - **[ClueHost](https://github.com/DanielD2G/ClueHost)** and the hosts it builds on: [Vibepollo](https://github.com/Nonary/Vibepollo), [Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine).
 
 ## License
