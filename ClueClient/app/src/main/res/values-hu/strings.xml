@@ -12,8 +12,6 @@
     <string name="title_disable_frame_drop">Soha ne dobjon el képkockákat</string>
     <string name="summary_checkbox_disable_warnings">Streamelés közben a képernyőn megjelenő csatlakozási figyelmeztető üzenetek kikapcsolása</string>
     <string name="title_checkbox_disable_warnings">Figyelmeztető üzenetek kikapcsolása</string>
-    <string name="summary_unlock_fps">A 90 vagy 120 FPS-en történő streamelés csökkentheti a csúcskategóriás eszközök késleltetését, de akadozást vagy instabilitást okozhat azokon az eszközökön, amelyek ezt nem támogatják</string>
-    <string name="title_unlock_fps">Az összes lehetséges képkockasebesség feloldása</string>
     <string name="category_advanced_settings">Haladó beállítások</string>
     <string name="summary_checkbox_host_audio">Hang lejátszása a számítógépről és erről az eszközről</string>
     <string name="title_checkbox_host_audio">Hang lejátszása számítógépen</string>

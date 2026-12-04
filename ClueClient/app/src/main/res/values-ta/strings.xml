@@ -202,8 +202,6 @@
     <string name="title_checkbox_host_audio">கணினியில் ஆடியோ இயக்கவும்</string>
     <string name="summary_checkbox_host_audio">கணினி மற்றும் இந்த சாதனத்திலிருந்து ஆடியோவை இயக்கவும்</string>
     <string name="category_advanced_settings">மேம்பட்ட அமைப்புகள்</string>
-    <string name="title_unlock_fps">சாத்தியமான அனைத்து பிரேம் விகிதங்களையும் திறக்கவும்</string>
-    <string name="summary_unlock_fps">90 அல்லது 120 FPS இல் ச்ட்ரீமிங் செய்வது உயர்நிலை சாதனங்களில் தாமதத்தைக் குறைக்கலாம், ஆனால் அதை ஆதரிக்க முடியாத சாதனங்களில் பின்னடைவு அல்லது உறுதியற்ற தன்மையை ஏற்படுத்தும்</string>
     <string name="summary_checkbox_reduce_refresh_rate">குறைந்த காட்சி புதுப்பிப்பு விகிதங்கள் சில கூடுதல் வீடியோ தாமதத்தின் இழப்பில் சக்தியை மிச்சப்படுத்தும்</string>
     <string name="title_checkbox_disable_warnings">எச்சரிக்கை செய்திகளை முடக்கு</string>
     <string name="summary_checkbox_disable_warnings">ச்ட்ரீமிங் செய்யும் போது திரை இணைப்பு எச்சரிக்கை செய்திகளை முடக்கு</string>
