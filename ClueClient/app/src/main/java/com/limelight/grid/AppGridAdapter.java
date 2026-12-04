@@ -27,8 +27,6 @@ import java.util.Set;
 @SuppressWarnings("unchecked")
 public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
     private static final int ART_WIDTH_PX = 300;
-    private static final int SMALL_WIDTH_DP = 100;
-    private static final int LARGE_WIDTH_DP = 150;
     // CLUE: width of the selected cover in the launcher carousel on the reference tablet
     private static final int CAROUSEL_WIDTH_DP = 300;
 
@@ -78,29 +76,14 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
     }
 
     private static int getLayoutIdForPreferences(PreferenceConfiguration prefs) {
-        // CLUE: the launcher carousel always uses its cover card
-        if (true) {
-            return R.layout.launcher_cover_item;
-        }
-        if (prefs.smallIconMode) {
-            return R.layout.app_grid_item_small;
-        }
-        else {
-            return R.layout.app_grid_item;
-        }
+        // CLUE: the launcher carousel always uses its cover card (upstream's small/large grid
+        // items and their "small box art" setting are gone)
+        return R.layout.launcher_cover_item;
     }
 
     public void updateLayoutWithPreferences(Context context, PreferenceConfiguration prefs) {
         int dpi = context.getResources().getDisplayMetrics().densityDpi;
-        int dp;
-
-        if (prefs.smallIconMode) {
-            dp = SMALL_WIDTH_DP;
-        }
-        else {
-            dp = LARGE_WIDTH_DP;
-        }
-        dp = CAROUSEL_WIDTH_DP; // CLUE
+        int dp = CAROUSEL_WIDTH_DP; // CLUE
 
         double scalingDivisor = ART_WIDTH_PX / (dp * (dpi / 160.0));
         if (scalingDivisor < 1.0) {
