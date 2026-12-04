@@ -210,7 +210,8 @@ public class GroupedSettingsAdapter implements ListAdapter {
     }
 
     @Override public boolean areAllItemsEnabled() { return false; }
-    @Override public boolean isEnabled(int position) { return base.isEnabled(toBasePosition(position)); }
+    // Group titles are never a D-pad stop (the base adapter reports categories as selectable)
+    @Override public boolean isEnabled(int position) { return !isHeader(getItem(position)) && base.isEnabled(toBasePosition(position)); }
     @Override public void registerDataSetObserver(DataSetObserver observer) { observers.registerObserver(observer); }
     @Override public void unregisterDataSetObserver(DataSetObserver observer) { observers.unregisterObserver(observer); }
     @Override public int getCount() { return visibleCount; }
