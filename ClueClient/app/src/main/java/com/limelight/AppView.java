@@ -1107,6 +1107,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // CLUE: an open step-out (sleep confirm, host picker, menus) takes Back and the first key
+        if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
+            return true;
+        }
         if (launcherUi != null) {
             // CLUE: X searches, shoulder buttons switch launcher tabs
             if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_X) {

@@ -85,6 +85,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     // CLUE: a shortcut to a sleeping PC opens the host picker on it (one tap there wakes it)
     public static final String EXTRA_SHOW_HOST_PICKER = "com.clue.ShowHostPicker";
     private String pickerForUuid;
+    // The PC that shortcut found offline: shown as such until this list hears its state
+    private String shortcutOfflineUuid;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
             final ComputerManagerService.ComputerManagerBinder localBinder =
@@ -429,6 +431,10 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     public boolean dispatchKeyEvent(KeyEvent event) {
         // CLUE: once the user starts navigating, don't jump to the last host's library on them
         autoOpenLastHost = false;
+        // CLUE: an open step-out (host picker, menus) takes Back and the first key
+        if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
+            return true;
+        }
         // CLUE: shoulder buttons switch launcher tabs
         if (launcherUi != null && launcherUi.handleKeyEvent(event)) {
             return true;
@@ -1010,8 +1016,10 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         }
 
         // CLUE: the picker a shortcut asked for, once its PC has been checked
-        if (details.uuid.equals(pickerForUuid) && details.state != ComputerDetails.State.UNKNOWN && inForeground) {
+        if (details.uuid.equals(pickerForUuid) && inForeground) {
+            // The shortcut has just found it offline; the first poll here can take a while to say so
             pickerForUuid = null;
+            shortcutOfflineUuid = details.uuid;
             final String focusUuid = details.uuid;
             findViewById(R.id.launcher_host).post(() -> showHostPicker(focusUuid));
         }
@@ -1033,7 +1041,18 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     private java.util.List<ComputerDetails> knownComputers() {
         java.util.ArrayList<ComputerDetails> list = new java.util.ArrayList<>();
         for (int i = 0; i < pcGridAdapter.getCount(); i++) {
-            list.add(((ComputerObject) pcGridAdapter.getItem(i)).details);
+            ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(i)).details;
+            // The service may already know a PC's state that this list hasn't been told (it only
+            // reports changes, e.g. a PC a shortcut just found asleep)
+            ComputerDetails live = managerBinder != null ? managerBinder.getComputer(details.uuid) : null;
+            if (live != null && details.state == ComputerDetails.State.UNKNOWN) {
+                details = live;
+            }
+            if (details.state == ComputerDetails.State.UNKNOWN && details.uuid.equals(shortcutOfflineUuid)) {
+                details = new ComputerDetails(details);
+                details.state = ComputerDetails.State.OFFLINE;
+            }
+            list.add(details);
         }
         return list;
     }

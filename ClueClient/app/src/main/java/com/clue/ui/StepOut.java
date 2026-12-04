@@ -65,6 +65,10 @@ public final class StepOut extends FrameLayout {
     private ValueAnimator anim;
     private boolean closing;
     private boolean preferLeft = true;
+    // When the step-out opened: a touch gesture that began before it (the tap that opened it) is
+    // not a "tap outside"
+    private final long openedAt = android.os.SystemClock.uptimeMillis();
+    private boolean ignoreGesture;
 
     /**
      * Opens a step-out over {@code host} (a FrameLayout that covers the screen or the dialog),
@@ -225,6 +229,37 @@ public final class StepOut extends FrameLayout {
         return closing;
     }
 
+    /**
+     * For the activity's dispatchKeyEvent, before anything else: while a step-out is open over
+     * {@code host}, Back/B/Esc close it and the first key pulls the focus into it, even when the
+     * focus is outside (after a touch, nothing in the panel has it). True when the key was used.
+     */
+    public static boolean dispatchKey(ViewGroup host, KeyEvent event) {
+        StepOut open = null;
+        for (int i = 0; host != null && i < host.getChildCount(); i++) {
+            if (host.getChildAt(i) instanceof StepOut) {
+                open = (StepOut) host.getChildAt(i);
+            }
+        }
+        if (open == null) {
+            return false;
+        }
+        if (open.findFocus() != null) {
+            return false; // the normal dispatch reaches it (and its own Back handling)
+        }
+        int code = event.getKeyCode();
+        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_ESCAPE) {
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                open.close();
+            }
+            return true;
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            open.requestFocus(View.FOCUS_DOWN);
+        }
+        return true;
+    }
+
     /** True while a step-out is shown over {@code host}. */
     public static boolean isOpen(ViewGroup host) {
         for (int i = 0; host != null && i < host.getChildCount(); i++) {
@@ -331,6 +366,46 @@ public final class StepOut extends FrameLayout {
         canvas.clipPath(shape);
         super.dispatchDraw(canvas);
         canvas.restore();
+    }
+
+    @Override
+    public boolean onTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            ignoreGesture = event.getDownTime() < openedAt;
+        }
+        if (ignoreGesture) {
+            return true;
+        }
+        return super.onTouchEvent(event);
+    }
+
+    // Activities with predictive back (enableOnBackInvokedCallback) never see the Back key in
+    // dispatchKeyEvent, so while a step-out is shown it takes Back through the dispatcher
+    private Object backCallback, backDispatcher;
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            android.window.OnBackInvokedDispatcher d = findOnBackInvokedDispatcher();
+            if (d != null) {
+                android.window.OnBackInvokedCallback cb = this::close;
+                d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, cb);
+                backCallback = cb;
+                backDispatcher = d;
+            }
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            ((android.window.OnBackInvokedDispatcher) backDispatcher)
+                    .unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCallback);
+            backCallback = null;
+            backDispatcher = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     // The controller focus stays inside the panel while it is open
