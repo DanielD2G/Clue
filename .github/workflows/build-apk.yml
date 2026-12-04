@@ -148,7 +148,8 @@ jobs:
             fi
             certs=$("$bt/apksigner" verify --print-certs "$f")
             # apksigner fails (and stops the step) if any signature doesn't verify
-            echo "$certs" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u || { echo "::error::$f: no signer certificate"; exit 1; }
+            echo "$certs" | grep -qE 'certificate DN:' || { echo "::error::$f: no signer certificate"; exit 1; }
+            echo "$certs" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u
             if [ "$SIGNING" = release ] && echo "$certs" | grep -q 'CN=Android Debug'; then
               echo "::error::$f is signed with a debug key"; exit 1
             fi
