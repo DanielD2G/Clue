@@ -7,6 +7,6 @@
             android:name="com.clue.ui.UiPreviewActivity"
             android:exported="true"
             android:theme="@style/StreamTheme"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="userLandscape" />
     </application>
 </manifest>

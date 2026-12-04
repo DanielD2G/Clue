@@ -84,6 +84,17 @@
             android:name="android.game_mode_config"
             android:resource="@xml/game_mode_config" />
 
+        <!-- CLUE: the UI is landscape-only, so every activity declares
+             screenOrientation="userLandscape" (follows the sensor between the two landscape
+             rotations, but honours the system rotation lock). Android 16 ignores orientation
+             requests on large screens (sw >= 600dp) for apps targeting API 36 unless they are in
+             the game category, which Clue avoids on purpose (see above). This property is the
+             platform's opt-out for API 36; it stops working once targetSdk reaches 37, so the
+             lock must be revisited then. -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
+
         <!-- Samsung DeX support requires explicit placement of android:resizeableActivity="true"
              in each activity even though it is implied by targeting API 24+ -->
 
@@ -91,6 +102,7 @@
             android:name=".PcView"
             android:exported="true"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
 
@@ -112,6 +124,7 @@
             android:noHistory="true"
             android:exported="true"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
@@ -120,6 +133,7 @@
         <activity
             android:name=".AppView"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
@@ -129,6 +143,7 @@
             android:name=".preferences.StreamSettings"
             android:theme="@style/ClueSettingsTheme"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
             android:label="Streaming Settings">
@@ -138,6 +153,7 @@
         <activity
             android:name=".preferences.AddComputerManually"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:windowSoftInputMode="stateVisible"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
@@ -151,6 +167,7 @@
             android:noHistory="true"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:enableOnBackInvokedCallback="false"
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
@@ -183,6 +200,7 @@
         <activity
             android:name=".HelpActivity"
             android:resizeableActivity="true"
+            android:screenOrientation="userLandscape"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
