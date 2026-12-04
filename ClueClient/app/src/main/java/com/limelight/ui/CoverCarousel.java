@@ -534,6 +534,11 @@ public class CoverCarousel extends HorizontalScrollView {
         track.invalidate();
     }
 
+    // CLUE: for ClueMenus, which shows the menu itself
+    public ContextMenu.ContextMenuInfo getSelectedMenuInfo() {
+        return getContextMenuInfo();
+    }
+
     @Override
     protected ContextMenu.ContextMenuInfo getContextMenuInfo() {
         View view = getSelectedView();

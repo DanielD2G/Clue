@@ -3117,6 +3117,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         finish();
     }
 
+    // CLUE: quit without asking again; the Quick Menu's stop popover already asked
+    public void quitConfirmed() {
+        quitOnStop = true;
+        finish();
+    }
+
     public void quit() {
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
         builder.setTitle(R.string.game_dialog_title_quit_confirm);

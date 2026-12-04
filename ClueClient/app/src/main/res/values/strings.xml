@@ -404,7 +404,6 @@
     <string name="clue_set_search_hint">Search settings</string>
     <string name="clue_set_close_search">Close search</string>
     <string name="clue_set_no_results">No settings match “%1$s”</string>
-    <string name="clue_set_more">More</string>
     <string name="clue_set_open">Open</string>
     <string name="clue_set_reset">Reset</string>
     <string name="clue_set_import">Import</string>
@@ -417,6 +416,9 @@
     <string name="launcher_add_pc">Add PC</string>
     <string name="launcher_help">Help</string>
     <string name="launcher_controller">Controller</string>
+    <string name="launcher_host_choose">Choose host</string>
+    <string name="launcher_host_picker">Host</string>
+    <string name="launcher_home_choose">Choose a host at the top right to see its games</string>
     <string name="launcher_hint_launch">Launch</string>
     <string name="launcher_hint_resume">Resume</string>
     <string name="launcher_hint_open">Open</string>

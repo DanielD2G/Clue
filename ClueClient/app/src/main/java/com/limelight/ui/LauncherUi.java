@@ -27,10 +27,10 @@ public class LauncherUi {
     public static final int TAB_LIBRARY = 0;
     public static final int TAB_COMPUTERS = 1;
     public static final int TAB_SETTINGS = 2;
-    private static final int TAB_COUNT = 3;
 
     public interface Host {
-        // Only called for tabs other than the active one, and never for TAB_SETTINGS
+        // Called for TAB_LIBRARY (also when it is the active page); TAB_SETTINGS opens Settings here.
+        // TAB_COMPUTERS is kept for intents only: there is no Computers page any more.
         void onTabRequested(int tab);
     }
 
@@ -41,7 +41,6 @@ public class LauncherUi {
     private final int activeTab;
     private final Host host;
 
-    private final View[] tabs = new View[TAB_COUNT];
     private final CoverCarousel carousel;
     private final View info;
     private final TextView title;
@@ -66,9 +65,6 @@ public class LauncherUi {
         this.activeTab = activeTab;
         this.host = host;
 
-        tabs[TAB_LIBRARY] = activity.findViewById(R.id.tab_library);
-        tabs[TAB_COMPUTERS] = activity.findViewById(R.id.tab_computers);
-        tabs[TAB_SETTINGS] = activity.findViewById(R.id.tab_settings);
         carousel = activity.findViewById(R.id.launcher_carousel);
         info = activity.findViewById(R.id.launcher_info);
         title = activity.findViewById(R.id.launcher_title);
@@ -84,18 +80,10 @@ public class LauncherUi {
         backgrounds[0] = activity.findViewById(R.id.launcher_bg_a);
         backgrounds[1] = activity.findViewById(R.id.launcher_bg_b);
 
-        for (int i = 0; i < TAB_COUNT; i++) {
-            final int tab = i;
-            tabs[i].setSelected(i == activeTab);
-            tabs[i].setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    requestTab(tab);
-                }
-            });
-        }
+        ClueRail.setup(activity, activeTab, this::requestTab);
+        ClueRail.setNextFocusRight(activity, R.id.launcher_carousel);
         // D-pad left from the first tile enters the rail on the current page
-        carousel.setNextFocusLeftId(tabs[activeTab].getId());
+        carousel.setNextFocusLeftId(ClueRail.tabId(activeTab));
         section.setText(activeTab == TAB_LIBRARY ? R.string.clue_home_section_library : R.string.clue_home_section_computers);
 
         // The Options tab under the primary button does what Y does
@@ -320,18 +308,20 @@ public class LauncherUi {
     }
 
     public boolean handleKeyEvent(KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN) {
-            return false;
+        if (event.getAction() != KeyEvent.ACTION_DOWN
+                || com.clue.ui.StepOut.isOpen(activity.findViewById(R.id.launcher_root))) {
+            return false; // an open step-out (host picker) keeps the keys
         }
         switch (event.getKeyCode()) {
             case KeyEvent.KEYCODE_BUTTON_L1:
-                if (event.getRepeatCount() == 0 && activeTab > 0) {
-                    requestTab(activeTab - 1);
+                // Library and Settings are the only pages: L1 goes back to the Library
+                if (event.getRepeatCount() == 0) {
+                    requestTab(TAB_LIBRARY);
                 }
                 return true;
             case KeyEvent.KEYCODE_BUTTON_R1:
-                if (event.getRepeatCount() == 0 && activeTab < TAB_COUNT - 1) {
-                    requestTab(activeTab + 1);
+                if (event.getRepeatCount() == 0) {
+                    requestTab(TAB_SETTINGS);
                 }
                 return true;
             case KeyEvent.KEYCODE_BUTTON_Y:
@@ -348,10 +338,7 @@ public class LauncherUi {
     }
 
     private void requestTab(int tab) {
-        if (tab == activeTab) {
-            carousel.requestFocus();
-        }
-        else if (tab == TAB_SETTINGS) {
+        if (tab == TAB_SETTINGS) {
             activity.startActivity(new Intent(activity, StreamSettings.class));
         }
         else {

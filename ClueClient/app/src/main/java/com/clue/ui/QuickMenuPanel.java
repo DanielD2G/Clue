@@ -88,7 +88,7 @@ public final class QuickMenuPanel {
     private final LinearLayout bottomBar;
     private final List<Tab> tabs = new ArrayList<>();
     private int selected = -1;
-    private View popover;
+    private StepOut popover;
     private View powerButton;
     private Runnable onCancel;
 
@@ -448,64 +448,56 @@ public final class QuickMenuPanel {
         return wrap;
     }
 
+    // DroidDeck's stop confirm: the power button steps out into the "Stop session?" panel (see
+    // StepOut), coral-tinted, with the title and the choices fading up in turn. Cancel gets the focus.
     private void openPopover(String title, String cancelLabel, Item[] actions) {
-        if (popover != null) {
+        if (popover != null || powerButton == null) {
             return;
         }
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundResource(R.drawable.clue_popover);
-        box.setPadding(px(22), px(18), px(12), px(12));
-        box.setMinimumWidth(px(280));
-        box.setElevation(px(12));
-        box.setClickable(true);
-        TextView t = text(title, 20, TEXT, "sans-serif", 0);
+        box.setPadding(px(18), px(14), px(12), px(12));
+        TextView t = text(title, 18, TEXT, "sans-serif", 0);
         t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        t.setPadding(0, 0, px(10), px(16));
         box.addView(t);
 
         LinearLayout buttons = new LinearLayout(ctx);
         buttons.setGravity(Gravity.END);
+        buttons.setPadding(0, px(14), 0, 0);
+        View[] items = new View[2 + actions.length];
+        items[0] = t;
         View first = popoverButton(cancelLabel, TEXT, this::closePopover);
         buttons.addView(first);
+        items[1] = first;
         for (int i = 0; i < actions.length; i++) {
             Item a = actions[i];
             boolean last = i == actions.length - 1;
-            buttons.addView(popoverButton(a.label, last ? CORAL : TEXT, a.action));
+            View b = popoverButton(a.label, last ? CORAL : TEXT, a.action);
+            buttons.addView(b);
+            items[2 + i] = b;
         }
         box.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        lp.topMargin = px(72);
-        lp.rightMargin = px(16);
-        lp.leftMargin = px(16);
         // Only the popover takes the controller focus while it is open
         column.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        root.addView(box, lp);
-        popover = box;
-
-        box.setAlpha(0f);
-        box.setScaleX(0.94f);
-        box.setScaleY(0.94f);
-        box.post(() -> {
-            box.setPivotX(box.getWidth() - px(22));
-            box.setPivotY(0);
-            box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(ease).start();
-            first.requestFocus();
+        popover = StepOut.open(root, powerButton, CORAL, px(23), box, measureWidth(box, px(264)), items, first, () -> {
+            popover = null;
+            column.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            powerButton.requestFocus();
         });
     }
 
+    // The panel is DroidDeck's 264dp, or wider when the choices need it
+    private int measureWidth(View box, int min) {
+        box.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return Math.max(min, box.getMeasuredWidth());
+    }
+
     private void closePopover() {
-        if (popover == null) {
-            return;
-        }
-        root.removeView(popover);
-        popover = null;
-        column.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (powerButton != null) {
-            powerButton.requestFocus();
+        if (popover != null) {
+            popover.close();
         }
     }
 

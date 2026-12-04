@@ -48,7 +48,7 @@ import com.limelight.utils.Dialog;
 import com.limelight.utils.UiHelper;
 import com.limelight.ui.ClueScreen;
 import com.limelight.ui.LauncherUi;
-import com.limelight.utils.HelpLauncher;
+import com.limelight.ui.ClueRail;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
@@ -234,22 +234,16 @@ public class StreamSettings extends Activity {
         searchField = findViewById(R.id.clue_set_search_field);
         searchButton = findViewById(R.id.clue_set_search_button);
 
-        View library = findViewById(R.id.clue_set_rail_library);
-        View computers = findViewById(R.id.clue_set_rail_computers);
-        View settings = findViewById(R.id.clue_set_rail_settings);
-        View more = findViewById(R.id.clue_set_rail_more);
-        settings.setSelected(true);
-        library.setOnClickListener(v -> openLauncherTab(LauncherUi.TAB_LIBRARY));
-        computers.setOnClickListener(v -> openLauncherTab(LauncherUi.TAB_COMPUTERS));
-        settings.setOnClickListener(v -> {
-            if (navList != null) {
+        // Same rail as the launcher (clue_rail.xml), with Settings as the current page
+        ClueRail.setup(this, LauncherUi.TAB_SETTINGS, tab -> {
+            if (tab != LauncherUi.TAB_SETTINGS) {
+                openLauncherTab(tab);
+            }
+            else if (navList != null) {
                 navList.requestFocus();
             }
         });
-        more.setOnClickListener(v -> HelpLauncher.launchSetupGuide(this));
-        for (View rail : new View[]{library, computers, settings, more}) {
-            rail.setNextFocusRightId(android.R.id.list);
-        }
+        ClueRail.setNextFocusRight(this, android.R.id.list);
 
         searchButton.setOnClickListener(v -> {
             if (searchOpen) {
@@ -399,10 +393,7 @@ public class StreamSettings extends Activity {
         }
         if (selected != null) {
             final View target = selected;
-            for (int id : new int[]{R.id.clue_set_rail_library, R.id.clue_set_rail_computers,
-                    R.id.clue_set_rail_settings, R.id.clue_set_rail_more}) {
-                findViewById(id).setNextFocusRightId(searchOpen ? android.R.id.list : target.getId());
-            }
+            ClueRail.setNextFocusRight(this, searchOpen ? android.R.id.list : target.getId());
             tabsScroll.post(() -> {
                 int pad = Math.round(24 * getResources().getDisplayMetrics().density);
                 int x = tabsScroll.getScrollX();

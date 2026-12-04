@@ -16,6 +16,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.CoverCarousel;
+import com.limelight.ui.HostPicker;
 import com.limelight.ui.LauncherUi;
 import com.limelight.ui.DesktopCover;
 import com.limelight.utils.CacheHelper;
@@ -314,6 +315,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         setTitle(computerName);
         setupLauncher(computerName); // CLUE
+
+        // CLUE: this is now the last host; the picker top right switches to another one
+        HostPicker.setLastHost(this, uuidString);
+        HostPicker.setLabel(this, computerName);
+        findViewById(R.id.launcher_host).setOnClickListener(v -> showHostPicker());
 
         // Bind to the computer manager service
         bindService(new Intent(this, ComputerManagerService.class), serviceConnection,
@@ -622,22 +628,88 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         });
     }
 
+    // CLUE: a game's long-press / Options menu, as a step-out grown from its tile
+    private void openTileMenu() {
+        if (carousel.getSelection() < 0) {
+            return;
+        }
+        com.clue.ui.ClueMenus.open(this, findViewById(R.id.launcher_root), carousel.getSelectedView(),
+                14 * getResources().getDisplayMetrics().density, carousel, carousel.getSelectedMenuInfo(),
+                false, QUIT_ID, START_WITH_QUIT);
+    }
+
+    // CLUE: host picker. Saved computers come from the database (a handful of rows), with the live
+    // state from the computer manager when it's bound.
+    private void showHostPicker() {
+        java.util.List<ComputerDetails> computers;
+        com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
+        try {
+            computers = db.getAllComputers();
+        }
+        finally {
+            db.close();
+        }
+        for (int i = 0; i < computers.size(); i++) {
+            ComputerDetails live = managerBinder != null ? managerBinder.getComputer(computers.get(i).uuid) : null;
+            if (live != null) {
+                computers.set(i, live);
+            }
+        }
+        HostPicker.show(this, computers, uuidString, new HostPicker.Listener() {
+            @Override
+            public void onHostPicked(ComputerDetails picked) {
+                if (picked.uuid == null || picked.uuid.equals(uuidString)) {
+                    return;
+                }
+                if (picked.state != ComputerDetails.State.ONLINE
+                        || picked.pairState != PairingManager.PairState.PAIRED) {
+                    // Pairing, waking and the rest live in PcView, under the Library
+                    handToHome(picked, false);
+                    return;
+                }
+                Intent i = new Intent(AppView.this, AppView.class);
+                i.putExtra(NAME_EXTRA, picked.name);
+                i.putExtra(UUID_EXTRA, picked.uuid);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+            }
+
+            @Override
+            public void onHostOptions(ComputerDetails picked) {
+                handToHome(picked, true);
+            }
+
+            @Override
+            public void onAddHost() {
+                startActivity(new Intent(AppView.this, com.limelight.preferences.AddComputerManually.class));
+            }
+        });
+    }
+
+    // CLUE: PcView runs the host actions (pair, wake, options); it opens what is needed for this host
+    private void handToHome(ComputerDetails picked, boolean options) {
+        Intent i = new Intent(this, PcView.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(PcView.EXTRA_HOST_UUID, picked.uuid);
+        i.putExtra(PcView.EXTRA_HOST_OPTIONS, options);
+        startActivity(i);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
+    }
+
     // CLUE: console-style launcher (Library tab)
     private void setupLauncher(String computerName) {
         launcherUi = new LauncherUi(this, LauncherUi.TAB_LIBRARY, new LauncherUi.Host() {
             @Override
             public void onTabRequested(int tab) {
-                if (tab == LauncherUi.TAB_COMPUTERS) {
-                    if (isTaskRoot()) {
-                        // Opened from a launcher shortcut: there is no PC list underneath
-                        startActivity(new Intent(AppView.this, PcView.class));
-                    }
-                    finish();
+                // CLUE: the rail's Library is this page; hosts are switched from the chip
+                if (tab == LauncherUi.TAB_LIBRARY) {
+                    carousel.requestFocus();
                 }
             }
         });
         launcherUi.setAction(R.id.action_add_pc, false, null);
-        launcherUi.setAction(R.id.action_help, false, null);
         launcherUi.setAction(R.id.action_search, true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -651,12 +723,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 showSearch();
             }
         });
-        launcherUi.setHint(R.id.hint_b, R.id.hint_b_label, getString(R.string.launcher_hint_back), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
+        // CLUE: no Back hint: there is no Computers page to go back to any more
+        launcherUi.setHint(R.id.hint_b, R.id.hint_b_label, null, null);
         updateSelectionInfo();
 
         carousel = launcherUi.getCarousel();
@@ -672,7 +740,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                 // Only open the context menu if something is running, otherwise start it
                 if (lastRunningAppId != 0) {
-                    openContextMenu(carousel);
+                    openTileMenu();
                 } else {
                     ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
                 }
@@ -680,7 +748,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void onItemOptions(int position) {
-                openContextMenu(carousel);
+                openTileMenu();
             }
 
             @Override
@@ -763,7 +831,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onClick(View v) {
                 if (carousel.getSelection() >= 0) {
-                    openContextMenu(carousel);
+                    openTileMenu();
                 }
             }
         });

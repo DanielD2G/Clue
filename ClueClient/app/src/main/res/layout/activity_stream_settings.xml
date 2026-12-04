@@ -9,40 +9,7 @@
     android:background="@drawable/launcher_bg_default"
     tools:context=".preferences.StreamSettings">
 
-    <!-- Icon-only rail (DroidDeck FrontEndRail): Library, Computers, Settings (current), more -->
-    <LinearLayout
-        android:id="@+id/clue_set_rail"
-        android:layout_width="76dp"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingTop="14dp"
-        android:background="@color/clue_set_rail_bg">
-
-        <ImageView
-            android:id="@+id/clue_set_rail_library"
-            style="@style/ClueSetRailItem"
-            android:src="@drawable/ic_launcher_library"
-            android:contentDescription="@string/launcher_tab_library" />
-
-        <ImageView
-            android:id="@+id/clue_set_rail_computers"
-            style="@style/ClueSetRailItem"
-            android:src="@drawable/ic_computer"
-            android:contentDescription="@string/launcher_tab_computers" />
-
-        <ImageView
-            android:id="@+id/clue_set_rail_settings"
-            style="@style/ClueSetRailItem"
-            android:src="@drawable/ic_settings"
-            android:contentDescription="@string/launcher_tab_settings" />
-
-        <ImageView
-            android:id="@+id/clue_set_rail_more"
-            style="@style/ClueSetRailItem"
-            android:src="@drawable/clue_set_ic_more"
-            android:contentDescription="@string/clue_set_more" />
-    </LinearLayout>
+    <include layout="@layout/clue_rail" />
 
     <View
         android:layout_width="1dp"

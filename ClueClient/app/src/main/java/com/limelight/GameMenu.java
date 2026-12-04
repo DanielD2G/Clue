@@ -340,7 +340,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 new com.clue.ui.QuickMenuPanel.Item(getString(R.string.game_menu_disconnect),
                         () -> panelRun(options.get(0))),
                 new com.clue.ui.QuickMenuPanel.Item(getString(R.string.game_menu_quit_session),
-                        () -> panelRun(options.get(1))));
+                        // CLUE: the popover is the confirmation, so no second "are you sure" dialog
+                        () -> panelRun(new MenuOption(null, game::quitConfirmed))));
         moreTab[0] = addPanelTabs(panel, device, options);
 
         panel.addBottomButton(getString(R.string.clue_qm_pc_keyboard),

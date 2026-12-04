@@ -34,50 +34,7 @@
         android:layout_height="match_parent"
         android:orientation="horizontal">
 
-        <!-- Icon rail (DroidDeck FrontEndRail): the current page is a 14dp chip with a 14% accent fill -->
-        <LinearLayout
-            android:id="@+id/clue_home_rail"
-            android:layout_width="@dimen/clue_home_rail_width"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:paddingTop="14dp"
-            android:paddingBottom="14dp"
-            android:background="#E60E1013">
-
-            <ImageView
-                android:id="@+id/tab_library"
-                style="@style/ClueHomeRailItem"
-                android:nextFocusRight="@+id/launcher_carousel"
-                android:src="@drawable/clue_home_ic_grid"
-                android:contentDescription="@string/launcher_tab_library" />
-
-            <ImageView
-                android:id="@+id/tab_computers"
-                style="@style/ClueHomeRailItem"
-                android:nextFocusRight="@+id/launcher_carousel"
-                android:src="@drawable/clue_home_ic_desktop"
-                android:contentDescription="@string/launcher_tab_computers" />
-
-            <ImageView
-                android:id="@+id/tab_settings"
-                style="@style/ClueHomeRailItem"
-                android:nextFocusRight="@+id/launcher_carousel"
-                android:src="@drawable/ic_settings"
-                android:contentDescription="@string/launcher_tab_settings" />
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/action_help"
-                style="@style/ClueHomeRailItem"
-                android:nextFocusRight="@+id/launcher_carousel"
-                android:src="@drawable/ic_help"
-                android:contentDescription="@string/launcher_help" />
-        </LinearLayout>
+        <include layout="@layout/clue_rail" />
 
         <View
             android:layout_width="1dp"
@@ -136,6 +93,51 @@
                         android:layout_width="0dp"
                         android:layout_height="1dp"
                         android:layout_weight="1" />
+
+                    <!-- Host picker: the current host; tap (or focus + A) to pick another one -->
+                    <LinearLayout
+                        android:id="@+id/launcher_host"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="18dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="10dp"
+                        android:background="@drawable/clue_host_chip_bg"
+                        android:stateListAnimator="@animator/clue_press"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:nextFocusDown="@+id/launcher_carousel"
+                        android:contentDescription="@string/launcher_host_picker">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:src="@drawable/clue_home_ic_desktop"
+                            android:tint="@color/clue_launcher_text_dim"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/launcher_host_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:maxWidth="240dp"
+                            android:singleLine="true"
+                            android:ellipsize="end"
+                            android:textColor="@color/clue_launcher_text"
+                            android:textSize="15sp"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginStart="8dp"
+                            android:src="@drawable/clue_set_ic_caret"
+                            android:tint="@color/clue_launcher_text_dim"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
 
                     <com.limelight.ui.LauncherStatusView
                         android:id="@+id/launcher_status"
@@ -200,7 +202,7 @@
                     android:id="@+id/launcher_carousel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:nextFocusUp="@+id/launcher_carousel"
+                    android:nextFocusUp="@+id/launcher_host"
                     android:nextFocusDown="@+id/launcher_play"
                     android:scrollbars="none"
                     android:overScrollMode="never"
