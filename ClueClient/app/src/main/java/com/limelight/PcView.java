@@ -82,6 +82,9 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     // A host action handed over from the Library (AppView), run once that host is listed
     private String pendingHostUuid;
     private boolean pendingHostOptions;
+    // CLUE: a shortcut to a sleeping PC opens the host picker on it (one tap there wakes it)
+    public static final String EXTRA_SHOW_HOST_PICKER = "com.clue.ShowHostPicker";
+    private String pickerForUuid;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
             final ComputerManagerService.ComputerManagerBinder localBinder =
@@ -322,8 +325,17 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             action = R.string.launcher_hint_options;
         }
         else if (details.state == ComputerDetails.State.OFFLINE) {
-            chip = R.string.launcher_chip_offline;
-            action = R.string.launcher_hint_options;
+            if (HostPicker.isWaking(details)) {
+                chip = R.string.launcher_chip_waking;
+                action = R.string.launcher_hint_options;
+            } else if (details.macAddress != null) {
+                // CLUE: a sleeping PC is woken with one tap, never automatically
+                chip = R.string.launcher_chip_asleep;
+                action = R.string.launcher_hint_wake;
+            } else {
+                chip = R.string.launcher_chip_offline;
+                action = R.string.launcher_hint_options;
+            }
         }
         else if (details.pairState != PairState.PAIRED) {
             chip = R.string.launcher_chip_unpaired;
@@ -354,7 +366,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return;
         }
         ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(position);
-        if (computer.details.state == ComputerDetails.State.UNKNOWN ||
+        if (computer.details.state == ComputerDetails.State.OFFLINE &&
+            computer.details.macAddress != null && !HostPicker.isWaking(computer.details)) {
+            // CLUE: one tap wakes a sleeping PC; it stays here until it answers
+            doWakeOnLan(computer.details);
+        } else if (computer.details.state == ComputerDetails.State.UNKNOWN ||
             computer.details.state == ComputerDetails.State.OFFLINE) {
             // Open the context menu if a PC is offline or refreshing
             openHostMenu(carousel.getSelection());
@@ -772,26 +788,13 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return;
         }
 
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String message;
-                try {
-                    WakeOnLanSender.sendWolPacket(computer);
-                    message = getResources().getString(R.string.wol_waking_msg);
-                } catch (IOException e) {
-                    message = getResources().getString(R.string.wol_fail);
-                }
-
-                final String toastMessage = message;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        Toast.makeText(PcView.this, toastMessage, Toast.LENGTH_LONG).show();
-                    }
-                });
+        // CLUE: one Wake-on-LAN, then "Waking…" (shared with the host picker) and a poll right away
+        HostPicker.wake(this, computer, () -> {
+            if (managerBinder != null) {
+                managerBinder.invalidateStateForComputer(computer.uuid);
             }
-        }).start();
+            updateSelectionInfo();
+        });
     }
 
     private void doUnpair(final ComputerDetails computer) {
@@ -1006,6 +1009,13 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             runPendingHostAction();
         }
 
+        // CLUE: the picker a shortcut asked for, once its PC has been checked
+        if (details.uuid.equals(pickerForUuid) && details.state != ComputerDetails.State.UNKNOWN && inForeground) {
+            pickerForUuid = null;
+            final String focusUuid = details.uuid;
+            findViewById(R.id.launcher_host).post(() -> showHostPicker(focusUuid));
+        }
+
         // CLUE: host picker label, and the start-up jump to the last host
         if (details.uuid.equals(HostPicker.getLastHost(this))) {
             HostPicker.setLabel(this, details.name);
@@ -1030,7 +1040,16 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
     // CLUE: the host picker (top right chip): every computer, plus Add PC
     private void showHostPicker() {
-        HostPicker.show(this, knownComputers(), HostPicker.getLastHost(this), new HostPicker.Listener() {
+        showHostPicker(HostPicker.getLastHost(this));
+    }
+
+    private void showHostPicker(String focusUuid) {
+        HostPicker.show(this, knownComputers(), focusUuid, new HostPicker.Listener() {
+            @Override
+            public void onWakeHost(ComputerDetails computer) {
+                doWakeOnLan(computer);
+            }
+
             @Override
             public void onHostPicked(ComputerDetails computer) {
                 PcView.this.onHostPicked(computer);
@@ -1094,6 +1113,12 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             pendingHostUuid = intent.getStringExtra(EXTRA_HOST_UUID);
             pendingHostOptions = intent.getBooleanExtra(EXTRA_HOST_OPTIONS, false);
             intent.removeExtra(EXTRA_HOST_UUID);
+        }
+        if (intent != null && intent.getStringExtra(EXTRA_SHOW_HOST_PICKER) != null) {
+            pickerForUuid = intent.getStringExtra(EXTRA_SHOW_HOST_PICKER);
+            intent.removeExtra(EXTRA_SHOW_HOST_PICKER);
+            // The picker is what was asked for, not the last host's library
+            autoOpenLastHost = false;
         }
     }
 

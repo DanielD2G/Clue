@@ -28,6 +28,9 @@ public final class HostPicker {
         // A long press on a host: its options (wake, pair, details, delete...)
         void onHostOptions(ComputerDetails computer);
         void onAddHost();
+        // A tap on a sleeping host (offline with a known MAC): send it Wake-on-LAN. The picker stays
+        // open and the row shows "Waking…".
+        void onWakeHost(ComputerDetails computer);
     }
 
     private static final String PREF_LAST_HOST = "clue_last_host_uuid";
@@ -52,9 +55,70 @@ public final class HostPicker {
                 ? activity.getString(R.string.launcher_host_choose) : hostName);
     }
 
+    // PCs this device sent a Wake-on-LAN packet to, and when. Shown as "Waking…" until they answer,
+    // so one tap is enough and nothing wakes a PC without the user asking. Shared by the home and
+    // the Library, UI thread only.
+    private static final long WAKE_TIMEOUT_MS = 90_000;
+    private static final java.util.HashMap<String, Long> wakingSince = new java.util.HashMap<>();
+
+    public static void markWaking(String uuid) {
+        wakingSince.put(uuid, android.os.SystemClock.elapsedRealtime());
+    }
+
+    // True while a Wake-on-LAN sent from here is still waiting for the PC to answer
+    public static boolean isWaking(ComputerDetails details) {
+        Long since = wakingSince.get(details.uuid);
+        if (since == null) {
+            return false;
+        }
+        if (details.state == ComputerDetails.State.ONLINE
+                || android.os.SystemClock.elapsedRealtime() - since > WAKE_TIMEOUT_MS) {
+            wakingSince.remove(details.uuid);
+            return false;
+        }
+        return true;
+    }
+
+    // Sends one Wake-on-LAN packet off the UI thread, toasts the result and, once sent, marks the PC
+    // as waking and runs {@code onSent} on the UI thread (to poll it again right away).
+    public static void wake(final Activity activity, final ComputerDetails details, final Runnable onSent) {
+        if (details.macAddress == null) {
+            android.widget.Toast.makeText(activity, R.string.wol_no_mac, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new Thread(() -> {
+            boolean sent;
+            try {
+                com.limelight.nvstream.wol.WakeOnLanSender.sendWolPacket(details);
+                sent = true;
+            } catch (java.io.IOException e) {
+                sent = false;
+            }
+            final boolean wakeSent = sent;
+            activity.runOnUiThread(() -> {
+                android.widget.Toast.makeText(activity, wakeSent ? R.string.wol_waking_msg : R.string.wol_fail,
+                        android.widget.Toast.LENGTH_LONG).show();
+                if (wakeSent) {
+                    markWaking(details.uuid);
+                    if (onSent != null) {
+                        onSent.run();
+                    }
+                }
+            });
+        }).start();
+    }
+
+    // A sleeping PC: offline, with a MAC to wake it, and not already waking
+    public static boolean canWake(ComputerDetails details) {
+        return details.state == ComputerDetails.State.OFFLINE && details.macAddress != null && !isWaking(details);
+    }
+
     public static int stateText(ComputerDetails details) {
         if (details.state == ComputerDetails.State.OFFLINE) {
-            return R.string.launcher_chip_offline;
+            if (isWaking(details)) {
+                return R.string.launcher_chip_waking;
+            }
+            return details.macAddress != null ? R.string.launcher_chip_asleep : R.string.launcher_chip_offline;
         }
         if (details.state != ComputerDetails.State.ONLINE) {
             return R.string.launcher_chip_checking;
@@ -111,6 +175,11 @@ public final class HostPicker {
             boolean current = details.uuid != null && details.uuid.equals(currentUuid);
             row.setActivated(current);
             row.setOnClickListener(v -> {
+                if (canWake(details)) {
+                    listener.onWakeHost(details);
+                    state.setText(R.string.launcher_chip_waking);
+                    return;
+                }
                 after[0] = () -> listener.onHostPicked(details);
                 open[0].close();
             });

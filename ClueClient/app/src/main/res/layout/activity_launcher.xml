@@ -139,6 +139,23 @@
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
+                    <!-- CLUE: put the current host PC to sleep; AppView shows it when the host
+                         allows it. Its confirm steps out of this button. -->
+                    <ImageButton
+                        android:id="@+id/action_sleep_pc"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="18dp"
+                        android:padding="12dp"
+                        android:scaleType="fitCenter"
+                        android:background="@drawable/clue_host_chip_bg"
+                        android:stateListAnimator="@animator/clue_press"
+                        android:tint="@color/clue_launcher_text"
+                        android:nextFocusDown="@+id/launcher_carousel"
+                        android:src="@drawable/ic_power"
+                        android:visibility="gone"
+                        android:contentDescription="@string/launcher_sleep_pc" />
+
                     <com.limelight.ui.LauncherStatusView
                         android:id="@+id/launcher_status"
                         android:layout_width="wrap_content"
