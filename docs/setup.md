@@ -22,7 +22,9 @@ Clue only targets ClueHost. It may still find other Moonlight-compatible hosts o
 
 ## 1. Install ClueHost on your PC
 
-Follow the [ClueHost README](https://github.com/DanielD2G/ClueHost#readme) to install it. When it is running, its web UI opens at **https://localhost:47990** on the PC. Your browser will warn about the certificate the first time: the host signs its own, so accept it to continue.
+Follow [Install and pair with Clue](https://github.com/DanielD2G/ClueHost#install-and-pair-with-clue) in the ClueHost README. There is no installer yet: ClueHost is built from source and `tools/clue/install.sh` installs it to `C:\ClueHost`, next to an existing Vibepollo (Apollo) install whose drivers it reuses. It listens on base port **57989**, so Vibepollo keeps 47989. Its setup script also adds the Windows firewall rule, for **Private** networks only.
+
+You manage ClueHost from its desktop app, `C:\ClueHost\cluehost-app.exe`. Vibepollo's web UI is still served at **https://localhost:57990** for anything the app does not cover; the browser warns about its self-signed certificate the first time.
 
 ## 2. Install Clue on your tablet
 
@@ -47,7 +49,8 @@ Android asks you to allow installing apps from your browser or file manager. On 
 2. Tap the picker (or press **A** on a controller). PCs running ClueHost on your network show up on their own.
    - If yours does not, choose **Add PC** and type the PC's local IP address.
 3. Select your PC. Clue shows a 4-digit PIN.
-4. On the PC, open the ClueHost web UI at **https://localhost:47990/pair** (**Devices → Pair**), type the PIN and a name for the tablet, and submit.
+4. On the PC, open the ClueHost desktop app on its **Pair** page. The request shows up there: type the PIN and a name for the tablet, and press <kbd>Enter</kbd>.
+   - No desktop app at hand? The web UI does the same at **https://localhost:57990/pair** (**Devices → Pair**).
 5. Clue opens the PC's Library. Pairing happens once: next time the PC is already there.
 
 If pairing fails, see [Troubleshooting](troubleshooting.md#pairing-fails).

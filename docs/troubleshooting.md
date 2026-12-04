@@ -15,27 +15,32 @@ Short fixes for the problems people actually hit. If none of these help, [open a
 
 Clue finds hosts on your local network on its own (mDNS). If your PC is missing from the host picker:
 
-1. Check that ClueHost is running on the PC: its web UI should open at https://localhost:47990.
+1. Check that ClueHost is running on the PC: the `ClueHostService` Windows service should be running, and the desktop app (`C:\ClueHost\cluehost-app.exe`) shows the host status under **Logs** and **Maintenance**. The web UI at https://localhost:57990 should open too.
 2. Check that the tablet and the PC are on the **same network**. A guest network, a second router or a VPN on the tablet keeps them apart.
 3. Turn off **client isolation** (also called AP isolation) on your Wi-Fi if your router has it.
 4. Add the PC by hand: host picker → **Add PC** → the PC's local IP address (`ipconfig` on the PC shows it).
 
 ## Pairing fails
 
-- Type the PIN on the PC while Clue is still showing it, in the ClueHost web UI at **https://localhost:47990/pair** (**Devices → Pair**), together with a device name.
+- Type the PIN on the PC while Clue is still showing it, on the **Pair** page of the ClueHost desktop app, together with a name for the tablet. Without the desktop app, the web UI does the same at **https://localhost:57990/pair** (**Devices → Pair**).
 - If the tablet was paired before (for example after reinstalling Clue with a new signing key), remove the old device under **Devices** in ClueHost and pair again.
 - Installing a Clue update over the existing app keeps the pairing. Uninstalling Clue loses it.
 
 ## Clue cannot connect, or the stream drops
 
-When a connection fails, Clue lists any network ports it found blocked. ClueHost uses these by default:
+A ClueHost installed with `tools/clue/install.sh` uses base port 57989, so it does not clash with Vibepollo on 47989. These are its ports:
 
 | Protocol | Ports |
 |---|---|
-| TCP | 47984, 47989, 47990 (web UI), 48010 |
-| UDP | 47998, 47999, 48000, 48002, 48010 |
+| TCP | 57984 (HTTPS), 57989 (HTTP), 57990 (web UI), 58010 (RTSP) |
+| UDP | 57998 (video), 57999 (control), 58000 (audio) |
 
-- Allow ClueHost through the Windows firewall (or your third-party firewall) on private networks.
+If you changed `port` in ClueHost's config, every port moves with it by the same amount.
+
+When a connection fails, Clue lists the ports it found blocked, but it names them by the standard Moonlight numbers, 10000 lower than ClueHost's: **TCP 47984, 47989, 48010** and **UDP 47998, 47999, 48000** stand for 57984, 57989, 58010, 57998, 57999 and 58000. Clue may also list **UDP 48010**, a standard Moonlight port that ClueHost does not use.
+
+- ClueHost's setup script allows the program through the Windows firewall on **Private** networks only. Make sure Windows sees your network as Private (**Settings → Network & internet → your connection → Private network**).
+- If you use a third-party firewall, allow ClueHost there too.
 - If a firewall or antivirus asked a question when ClueHost first started, make sure it was allowed.
 - Streaming outside your home network is not something Clue is tuned or tested for.
 

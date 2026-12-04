@@ -106,7 +106,7 @@ ClueHost captures a virtual screen (or your monitor), encodes it with the GPU's 
 
 1. **Install [ClueHost](https://github.com/DanielD2G/ClueHost#readme)** on your Windows PC.
 2. **Install Clue** on the tablet. Tagged versions attach APKs to [Releases](https://github.com/DanielD2G/Clue/releases) (none tagged yet); every push to `main` builds them as the `clue-apks` artifact of the [Build APK workflow](https://github.com/DanielD2G/Clue/actions/workflows/build-apk.yml). Use the `standard` APK unless your tablet's game mode needs the `game` one.
-3. **Pair.** Open Clue and pick your PC in the host picker at the top right. Clue shows a 4-digit PIN: type it in ClueHost's web UI at **https://localhost:47990/pair**.
+3. **Pair.** Open Clue and pick **ClueHost** in the host picker at the top right. Clue shows a 4-digit PIN: type it on the **Pair** page of the ClueHost desktop app (`cluehost-app.exe`) with a name for the tablet, and press <kbd>Enter</kbd>.
 4. **Play.** Choose a launch mode or an app in the Library.
 
 The [setup guide](docs/setup.md) walks through each step, the launch modes and the in-stream controls.
