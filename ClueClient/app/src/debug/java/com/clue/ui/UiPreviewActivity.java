@@ -124,21 +124,46 @@ public class UiPreviewActivity extends Activity {
         QuickMenuPanel p = new QuickMenuPanel(this, getString(R.string.quick_menu_title));
         p.addHeaderButton(R.drawable.ic_clue_meter, getString(R.string.game_menu_toggle_hud), () -> { });
         p.addHeaderButton(R.drawable.ic_clue_keyboard, getString(R.string.game_menu_toggle_keyboard), () -> { });
-        p.setPower(getString(R.string.clue_qm_end_session), getString(R.string.clue_qm_end_session_title),
+        int[] more = {-1};
+        p.addHeaderButton(R.drawable.ic_clue_qm_more, getString(R.string.clue_qm_more), () -> p.selectTab(more[0]));
+        p.setPower(getString(R.string.clue_qm_end_session), getString(R.string.clue_qm_stop_title),
                 getString(R.string.game_menu_cancel),
                 new QuickMenuPanel.Item(getString(R.string.game_menu_disconnect), this::finish),
                 new QuickMenuPanel.Item(getString(R.string.game_menu_quit_session), this::finish));
-        p.addAction(getString(R.string.game_menu_upload_clipboard), null, () -> { });
-        p.addAction(getString(R.string.game_menu_fetch_clipboard), null, () -> { });
-        p.addAction(getString(R.string.game_menu_enable_zoom_mode), null, () -> { });
-        p.addSection(getString(R.string.game_menu_advanced), getString(R.string.clue_qm_advanced_summary), null,
-                () -> list(getString(R.string.game_menu_select_mouse_mode), getString(R.string.game_menu_toggle_hud),
-                        getString(R.string.game_menu_toggle_virtual_model)));
-        p.addSection(getString(R.string.game_menu_send_keys), getString(R.string.clue_qm_keys_summary),
+
+        int input = p.addTab(R.drawable.ic_clue_qm_gamepad, getString(R.string.clue_qm_tab_input));
+        p.addCard(input, getString(R.string.clue_qm_card_touch),
+                getString(R.string.clue_qm_state, getString(R.string.clue_qm_mouse_mode), getString(R.string.mouse_mode_multi_touch)),
+                null, () -> list(getString(R.string.game_menu_select_mouse_mode),
+                        getString(R.string.game_menu_switch_touch_sensitivity_model)));
+        p.addCard(input, getString(R.string.clue_qm_card_controller), getString(R.string.clue_qm_controller_none),
+                getString(R.string.clue_qm_chip_no_controller), null);
+        p.addCard(input, getString(R.string.clue_qm_card_onscreen),
+                getString(R.string.clue_qm_state, getString(R.string.clue_qm_onscreen_controller), getString(R.string.clue_qm_off)),
+                null, () -> list(getString(R.string.game_menu_toggle_virtual_model),
+                        getString(R.string.game_menu_toggle_keyboard_model), getString(R.string.game_menu_toggle_floating_button)));
+        int perf = p.addTab(R.drawable.ic_clue_meter, getString(R.string.clue_qm_tab_performance));
+        p.addCard(perf, getString(R.string.clue_qm_card_overlay), getString(R.string.clue_qm_overlay_meter), null,
+                () -> list(getString(R.string.game_menu_toggle_hud)), true);
+        int display = p.addTab(R.drawable.ic_clue_qm_display, getString(R.string.clue_qm_tab_display));
+        p.addCard(display, getString(R.string.clue_qm_card_view),
+                getString(R.string.clue_qm_state, getString(R.string.clue_qm_pan_zoom), getString(R.string.clue_qm_off)),
+                null, () -> list(getString(R.string.game_menu_enable_zoom_mode), getString(R.string.game_menu_rotate_screen)), true);
+        int keys = p.addTab(R.drawable.ic_clue_keyboard, getString(R.string.clue_qm_tab_keys));
+        p.addCard(keys, getString(R.string.clue_qm_card_keyboard), getString(R.string.clue_qm_keyboard_summary), null,
+                () -> list(getString(R.string.game_menu_toggle_keyboard),
+                        getString(R.string.game_menu_toggle_virtual_keyboard_model), getString(R.string.game_menu_task_manager)));
+        p.addCard(keys, getString(R.string.game_menu_send_keys), getString(R.string.clue_qm_keys_summary),
                 getResources().getQuantityString(R.plurals.clue_qm_keys_count, 14, 14),
                 () -> list("ESC", "F11", "ALT + F4", "WIN + D"));
-        p.addSection(getString(R.string.game_menu_server_cmd), getString(R.string.clue_qm_server_summary), null,
-                () -> list("Restart Steam Big Picture"));
+        int clip = p.addTab(R.drawable.ic_clue_qm_clipboard, getString(R.string.clue_qm_tab_clipboard));
+        p.addCard(clip, getString(R.string.clue_qm_card_clipboard), getString(R.string.clue_qm_clipboard_summary), null,
+                () -> list(getString(R.string.game_menu_upload_clipboard), getString(R.string.game_menu_fetch_clipboard)), true);
+        more[0] = p.addTab(R.drawable.ic_clue_qm_more, getString(R.string.clue_qm_more));
+        p.addCard(more[0], getString(R.string.game_menu_server_cmd), getString(R.string.clue_qm_server_summary), null,
+                () -> list("Restart Steam Big Picture"), true);
+        p.addBottomButton(getString(R.string.clue_qm_pc_keyboard), () -> { });
+        p.addBottomButton(getString(R.string.clue_qm_mouse_mode), () -> { });
         p.setOnCancel(this::finish);
         p.show();
     }

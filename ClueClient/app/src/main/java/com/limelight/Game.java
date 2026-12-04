@@ -190,6 +190,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: DroidDeck-style frame meter; the old text is the optional detail card under it
     private com.clue.ui.FrameMeterView frameMeter;
     private boolean cluePerfDetail;
+    private int clueMouseMode = -1; // CLUE: current touchscreen mode, for the quick menu
     private volatile boolean cluePerfTextVisible;
     private int clueMeterVideoFormat = -1;
 
@@ -385,6 +386,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         int appId = Game.this.getIntent().getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID);
         String uniqueId = Game.this.getIntent().getStringExtra(EXTRA_UNIQUEID);
         boolean appSupportsHdr = Game.this.getIntent().getBooleanExtra(EXTRA_APP_HDR, false);
+        spinner.setBoxArt(Game.this.getIntent().getStringExtra(EXTRA_PC_UUID), appId); // CLUE: connecting tiles
         byte[] derCertData = Game.this.getIntent().getByteArrayExtra(EXTRA_SERVER_CERT);
 
         app = new NvApp(appName != null ? appName : "app", appId, appSupportsHdr);
@@ -2391,6 +2393,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: ported from Artemis Game.applyMouseMode()
     private void applyMouseMode(int mode) {
+        clueMouseMode = mode; // CLUE: shown in the quick menu
         switch (mode) {
             case com.clue.input.TouchMode.MULTI_TOUCH:
                 prefConfig.enableMultiTouchScreen = true;
@@ -3324,6 +3327,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             cluePerfDetail = false;
         }
         clueApplyPerfOverlay();
+    }
+
+    // CLUE: state lines of the quick menu cards (read once when the menu opens)
+    public int clueHudLevel() {
+        return !prefConfig.enablePerfOverlay ? 0 : cluePerfDetail ? 2 : 1;
+    }
+
+    public int clueMouseMode() {
+        return clueMouseMode;
+    }
+
+    public boolean clueOnscreenControllerShown() {
+        return prefConfig.onscreenController;
     }
 
     // CLUE: shows or hides the frame meter and the detail card for the current HUD state
