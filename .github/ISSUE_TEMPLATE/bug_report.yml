@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in Clue doesn't work or behaves worse than it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Check the [troubleshooting guide](https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md) first: it covers pairing, discovery and most stutter causes.
+        Clue only supports [ClueHost](https://github.com/DanielD2G/ClueHost). Problems on the PC side (capture, encoding, the host app) belong in ClueHost's issues.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From opening Clue to the problem. Include the launch mode or app you started.
+    validations:
+      required: true
+  - type: input
+    id: clue-version
+    attributes:
+      label: Clue version and APK
+      description: Settings > Clue > About Clue, and whether you installed the standard or the game APK.
+      placeholder: 0.1.0, standard
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Tablet and Android version
+      placeholder: Lenovo Legion Tab TB323FU, Android 16
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: ClueHost version and GPU
+      placeholder: ClueHost 0.1.0, RTX 5080
+    validations:
+      required: true
+  - type: textarea
+    id: stream-settings
+    attributes:
+      label: Stream settings and network
+      description: Resolution, frame rate, bitrate, codec and frame pacing; Wi-Fi band and channel width, or Ethernet.
+      placeholder: 2560x1600, 120 fps, 80 Mbps, HEVC, Clue adaptive; Wi-Fi 6 5 GHz 160 MHz
+  - type: textarea
+    id: logs
+    attributes:
+      label: Traces, logs or screenshots
+      description: For stutter or latency, attach the frame meter screenshot or the exported Clue trace. For crashes, `adb logcat` around the crash.
