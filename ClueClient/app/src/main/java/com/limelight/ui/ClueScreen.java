@@ -26,6 +26,39 @@ public final class ClueScreen {
         activity.findViewById(R.id.screen_hint_b).setOnClickListener(back);
     }
 
+    public interface Condition {
+        boolean met();
+    }
+
+    /**
+     * Keeps {@code activity}'s window from drawing its first frame until {@code ready} is met, for
+     * at most {@code maxMs}, so a screen whose content arrives a moment after onCreate (a
+     * service bind, a cache read) first appears complete. The system keeps showing whatever was
+     * on screen before meanwhile (the starting window on a cold start). {@code then} runs as the
+     * first frame is let through.
+     */
+    public static void holdFirstFrame(final Activity activity, final long maxMs, final Condition ready, final Runnable then) {
+        final View view = activity.getWindow().getDecorView();
+        final long start = android.os.SystemClock.uptimeMillis();
+        final long until = android.os.SystemClock.uptimeMillis() + maxMs;
+        view.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (!ready.met() && android.os.SystemClock.uptimeMillis() < until) {
+                    // Skipping a draw schedules another pass, so this is asked again next frame
+                    return false;
+                }
+                view.getViewTreeObserver().removeOnPreDrawListener(this);
+                com.limelight.LimeLog.info("Clue first frame of " + activity.getClass().getSimpleName()
+                        + ": held " + (android.os.SystemClock.uptimeMillis() - start) + " ms, content ready=" + ready.met());
+                if (then != null) {
+                    then.run();
+                }
+                return true;
+            }
+        });
+    }
+
     // Hides the system bars and drops the status bar padding UiHelper.notifyNewRootView() adds
     public static void applyImmersive(Activity activity) {
         View content = activity.findViewById(android.R.id.content);

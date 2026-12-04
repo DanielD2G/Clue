@@ -20,6 +20,9 @@
         <!-- All customizations that are NOT specific to a particular API-level can go here. -->
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- CLUE: no status bar from the first frame (the screens also hide the navigation bar
+             before they draw; see ClueScreen.applyImmersive) -->
+        <item name="android:windowFullscreen">true</item>
         <!-- CLUE: console launcher look everywhere (see clue_theme.xml) -->
         <item name="android:windowBackground">@drawable/launcher_bg_default</item>
         <item name="android:colorBackground">@color/clue_launcher_bg</item>

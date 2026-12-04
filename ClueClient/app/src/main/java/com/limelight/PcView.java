@@ -75,6 +75,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private boolean freezeUpdates, runningPolling, inForeground, completeOnCreateCalled;
     private boolean autoOpenLastHost; // CLUE
+    private boolean forwardingToLibrary; // CLUE: this screen is opening the library on start
     // CLUE: no Computers page: this is the Library's "pick a host" home, the tile row stays hidden
     private static final boolean CLUE_HOME_ONLY = true;
     public static final String EXTRA_HOST_UUID = "com.clue.HostUuid";
@@ -146,6 +147,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         setContentView(R.layout.activity_launcher); // CLUE
 
         UiHelper.notifyNewRootView(this);
+        com.limelight.ui.ClueScreen.applyImmersive(this); // CLUE: full screen from the first frame
 
         // Allow floating expanded PiP overlays while browsing PCs
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -472,6 +474,17 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 && HostPicker.getLastHost(this) != null;
         takeHostAction(getIntent());
 
+        // CLUE: a fresh start goes straight to the last host's library when that host is paired;
+        // the library fills from its cached app list, so this screen (nothing chosen yet) never
+        // shows first. If the host turns out to be asleep, the library sends us back here with
+        // the host picker open on it.
+        if (autoOpenLastHost && openLastLibraryNow()) {
+            autoOpenLastHost = false;
+            forwardingToLibrary = true;
+            com.limelight.ui.ClueScreen.holdFirstFrame(this, 1500,
+                    () -> !forwardingToLibrary, null);
+        }
+
         // Create a GLSurfaceView to fetch GLRenderer unless we have
         // a cached result already.
         final GlPreferences glPrefs = GlPreferences.readPreferences(this);
@@ -604,6 +617,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     @Override
     protected void onStop() {
         super.onStop();
+        forwardingToLibrary = false; // CLUE: the library is in front now
 
         Dialog.closeDialogs();
     }
@@ -1036,6 +1050,30 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 }
             }
         }
+    }
+
+    // CLUE: opens the last host's library at once, if that host is known and paired
+    private boolean openLastLibraryNow() {
+        String uuid = HostPicker.getLastHost(this);
+        ComputerDetails last;
+        com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
+        try {
+            last = db.getComputerByUUID(uuid);
+        } finally {
+            db.close();
+        }
+        if (last == null || last.serverCert == null) {
+            return false;
+        }
+        Intent i = new Intent(this, AppView.class);
+        i.putExtra(AppView.NAME_EXTRA, last.name);
+        i.putExtra(AppView.UUID_EXTRA, last.uuid);
+        i.putExtra(AppView.NEW_PAIR_EXTRA, false);
+        i.putExtra(AppView.SHOW_HIDDEN_APPS_EXTRA, false);
+        i.putExtra(AppView.FROM_LAUNCH_EXTRA, true);
+        startActivity(i);
+        overridePendingTransition(0, 0);
+        return true;
     }
 
     // CLUE: every known computer, for the host picker

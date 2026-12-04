@@ -96,6 +96,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     public final static String NAME_EXTRA = "Name";
     public final static String UUID_EXTRA = "UUID";
     public final static String NEW_PAIR_EXTRA = "NewPair";
+    // CLUE: opened by a fresh app start for the last host, before anyone knew it was awake
+    public final static String FROM_LAUNCH_EXTRA = "com.clue.FromLaunch";
+    // CLUE: the cached app list (and the first hero) is on screen, so the first frame can be drawn
+    private volatile boolean launcherReady;
+    // CLUE: the host has answered at least once since this screen opened
+    private volatile boolean seenOnline;
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -162,6 +168,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                             // CLUE: feed the launcher carousel instead of the upstream grid fragment
                             carousel.setAdapter(appGridAdapter);
                             carousel.requestFocus();
+                            // The first hero art usually follows within a few frames
+                            carousel.postDelayed(() -> launcherReady = true, 250);
                         }
                     });
                 }
@@ -208,6 +216,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
 
                 if (details.state == ComputerDetails.State.OFFLINE) {
+                    // CLUE: opened on a fresh start before the host was checked, and it is asleep:
+                    // go to the host picker, which shows it asleep with a one-tap wake
+                    if (!seenOnline && getIntent().getBooleanExtra(FROM_LAUNCH_EXTRA, false)) {
+                        AppView.this.runOnUiThread(() -> {
+                            Intent picker = new Intent(AppView.this, PcView.class);
+                            picker.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                            picker.putExtra(PcView.EXTRA_SHOW_HOST_PICKER, uuidString);
+                            startActivity(picker);
+                            finish();
+                            overridePendingTransition(0, 0);
+                        });
+                        return;
+                    }
                     // The PC is unreachable now
                     AppView.this.runOnUiThread(new Runnable() {
                         @Override
@@ -219,6 +240,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     });
 
                     return;
+                }
+
+                if (details.state == ComputerDetails.State.ONLINE) {
+                    seenOnline = true; // CLUE
                 }
 
                 // Close immediately if the PC is no longer paired
@@ -322,6 +347,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         setTitle(computerName);
         setupLauncher(computerName); // CLUE
+        // CLUE: full screen from the first frame, so the layout never shifts when the bars go; and
+        // no first frame until the cached library is in (at most 700 ms), so a start never shows an
+        // empty Library that then fills in
+        com.limelight.ui.ClueScreen.applyImmersive(this);
+        launcherUi.instant = true;
+        com.limelight.ui.ClueScreen.holdFirstFrame(this, 700,
+                () -> launcherReady, () -> launcherUi.instant = false);
 
         // CLUE: this is now the last host; the picker top right switches to another one
         HostPicker.setLastHost(this, uuidString);
@@ -971,6 +1003,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onSelectedCoverChanged(int position, Drawable cover) {
                 launcherUi.setBackgroundArt(cover);
+                launcherReady = true; // CLUE
             }
 
             @Override
