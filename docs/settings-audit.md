@@ -162,7 +162,7 @@ Casos borde:
 - **Resolución:** una instalación con 360p o 480p guardada pasa a la resolución nativa del panel en el siguiente arranque. Probado en la Legion: `854x480` pasó a `3040x1904`.
 - **Ecualizador y aviso de latencia:** quien los tenía activados pierde el efecto; no hay nada que migrar.
 
-**Probado:** compila, pasan los 108 tests de JVM y la Legion TB323FU muestra bien las pestañas Video & Audio, Interface y Advanced, sin crashes. **Sin probar:** la POCO Pad y un stream real.
+**Probado:** compila, pasan los 108 tests de JVM y la Legion TB323FU muestra bien las pestañas Video & Audio, Interface, Advanced y Clue, sin crashes, también con la app en español y en alemán. El Quick Menu se revisó con la vista previa de depuración (`UiPreviewActivity`), que arma el mismo panel. **Sin probar:** la POCO Pad, un stream real y el Quick Menu dentro de un stream.
 
 ## Decisiones tomadas
 
