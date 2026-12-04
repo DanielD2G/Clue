@@ -352,7 +352,7 @@
         <com.limelight.preferences.WebLauncherPreference
             android:key="clue_about"
             android:title="About Clue"
-            android:summary="Clue 0.1.0, based on Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android"
+            android:summary="@string/clue_about_summary"
             url="https://github.com/DanielD2G/Clue#readme"/>
         <!-- CLUE: the help category above is hidden, so the privacy policy lives here -->
         <com.limelight.preferences.WebLauncherPreference

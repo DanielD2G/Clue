@@ -7,6 +7,21 @@ if (clueKeystoreFile.exists()) {
     clueKeystoreFile.withInputStream { clueKeystoreProps.load(it) }
 }
 
+// CLUE: one version for the app, the release tag and the APK name. versionName is clueVersion
+// (gradle.properties, or -PclueVersion=X.Y.Z-rc.N from CI for a release candidate). versionCode is
+// MAJOR*1000000 + MINOR*10000 + PATCH*100 + (N for -rc.N, 99 for the final release), so
+// 0.1.0-rc.1 < 0.1.0-rc.2 < 0.1.0 < 0.1.1 and each one installs over the previous (the builds before
+// 0.1.0 used versionCode 1).
+def clueVersionName = project.property("clueVersion").toString().trim()
+def clueVersionCode = { String v ->
+    def m = (v =~ /^(\d{1,3})\.(\d{1,2})\.(\d{1,2})(?:-rc\.(\d{1,2}))?$/)
+    if (!m.matches() || (m.group(4) != null && !(m.group(4).toInteger() in 1..98))) {
+        throw new GradleException("clueVersion must be X.Y.Z or X.Y.Z-rc.N (N = 1..98), got '$v'")
+    }
+    int rc = m.group(4) != null ? m.group(4).toInteger() : 99
+    return m.group(1).toInteger() * 1000000 + m.group(2).toInteger() * 10000 + m.group(3).toInteger() * 100 + rc
+}(clueVersionName)
+
 android {
     ndkVersion "29.0.14206865"
 
@@ -29,8 +44,9 @@ android {
         minSdk 21
         targetSdk 36
 
-        versionName "0.1.0"
-        versionCode = 1
+        // CLUE: from clueVersion in gradle.properties (see clueVersionCode above)
+        versionName clueVersionName
+        versionCode = clueVersionCode
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'

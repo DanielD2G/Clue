@@ -745,6 +745,12 @@ public class StreamSettings extends Activity {
             addPreferencesFromResource(R.xml.preferences);
             PreferenceScreen screen = getPreferenceScreen();
 
+            // CLUE: "About Clue" shows the version this APK was built as (clueVersion)
+            Preference about = findPreference("clue_about");
+            if (about != null) {
+                about.setSummary(getString(R.string.clue_about_summary, com.limelight.BuildConfig.VERSION_NAME));
+            }
+
             // hide on-screen controls category on non touch screen devices
             if (!getActivity().getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
                 PreferenceCategory category =
