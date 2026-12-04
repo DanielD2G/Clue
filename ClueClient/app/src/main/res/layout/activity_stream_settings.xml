@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:background="@drawable/launcher_bg_default"
     tools:context=".preferences.StreamSettings">
 
     <include layout="@layout/clue_rail" />
@@ -15,6 +14,7 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
+        android:background="@drawable/launcher_bg_default"
         android:orientation="vertical">
 
         <!-- Title, pill tabs (or the search field) and the search / close button on one row -->

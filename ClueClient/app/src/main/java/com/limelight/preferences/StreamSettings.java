@@ -70,7 +70,7 @@ public class StreamSettings extends Activity {
         ).commitAllowingStateLoss();
     }
 
-    // CLUE: the page fades in beside the still rail when it was opened from it
+    // CLUE: the rail finishes its glide and, opened from the rail, the page fades in over the Library
     @Override
     protected void onResume() {
         super.onResume();
