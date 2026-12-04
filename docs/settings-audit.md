@@ -18,8 +18,8 @@ Inventario de diciembre de 2026 de cada ajuste del cliente Clue y de la app de e
 ## Resumen
 
 - **Cliente:** 53 filas visibles en 11 categorías, más 8 claves ocultas (experimentos que se activan por `adb` y marcas de migración).
-- **Quitadas en este cambio:** 7 filas (*Unlock all possible frame rates*, *Use small box art*, *Optimize game settings*, *Video frame pacing*, *Allow refresh rate reduction*, *Enable system equalizer support* y *Show latency message after streaming*), las resoluciones 360p y 480p, el parche de HDR de la SHIELD TV, la categoría Help comentada y los strings que quedaron huérfanos, en todos los idiomas. Quedan 46 filas visibles.
-- **Decisiones:** Daniel resolvió las 9; el detalle está en [Decisiones tomadas](#decisiones-tomadas). Quedan dos pendientes para otro cambio.
+- **Quitadas en este cambio:** 7 filas (*Unlock all possible frame rates*, *Use small box art*, *Optimize game settings*, *Video frame pacing*, *Allow refresh rate reduction*, *Enable system equalizer support* y *Show latency message after streaming*), las resoluciones 360p y 480p, el parche de HDR de la SHIELD TV, la categoría Help comentada y los strings que quedaron huérfanos, en todos los idiomas. Quedan 46 filas visibles. Del Quick Menu salieron las siete entradas que solo decían "Coming soon".
+- **Decisiones:** Daniel resolvió las 9; el detalle está en [Decisiones tomadas](#decisiones-tomadas). Queda un pendiente para otro cambio.
 - **Host:** 131 claves (las 130 del schema más `adapter_pnp_id`, que se guarda sin mostrarse). Son 83 vigentes, 10 redundantes con los modos de inicio, 2 fijadas, 24 inaplicables y 12 sin efecto. Recomiendo quitar 31 y fijar y ocultar otras 3. Detalle en la [segunda parte](#app-de-escritorio-de-cluehost).
 
 ## Cliente Clue
@@ -120,7 +120,7 @@ Todas siguen el camino de entrada de Moonlight, que Clue no reemplazó.
 | Categoría Help comentada en `preferences.xml:329` (setup guide, troubleshooting, privacy) y su chequeo de Fire TV comentado en `StreamSettings.java:798` | Sin efecto | **Quitados.** La guía se abre desde el Help del riel y la privacidad está en la pestaña Clue. |
 | Strings huérfanos: `title_/summary_checkbox_touchscreen_trackpad`, `title_/summary_disable_frame_drop`, `title_osc_opacity`, `category_help`, `title_/summary_setup_guide`, `title_/summary_troubleshooting`, `summary_privacy_policy`, más los de las 3 filas quitadas | Sin efecto | **Quitados** de los 26 idiomas. |
 | Resoluciones 360p y 480p (`resolution_values`) | Vigentes, pero inútiles en paneles de 1600p o más | **Quitadas** (decisión 3). Una instalación que tenía una guardada pasa a la resolución nativa al arrancar (`ClueDefaults.isRemovedResolution`). |
-| Textos que nombraban a Moonlight, Apollo o Sunshine como el producto: summary de Language, Smart Clipboard Sync, prueba de red, emparejamiento, búsqueda de PCs, error del decodificador, permisos, "Server Command", sincronización del portapapeles y ayuda para agregar una PC | Vigentes | **Corregidos** en inglés y español (decisión 9): ahora dicen Clue o ClueHost. La atribución, los créditos y la licencia no se tocaron. Los otros 24 idiomas siguen con el texto viejo. |
+| Textos que nombraban a Moonlight, Apollo o Sunshine como el producto: summary de Language, Smart Clipboard Sync, prueba de red, emparejamiento, búsqueda de PCs, error del decodificador, permisos, "Server Command", sincronización del portapapeles y ayuda para agregar una PC | Vigentes | **Corregidos** en inglés y español (decisión 9): ahora dicen Clue o ClueHost. La atribución, los créditos y la licencia no se tocaron. En los otros 24 idiomas, "Moonlight" pasó a "Clue" donde nombraba a la app. |
 | Entrada nativa vertical en pantallas casi cuadradas (`StreamSettings.addNativeResolutionEntries`) | Inaplicable | La quita `DanielD2G/Clue#11`; acá no se toca. |
 | Otros strings huérfanos fuera de ajustes: `applist_details_id`, `applist_menu_cancel`, `applist_menu_tv_channel`, `applist_refresh_error_*`, `clue_qm_advanced_summary`, `clue_qm_end_session_title`, `launcher_tab_computers`, `local_network_rationale`, `pcview_menu_unpair_pc`, `wol_waking_pc` | Sin efecto | Otro cambio. Este solo cubre los de ajustes. |
 
@@ -150,7 +150,8 @@ Un commit por grupo:
 7. **Enable system equalizer support.** Quitada. AAudio queda fijo, con AudioTrack como respaldo cuando AAudio no abre.
 8. **Resoluciones 360p y 480p.** Quitadas de la lista.
 9. **Show latency message after streaming.** Quitada, con su toast y sus strings.
-10. **Textos.** Inglés y español nombran a Clue o ClueHost donde decían Moonlight, Apollo o Sunshine como producto.
+10. **Textos.** Inglés y español nombran a Clue o ClueHost donde decían Moonlight, Apollo o Sunshine como producto. Los otros 24 idiomas dicen Clue donde decían Moonlight. El aviso de la prueba de red sobre servidores inalcanzables sigue nombrando a Moonlight, porque esos servidores son de Moonlight, y se quitó el párrafo que recomendaba el Moonlight Internet Hosting Tool. El summary de la política de privacidad pasó a ser traducible, con versión en español.
+11. **Quick Menu.** Quitadas las siete entradas que solo mostraban "Coming soon": pan/zoom, rotar pantalla, sensibilidad táctil, teclas especiales en pantalla, teclado completo en pantalla, botón flotante y la tarjeta de pan/zoom con su pestaña Display, que quedaba vacía. Los stubs de `Game.java` y sus strings también se fueron. El toque con cuatro dedos, que abría el stub del teclado completo, se sigue consumiendo pero no hace nada.
 
 Nada de esto toca el pipeline de video, audio o entrada. Una instalación que tenía guardada alguna de las claves quitadas arranca igual: la clave queda en el archivo de preferencias y nadie la lee. *Reset streaming settings* sigue borrando `checkbox_unlock_fps`.
 
@@ -177,7 +178,7 @@ Daniel resolvió las 9 decisiones de la auditoría el 2026-12-04.
 | 6 | Language | Dejarla y corregir el "for Moonlight". | Hecho. |
 | 7 | Custom Keys help | Dejar el link a la wiki de Artemis. | Sin cambios. **Pendiente:** escribir el formato del JSON en `docs/`. |
 | 8 | Enable HDR | Dejarlo. | Sin cambios. |
-| 9 | Textos con Moonlight o Apollo | Corregirlos en inglés y español, sin tocar atribución, créditos ni licencia. | Hecho. **Pendiente:** los otros 24 idiomas siguen con los textos viejos. |
+| 9 | Textos con Moonlight o Apollo | Corregirlos en inglés y español, sin tocar atribución, créditos ni licencia. | Hecho, en inglés y español; en los otros 24 idiomas, "Moonlight" pasó a "Clue". |
 
 ## App de escritorio de ClueHost
 
