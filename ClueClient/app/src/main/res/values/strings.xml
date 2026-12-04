@@ -461,7 +461,16 @@
     <string name="clue_home_section_library">Library</string>
     <string name="clue_home_section_apps_on">Apps on %1$s</string>
     <string name="clue_home_sub_unreachable">Unreachable</string>
-    <string name="clue_home_sub_desktop">Full desktop</string>
+    <string name="clue_home_section_apps">Apps</string>
+    <!-- CLUE: launch modes at the top of the Library (the host publishes them with fixed IDs) -->
+    <string name="clue_mode_desktop">Desktop</string>
+    <string name="clue_mode_second_screen">Second screen</string>
+    <string name="clue_mode_desktop_line">One screen that replaces your monitor</string>
+    <string name="clue_mode_second_screen_line">Adds a screen and keeps your monitor on</string>
+    <string name="clue_mode_mirror">Mirror</string>
+    <string name="clue_mode_mirror_line">Shows your monitor as it is</string>
+    <string name="clue_modes_line">Choose a mode, or pick an app below</string>
+    <string name="clue_mode_running">%1$s is running</string>
 
     <!-- CLUE: DroidDeck-style quick menu and connecting screen -->
     <string name="clue_qm_end_session">End session</string>

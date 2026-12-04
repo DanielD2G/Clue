@@ -243,6 +243,11 @@ public class LauncherUi {
         }
     }
 
+    // CLUE: the selected app's title is smaller when the launch modes hold the big title above
+    public void setHeroTitleSize(float sp) {
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+    }
+
     // CLUE: DroidDeck's Rise when the selection changes: each hero piece fades in from 14dp
     // below, 450 ms on Motion.Ease, 60 ms apart
     private void rise() {
