@@ -1,14 +1,20 @@
-# Builds the Clue release APK in two variants and publishes them.
+# Builds the Clue release APK in two variants.
 #   clue-<version>-standard.apk  no game category (default: Lenovo lets it use 165 Hz)
 #   clue-<version>-game.apk      android:isGame + appCategory="game" (OEM game modes, e.g. Xiaomi Game Turbo)
 #
-# Every push to main and every PR: JVM tests + both APKs as a workflow artifact.
-# A tag v* (e.g. v0.2.0) also creates a GitHub Release with both APKs attached.
+# Every push to main and every PR: JVM tests + both APKs as the workflow artifact "clue-apks".
+#
+# Releases: a tag v<version> (v0.1.0, v0.1.0-rc.1), or a manual run with the "version" input,
+# builds the APKs as exactly that version and creates a DRAFT GitHub Release with both APKs,
+# SHA256SUMS.txt and the release notes. Publishing the draft is left to a person. A manual run
+# does not create the tag: GitHub creates it on the target commit when the draft is published.
+# <version> must be X.Y.Z or X.Y.Z-rc.N, and X.Y.Z must equal clueVersion in
+# ClueClient/gradle.properties (bump it there first).
 #
 # Signing: with the repository secrets CLUE_KEYSTORE_BASE64, CLUE_KEYSTORE_PASSWORD,
 # CLUE_KEY_ALIAS and CLUE_KEY_PASSWORD the APKs are signed with the release key, so they
-# update an existing install. Without them they are signed with the debug key ("-debugsigned"
-# in the name): installable, but not over a release install.
+# update an existing install. Without them, branch builds are signed with the debug key
+# ("-debugsigned" in the name) and releases fail.
 name: Build APK
 
 on:
@@ -17,12 +23,17 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without the v, e.g. 0.1.0 or 0.1.0-rc.1 (creates a draft release). Empty: build only.'
+        required: false
+        default: ''
 
 permissions:
-  contents: write   # gh release create on tags
+  contents: write   # draft release on tags / manual releases
 
 concurrency:
-  group: build-apk-${{ github.ref }}
+  group: build-apk-${{ github.ref }}-${{ inputs.version }}
   cancel-in-progress: true
 
 jobs:
@@ -34,10 +45,39 @@ jobs:
         working-directory: ClueClient
     env:
       NDK_VERSION: 29.0.14206865
+      BUILD_TOOLS: 37.0.0
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Release version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          base=$(grep -m1 -E '^clueVersion=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if [ -n "$version" ]; then
+            if ! echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
+              echo "::error::Release version '$version' must be X.Y.Z or X.Y.Z-rc.N"; exit 1
+            fi
+            if [ "${version%%-*}" != "$base" ]; then
+              echo "::error::Release $version does not match clueVersion=$base in ClueClient/gradle.properties"; exit 1
+            fi
+            {
+              echo "RELEASE=1"
+              echo "VERSION=$version"
+              echo "VERSION_ARG=-PclueVersion=$version"
+            } >> "$GITHUB_ENV"
+            echo "Release build: $version"
+          else
+            echo "VERSION=$base-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+            echo "Branch build of clueVersion=$base"
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -49,7 +89,7 @@ jobs:
       - name: Android SDK packages
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION" > /dev/null
+          "$sdkmanager" --install "platforms;android-37.0" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Release signing
@@ -59,7 +99,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.CLUE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.CLUE_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clue-release.jks"
             {
               echo "storeFile=$RUNNER_TEMP/clue-release.jks"
@@ -68,6 +108,9 @@ jobs:
               echo "keyPassword=$KEY_PASSWORD"
             } > keystore.properties
             echo "SIGNING=release" >> "$GITHUB_ENV"
+          elif [ "$RELEASE" = 1 ]; then
+            echo "::error::A release needs the four CLUE_KEY* / CLUE_KEYSTORE* secrets (see ClueClient/docs/BUILD.md)."
+            exit 1
           else
             echo "::warning::No release keystore secrets: APKs are signed with the debug key."
             echo "SIGNING=debug" >> "$GITHUB_ENV"
@@ -75,42 +118,102 @@ jobs:
           fi
 
       - name: JVM tests
-        run: ./gradlew :app:testNonRootDebugUnitTest
+        run: ./gradlew :app:testNonRootDebugUnitTest $VERSION_ARG
 
       - name: Build both variants
         run: |
-          version=$(grep -m1 -oE 'versionName "[^"]+"' app/build.gradle | cut -d'"' -f2)
-          if [ "${GITHUB_REF_TYPE}" = tag ]; then version="${GITHUB_REF_NAME#v}"; else version="$version-$(git rev-parse --short HEAD)"; fi
           suffix=""; [ "$SIGNING" = debug ] && suffix="-debugsigned"
           apk=app/build/outputs/apk/nonRoot/release/app-nonRoot-release.apk
           mkdir -p dist
-          ./gradlew :app:assembleNonRootRelease $SIGN_ARG
-          cp "$apk" "dist/clue-$version-standard$suffix.apk"
-          ./gradlew :app:assembleNonRootRelease -PclueGameCategory $SIGN_ARG
-          cp "$apk" "dist/clue-$version-game$suffix.apk"
+          ./gradlew :app:assembleNonRootRelease $SIGN_ARG $VERSION_ARG
+          cp "$apk" "dist/clue-$VERSION-standard$suffix.apk"
+          ./gradlew :app:assembleNonRootRelease -PclueGameCategory $SIGN_ARG $VERSION_ARG
+          cp "$apk" "dist/clue-$VERSION-game$suffix.apk"
           ls -l dist
 
-      - name: Check the game category in each APK
+      - name: Check each APK (game category, package, version, signature)
         run: |
-          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
           for f in dist/*.apk; do
-            n=$("$aapt2" dump xmltree --file AndroidManifest.xml "$f" | grep -c 'android:isGame' || true)
+            n=$("$bt/aapt2" dump xmltree --file AndroidManifest.xml "$f" | grep -c 'android:isGame' || true)
             case "$f" in
               *-game*) [ "$n" -ge 1 ] || { echo "::error::$f lacks android:isGame"; exit 1; } ;;
               *)       [ "$n" -eq 0 ] || { echo "::error::$f declares android:isGame"; exit 1; } ;;
             esac
-            echo "$f: isGame entries=$n"
+            badging=$("$bt/aapt2" dump badging "$f" | head -1)
+            echo "$f: $badging (isGame entries=$n)"
+            echo "$badging" | grep -q "name='com.clue.client'" || { echo "::error::$f is not com.clue.client"; exit 1; }
+            if [ "$RELEASE" = 1 ]; then
+              echo "$badging" | grep -q "versionName='$VERSION'" || { echo "::error::$f is not versionName $VERSION"; exit 1; }
+            fi
+            certs=$("$bt/apksigner" verify --print-certs "$f")
+            echo "$certs" | grep -E 'Signer #1 certificate (DN|SHA-256 digest)'
+            if [ "$SIGNING" = release ] && echo "$certs" | grep -q 'CN=Android Debug'; then
+              echo "::error::$f is signed with a debug key"; exit 1
+            fi
           done
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@v4
         with:
           name: clue-apks
-          path: ClueClient/dist/*.apk
+          path: |
+            ClueClient/dist/*.apk
+            ClueClient/dist/SHA256SUMS.txt
           if-no-files-found: error
 
-      - name: GitHub Release (tags)
-        if: github.ref_type == 'tag'
+      - name: Draft GitHub Release
+        if: env.RELEASE == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.apk --title "Clue $GITHUB_REF_NAME" --generate-notes
+          tag="v$VERSION"
+          prerelease=""; case "$VERSION" in *-rc.*) prerelease="--prerelease" ;; esac
+
+          if state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$state" = true ]; then
+              echo "Replacing the existing draft $tag"
+              gh release delete "$tag" --yes
+            else
+              echo "::error::$tag is already published"; exit 1
+            fi
+          fi
+
+          # Changes since the last published Clue release; the first one counts from Moonlight 12.2,
+          # the upstream tag this fork was imported from.
+          prev=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+          [ -n "$prev" ] || prev=v12.2
+          changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f previous_tag_name="$prev" --jq .body)
+
+          {
+            echo "Android client for [ClueHost](https://github.com/DanielD2G/ClueHost) game streaming, based on Moonlight 12.2."
+            echo
+            echo "## Downloads"
+            echo
+            echo "| File | Use it for |"
+            echo "|---|---|"
+            echo "| \`clue-$VERSION-standard.apk\` | Most devices. Recommended; lets the Lenovo Legion Tab run at 165 Hz. |"
+            echo "| \`clue-$VERSION-game.apk\` | Declares Clue as a game, for OEM game modes such as Xiaomi Game Turbo. |"
+            echo
+            echo "Both are \`com.clue.client\` with the same signature: either installs over the other, or over an earlier Clue release, and keeps your pairing and settings."
+            echo
+            echo "## Install"
+            echo
+            echo "Download the APK on the tablet and open it (allow installing from your browser or file manager), or from a PC: \`adb install -r clue-$VERSION-standard.apk\`. To pair, pick ClueHost in the host picker at the top right and type the PIN Clue shows on the **Pair** page of the ClueHost app."
+            echo
+            echo "## SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "## Changes"
+            echo
+            echo "$changes"
+          } > "$RUNNER_TEMP/notes.md"
+
+          gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
+            --draft $prerelease --target "$GITHUB_SHA" \
+            --title "Clue $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Draft: $(gh release view "$tag" --json url --jq .url)"
