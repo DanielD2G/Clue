@@ -51,7 +51,7 @@ public class FrameMeterView extends View {
     private static final int SPIKE = 0xFFFFB547;
 
     // Geometry in dp
-    private static final float GLOW = 14, W = 462, H = 156;
+    private static final float GLOW = 14, W = 500, H = 156;
     private static final float HEADER_Y = 24, RULE_Y = 36;
     private static final float FPS_X = 18, FPS_Y = 104;
     private static final float COL_A = 168, COL_A_VAL = 214, SPARK_TOP = 44, SPARK_BOTTOM = 72, SPARK_RIGHT = 326;
@@ -310,11 +310,12 @@ public class FrameMeterView extends View {
         labelPaint.setColor(LABEL);
     }
 
-    /** DroidDeck group radius (14dp) on all four corners; content keeps 18dp clear of the edges. */
+    /** DroidDeck HUD shape: 6dp corners on the left, a min(h/2, 56dp) curve on the right. The
+     *  panel is wide enough that the values end before the curve starts (W - 56dp). */
     private Path panelPath(RectF r) {
-        float k = 14 * dp;
+        float small = 6 * dp, big = Math.min(r.height() / 2, 56 * dp);
         Path p = new Path();
-        p.addRoundRect(r, new float[]{k, k, k, k, k, k, k, k}, Path.Direction.CW);
+        p.addRoundRect(r, new float[]{small, small, big, big, big, big, small, small}, Path.Direction.CW);
         return p;
     }
 
@@ -338,7 +339,7 @@ public class FrameMeterView extends View {
         c.drawText(clock, 0, clockLen, hx, hy, clockPaint);
         if (resLabel.length > 0) {
             float w = smallPaint.measureText(resLabel, 0, resLabel.length);
-            c.drawText(resLabel, 0, resLabel.length, ox + (W - 18) * dp - w, hy - 1 * dp, smallPaint);
+            c.drawText(resLabel, 0, resLabel.length, ox + (W - 60) * dp - w, hy - 1 * dp, smallPaint);
         }
 
         float fps, low1, low01, avgMs, net, host, dec, disp;
