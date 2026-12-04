@@ -469,6 +469,8 @@
     <string name="clue_mode_second_screen_line">Adds a screen and keeps your monitor on</string>
     <string name="clue_mode_mirror">Mirror</string>
     <string name="clue_mode_mirror_line">Shows your monitor as it is</string>
+    <string name="clue_mode_xbox">Xbox mode</string>
+    <string name="clue_mode_xbox_line">Your PC as a console, with Windows in Xbox mode</string>
     <string name="clue_modes_line">Choose a mode, or pick an app below</string>
     <string name="clue_mode_running">%1$s is running</string>
 

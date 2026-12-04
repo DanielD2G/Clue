@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: the Xbox mode button: Shape12 like the primary button, in Xbox green with white ink; a
+     light ring when focused by the controller -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="120" android:exitFadeDuration="120">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle"><corners android:radius="12dp" />
+            <gradient android:angle="315" android:startColor="#FF1FA81F" android:endColor="#FF128A12" />
+            <stroke android:width="2dp" android:color="#FFF2F4F7" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle"><corners android:radius="12dp" />
+            <gradient android:angle="315" android:startColor="#FF128A12" android:endColor="#FF0C640C" /></shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle"><corners android:radius="12dp" />
+            <gradient android:angle="315" android:startColor="#FF169C16" android:endColor="#FF107C10" /></shape>
+    </item>
+</selector>

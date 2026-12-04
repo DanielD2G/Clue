@@ -86,7 +86,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private boolean showHiddenApps;
     private HashSet<Integer> hiddenAppIds = new HashSet<>();
     // CLUE: the host's launch modes (null until its app list has them) and the PC's name
-    private NvApp desktopMode, secondScreenMode, mirrorMode;
+    private NvApp desktopMode, secondScreenMode, mirrorMode, xboxMode;
     private boolean modesShown;
     private String computerName;
 
@@ -579,7 +579,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 boolean updated = false;
 
                 // CLUE: the launch modes go to the buttons at the top; only apps go to the tiles
-                NvApp desktop = null, secondScreen = null, mirror = null;
+                NvApp desktop = null, secondScreen = null, mirror = null, xbox = null;
                 List<NvApp> appList = new ArrayList<>();
                 for (NvApp app : fullAppList) {
                     if (app.getAppId() == LaunchModes.DESKTOP_ID) {
@@ -591,6 +591,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     else if (app.getAppId() == LaunchModes.MIRROR_ID) {
                         mirror = app;
                     }
+                    else if (app.getAppId() == LaunchModes.XBOX_ID) {
+                        xbox = app;
+                    }
                     else {
                         appList.add(app);
                     }
@@ -598,6 +601,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 desktopMode = desktop;
                 secondScreenMode = secondScreen;
                 mirrorMode = mirror;
+                xboxMode = xbox;
                 refreshModes();
 
                 // First handle app updates and additions
@@ -791,7 +795,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private String runningAppName(int appId) {
         if (LaunchModes.isModeId(appId)) {
             return getString(appId == LaunchModes.DESKTOP_ID ? R.string.clue_mode_desktop :
-                    appId == LaunchModes.SECOND_SCREEN_ID ? R.string.clue_mode_second_screen : R.string.clue_mode_mirror);
+                    appId == LaunchModes.SECOND_SCREEN_ID ? R.string.clue_mode_second_screen :
+                    appId == LaunchModes.XBOX_ID ? R.string.clue_mode_xbox : R.string.clue_mode_mirror);
         }
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
@@ -1034,17 +1039,21 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         final Button desktop = findViewById(R.id.clue_mode_desktop);
         final Button secondScreen = findViewById(R.id.clue_mode_second_screen);
         final Button mirror = findViewById(R.id.clue_mode_mirror);
+        final Button xbox = findViewById(R.id.clue_mode_xbox);
         desktop.setNextFocusLeftId(com.limelight.ui.ClueRail.tabId(LauncherUi.TAB_LIBRARY));
         desktop.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_monitor, 0xFF03111F), null, null, null);
         secondScreen.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_second_screen, getResources().getColor(R.color.clue_accent)), null, null, null);
         mirror.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_mirror, getResources().getColor(R.color.clue_accent)), null, null, null);
+        xbox.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_xbox, 0xFFFFFFFF), null, null, null);
         desktop.setOnClickListener(v -> startMode(desktopMode));
         secondScreen.setOnClickListener(v -> startMode(secondScreenMode));
         mirror.setOnClickListener(v -> startMode(mirrorMode));
+        xbox.setOnClickListener(v -> startMode(xboxMode));
         View.OnFocusChangeListener lineOnFocus = (v, hasFocus) -> refreshModeLine();
         desktop.setOnFocusChangeListener(lineOnFocus);
         secondScreen.setOnFocusChangeListener(lineOnFocus);
         mirror.setOnFocusChangeListener(lineOnFocus);
+        xbox.setOnFocusChangeListener(lineOnFocus);
         ((TextView) findViewById(R.id.clue_modes_title)).setText(computerName);
     }
 
@@ -1060,11 +1069,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (launcherUi == null) {
             return;
         }
-        boolean show = desktopMode != null || secondScreenMode != null || mirrorMode != null;
+        boolean show = desktopMode != null || secondScreenMode != null || mirrorMode != null || xboxMode != null;
         findViewById(R.id.clue_modes).setVisibility(show ? View.VISIBLE : View.GONE);
         findViewById(R.id.clue_mode_desktop).setVisibility(desktopMode != null ? View.VISIBLE : View.GONE);
         findViewById(R.id.clue_mode_second_screen).setVisibility(secondScreenMode != null ? View.VISIBLE : View.GONE);
         findViewById(R.id.clue_mode_mirror).setVisibility(mirrorMode != null ? View.VISIBLE : View.GONE);
+        findViewById(R.id.clue_mode_xbox).setVisibility(xboxMode != null ? View.VISIBLE : View.GONE);
         int top = firstModeId();
         carousel.setNextFocusUpId(show ? top : R.id.launcher_host);
         findViewById(R.id.launcher_host).setNextFocusDownId(show ? top : R.id.launcher_carousel);
@@ -1102,6 +1112,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         else if (findViewById(R.id.clue_mode_mirror).hasFocus()) {
             line.setText(R.string.clue_mode_mirror_line);
         }
+        else if (findViewById(R.id.clue_mode_xbox).hasFocus()) {
+            line.setText(R.string.clue_mode_xbox_line);
+        }
         else {
             line.setText(R.string.clue_modes_line);
         }
@@ -1122,6 +1135,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private int firstModeId() {
         return desktopMode != null ? R.id.clue_mode_desktop :
+                xboxMode != null ? R.id.clue_mode_xbox :
                 secondScreenMode != null ? R.id.clue_mode_second_screen : R.id.clue_mode_mirror;
     }
 

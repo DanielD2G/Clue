@@ -273,6 +273,27 @@
                             android:text="@string/clue_mode_desktop"
                             android:nextFocusUp="@+id/launcher_host"
                             android:nextFocusDown="@+id/launcher_carousel"
+                            android:nextFocusRight="@+id/clue_mode_xbox" />
+
+                        <!-- Xbox mode comes second and has its own look: Xbox green, white ink.
+                             AppView shows it when the host offers the mode; while it is gone,
+                             the focus passes through it to its neighbours. -->
+                        <Button
+                            android:id="@+id/clue_mode_xbox"
+                            style="@style/ClueXboxButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/clue_home_hero_button"
+                            android:layout_marginStart="12dp"
+                            android:minWidth="180dp"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="28dp"
+                            android:drawablePadding="12dp"
+                            android:textSize="18sp"
+                            android:text="@string/clue_mode_xbox"
+                            android:visibility="gone"
+                            android:nextFocusUp="@+id/launcher_host"
+                            android:nextFocusDown="@+id/launcher_carousel"
+                            android:nextFocusLeft="@+id/clue_mode_desktop"
                             android:nextFocusRight="@+id/clue_mode_second_screen" />
 
                         <Button
@@ -295,7 +316,7 @@
                             android:text="@string/clue_mode_second_screen"
                             android:nextFocusUp="@+id/launcher_host"
                             android:nextFocusDown="@+id/launcher_carousel"
-                            android:nextFocusLeft="@+id/clue_mode_desktop"
+                            android:nextFocusLeft="@+id/clue_mode_xbox"
                             android:nextFocusRight="@+id/clue_mode_mirror" />
 
                         <Button

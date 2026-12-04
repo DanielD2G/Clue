@@ -50,8 +50,9 @@ Clue es un fork de [moonlight-android](https://github.com/moonlight-stream/moonl
 
 ## Modos de inicio
 
-- ClueHost publica tres modos con IDs fijos (`LaunchModes.java`, igual que `src/launch_modes.h` en ClueHost). La Library los muestra arriba, separados del carrusel de apps:
+- ClueHost publica cuatro modos con IDs fijos (`LaunchModes.java`, igual que `src/launch_modes.h` en ClueHost). La Library los muestra arriba, separados del carrusel de apps:
   - **Desktop**: una sola pantalla virtual que reemplaza al monitor del PC.
+  - **Xbox mode**: la pantalla de Desktop, con Windows en su modo Xbox. El host solo lo publica en las PCs cuyo Windows lo tiene; su botón es el verde, justo después de Desktop.
   - **Second screen**: agrega una pantalla virtual y deja el monitor encendido.
   - **Mirror**: transmite el monitor del PC tal cual.
 - Los modos se reconocen por ID, nunca por nombre. Las apps de la lista siempre reemplazan al monitor.
