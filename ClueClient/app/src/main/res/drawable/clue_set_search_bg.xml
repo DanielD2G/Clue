@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: settings search field: 2dp accent border on a dark navy fill -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="10dp" />
+    <solid android:color="@color/clue_set_search_fill" />
+    <stroke android:width="2dp" android:color="@color/clue_accent" />
+</shape>

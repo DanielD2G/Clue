@@ -172,6 +172,13 @@ public class SeekBarPreference extends DialogPreference
         return currentValue;
     }
 
+    // CLUE: the value as the dialog shows it, for the row's value box in the settings list
+    public String getValueText() {
+        int value = shouldPersist() ? getPersistedInt(defaultValue) : currentValue;
+        String t = divisor != 1 ? String.format((Locale)null, "%.1f", value / (float)divisor) : String.valueOf(value);
+        return suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix);
+    }
+
     @Override
     public void showDialog(Bundle state) {
         super.showDialog(state);
@@ -184,6 +191,7 @@ public class SeekBarPreference extends DialogPreference
                     currentValue = seekBar.getProgress();
                     persistInt(seekBar.getProgress());
                     callChangeListener(seekBar.getProgress());
+                    notifyChanged(); // CLUE: refresh the value shown on the row
                 }
 
                 getDialog().dismiss();

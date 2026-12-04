@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: DroidDeck settings dropdown box shown on list rows (and the value box of slider rows):
+     52dp, 10dp radius, surfaceVariant fill, 1dp line2 border, 15sp semibold value and a small caret.
+     Decoration only: the whole row stays the click and focus target. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clue_set_control"
+    android:layout_width="wrap_content"
+    android:layout_height="52dp"
+    android:minWidth="168dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="12dp"
+    android:background="@drawable/clue_set_dropdown_bg"
+    android:focusable="false"
+    android:clickable="false">
+
+    <TextView
+        android:id="@+id/clue_set_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxWidth="280dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="@color/clue_launcher_text"
+        android:textSize="15sp"
+        android:fontFamily="sans-serif-medium" />
+
+    <ImageView
+        android:id="@+id/clue_set_caret"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginStart="10dp"
+        android:src="@drawable/clue_set_ic_caret"
+        android:tint="@color/clue_launcher_text_dim"
+        android:importantForAccessibility="no" />
+</LinearLayout>
