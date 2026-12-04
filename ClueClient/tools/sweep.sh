@@ -7,7 +7,7 @@
 # Usage: tools/sweep.sh <secs> "<format> <kbps> [fps]" ...
 #   format: auto | forceh265 | forceav1 | neverh265; fps: 30..165 (default: whatever Clue has saved)
 #   e.g. tools/sweep.sh 120 "forceh265 150000 120" "forceh265 150000 165"
-# Env: CLUE_APP (host app), CLUE_TRACES (trace folder), CLUE_SWEEP_OUT (results file),
+# Env: CLUE_APP (host app), CLUE_PC (paired PC name, default DanielsPC), CLUE_TRACES (trace folder), CLUE_SWEEP_OUT (results file),
 #      CLUE_VSYNC_MS (panel vsync; read from dumpsys display per run by default),
 #      CLUE_HOST_LOGS (Vibepollo log folder).
 # Host fields come only from log lines written after the run started (byte offset saved at launch);
