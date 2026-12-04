@@ -181,12 +181,12 @@ jobs:
             fi
           fi
 
-          # Changes since the last published Clue release; the first one counts from Moonlight 12.2,
-          # the upstream tag this fork was imported from.
+          # Pull requests since the last published Clue release; for the first one GitHub lists
+          # every pull request merged so far.
           prev=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
-          [ -n "$prev" ] || prev=v12.2
+          prev_arg=(); [ -n "$prev" ] && prev_arg=(-f previous_tag_name="$prev")
           changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f previous_tag_name="$prev" --jq .body)
+            -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" "${prev_arg[@]}" --jq .body)
 
           {
             echo "Android client for [ClueHost](https://github.com/DanielD2G/ClueHost) game streaming, based on Moonlight 12.2."

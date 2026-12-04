@@ -84,7 +84,7 @@ La versión vive en un solo lugar: `clueVersion` en `ClueClient/gradle.propertie
 2. Generá el release, de una de estas dos formas:
    - Pusheá un tag: `git tag v0.1.0 && git push origin v0.1.0` (o `v0.1.0-rc.1` para una candidata).
    - O corré el workflow a mano con la versión, sin crear el tag: `gh workflow run build-apk.yml -R DanielD2G/Clue --ref main -f version=0.1.0`.
-3. CI compila con esa versión exacta y crea un release **en borrador** `v<versión>`, con los dos APK, `SHA256SUMS.txt` y notas (qué APK usar, cómo instalar, SHA-256 y los PR desde el release anterior; el primero cuenta desde Moonlight 12.2). Las candidatas `-rc.N` se marcan como prerelease.
+3. CI compila con esa versión exacta y crea un release **en borrador** `v<versión>`, con los dos APK, `SHA256SUMS.txt` y notas (qué APK usar, cómo instalar, SHA-256 y los PR desde el release anterior; el primero lista todos los PR mergeados hasta ese momento). Las candidatas `-rc.N` se marcan como prerelease.
 4. Revisá el borrador en [Releases](https://github.com/DanielD2G/Clue/releases) y publicalo a mano. Si no había tag, GitHub lo crea al publicar, sobre el commit que se compiló.
 
 La versión del tag tiene que coincidir con `clueVersion` (sin el `-rc.N`); si no, el workflow falla. Si se vuelve a correr para una versión que todavía es borrador, reemplaza ese borrador; si ya está publicada, falla.
