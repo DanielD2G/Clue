@@ -18,8 +18,8 @@ Inventario de diciembre de 2026 de cada ajuste del cliente Clue y de la app de e
 ## Resumen
 
 - **Cliente:** 53 filas visibles en 11 categorías, más 8 claves ocultas (experimentos que se activan por `adb` y marcas de migración).
-- **Quitadas en este cambio:** 3 filas (*Unlock all possible frame rates*, *Use small box art*, *Optimize game settings*), el parche de HDR de la SHIELD TV, la categoría Help comentada y 17 strings huérfanos en todos los idiomas.
-- **Decisiones para Daniel:** 9 ítems al final del documento.
+- **Quitadas en este cambio:** 7 filas (*Unlock all possible frame rates*, *Use small box art*, *Optimize game settings*, *Video frame pacing*, *Allow refresh rate reduction*, *Enable system equalizer support* y *Show latency message after streaming*), las resoluciones 360p y 480p, el parche de HDR de la SHIELD TV, la categoría Help comentada y los strings que quedaron huérfanos, en todos los idiomas. Quedan 46 filas visibles.
+- **Decisiones:** Daniel resolvió las 9; el detalle está en [Decisiones tomadas](#decisiones-tomadas). Quedan dos pendientes para otro cambio.
 - **Host:** 131 claves (las 130 del schema más `adapter_pnp_id`, que se guarda sin mostrarse). Son 83 vigentes, 10 redundantes con los modos de inicio, 2 fijadas, 24 inaplicables y 12 sin efecto. Recomiendo quitar 31 y fijar y ocultar otras 3. Detalle en la [segunda parte](#app-de-escritorio-de-cluehost).
 
 ## Cliente Clue
@@ -30,13 +30,13 @@ La pantalla de ajustes es `StreamSettings`, que infla `res/xml/preferences.xml` 
 
 | Ajuste (clave) | Qué hace hoy | Clase | Recomendación |
 |---|---|---|---|
-| Video resolution (`list_resolution`) | Resolución pedida al host, en `Game.java:552` (`setResolution`). La primera vez se fija la nativa del panel (`PreferenceConfiguration.java:371`). La lista agrega la nativa y oculta la 1440p y la 4K si el decodificador no llega (`StreamSettings.java:945`). | Vigente | Dejar. Ver la decisión sobre 360p y 480p. |
+| Video resolution (`list_resolution`) | Resolución pedida al host, en `Game.java:552` (`setResolution`). La primera vez se fija la nativa del panel (`PreferenceConfiguration.java:371`). La lista agrega la nativa y oculta la 1440p y la 4K si el decodificador no llega (`StreamSettings.java:945`). | Vigente | Dejar. **Sin 360p ni 480p** (decisión 3). |
 | Video frame rate (`list_fps`) | fps pedidos al host, en `Game.java:526`. La lista oculta lo que el panel no muestra (`StreamSettings.java:992`). El default es el modo más rápido del panel (`PreferenceConfiguration.java:408`). | Vigente | Dejar. |
 | Video bitrate (`seekbar_bitrate_kbps`) | Bitrate pedido al host, en `Game.java:556`. Va de 0,5 a 300 Mbps. | Vigente | Dejar. |
-| Video frame pacing (`frame_pacing`) | `clue` activa el presentador propio (`MediaCodecDecoderRenderer.java:1096`). `latency`, `balanced`, `cap-fps` y `smoothness` son los modos de Moonlight, y siguen vivos en `MediaCodecDecoderRenderer.java:1116` y `:1260`. Los usan los scripts de medición (`PreferenceConfiguration.applyCluePacingExtra`) y son la salida de las tablets con API menor a 33 (`Game.java:528`). | Vigente; los modos de Moonlight, dudosos | Dejar por ahora. Ver la decisión 1. |
+| Video frame pacing (`frame_pacing`) | `clue` activa el presentador propio (`MediaCodecDecoderRenderer.java:1096`). `latency`, `balanced`, `cap-fps` y `smoothness` son los modos de Moonlight, y siguen vivos en `MediaCodecDecoderRenderer.java:1116` y `:1260`. Los usan los scripts de medición (`PreferenceConfiguration.applyCluePacingExtra`) y son la salida de las tablets con API menor a 33 (`Game.java:528`). | Fijada (`clue`) | **Quitada** (decisión 1). Los modos de Moonlight quedan en el código y se fuerzan solo por `adb` para medir (`ClueClient/docs/measurements/README.md`). |
 | Stretch video to full-screen (`checkbox_stretch_video`) | Estira el video e ignora los insets, en `Game.java:292` y `:1033`. | Vigente | Dejar. |
 | Surround sound configuration (`list_audio_config`) | Canales pedidos al host, en `Game.java:564`. AAudio abre 5.1 y 7.1 solo desde `MIN_SDK_SURROUND` y si no, pasa a AudioTrack (`java/com/clue/audio/ClueAudio.java:55`). | Vigente | Dejar. |
-| Enable system equalizer support (`checkbox_enable_audiofx`) | Abre una sesión de efectos de audio, y eso obliga a usar AudioTrack en vez de AAudio (`ClueAudio.java:56`, `AndroidAudioRenderer.java`). O sea que suma latencia de audio. | Vigente, pero contra las reglas | Ver la decisión 2. |
+| Enable system equalizer support (`checkbox_enable_audiofx`) | Abre una sesión de efectos de audio, y eso obliga a usar AudioTrack en vez de AAudio (`ClueAudio.java:56`, `AndroidAudioRenderer.java`). O sea que suma latencia de audio. | Vigente, pero contra las reglas | **Quitada** (decisión 2). AAudio queda fijo; AudioTrack sigue como respaldo. |
 
 ### Controller
 
@@ -81,28 +81,28 @@ Todas siguen el camino de entrada de Moonlight, que Clue no reemplazó.
 | Ajuste (clave) | Qué hace hoy | Clase | Recomendación |
 |---|---|---|---|
 | Picture-in-Picture observer mode (`checkbox_enable_pip`) | `Game.java:741`. | Vigente | Dejar. |
-| Language (`list_languages`) | Desde Android 13 abre el idioma por app del sistema (`LanguagePreference.java:31`); el valor guardado se migra al sistema y vuelve a "default" (`UiHelper.java:71`). El summary dice "Language to use for Moonlight". | Vigente | Renombrar el summary. Ver la decisión 6. |
+| Language (`list_languages`) | Desde Android 13 abre el idioma por app del sistema (`LanguagePreference.java:31`); el valor guardado se migra al sistema y vuelve a "default" (`UiHelper.java:71`). El summary decía "Language to use for Moonlight". | Vigente | Dejar. **Summary corregido** a "Language to use for Clue" (decisión 6). |
 | Use small box art (`checkbox_small_icon_mode`) | La Library siempre usa la tarjeta de portada (`grid/AppGridAdapter.java:80`, con un `if (true)` de Clue), así que el valor no cambiaba nada. | Sin efecto | **Quitada**, junto con `SmallIconCheckboxPreference` y los layouts `app_grid_item*`. |
 | Back Menu (`checkbox_enable_quit_dialog`) | El menú del juego de Artemis al apretar atrás (`Game.java:2195`, `:2289` y `:3065`, `ControllerHandler.java:2400`). | Vigente | Dejar. |
-| Smart Clipboard Sync (`checkbox_smart_clipboard_sync`) | `Game.java:3114` y `:3156`. El summary dice "(requires Apollo)". | Vigente | Renombrar el summary ("requires ClueHost" o nada). |
+| Smart Clipboard Sync (`checkbox_smart_clipboard_sync`) | `Game.java:3114` y `:3156`. El summary decía "(requires Apollo)". | Vigente | Dejar. **Summary corregido**, sin la mención (decisión 9). |
 | Clipboard Sync Toast (`checkbox_smart_clipboard_sync_toast`) | `Game.java:3245`. | Vigente | Dejar. |
 | Hide clipboard content (`checkbox_hide_clipboard_content`) | `Game.java:3298`. | Vigente | Dejar. |
 | Disable default Special Keys (`checkbox_enable_clear_default_special_button`) | `GameMenu.java:167`. | Vigente | Dejar. |
 | Import special keys (`import_special_button_file`) | Importa un JSON con atajos para el menú del juego (`StreamSettings.java:1162`). | Vigente | Dejar. |
-| Custom Keys help (`option_help_custom_keys`) | Abre la wiki del fork de Artemis (ClassicOldSong). | Vigente, pero externa | Ver la decisión 7. |
+| Custom Keys help (`option_help_custom_keys`) | Abre la wiki del fork de Artemis (ClassicOldSong). | Vigente, pero externa | Dejar (decisión 7). Pendiente: escribir el formato del JSON en `docs/`. |
 
 ### Advanced
 
 | Ajuste (clave) | Qué hace hoy | Clase | Recomendación |
 |---|---|---|---|
 | Unlock all possible frame rates (`checkbox_unlock_fps`) | Solo cambiaba la lista de fps: con la opción activada mostraba también los valores que el panel no puede mostrar (`StreamSettings.java:992`). Clue ya ofrece 120, 144 y 165 según el panel. | Fijada (apagada) | **Quitada.** Los fps que el panel no muestra quedan siempre ocultos. |
-| Allow refresh rate reduction (`checkbox_reduce_refresh_rate`) | Solo cuenta con el pacing `balanced` (`Game.java:867`). Con el presentador de Clue, que es el default, no hace nada. | Sin efecto con el default | Ver la decisión 1. |
+| Allow refresh rate reduction (`checkbox_reduce_refresh_rate`) | Solo cuenta con el pacing `balanced` (`Game.java:867`). Con el presentador de Clue, que es el default, no hace nada. | Sin efecto con el default | **Quitada** (decisión 1). Al forzar por `adb` Balanced with FPS limit o Prefer smoothest video, la tablet puede bajar la frecuencia del panel, como hacían esos modos con la opción activada. |
 | Disable warning messages (`checkbox_disable_warnings`) | `Game.java:2704` y `:2795`. | Vigente | Dejar. |
-| Change codec settings (`video_format`) | Fuerza AV1, HEVC o H.264 (`MediaCodecDecoderRenderer.java:250`, `:265` y `:293`). Los scripts de medición lo cambian por `adb`. | Vigente | Dejar. Ver la decisión 5 sobre "Always H.264". |
-| Enable HDR (`checkbox_enable_hdr`) | `Game.java:426`. Se oculta en pantallas sin HDR10: en la POCO Pad, que solo tiene Dolby Vision, no aparece; en la Legion sí. | Vigente | Dejar. Ver la decisión 8. |
+| Change codec settings (`video_format`) | Fuerza AV1, HEVC o H.264 (`MediaCodecDecoderRenderer.java:250`, `:265` y `:293`). Los scripts de medición lo cambian por `adb`. | Vigente | Dejar, con "Always H.264" incluido (decisión 5). |
+| Enable HDR (`checkbox_enable_hdr`) | `Game.java:426`. Se oculta en pantallas sin HDR10: en la POCO Pad, que solo tiene Dolby Vision, no aparece; en la Legion sí. | Vigente | Dejar (decisión 8). |
 | Force full range video (`checkbox_full_range`) | `MediaCodecDecoderRenderer.java:479`. | Vigente | Dejar. |
 | Show performance stats (`checkbox_enable_perf_overlay`) | El medidor de frames de Clue (`Game.java:3326` y `:3353`) y el overlay de texto (`MediaCodecDecoderRenderer.java:1615`). | Vigente | Dejar. |
-| Show latency message after streaming (`checkbox_enable_post_stream_toast`) | Toast con los promedios de latencia de Moonlight (`Game.java:1175`). Según `AGENTS.md`, esos números no son confiables. | Vigente, pero engañosa | Ver la decisión 4. |
+| Show latency message after streaming (`checkbox_enable_post_stream_toast`) | Toast con los promedios de latencia de Moonlight (`Game.java:1175`). Según `AGENTS.md`, esos números no son confiables. | Vigente, pero engañosa | **Quitada** (decisión 4). El overlay y las trazas de Clue ya muestran la latencia; los promedios siguen en el detalle de los reportes de crash. |
 | Parche de HDR de la SHIELD TV (sin clave) | Deshabilitaba el toggle de HDR en un firmware de la SHIELD Android TV (`StreamSettings.java:1093`, `PreferenceConfiguration.java:635`). | Inaplicable | **Quitado.** |
 
 ### Clue
@@ -119,7 +119,8 @@ Todas siguen el camino de entrada de Moonlight, que Clue no reemplazó.
 |---|---|---|
 | Categoría Help comentada en `preferences.xml:329` (setup guide, troubleshooting, privacy) y su chequeo de Fire TV comentado en `StreamSettings.java:798` | Sin efecto | **Quitados.** La guía se abre desde el Help del riel y la privacidad está en la pestaña Clue. |
 | Strings huérfanos: `title_/summary_checkbox_touchscreen_trackpad`, `title_/summary_disable_frame_drop`, `title_osc_opacity`, `category_help`, `title_/summary_setup_guide`, `title_/summary_troubleshooting`, `summary_privacy_policy`, más los de las 3 filas quitadas | Sin efecto | **Quitados** de los 26 idiomas. |
-| Resoluciones 360p y 480p (`resolution_values`) | Vigentes, pero inútiles en paneles de 1600p o más | Decisión 3. |
+| Resoluciones 360p y 480p (`resolution_values`) | Vigentes, pero inútiles en paneles de 1600p o más | **Quitadas** (decisión 3). Una instalación que tenía una guardada pasa a la resolución nativa al arrancar (`ClueDefaults.isRemovedResolution`). |
+| Textos que nombraban a Moonlight, Apollo o Sunshine como el producto: summary de Language, Smart Clipboard Sync, prueba de red, emparejamiento, búsqueda de PCs, error del decodificador, permisos, "Server Command", sincronización del portapapeles y ayuda para agregar una PC | Vigentes | **Corregidos** en inglés y español (decisión 9): ahora dicen Clue o ClueHost. La atribución, los créditos y la licencia no se tocaron. Los otros 24 idiomas siguen con el texto viejo. |
 | Entrada nativa vertical en pantallas casi cuadradas (`StreamSettings.addNativeResolutionEntries`) | Inaplicable | La quita `DanielD2G/Clue#11`; acá no se toca. |
 | Otros strings huérfanos fuera de ajustes: `applist_details_id`, `applist_menu_cancel`, `applist_menu_tv_channel`, `applist_refresh_error_*`, `clue_qm_advanced_summary`, `clue_qm_end_session_title`, `launcher_tab_computers`, `local_network_rationale`, `pcview_menu_unpair_pc`, `wol_waking_pc` | Sin efecto | Otro cambio. Este solo cubre los de ajustes. |
 
@@ -133,7 +134,8 @@ No tienen fila en la pantalla. Quedan como están.
 | `clue_aaudio` | A/B entre AAudio y AudioTrack (`ClueAudio.PREF`). |
 | `clue_present`, `clue_drop_every` | Variante del presentador y descarte forzado para medir (`Game.java:2858` y `:2861`, `MediaCodecDecoderRenderer.java:338`). |
 | `clue_photon_test` | Prueba de botón a fotón (`PcView.java:169`). |
-| `clue_pacing_v2`, `clue_fps_native_v1`, `clue_touch_mode_v1` | Marcas de migraciones que corren una sola vez (`PreferenceConfiguration.java:394`, `:408` y `:427`). |
+| `clue_pacing_v3`, `clue_fps_native_v1`, `clue_touch_mode_v1` | Marcas de migraciones que corren una sola vez (`PreferenceConfiguration.applyClueFirstRunDefaults`). `clue_pacing_v3` reemplaza a `clue_pacing_v2`, que queda guardada y nadie la lee. |
+| `frame_pacing` | Sin fila desde este cambio. Vale `clue` salvo que un script de medición pase otro modo con `--es clue_pacing`. |
 
 ## Qué cambió en este PR
 
@@ -144,22 +146,38 @@ Un commit por grupo:
 3. **Optimize game settings (SOPS).** Quitada. El launch sigue mandando `sops=1`, así que el host ve lo mismo que antes.
 4. **Parche de HDR de la SHIELD TV.** Quitado.
 5. **Categoría Help comentada y strings huérfanos.** Quitados.
+6. **Video frame pacing y Allow refresh rate reduction.** Quitadas. El pacing queda fijo en el presentador de Clue. Los modos de Moonlight se fuerzan solo por `adb` para medir; cómo hacerlo está en `ClueClient/docs/measurements/README.md`.
+7. **Enable system equalizer support.** Quitada. AAudio queda fijo, con AudioTrack como respaldo cuando AAudio no abre.
+8. **Resoluciones 360p y 480p.** Quitadas de la lista.
+9. **Show latency message after streaming.** Quitada, con su toast y sus strings.
+10. **Textos.** Inglés y español nombran a Clue o ClueHost donde decían Moonlight, Apollo o Sunshine como producto.
 
 Nada de esto toca el pipeline de video, audio o entrada. Una instalación que tenía guardada alguna de las claves quitadas arranca igual: la clave queda en el archivo de preferencias y nadie la lee. *Reset streaming settings* sigue borrando `checkbox_unlock_fps`.
 
-Un caso borde: si alguien tenía *Unlock FPS* activado y eligió, por ejemplo, 165 fps en un panel de 120 Hz, el valor guardado se mantiene hasta que abra Ajustes. Ahí la lista lo baja al más alto que el panel admite, como ya pasaba con la opción apagada.
+Casos borde:
 
-## Decisiones para Daniel
+- **Unlock FPS:** si alguien lo tenía activado y eligió, por ejemplo, 165 fps en un panel de 120 Hz, el valor guardado se mantiene hasta que abra Ajustes. Ahí la lista lo baja al más alto que el panel admite, como ya pasaba con la opción apagada.
+- **Pacing:** la migración `clue_pacing_v3` pasa a `clue` a todas las instalaciones una vez, incluso a quien había elegido a mano un modo de Moonlight. Desde ahí solo lo cambian los scripts de medición, y su elección dura hasta la próxima corrida.
+- **Resolución:** una instalación con 360p o 480p guardada pasa a la resolución nativa del panel en el siguiente arranque. Probado en la Legion: `854x480` pasó a `3040x1904`.
+- **Ecualizador y aviso de latencia:** quien los tenía activados pierde el efecto; no hay nada que migrar.
 
-1. **Modos de frame pacing de Moonlight** (Lowest latency, Balanced, Balanced with FPS limit, Prefer smoothest video) **y "Allow refresh rate reduction"**. El presentador de Clue es el default y el que medimos. Los otros cuatro modos siguen funcionando, los usan los scripts de A/B y son el respaldo en Android 12 o anterior. *¿Los sacamos de la pantalla y los dejamos solo para `adb`?* Recomiendo sacarlos de la UI, mantener el código y el extra `clue_pacing` para medir, y quitar con ellos "Allow refresh rate reduction", que solo actúa en Balanced.
-2. **Enable system equalizer support.** Obliga a usar AudioTrack en vez de AAudio, o sea más latencia de audio, lo contrario de lo que pide `AGENTS.md`. *¿La quitamos?* Recomiendo quitarla y dejarla apagada fija.
-3. **Resoluciones 360p y 480p.** En tablets de 1600p no tienen uso. *¿Las sacamos de la lista?* Recomiendo sacarlas. Una instalación que las tenga elegidas seguiría transmitiendo igual; solo la fila mostraría el valor vacío hasta elegir otro.
-4. **Show latency message after streaming.** Muestra los promedios de Moonlight, que según `AGENTS.md` mezclan colas y relojes. *¿La quitamos o la pasamos a los datos de las trazas de Clue?* Recomiendo quitarla; las trazas ya guardan la latencia real.
-5. **Codec "Always H.264".** El cliente solo tiene que funcionar con ClueHost, que siempre tiene HEVC con NVENC. *¿Lo dejamos?* Recomiendo dejarlo: sirve para diagnosticar y no molesta.
-6. **Language.** En Android 13 o superior solo abre el idioma por app del sistema, y las pantallas nuevas de Clue están solo en inglés. *¿La quitamos?* Recomiendo dejarla y cambiar el summary ("Language to use for Clue").
-7. **Custom Keys help.** Apunta a la wiki del fork de Artemis. *¿La dejamos, o escribimos el formato del JSON en `docs/`?* Recomiendo moverlo a `docs/` más adelante y dejar el link mientras tanto.
-8. **Enable HDR.** ClueHost decide el HDR de la pantalla virtual. *¿Lo mantenemos en el cliente?* Recomiendo dejarlo: es lo que pide `hdrMode` en el launch, y sin él el host no sabe que el cliente lo quiere.
-9. **Textos con Moonlight o Apollo.** "Language to use for Moonlight" y "(requires Apollo)" siguen en 26 idiomas. *¿Los corrijo en inglés y dejo las traducciones como están?* Recomiendo corregir el inglés y el español, y quitar la mención en el resto.
+**Probado:** compila, pasan los 108 tests de JVM y la Legion TB323FU muestra bien las pestañas Video & Audio, Interface y Advanced, sin crashes. **Sin probar:** la POCO Pad y un stream real.
+
+## Decisiones tomadas
+
+Daniel resolvió las 9 decisiones de la auditoría el 2026-12-04.
+
+| # | Ítem | Decisión | Estado |
+|---|---|---|---|
+| 1 | Modos de frame pacing de Moonlight y *Allow refresh rate reduction* | Quitarlos de la pantalla. El presentador de Clue queda fijo y los modos se fuerzan por `adb` para medir. | Hecho. |
+| 2 | *Enable system equalizer support* | Quitarla; AAudio queda fijo. | Hecho. |
+| 3 | Resoluciones 360p y 480p | Quitarlas. Una guardada cae en la resolución por defecto. | Hecho; cae en la nativa del panel. |
+| 4 | *Show latency message after streaming* | Quitarla. | Hecho. |
+| 5 | Codec "Always H.264" | Dejarlo. | Sin cambios. |
+| 6 | Language | Dejarla y corregir el "for Moonlight". | Hecho. |
+| 7 | Custom Keys help | Dejar el link a la wiki de Artemis. | Sin cambios. **Pendiente:** escribir el formato del JSON en `docs/`. |
+| 8 | Enable HDR | Dejarlo. | Sin cambios. |
+| 9 | Textos con Moonlight o Apollo | Corregirlos en inglés y español, sin tocar atribución, créditos ni licencia. | Hecho. **Pendiente:** los otros 24 idiomas siguen con los textos viejos. |
 
 ## App de escritorio de ClueHost
 
