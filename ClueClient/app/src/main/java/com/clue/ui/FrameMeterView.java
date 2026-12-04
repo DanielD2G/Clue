@@ -38,27 +38,29 @@ public class FrameMeterView extends View {
     private static final int WINDOW = 2048;
 
     // Palette (DroidDeck-like, see docs/superpowers/specs/2026-12-03-clue-droiddeck-look.md)
-    private static final int ACCENT = 0xFF1E9BFF;
-    private static final int PANEL = 0xE60A1018;
-    private static final int TEXT = 0xFFFFFFFF;
-    private static final int LABEL = 0xFFAFC0D3;
-    private static final int DIM = 0xFF7F8FA3;
-    private static final int CODEC = 0xFF3DA5FF;
-    private static final int HDR = 0xFFFFC940;
-    private static final int DISP = 0xFF4FD8E0;
-    private static final int SPIKE = 0xFFFFB648;
+    // DroidDeck HUD palette (Graphite): accent, value, dim, lows, display and HDR inks
+    private static final int ACCENT = 0xFF1A9FFF;
+    private static final int PANEL = 0xE6121417;
+    private static final int TEXT = 0xFFF2F5F9;
+    private static final int LABEL = 0xFFE4E8EE;
+    private static final int DIM = 0xFF9AA4B2;
+    private static final int CODEC = 0xFF1A9FFF;
+    private static final int GRAPH = 0xFF5CB8FF;
+    private static final int HDR = 0xFFFFD54F;
+    private static final int DISP = 0xFF4DD0E1;
+    private static final int SPIKE = 0xFFFFB547;
 
     // Geometry in dp
-    private static final float GLOW = 14, W = 432, H = 146;
+    private static final float GLOW = 14, W = 456, H = 146;
     private static final float HEADER_Y = 24, RULE_Y = 36;
     private static final float FPS_X = 18, FPS_Y = 104;
-    private static final float COL_A = 140, COL_A_VAL = 186, SPARK_TOP = 44, SPARK_BOTTOM = 72, SPARK_RIGHT = 302;
-    private static final float COL_B = 314, COL_B_VAL = 356;
+    private static final float COL_A = 168, COL_A_VAL = 214, SPARK_TOP = 44, SPARK_BOTTOM = 72, SPARK_RIGHT = 326;
+    private static final float COL_B = 338, COL_B_VAL = 380;
     private static final float ROW = 17, ROWS_A_Y = 89, ROWS_B_Y = 55;
 
     private final float dp;
     private final Paint brandPaint, clockPaint, fpsPaint, unitPaint, labelPaint, valuePaint, smallPaint;
-    private final Paint sparkPaint, spikePaint, guidePaint, bitmapPaint;
+    private final Paint sparkPaint, haloPaint, spikePaint, guidePaint, bitmapPaint;
     private Bitmap chrome;
 
     private final char[] buf = new char[16];
@@ -122,8 +124,10 @@ public class FrameMeterView extends View {
 
         brandPaint = text(bold, 16 * sp, TEXT);
         clockPaint = text(medium, 13 * sp, DIM);
-        fpsPaint = text(bold, 44 * sp, TEXT);
+        fpsPaint = text(bold, 40 * sp, TEXT);
         fpsPaint.setLetterSpacing(-0.02f);
+        // The big number glows in the graph colour, as in DroidDeck's HUD (a text shadow: no allocation per draw)
+        fpsPaint.setShadowLayer(6 * dp, 0, 0, (GRAPH & 0x00FFFFFF) | 0xD9000000);
         unitPaint = text(medium, 14 * sp, DIM);
         labelPaint = text(medium, 13 * sp, LABEL);
         valuePaint = text(tabular, 14 * sp, TEXT);
@@ -131,9 +135,12 @@ public class FrameMeterView extends View {
         smallPaint = text(medium, 11 * sp, DIM);
 
         sparkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sparkPaint.setColor(ACCENT);
+        sparkPaint.setColor(GRAPH);
         sparkPaint.setStrokeWidth(1.6f * dp);
         sparkPaint.setStrokeCap(Paint.Cap.ROUND);
+        haloPaint = new Paint(sparkPaint);
+        haloPaint.setStrokeWidth(4.5f * dp);
+        haloPaint.setColor((GRAPH & 0x00FFFFFF) | 0x38000000);
         spikePaint = new Paint(sparkPaint);
         spikePaint.setColor(SPIKE);
         guidePaint = new Paint();
@@ -239,40 +246,44 @@ public class FrameMeterView extends View {
         drawChrome(new Canvas(chrome));
     }
 
-    /** The static part: panel, glow, rule and labels. Runs once per size change. */
+    /**
+     * The static part: panel, header wash, rule, glowing outline and labels. Runs once per size
+     * change. Follows DroidDeck's HUD frame: surface fill, an accent wash fading left to right over
+     * the header, an accent rule up to the curve, and an outline drawn twice blurred and once crisp.
+     */
     private void drawChrome(Canvas c) {
         float g = GLOW * dp;
         RectF r = new RectF(g, g, g + W * dp, g + H * dp);
         Path panel = panelPath(r);
-
-        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        glow.setStyle(Paint.Style.STROKE);
-        glow.setStrokeWidth(6 * dp);
-        glow.setColor(ACCENT);
-        glow.setAlpha(150);
-        glow.setMaskFilter(new BlurMaskFilter(10 * dp, BlurMaskFilter.Blur.NORMAL));
-        c.drawPath(panel, glow);
+        float ruleY = r.top + RULE_Y * dp;
+        float line = Math.max(1, dp);
 
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         fill.setColor(PANEL);
         c.drawPath(panel, fill);
 
-        // Faint inner gradient at the top, like light catching the glass
-        Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sheen.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.top + RULE_Y * dp,
-                0x221E9BFF, 0x001E9BFF, android.graphics.Shader.TileMode.CLAMP));
-        c.drawPath(panel, sheen);
-
-        Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
-        border.setStyle(Paint.Style.STROKE);
-        border.setStrokeWidth(2 * dp);
-        border.setColor(ACCENT);
-        c.drawPath(panel, border);
-
+        c.save();
+        c.clipPath(panel);
+        Paint wash = new Paint();
+        wash.setShader(new android.graphics.LinearGradient(r.left, 0, r.right, 0,
+                (ACCENT & 0x00FFFFFF) | 0x2E000000, ACCENT & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(r.left, r.top, r.right, ruleY + line, wash);
         Paint rule = new Paint();
-        rule.setColor(0x2E7FB8FF);
-        rule.setStrokeWidth(Math.max(1, dp));
-        c.drawLine(r.left + 2 * dp, r.top + RULE_Y * dp, r.right - 28 * dp, r.top + RULE_Y * dp, rule);
+        rule.setColor((ACCENT & 0x00FFFFFF) | 0x5A000000);
+        c.drawRect(r.left, ruleY, r.right, ruleY + line, rule);
+        c.restore();
+
+        float stroke = 2 * dp, h = stroke / 2;
+        Path outline = panelPath(new RectF(r.left + h, r.top + h, r.right - h, r.bottom - h));
+        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        glow.setStyle(Paint.Style.STROKE);
+        glow.setStrokeWidth(stroke);
+        glow.setColor(ACCENT);
+        glow.setMaskFilter(new BlurMaskFilter(4.7f * dp, BlurMaskFilter.Blur.NORMAL));
+        c.drawPath(outline, glow);
+        c.drawPath(outline, glow);
+        glow.setMaskFilter(null);
+        c.drawPath(outline, glow);
 
         // Brand: accent dot + "Clue"
         Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -289,7 +300,7 @@ public class FrameMeterView extends View {
         label(c, "HDR", ax, r.top + (ROWS_A_Y + 3 * ROW) * dp, HDR);
         String[] b = {"MS", "NET", "HOST", "DEC", "DISP", "LOSS"};
         for (int i = 0; i < b.length; i++) {
-            label(c, b[i], bxl, r.top + (ROWS_B_Y + i * ROW) * dp, i == 4 ? DISP : LABEL);
+            label(c, b[i], bxl, r.top + (ROWS_B_Y + i * ROW) * dp, i == 4 ? DISP : i == 1 ? ACCENT : DIM);
         }
     }
 
@@ -301,7 +312,7 @@ public class FrameMeterView extends View {
 
     /** Rounded on the left, a big curve on the right (the meter's signature shape). */
     private Path panelPath(RectF r) {
-        float small = 14 * dp, big = 58 * dp;
+        float small = 6 * dp, big = Math.min(r.height() / 2, 56 * dp);
         Path p = new Path();
         p.addRoundRect(r, new float[]{small, small, big, big, big, big, small, small}, Path.Direction.CW);
         return p;
@@ -359,6 +370,7 @@ public class FrameMeterView extends View {
         float guideY = sb - (sb - st) * 0.5f; // the target frame time sits at half height
         c.drawLine(sl, guideY, sr, guideY, guidePaint);
         if (n >= 2) {
+            c.drawLines(sparkLines, 0, (n - 1) * 4, haloPaint);
             c.drawLines(sparkLines, 0, (n - 1) * 4, sparkPaint);
             if (spikeCount > 0) {
                 c.drawLines(spikeLines, 0, spikeCount * 4, spikePaint);
