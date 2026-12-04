@@ -109,7 +109,6 @@
     <string name="toast_reset_osc_success">Kontrol di layar diatur ulang ke default</string>
     <string name="resolution_prefix_native_landscape">(Lanskap)</string>
     <string name="resolution_prefix_native_portrait">(Potret)</string>
-    <string name="summary_checkbox_enable_audiofx">Mengizinkan efek audio berfungsi saat streaming, tetapi dapat meningkatkan latensi audio</string>
     <string name="category_input_settings">Pengaturan Masukan</string>
     <string name="title_checkbox_vibrate_fallback">Meniru dukungan gemuruh dengan getaran</string>
     <string name="suffix_seekbar_deadzone">%</string>
@@ -145,7 +144,6 @@
     <string name="resolution_prefix_native_fullscreen">Layar Penuh Asli</string>
     <string name="category_audio_settings">Pengaturan Audio</string>
     <string name="title_audio_config_list">Konfigurasi suara surround</string>
-    <string name="title_checkbox_enable_audiofx">Aktifkan dukungan equalizer sistem</string>
     <string name="title_checkbox_multi_controller">Deteksi kehadiran gamepad otomatis</string>
     <string name="summary_checkbox_multi_controller">Menghapus centang opsi ini memaksa gamepad untuk selalu ada</string>
     <string name="summary_checkbox_vibrate_fallback">Getarkan perangkat Anda untuk meniru gemuruh jika gamepad Anda tidak mendukungnya</string>

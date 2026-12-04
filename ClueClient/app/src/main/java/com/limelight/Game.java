@@ -2868,7 +2868,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 clueTraceSession = com.clue.trace.TraceSession.start(Game.this, clueMeta);
             }
 
-            conn.start(new AndroidAudioRenderer(Game.this, prefConfig.enableAudioFx),
+            conn.start(new AndroidAudioRenderer(Game.this),
                     decoderRenderer, Game.this);
         }
     }

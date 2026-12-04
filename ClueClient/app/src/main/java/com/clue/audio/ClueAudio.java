@@ -48,12 +48,9 @@ public final class ClueAudio {
         return sdkInt >= MIN_SDK;
     }
 
-    /**
-     * Whether to try AAudio for this stream. Audio effects need an AudioTrack session, so they
-     * keep the upstream path.
-     */
-    public static boolean shouldTry(int sdkInt, boolean prefEnabled, boolean enableAudioFx, int channelCount) {
-        if (sdkInt < MIN_SDK || !prefEnabled || enableAudioFx) {
+    /** Whether to try AAudio for this stream. */
+    public static boolean shouldTry(int sdkInt, boolean prefEnabled, int channelCount) {
+        if (sdkInt < MIN_SDK || !prefEnabled) {
             return false;
         }
         return channelCount <= 2 || sdkInt >= MIN_SDK_SURROUND;

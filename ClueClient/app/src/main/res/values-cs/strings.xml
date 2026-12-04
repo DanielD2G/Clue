@@ -6,7 +6,6 @@
     <string name="conn_client_latency_hw">zpoždění hardwarového dekodéru:</string>
     <string name="conn_terminated_title">Spojení ukončeno</string>
     <string name="resolution_prefix_native_fullscreen">Nativní celá obrazovka</string>
-    <string name="summary_checkbox_enable_audiofx">Umožňuje fungování zvukových efektů během streamování, ale může zvýšit zpoždění zvuku</string>
     <string name="early_termination_error">Na hostitelském PC se něco pokazilo při spouštění streamu.
 \n
 \nUjistěte se, že na hostitelském počítači neběží žádný obsah chráněný DRM. Můžete také zkusit restartovat hostitelský PC.
@@ -98,7 +97,6 @@
     <string name="resolution_prefix_native_landscape">(na šířku)</string>
     <string name="resolution_prefix_native_portrait">(na výšku)</string>
     <string name="category_audio_settings">Nastavení zvuku</string>
-    <string name="title_checkbox_enable_audiofx">Povolit podporu systémového ekvalizéru</string>
     <string name="category_input_settings">Nastavení vstupu</string>
     <string name="dialog_title_osc_opacity">Změnit průhlednost</string>
     <string name="fps_60">60 FPS</string>

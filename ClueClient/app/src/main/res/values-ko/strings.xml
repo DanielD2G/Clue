@@ -223,8 +223,6 @@
     <string name="fps_120">120 FPS</string>
     <string name="audioconf_stereo">스트레오</string>
     <string name="title_privacy_policy">개인 정보 정책</string>
-    <string name="title_checkbox_enable_audiofx">시스템 이퀄라이저 지원 활성화</string>
-    <string name="summary_checkbox_enable_audiofx">스트리밍 중 오디오 효과가 작동하도록 하지만 오디오 지연시간이 증가할 수 있습니다</string>
     <string name="title_checkbox_absolute_mouse_mode">원격 데스크톱 마우스 모드</string>
     <string name="summary_checkbox_absolute_mouse_mode">이 옵션을 활성화하면 마우스가 보다 자연스럽게 동작할 수 있지만 많은 게임과 호환되지 않습니다(특히 FPS에서).</string>
     <string name="fps_60">60 FPS</string>

@@ -176,7 +176,6 @@
     <string name="scut_not_paired">Számítógép nincs párosítva</string>
     <string name="scut_deleted_pc">Számítógép eltávolítva</string>
     <string name="resolution_prefix_native_fullscreen">Natív teljes képernyős</string>
-    <string name="title_checkbox_enable_audiofx">Rendszeres kiegyenlítő támogatás engedélyezése</string>
     <string name="resolution_360p">360p</string>
     <string name="title_native_fps_dialog">Natív FPS figyelmeztetés</string>
     <string name="summary_full_range">Ez részletvesztést okoz a világos és sötét területeken, ha a készülék nem jeleníti meg megfelelően a teljes színtartományú videotartalmat.</string>
@@ -195,7 +194,6 @@
     <string name="videoformat_hevcalways">HEVC előnyben részesítése</string>
     <string name="fps_60">60 FPS</string>
     <string name="audioconf_51surround">5.1 Térhatású hangzás</string>
-    <string name="summary_checkbox_enable_audiofx">Lehetővé teszi az audioeffektek működését streamelés közben, de növelheti a hang késleltetését</string>
     <string name="fps_90">90 FPS</string>
     <string name="summary_checkbox_gamepad_motion_sensors">Lehetővé teszi a támogatott gazdagépek számára, hogy mozgásérzékelős adatokat kérjenek, amikor mozgásérzékelőkkel ellátott gamepadot emulálnak. A letiltás némileg csökkentheti az energia- és hálózathasználatot, ha a játékban nem használnak mozgásérzékelőket.</string>
     <string name="resolution_1080p">1080p</string>

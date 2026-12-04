@@ -182,7 +182,6 @@
     <string name="perf_overlay_hostprocessinglatency">Ana makine işleme gecikmesi asg/azm/ortalama: %1$.1f/%2$.1f/%3$.1f ms</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">Yerel FPS Uyarısı</string>
-    <string name="title_checkbox_enable_audiofx">Sistem ekolayzır desteğini etkinleştir</string>
     <string name="category_gamepad_settings">Oyun Kumandası Ayarları</string>
     <string name="title_seekbar_vibrate_fallback_strength">Taklit edilmiş gürültü yoğunluğunu ayarla</string>
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
@@ -241,7 +240,6 @@
     <string name="pcview_menu_eol">NVIDIA GameStream Hizmet Şartları</string>
     <string name="resolution_720p">720p</string>
     <string name="fps_30">30 FPS</string>
-    <string name="summary_checkbox_enable_audiofx">Ses efektlerinin akış sırasında çalışmasına izin verir ancak ses gecikmesini artırabilir</string>
     <string name="summary_checkbox_gamepad_motion_sensors">Desteklenen ana bilgisayarların, hareket sensörlü bir oyun kumandasını taklit ederken hareket sensörü verilerini istemesine olanak tanır. Oyunda hareket sensörleri kullanılmıyorsa devre dışı bırakmak, güç ve ağ kullanımını bir miktar azaltabilir.</string>
     <string name="summary_checkbox_gamepad_motion_fallback">Oyun kumandası sensörleri Android sürümünüz tarafından desteklenmiyorsa cihazınızın yerleşik hareket sensörlerini kullanır.
 \nNot: Bu seçeneğin etkinleştirilmesi, oyun kumandanızın ana bilgisayarda PlayStation denetleyicisi olarak görünmesine neden olabilir.</string>

@@ -229,8 +229,6 @@
     <string name="title_native_fps_dialog">Oorspronkelijke FPS-waarschuwing</string>
     <string name="frame_conversion_error">De host-PC meldde een fatale videocoderingsfout.\n\nProbeer de HDR-modus uit te schakelen, de streamingresolutie te wijzigen of de schermresolutie van uw host-PC te wijzigen.</string>
     <string name="perf_overlay_hostprocessinglatency">Hostverwerkingsvertraging min/max/gemiddeld: %1$.1f/%2$.1f/%3$.1f ms</string>
-    <string name="title_checkbox_enable_audiofx">Systeem-equalizerondersteuning inschakelen</string>
-    <string name="summary_checkbox_enable_audiofx">Zorgt ervoor dat audio-effecten werken tijdens het streamen, maar kan de audiovertraging verhogen</string>
     <string name="title_seekbar_vibrate_fallback_strength">Intensiteit van geëmuleerde rumble aanpassen</string>
     <string name="summary_seekbar_vibrate_fallback_strength">Versterk of verminder de trillingsintensiteit op uw apparaat</string>
     <string name="summary_seekbar_deadzone">Let op: Sommige spellen kunnen een grotere dode zone afdwingen dan waar Moonlight voor is geconfigureerd.</string>

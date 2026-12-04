@@ -17,19 +17,18 @@ public class ClueAudioTest {
     }
 
     @Test
-    public void triesAAudioOnlyWhenEnabledSupportedAndWithoutAudioFx() {
-        assertTrue(ClueAudio.shouldTry(36, true, false, 2));
-        assertFalse(ClueAudio.shouldTry(36, false, false, 2));
-        assertFalse(ClueAudio.shouldTry(36, true, true, 2));  // effects need an AudioTrack session
-        assertFalse(ClueAudio.shouldTry(26, true, false, 2));
-        assertTrue(ClueAudio.shouldTry(27, true, false, 2));
+    public void triesAAudioOnlyWhenEnabledAndSupported() {
+        assertTrue(ClueAudio.shouldTry(36, true, 2));
+        assertFalse(ClueAudio.shouldTry(36, false, 2));
+        assertFalse(ClueAudio.shouldTry(26, true, 2));
+        assertTrue(ClueAudio.shouldTry(27, true, 2));
     }
 
     @Test
     public void surroundNeedsChannelMasks() {
-        assertFalse(ClueAudio.shouldTry(31, true, false, 6));
-        assertTrue(ClueAudio.shouldTry(32, true, false, 6));
-        assertTrue(ClueAudio.shouldTry(36, true, false, 8));
+        assertFalse(ClueAudio.shouldTry(31, true, 6));
+        assertTrue(ClueAudio.shouldTry(32, true, 6));
+        assertTrue(ClueAudio.shouldTry(36, true, 8));
     }
 
     private static long[] stats() {

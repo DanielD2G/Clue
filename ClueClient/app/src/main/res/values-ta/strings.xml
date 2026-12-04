@@ -140,9 +140,7 @@
     <string name="category_audio_settings">ஆடியோ அமைப்புகள்</string>
     <string name="title_audio_config_list">ஒலி உள்ளமைவை சரவுண்ட் செய்யுங்கள்</string>
     <string name="summary_audio_config_list">வீட்டு-தியேட்டர் அமைப்புகளுக்கு 5.1 அல்லது 7.1 சரவுண்ட் ஒலியை இயக்கவும்</string>
-    <string name="title_checkbox_enable_audiofx">கணினி சமநிலை ஆதரவை இயக்கவும்</string>
     <string name="summary_checkbox_gamepad_touchpad_as_mouse">ஒரு கேம்பேட்டை ஒரு டச்பேட் மூலம் பின்பற்றும்போது கூட, புரவலன் சுட்டியைக் கட்டுப்படுத்த கேம்பேட் டச்பேட் உள்ளீட்டை கட்டாயப்படுத்துகிறது.</string>
-    <string name="summary_checkbox_enable_audiofx">ச்ட்ரீமிங்கின் போது ஆடியோ விளைவுகளை செயல்படுத்த அனுமதிக்கிறது, ஆனால் ஆடியோ தாமதத்தை அதிகரிக்கக்கூடும்</string>
     <string name="category_gamepad_settings">கேம்பேட் அமைப்புகள்</string>
     <string name="title_checkbox_vibrate_fallback">அதிர்வுடன் ரம்பிள் ஆதரவைப் பின்பற்றுங்கள்</string>
     <string name="summary_checkbox_vibrate_fallback">உங்கள் கேம்பேட் அதை ஆதரிக்கவில்லை என்றால் ரம்பிளைப் பின்பற்ற உங்கள் சாதனத்தை அதிர்வுறும்</string>

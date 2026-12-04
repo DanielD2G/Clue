@@ -112,7 +112,6 @@
     <string name="resolution_prefix_native_portrait">(Porträtt)</string>
     <string name="category_audio_settings">Ljudinställningar</string>
     <string name="title_audio_config_list">Konfiguration av surroundljud</string>
-    <string name="title_checkbox_enable_audiofx">Aktivera stöd för systemets equalizer</string>
     <string name="category_input_settings">Inmatningsinställningar</string>
     <string name="title_checkbox_multi_controller">Automatiskt upptäckande av närvarande spelkontroll</string>
     <string name="title_checkbox_vibrate_fallback">Efterlikna stöd för rumble med vibrationer</string>
@@ -206,7 +205,6 @@
     <string name="summary_seekbar_bitrate">Öka för bättre bildkvalitet. Minska för att förbättra prestandan på långsammare anslutningar.</string>
     <string name="title_checkbox_stretch_video">Sträck ut videon till helskärm</string>
     <string name="summary_audio_config_list">Aktivera 5.1 eller 7.1 surroundljud för hemmabiosystem</string>
-    <string name="summary_checkbox_enable_audiofx">Ljudeffekter kan fungera under streaming, men kan öka ljudfördröjningen</string>
     <string name="summary_checkbox_multi_controller">Om du avmarkerar det här alternativet tvingas en spelplatta att alltid finnas med</string>
     <string name="summary_checkbox_usb_bind_all">Använd Moonlights USB-drivrutin för alla gamepads som stöds, även om det finns stöd för Xbox-kontroller i original</string>
     <string name="summary_checkbox_mouse_nav_buttons">Om du lägger till det här alternativet kan högerklickandet gå sönder på vissa felaktiga enheter</string>
