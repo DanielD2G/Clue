@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="720" viewBox="0 0 440 720" role="img" aria-label="ClueHost on a Windows PC captures, encodes and streams video and audio over the local network to Clue on an Android tablet, which decodes and presents each frame; controller, touch and keyboard input travel back to the PC.">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .t { font-size: 30px; font-weight: 700; fill: #1F2328; }
+    .s { font-size: 18px; fill: #59636E; }
+    .i { font-size: 22px; fill: #31373D; }
+    .n { font-size: 16px; font-weight: 700; text-anchor: middle; }
+    .flow { stroke-dasharray: 10 10; animation: flow 1.2s linear infinite; }
+    .back { stroke-dasharray: 10 10; animation: back 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -20; } }
+    @keyframes back { to { stroke-dashoffset: 20; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .back { animation: none; } }
+  </style>
+
+  <rect x="10" y="10" width="420" height="240" rx="24" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1.5"/>
+  <g fill="none" stroke="#0A6CC2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="34" y="40" width="42" height="29" rx="4"/>
+    <path d="M55 69v8M46 77h18"/>
+  </g>
+  <text x="94" y="62" class="t">ClueHost</text>
+  <text x="94" y="88" class="s">Windows PC</text>
+  <circle cx="50" cy="136" r="15" fill="#DDEEFF"/><text x="50" y="142" class="n" fill="#0A6CC2">1</text>
+  <text x="78" y="144" class="i">Captures the screen</text>
+  <circle cx="50" cy="180" r="15" fill="#DDEEFF"/><text x="50" y="186" class="n" fill="#0A6CC2">2</text>
+  <text x="78" y="188" class="i">Encodes on the GPU</text>
+  <circle cx="50" cy="224" r="15" fill="#DDEEFF"/><text x="50" y="230" class="n" fill="#0A6CC2">3</text>
+  <text x="78" y="232" class="i">Streams it over UDP</text>
+
+  <text x="220" y="304" class="t" text-anchor="middle" style="font-size:24px">Your network</text>
+  <text x="220" y="330" class="s" text-anchor="middle">Wi-Fi 6 or Ethernet</text>
+  <path d="M60 262V452" stroke="#0A6CC2" stroke-width="4" class="flow"/>
+  <path d="M50 446l10 14 10-14z" fill="#0A6CC2"/>
+  <text x="78" y="384" class="i" style="fill:#0A6CC2;font-weight:600">Video + audio</text>
+  <path d="M380 470V280" stroke="#12855A" stroke-width="4" class="back"/>
+  <path d="M370 286l10-14 10 14z" fill="#12855A"/>
+  <text x="362" y="430" class="i" text-anchor="end" style="fill:#12855A;font-weight:600">Controller, touch, keys</text>
+
+  <rect x="10" y="470" width="420" height="240" rx="24" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1.5"/>
+  <circle cx="56" cy="526" r="27" fill="#0F1720"/>
+  <g transform="translate(31 501) scale(0.463)">
+    <path d="M70.85,39.86 A22,22 0 1,0 70.85,68.14" fill="none" stroke="#3DDC97" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="54" cy="54" r="4.5" fill="#3DDC97"/>
+  </g>
+  <text x="94" y="522" class="t">Clue</text>
+  <text x="94" y="548" class="s">Android tablet</text>
+  <circle cx="50" cy="596" r="15" fill="#DDEEFF"/><text x="50" y="602" class="n" fill="#0A6CC2">4</text>
+  <text x="78" y="604" class="i">Reassembles frames</text>
+  <circle cx="50" cy="640" r="15" fill="#DDEEFF"/><text x="50" y="646" class="n" fill="#0A6CC2">5</text>
+  <text x="78" y="648" class="i">Decodes in hardware</text>
+  <circle cx="50" cy="684" r="15" fill="#DDEEFF"/><text x="50" y="690" class="n" fill="#0A6CC2">6</text>
+  <text x="78" y="692" class="i">Presents on the vsync</text>
+</svg>

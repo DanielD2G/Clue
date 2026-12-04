@@ -93,6 +93,8 @@ Clue is an Android client for streaming games and your desktop from a Windows PC
 ## How it works
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/readme/how-it-works-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/readme/how-it-works-light.svg">
   <img src="docs/readme/how-it-works-light.svg" alt="ClueHost on a Windows PC captures the screen, encodes it on the GPU and streams it over UDP. Clue on the tablet reassembles the frames, decodes them in hardware and presents them on the vsync. Controller, touch and key input travel back to the PC." width="100%">
