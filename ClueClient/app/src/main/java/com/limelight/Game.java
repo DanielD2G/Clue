@@ -3359,44 +3359,4 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         prefConfig.onscreenController = virtualController.switchShowHide() != 0;
     }
-
-
-    private void clueComingSoon() {
-        Toast.makeText(this, getString(R.string.game_menu_coming_soon), Toast.LENGTH_SHORT).show();
-    }
-
-    // CLUE: TODO port from Artemis (pan/zoom mode)
-    public boolean isZoomModeEnabled() {
-        return false;
-    }
-
-    // CLUE: TODO port from Artemis (pan/zoom mode)
-    public void toggleZoomMode() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (rotate screen)
-    public void rotateScreen() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (floating menu button)
-    public void toggleFloatingButtonVisibility() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (on-screen special keys, KeyBoardController)
-    public void toggleKeyboardController() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (on-screen full keyboard, KeyBoardLayoutController)
-    public void toggleFullKeyboard() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (touch sensitivity)
-    public void switchTouchSensitivity() {
-        clueComingSoon();
-    }
 }

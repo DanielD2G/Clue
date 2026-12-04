@@ -264,14 +264,7 @@
     <string name="quick_menu_title">Menú rápido</string>
     <string name="game_menu_toggle_keyboard">Mostrar teclado en pantalla</string>
     <string name="game_menu_toggle_hud">Mostrar u ocultar estadísticas</string>
-    <string name="game_menu_toggle_floating_button">Mostrar u ocultar botón flotante</string>
-    <string name="game_menu_enable_zoom_mode">Activar desplazamiento y zoom</string>
-    <string name="game_menu_disable_zoom_mode">Desactivar desplazamiento y zoom</string>
-    <string name="game_menu_rotate_screen">Girar pantalla</string>
-    <string name="game_menu_toggle_keyboard_model">Mostrar u ocultar teclas especiales</string>
     <string name="game_menu_toggle_virtual_model">Mostrar u ocultar mando en pantalla</string>
-    <string name="game_menu_toggle_virtual_keyboard_model">Mostrar u ocultar teclado completo en pantalla</string>
-    <string name="game_menu_switch_touch_sensitivity_model">Cambiar sensibilidad táctil</string>
     <string name="game_menu_toggle_mouse_on">Activar mouse con el mando</string>
     <string name="game_menu_toggle_mouse_off">Desactivar mouse con el mando</string>
     <string name="game_menu_disconnect">Desconectar</string>
@@ -326,7 +319,6 @@
     <string name="pref_empty_file">El archivo está vacío.</string>
     <string name="pref_import_success">Importación completada.</string>
     <string name="pref_error_occurred">Ocurrió un error: </string>
-    <string name="game_menu_coming_soon">Próximamente</string>
     <string name="game_menu_server_cmd_failed">El host no pudo recibir el comando del servidor</string>
 
     <!-- CLUE: launcher estilo consola -->

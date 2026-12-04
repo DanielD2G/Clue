@@ -244,12 +244,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
         }
 
         options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
+        // CLUE: no entries for the Artemis features that aren't ported (see addPanelTabs)
         if (!game.isOnExternalDisplay()) {
             options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
         }
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_keyboard_model), true, game::toggleFullKeyboard));
         options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
 
         // This is a UI navigation action, so it should not use withGameFocus.
@@ -260,7 +258,6 @@ public class GameMenu implements Game.GameMenuCallbacks {
             }));
         }
 
-        options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
         if (device != null) {
             options.addAll(device.getGameMenuOptions());
         }
@@ -314,13 +311,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
         options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true,
                 game::toggleKeyboard));
 
-        options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
-                game::toggleZoomMode));
-
-        if (dialogScreenContext == game) {
-            options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,
-                    game::rotateScreen));
-        }
+        // CLUE: no pan/zoom or rotate entries: pan/zoom isn't ported from Artemis, and Clue is
+        // landscape-only, so rotating has no use.
 
         // CLUE: DroidDeck-style side panel instead of Artemis' list dialog. Same entries,
         // grouped into tabs of collapsible cards (addPanelTabs): disconnect / quit go behind the
@@ -361,18 +353,16 @@ public class GameMenu implements Game.GameMenuCallbacks {
         panel.show();
     }
 
-    // CLUE: the quick menu tabs. Every entry of Artemis' menu and advanced menu has a place:
-    // Input (touch, controller, on-screen controls), Performance, Display, Keyboard and keys,
-    // Clipboard, More (server commands). Returns the index of the More tab.
+    // CLUE: the quick menu tabs: Input (touch, controller, on-screen controls), Performance,
+    // Keyboard and keys, Clipboard, More (server commands). Returns the index of the More tab.
+    // Artemis features that aren't ported (pan/zoom, touch sensitivity, on-screen special keys
+    // and full keyboard, floating button) have no entry: nothing visible says "Coming soon".
     private int addPanelTabs(com.clue.ui.QuickMenuPanel panel, GameInputDevice device, List<MenuOption> menu) {
         // The menu entries built in showMenu(), found by label so the cards run the same options
-        MenuOption upload = null, fetch = null, zoom = null, rotate = null;
+        MenuOption upload = null, fetch = null;
         for (MenuOption o : menu) {
             if (o.label.equals(getString(R.string.game_menu_upload_clipboard))) upload = o;
             else if (o.label.equals(getString(R.string.game_menu_fetch_clipboard))) fetch = o;
-            else if (o.label.equals(getString(R.string.game_menu_enable_zoom_mode))
-                    || o.label.equals(getString(R.string.game_menu_disable_zoom_mode))) zoom = o;
-            else if (o.label.equals(getString(R.string.game_menu_rotate_screen))) rotate = o;
         }
 
         // Input
@@ -382,14 +372,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
             touch.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true,
                     () -> game.selectMouseMode(dialogScreenContext)));
         }
-        touch.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true,
-                game::switchTouchSensitivity));
         String[] modes = game.getResources().getStringArray(R.array.mouse_mode_names);
         int mode = game.clueMouseMode();
         panel.addCard(input, getString(R.string.clue_qm_card_touch),
                 game.getString(R.string.clue_qm_state, getString(R.string.clue_qm_mouse_mode),
                         mode >= 0 && mode < modes.length ? modes[mode] : "—"),
-                null, () -> panelItems(touch));
+                null, touch.isEmpty() ? null : () -> panelItems(touch));
         if (device != null) {
             List<MenuOption> pad = device.getGameMenuOptions();
             panel.addCard(input, getString(R.string.clue_qm_card_controller),
@@ -402,12 +390,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
         if (!game.isOnExternalDisplay()) {
             onscreen.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
         }
-        onscreen.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
-        onscreen.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
         panel.addCard(input, getString(R.string.clue_qm_card_onscreen),
                 game.getString(R.string.clue_qm_state, getString(R.string.clue_qm_onscreen_controller),
                         getString(game.clueOnscreenControllerShown() ? R.string.clue_qm_on : R.string.clue_qm_off)),
-                null, () -> panelItems(onscreen));
+                null, onscreen.isEmpty() ? null : () -> panelItems(onscreen));
 
         // Performance
         int perf = panel.addTab(R.drawable.ic_clue_meter, getString(R.string.clue_qm_tab_performance));
@@ -419,21 +405,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
                         : hud == 1 ? R.string.clue_qm_overlay_meter : R.string.clue_qm_overlay_stats),
                 null, () -> panelItems(overlay), true);
 
-        // Display
-        int display = panel.addTab(R.drawable.ic_clue_qm_display, getString(R.string.clue_qm_tab_display));
-        List<MenuOption> view = new ArrayList<>();
-        if (zoom != null) view.add(zoom);
-        if (rotate != null) view.add(rotate);
-        panel.addCard(display, getString(R.string.clue_qm_card_view),
-                game.getString(R.string.clue_qm_state, getString(R.string.clue_qm_pan_zoom),
-                        getString(game.isZoomModeEnabled() ? R.string.clue_qm_on : R.string.clue_qm_off)),
-                null, () -> panelItems(view), true);
-
         // Keyboard and keys
         int keysTab = panel.addTab(R.drawable.ic_clue_keyboard, getString(R.string.clue_qm_tab_keys));
         List<MenuOption> keyboard = new ArrayList<>();
         keyboard.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true, game::toggleKeyboard));
-        keyboard.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_keyboard_model), true, game::toggleFullKeyboard));
         keyboard.add(new MenuOption(getString(R.string.game_menu_task_manager), true,
                 () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
         panel.addCard(keysTab, getString(R.string.clue_qm_card_keyboard), getString(R.string.clue_qm_keyboard_summary),
