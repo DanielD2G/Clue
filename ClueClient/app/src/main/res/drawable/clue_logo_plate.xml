@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: dark round plate behind the Clue monogram on the connecting screen -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#FF0E141C" />
+    <stroke android:width="2dp" android:color="@color/clue_stroke" />
+</shape>

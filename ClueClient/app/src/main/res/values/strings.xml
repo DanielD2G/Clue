@@ -424,4 +424,18 @@
     <string name="launcher_desktop">Desktop</string>
     <string name="launcher_add_pc_help">Type the IP address or host name of the PC running Sunshine, Apollo or Vibepollo.</string>
     <string name="launcher_add_pc_button">Add</string>
+
+    <!-- CLUE: DroidDeck-style quick menu and connecting screen -->
+    <string name="clue_qm_end_session">End session</string>
+    <string name="clue_qm_end_session_title">Leave the stream?</string>
+    <string name="clue_qm_advanced_summary">Mouse mode, overlays, on-screen controls</string>
+    <string name="clue_qm_keys_summary">Shortcuts sent to the PC</string>
+    <string name="clue_qm_server_summary">Commands set up on the host</string>
+    <plurals name="clue_qm_keys_count">
+        <item quantity="one">%d key</item>
+        <item quantity="other">%d keys</item>
+    </plurals>
+    <string name="clue_connect_title">Connecting to %1$s</string>
+    <string name="clue_connect_hint_cancel">Cancel</string>
+    <string name="clue_connect_tip">Open the Quick Menu with Back, or tap Start then hold Start on a controller.</string>
 </resources>
