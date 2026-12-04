@@ -250,6 +250,7 @@
     <string name="summary_enable_perf_overlay">Display real-time stream performance information while streaming</string>
 
     <string name="title_privacy_policy">Privacy policy</string>
+    <string name="summary_privacy_policy">What Clue keeps on this device and sends over the network</string>
 
     <!-- Toasts -->
     <string name="toast_controller_type_changed">Gamepad type may be changed due to motion sensor emulation</string>

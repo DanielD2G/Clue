@@ -307,7 +307,7 @@
         <com.limelight.preferences.WebLauncherPreference
             android:key="clue_privacy"
             android:title="@string/title_privacy_policy"
-            android:summary="What Clue keeps on this device and sends over the network"
+            android:summary="@string/summary_privacy_policy"
             url="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"/>
     </PreferenceCategory>
 </PreferenceScreen>
