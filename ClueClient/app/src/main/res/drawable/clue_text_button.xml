@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: popover choice (DroidDeck ConfirmChoice): 20dp pill, transparent; accent wash + ring on focus -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="120" android:exitFadeDuration="120">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle"><corners android:radius="20dp" />
+            <solid android:color="#241A9FFF" />
+            <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle"><corners android:radius="20dp" />
+            <solid android:color="#241A9FFF" /></shape>
+    </item>
+    <item><color android:color="#00000000" /></item>
+</selector>

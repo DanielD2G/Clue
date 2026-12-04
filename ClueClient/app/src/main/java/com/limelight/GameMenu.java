@@ -59,7 +59,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
     private final Game game;
     private final Context dialogScreenContext;
 
-    private AlertDialog currentDialog;
+    private android.app.Dialog currentDialog; // CLUE: the quick menu panel or a list dialog
 
     public GameMenu(Game game, Context dialogScreenContext) {
         this.game = game;
@@ -154,6 +154,14 @@ public class GameMenu implements Game.GameMenuCallbacks {
     }
 
     private void showSpecialKeysMenu() {
+        List<MenuOption> options = buildSpecialKeyOptions();
+        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+
+        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
+    }
+
+    // CLUE: split out of showSpecialKeysMenu() so the quick menu panel can list them inline
+    private List<MenuOption> buildSpecialKeyOptions() {
         List<MenuOption> options = new ArrayList<>();
 
         if(!PreferenceConfiguration.readPreferences(game).disableDefaultExtraKeys){
@@ -219,12 +227,17 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 options.add(new MenuOption(sc.name, () -> sendKeys(keyCodes)));
             }
         }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
+        return options;
     }
 
     private void showAdvancedMenu(GameInputDevice device) {
+        List<MenuOption> options = buildAdvancedOptions(device, true);
+        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
+    }
+
+    // CLUE: split out of showAdvancedMenu(); the panel lists "Send keys" as its own section
+    private List<MenuOption> buildAdvancedOptions(GameInputDevice device, boolean withSendKeys) {
         List<MenuOption> options = new ArrayList<>();
         if (game.allowChangeMouseMode) {
             options.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true, () -> game.selectMouseMode(dialogScreenContext)));
@@ -240,17 +253,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
         options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
 
         // This is a UI navigation action, so it should not use withGameFocus.
-        options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
-            hideMenu();
-            showSpecialKeysMenu();
-        }));
+        if (withSendKeys) {
+            options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
+                hideMenu();
+                showSpecialKeysMenu();
+            }));
+        }
 
         options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
         if (device != null) {
             options.addAll(device.getGameMenuOptions());
         }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
+        return options;
     }
 
     private void showServerCmd(ArrayList<String> serverCmds) {
@@ -308,12 +322,72 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     game::rotateScreen));
         }
 
-        options.add(new MenuOption(getString(R.string.game_menu_advanced), true,
-                () -> showAdvancedMenu(device)));
+        // CLUE: DroidDeck-style side panel instead of Artemis' list dialog. Same entries: the
+        // first two go behind the power button, server commands / advanced / send keys become
+        // collapsible sections, the rest are cards.
+        com.clue.ui.QuickMenuPanel panel = new com.clue.ui.QuickMenuPanel(dialogScreenContext,
+                getString(R.string.quick_menu_title));
+        panel.setOnCancel(this::hideMenu);
+        panel.addHeaderButton(R.drawable.ic_clue_meter, getString(R.string.game_menu_toggle_hud),
+                () -> panelRun(new MenuOption(null, true, game::toggleHUD)));
+        panel.addHeaderButton(R.drawable.ic_clue_keyboard, getString(R.string.game_menu_toggle_keyboard),
+                () -> panelRun(new MenuOption(null, true, game::toggleKeyboard)));
+        panel.setPower(getString(R.string.clue_qm_end_session), getString(R.string.clue_qm_end_session_title),
+                getString(R.string.game_menu_cancel),
+                new com.clue.ui.QuickMenuPanel.Item(getString(R.string.game_menu_disconnect),
+                        () -> panelRun(options.get(0))),
+                new com.clue.ui.QuickMenuPanel.Item(getString(R.string.game_menu_quit_session),
+                        () -> panelRun(options.get(1))));
 
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+        // Cards: clipboard, zoom, rotate (keyboard lives in the header)
+        for (int i = 2; i < options.size(); i++) {
+            MenuOption o = options.get(i);
+            if (o.label.equals(getString(R.string.game_menu_server_cmd))
+                    || o.label.equals(getString(R.string.game_menu_toggle_keyboard))) {
+                continue;
+            }
+            panel.addAction(o.label, null, () -> panelRun(o));
+        }
 
-        showMenuDialog(getString(R.string.quick_menu_title), options.toArray(new MenuOption[options.size()]));
+        panel.addSection(getString(R.string.game_menu_advanced), getString(R.string.clue_qm_advanced_summary),
+                null, () -> panelItems(buildAdvancedOptions(device, false)));
+        List<MenuOption> keys = buildSpecialKeyOptions();
+        panel.addSection(getString(R.string.game_menu_send_keys), getString(R.string.clue_qm_keys_summary),
+                game.getResources().getQuantityString(R.plurals.clue_qm_keys_count, keys.size(), keys.size()),
+                () -> panelItems(keys));
+        ArrayList<String> serverCmds = game.getServerCmds();
+        if (serverCmds != null && !serverCmds.isEmpty()) {
+            panel.addSection(getString(R.string.game_menu_server_cmd), getString(R.string.clue_qm_server_summary),
+                    null, () -> {
+                        List<MenuOption> cmds = new ArrayList<>();
+                        for (int i = 0; i < serverCmds.size(); i++) {
+                            final int index = i;
+                            cmds.add(new MenuOption(serverCmds.get(i), true, () -> game.sendExecServerCmd(index)));
+                        }
+                        return panelItems(cmds);
+                    });
+        }
+
+        if (currentDialog != null) {
+            currentDialog.dismiss();
+        }
+        currentDialog = panel.dialog();
+        panel.show();
+    }
+
+    // CLUE: closes the panel, then runs the entry the way Artemis' list did (after the game
+    // window has focus again when the entry asks for it)
+    private void panelRun(MenuOption option) {
+        hideMenu();
+        run(option);
+    }
+
+    private List<com.clue.ui.QuickMenuPanel.Item> panelItems(List<MenuOption> options) {
+        List<com.clue.ui.QuickMenuPanel.Item> items = new ArrayList<>();
+        for (MenuOption o : options) {
+            items.add(new com.clue.ui.QuickMenuPanel.Item(o.label, () -> panelRun(o)));
+        }
+        return items;
     }
 
     @Override
