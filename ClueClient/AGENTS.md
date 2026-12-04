@@ -44,8 +44,17 @@ Clue es un fork de [moonlight-android](https://github.com/moonlight-stream/moonl
 
 ## Compatibilidad
 
-- Clue tiene que funcionar contra hosts de serie: Sunshine, Apollo y Vibepollo.
-- Toda mejora que necesite cooperación del host se negocia como **extensión opcional** y nunca rompe el protocolo de serie. Ejemplos: el reporte de la fase de vsync para eliminar el batido de relojes, o el feedback por frame.
+- **Clue solo tiene que funcionar con ClueHost**, el fork de Vibepollo que vive en el repo `ClueHost`. No hace falta compatibilidad con Moonlight, Sunshine, Apollo, Vibepollo ni otros hosts.
+- El protocolo se puede cambiar como convenga. Un cambio que necesita al host se hace en los dos repos a la vez, con un PR en cada uno. Ejemplos: el reporte de la fase de vsync para eliminar el batido de relojes, o el feedback por frame.
+- Al quitar código de serie, se quita solo lo que queda muerto de verdad. Si no está claro que sobra, queda para otro cambio.
+
+## Modos de inicio
+
+- ClueHost publica tres modos con IDs fijos (`LaunchModes.java`, igual que `src/launch_modes.h` en ClueHost). La Library los muestra arriba, separados del carrusel de apps:
+  - **Desktop**: una sola pantalla virtual que reemplaza al monitor del PC.
+  - **Second screen**: agrega una pantalla virtual y deja el monitor encendido.
+  - **Mirror**: transmite el monitor del PC tal cual.
+- Los modos se reconocen por ID, nunca por nombre. Las apps de la lista siempre reemplazan al monitor.
 
 ## Medición
 
