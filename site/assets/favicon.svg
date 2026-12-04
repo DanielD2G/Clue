@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- The Clue monogram (ic_clue_foreground.xml) on the icon plate -->
+  <rect width="64" height="64" rx="16" fill="#0E141C"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#262A31" stroke-width="2"/>
+  <g transform="translate(8 8) scale(0.4444)">
+    <path d="M70.85,39.86 A22,22 0 1,0 70.85,68.14" fill="none" stroke="#3DDC97" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="54" cy="54" r="5.5" fill="#3DDC97"/>
+  </g>
+</svg>
