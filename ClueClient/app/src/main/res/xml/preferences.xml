@@ -331,28 +331,34 @@
         <com.limelight.preferences.WebLauncherPreference
             android:title="@string/title_setup_guide"
             android:summary="@string/summary_setup_guide"
-            url="https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"/>
+            url="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md"/>
         <com.limelight.preferences.WebLauncherPreference
             android:title="@string/title_troubleshooting"
             android:summary="@string/summary_troubleshooting"
-            url="https://github.com/moonlight-stream/moonlight-docs/wiki/Troubleshooting"/>
+            url="https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md"/>
         <com.limelight.preferences.WebLauncherPreference
             android:title="@string/title_privacy_policy"
             android:summary="@string/summary_privacy_policy"
-            url="https://moonlight-stream.org/privacy.html"/>
+            url="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"/>
     </PreferenceCategory-->
     <!-- CLUE: attribution required by GPL-3.0 and by the fork rules -->
     <PreferenceCategory android:title="Clue"
         android:key="category_clue_about">
         <CheckBoxPreference
             android:key="clue_trace_enabled"
-            android:title="Trazas de rendimiento de Clue"
-            android:summary="Registra la latencia de cada frame y cada entrada, y la exporta al terminar la sesión"
+            android:title="Clue performance traces"
+            android:summary="Records the latency of every frame and input on this device, and saves it when the session ends"
             android:defaultValue="true" />
         <com.limelight.preferences.WebLauncherPreference
             android:key="clue_about"
-            android:title="Acerca de Clue"
-            android:summary="Clue 0.1.0, basado en Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android"
-            url="https://github.com/DanielD2G/Clue"/>
+            android:title="About Clue"
+            android:summary="Clue 0.1.0, based on Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android"
+            url="https://github.com/DanielD2G/Clue#readme"/>
+        <!-- CLUE: the help category above is hidden, so the privacy policy lives here -->
+        <com.limelight.preferences.WebLauncherPreference
+            android:key="clue_privacy"
+            android:title="@string/title_privacy_policy"
+            android:summary="What Clue keeps on this device and sends over the network"
+            url="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"/>
     </PreferenceCategory>
 </PreferenceScreen>
