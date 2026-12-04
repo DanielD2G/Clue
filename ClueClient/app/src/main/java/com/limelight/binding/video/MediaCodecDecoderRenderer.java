@@ -1630,6 +1630,23 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 }
 
                 float decodeTimeMs = (float)lastTwo.decoderTimeMs / lastTwo.totalFramesReceived;
+
+                // CLUE: the frame meter only needs these numbers; the text below is built only
+                // while the detailed card is visible
+                perfListener.onPerfNumbers(
+                        lastTwo.totalFrames > 0 ? (float) lastTwo.framesLost / lastTwo.totalFrames * 100 : 0,
+                        fps.renderedFps, decodeTimeMs,
+                        lastTwo.framesWithHostProcessingLatency > 0
+                                ? (float) lastTwo.totalHostProcessingLatency / 10 / lastTwo.framesWithHostProcessingLatency : 0,
+                        videoFormat);
+                if (!perfListener.wantsPerfText()) {
+                    globalVideoStats.add(activeWindowVideoStats);
+                    lastWindowVideoStats.copy(activeWindowVideoStats);
+                    activeWindowVideoStats.clear();
+                    activeWindowVideoStats.measurementStartTimestamp = SystemClock.uptimeMillis();
+                    return;
+                }
+
                 long rttInfo = MoonBridge.getEstimatedRttInfo();
                 StringBuilder sb = new StringBuilder();
                 sb.append(context.getString(R.string.perf_overlay_streamdetails, initialWidth + "x" + initialHeight, fps.totalFps)).append('\n');

@@ -187,6 +187,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private TextView notificationOverlayView;
     private int requestedNotificationOverlayVisibility = View.GONE;
     private TextView performanceOverlayView;
+    // CLUE: DroidDeck-style frame meter; the old text is the optional detail card under it
+    private com.clue.ui.FrameMeterView frameMeter;
+    private boolean cluePerfDetail;
+    private volatile boolean cluePerfTextVisible;
+    private int clueMeterVideoFormat = -1;
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
@@ -333,6 +338,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         notificationOverlayView = findViewById(R.id.notificationOverlay);
 
         performanceOverlayView = findViewById(R.id.performanceOverlay);
+        frameMeter = findViewById(R.id.frameMeter); // CLUE
+        frameMeter.setStreamInfo(prefConfig.width, prefConfig.height, prefConfig.fps, null);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
 
@@ -442,9 +449,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         // Check if the user has enabled performance stats overlay
-        if (prefConfig.enablePerfOverlay) {
-            performanceOverlayView.setVisibility(View.VISIBLE);
-        }
+        clueApplyPerfOverlay(); // CLUE: frame meter
 
         decoderRenderer = new MediaCodecDecoderRenderer(
                 this,
@@ -670,7 +675,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 hideGameMenu(); // CLUE (Artemis)
 
-                performanceOverlayView.setVisibility(View.GONE);
+                clueApplyPerfOverlay(); // CLUE: hides the meter while isHidingOverlays
                 notificationOverlayView.setVisibility(View.GONE);
 
                 // Disable sensors while in PiP mode
@@ -688,9 +693,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     virtualController.show();
                 }
 
-                if (prefConfig.enablePerfOverlay) {
-                    performanceOverlayView.setVisibility(View.VISIBLE);
-                }
+                clueApplyPerfOverlay(); // CLUE
 
                 notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
 
@@ -2807,6 +2810,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
         LimeLog.info("Display HDR mode: " + (enabled ? "enabled" : "disabled"));
         decoderRenderer.setHdrMode(enabled, hdrMetadata);
+        runOnUiThread(() -> frameMeter.setHdr(enabled)); // CLUE
     }
 
     @Override
@@ -3297,13 +3301,59 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return true;
     }
 
+    // CLUE: cycles off -> frame meter -> meter + detailed stats -> off
     public void toggleHUD() {
-        prefConfig.enablePerfOverlay = !prefConfig.enablePerfOverlay;
-        if (prefConfig.enablePerfOverlay) {
-            performanceOverlayView.setVisibility(View.VISIBLE);
+        if (!prefConfig.enablePerfOverlay) {
+            prefConfig.enablePerfOverlay = true;
+            cluePerfDetail = false;
+        } else if (!cluePerfDetail) {
+            cluePerfDetail = true;
         } else {
-            performanceOverlayView.setVisibility(View.GONE);
+            prefConfig.enablePerfOverlay = false;
+            cluePerfDetail = false;
         }
+        clueApplyPerfOverlay();
+    }
+
+    // CLUE: shows or hides the frame meter and the detail card for the current HUD state
+    private void clueApplyPerfOverlay() {
+        boolean meter = prefConfig.enablePerfOverlay && !isHidingOverlays;
+        if (meter) {
+            frameMeter.show();
+        } else {
+            frameMeter.hide();
+        }
+        boolean detail = meter && cluePerfDetail;
+        performanceOverlayView.setVisibility(detail ? View.VISIBLE : View.GONE);
+        cluePerfTextVisible = detail;
+    }
+
+    @Override
+    public void onPerfNumbers(float lossPct, float fps, float decodeMs, float hostLatencyMs,
+                              int videoFormat) {
+        frameMeter.setDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs);
+        if (videoFormat != clueMeterVideoFormat) {
+            clueMeterVideoFormat = videoFormat;
+            final String codec = clueCodecLabel(videoFormat);
+            runOnUiThread(() -> frameMeter.setCodec(codec));
+        }
+    }
+
+    @Override
+    public boolean wantsPerfText() {
+        return cluePerfTextVisible;
+    }
+
+    static String clueCodecLabel(int videoFormat) {
+        boolean tenBit = (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
+        if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
+            return "H.264";
+        } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0) {
+            return tenBit ? "HEVC 10" : "HEVC";
+        } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
+            return tenBit ? "AV1 10" : "AV1";
+        }
+        return "—";
     }
 
     // Show/hide the on-screen virtual controller

@@ -22,19 +22,42 @@
         <requestFocus />
     </com.limelight.ui.StreamView>
 
-    <TextView
-        android:id="@+id/performanceOverlay"
+    <!-- CLUE: frame meter (DroidDeck-style) with the detailed text card underneath -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="10dp"
-        android:layout_marginStart="10dp"
-        android:layout_marginTop="10dp"
-        android:layout_gravity="left"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:gravity="left"
-        android:background="#80000000"
-        android:preferKeepClear="true"
-        android:visibility="gone" />
+        android:layout_gravity="left|top"
+        android:orientation="vertical"
+        android:clickable="false"
+        android:focusable="false">
+
+        <com.clue.ui.FrameMeterView
+            android:id="@+id/frameMeter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:preferKeepClear="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/performanceOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="2dp"
+            android:maxWidth="560dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:textColor="#E6FFFFFF"
+            android:textSize="12sp"
+            android:lineSpacingMultiplier="1.15"
+            android:fontFamily="sans-serif"
+            android:gravity="left"
+            android:background="@drawable/clue_meter_detail_bg"
+            android:preferKeepClear="true"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/notificationOverlay"
