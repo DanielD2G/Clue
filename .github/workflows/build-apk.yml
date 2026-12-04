@@ -147,7 +147,8 @@ jobs:
               echo "$badging" | grep -q "versionName='$VERSION'" || { echo "::error::$f is not versionName $VERSION"; exit 1; }
             fi
             certs=$("$bt/apksigner" verify --print-certs "$f")
-            echo "$certs" | grep -E 'Signer #1 certificate (DN|SHA-256 digest)'
+            # apksigner fails (and stops the step) if any signature doesn't verify
+            echo "$certs" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u || { echo "::error::$f: no signer certificate"; exit 1; }
             if [ "$SIGNING" = release ] && echo "$certs" | grep -q 'CN=Android Debug'; then
               echo "::error::$f is signed with a debug key"; exit 1
             fi
