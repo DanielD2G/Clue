@@ -66,9 +66,6 @@
     <string name="conn_establishing_title">Établissement de la connexion</string>
     <string name="conn_establishing_msg">Démarrage de la connection</string>
     <string name="conn_metered">Attention : Votre connexion réseau active est limitée !</string>
-    <string name="conn_client_latency">Latence moyenne de décodage de trame :</string>
-    <string name="conn_client_latency_hw">Latence du décodeur matériel :</string>
-    <string name="conn_hardware_latency">Latence moyenne du décodage matériel :</string>
     <string name="conn_starting">Démarrage</string>
     <string name="conn_error_title">Erreur de connexion</string>
     <string name="conn_error_msg">Impossible de démarrer</string>
@@ -179,8 +176,6 @@
     <string name="summary_enable_hdr">Streamer en HDR lorsque le jeu et le GPU du PC le prennent en charge. Le HDR nécessite un GPU pouvant encoder en HEVC Main 10.</string>
     <string name="title_enable_perf_overlay">Afficher les statistiques de performance lors du stream</string>
     <string name="summary_enable_perf_overlay">Affiche des informations sur les performances en temps réel du stream</string>
-    <string name="title_enable_post_stream_toast">Afficher la latence moyenne après un stream</string>
-    <string name="summary_enable_post_stream_toast">Affiche un message d’information sur la latence après la fin du stream</string>
     <string name="no_video_received_error">Aucune vidéo reçue de l\'hôte.</string>
     <string name="video_decoder_init_failed">Le décodeur vidéo n\'a pas pu démarrer. Vérifiez que votre appareil supporte la résolution ou la fréquence d\'images choisie.</string>
     <string name="pcview_menu_test_network">Tester la connection réseau</string>

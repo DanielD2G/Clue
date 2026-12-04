@@ -289,11 +289,6 @@
             android:title="@string/title_enable_perf_overlay"
             android:summary="@string/summary_enable_perf_overlay"
             android:defaultValue="true"/>
-        <CheckBoxPreference
-            android:key="checkbox_enable_post_stream_toast"
-            android:title="@string/title_enable_post_stream_toast"
-            android:summary="@string/summary_enable_post_stream_toast"
-            android:defaultValue="false"/>
     </PreferenceCategory>
     <!-- CLUE: attribution required by GPL-3.0 and by the fork rules -->
     <PreferenceCategory android:title="Clue"
