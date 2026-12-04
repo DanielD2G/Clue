@@ -213,12 +213,10 @@
     <string name="videoformat_hevcalways">HEVC 선호</string>
     <string name="summary_seekbar_deadzone">참고: 일부 게임은 이 설정값보다 더 큰 데드존이 적용되있을 수 있습니다.</string>
     <string name="resolution_1080p">1080p</string>
-    <string name="resolution_360p">360p</string>
     <string name="resolution_720p">720p</string>
     <string name="resolution_4k">4K</string>
     <string name="fps_30">30 FPS</string>
     <string name="resolution_1440p">1440p</string>
-    <string name="resolution_480p">480p</string>
     <string name="fps_90">90 FPS</string>
     <string name="fps_120">120 FPS</string>
     <string name="audioconf_stereo">스트레오</string>

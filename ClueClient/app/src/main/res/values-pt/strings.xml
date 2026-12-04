@@ -108,7 +108,6 @@
     <string name="summary_full_range">Isso causará perda de detalhes em áreas claras e escuras se o seu aparelho não exibir corretamente todo o conteúdo de vídeo em cores.</string>
     <string name="summary_enable_perf_overlay">Exibe informações de performance em tempo real durante a transmissão</string>
     <string name="title_enable_post_stream_toast">Mostrar aviso de latência após terminar a transmissão</string>
-    <string name="resolution_360p">360p</string>
     <string name="resolution_1080p">1080p</string>
     <string name="fps_60">60 FPS</string>
     <string name="fps_90">90 FPS</string>
@@ -220,7 +219,6 @@
     <string name="summary_checkbox_mouse_nav_buttons">Ativar esta opção pode bugar o clique com o botão direito em alguns aparelhos com bugs</string>
     <string name="title_checkbox_flip_face_buttons">Inverter botões</string>
     <string name="title_privacy_policy">Política de privacidade</string>
-    <string name="resolution_480p">480p</string>
     <string name="resolution_720p">720p</string>
     <string name="analogscroll_none">Nenhum (ambos os sticks movem o rato)</string>
     <string name="analogscroll_right">Stick analógico direito</string>

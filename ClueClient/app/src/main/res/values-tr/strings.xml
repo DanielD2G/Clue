@@ -212,7 +212,6 @@
     <string name="title_enable_post_stream_toast">Akıştan sonra gecikme mesajını göster</string>
     <string name="summary_enable_post_stream_toast">Akış sona erdikten sonra bir gecikme bilgi mesajı görüntüle</string>
     <string name="title_privacy_policy">Gizlilik politikası</string>
-    <string name="resolution_480p">480p</string>
     <string name="resolution_1080p">1080p</string>
     <string name="toast_controller_type_changed">Hareket sensörü taklidi nedeniyle oyun kumandası türü değiştirilebilir</string>
     <string name="audioconf_51surround">5.1 Surround Ses</string>
@@ -236,7 +235,6 @@
     <string name="title_checkbox_disable_warnings">Uyarı mesajlarını devre dışı bırak</string>
     <string name="resolution_prefix_native_landscape">(Manzara)</string>
     <string name="resolution_prefix_native_portrait">(Portre)</string>
-    <string name="resolution_360p">360p</string>
     <string name="pcview_menu_eol">NVIDIA GameStream Hizmet Şartları</string>
     <string name="resolution_720p">720p</string>
     <string name="fps_30">30 FPS</string>

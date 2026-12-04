@@ -202,8 +202,6 @@
     <string name="summary_full_range">உங்கள் சாதனம் முழு அளவிலான வீடியோ உள்ளடக்கத்தை சரியாகக் காட்டாவிட்டால் இது ஒளி மற்றும் இருண்ட பகுதிகளில் விவரங்களை இழக்க நேரிடும்.</string>
     <string name="title_privacy_policy">தனியுரிமைக் கொள்கை</string>
     <string name="toast_controller_type_changed">இயக்க சென்சார் எமுலேசன் காரணமாக கேம்பேட் வகை மாற்றப்படலாம்</string>
-    <string name="resolution_360p">360 ப</string>
-    <string name="resolution_480p">480 ப</string>
     <string name="resolution_720p">720 ஆ</string>
     <string name="resolution_1080p">1080 ப</string>
     <string name="resolution_1440p">1440 ப</string>

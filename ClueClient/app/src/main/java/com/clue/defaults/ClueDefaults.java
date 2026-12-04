@@ -61,6 +61,15 @@ public final class ClueDefaults {
         return null;
     }
 
+    /**
+     * Whether a stored resolution is one the settings list no longer offers (360p and 480p, also in
+     * upstream's legacy "360p"/"480p" form). Such a value is replaced by the native resolution.
+     */
+    public static boolean isRemovedResolution(String resolution) {
+        return resolution != null && (resolution.equals("640x360") || resolution.equals("854x480")
+                || resolution.equalsIgnoreCase("360p") || resolution.equalsIgnoreCase("480p"));
+    }
+
     /** Native resolution string in landscape orientation, e.g. "2560x1600". */
     public static String nativeResolution(int displayWidth, int displayHeight) {
         int longSide = Math.max(displayWidth, displayHeight);

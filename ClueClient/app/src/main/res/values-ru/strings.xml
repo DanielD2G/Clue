@@ -215,7 +215,6 @@
 \n
 \nПопробуйте выключить HDR, изменить разрешение стрима или разрешение экрана на хост-ПК.</string>
     <string name="title_privacy_policy">Политика конфиденциальности</string>
-    <string name="resolution_360p">360p</string>
     <string name="resolution_1080p">1080p</string>
     <string name="resolution_1440p">1440p</string>
     <string name="resolution_720p">720p</string>
@@ -224,7 +223,6 @@
     <string name="title_checkbox_absolute_mouse_mode">Режим удалённого рабочего стола для мыши</string>
     <string name="resolution_4k">4K</string>
     <string name="fps_30">30 FPS</string>
-    <string name="resolution_480p">480p</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">Встроенное предупреждение о FPS</string>
     <string name="category_gamepad_settings">Настройки геймпада</string>

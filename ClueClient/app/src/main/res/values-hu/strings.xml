@@ -176,7 +176,6 @@
     <string name="scut_not_paired">Számítógép nincs párosítva</string>
     <string name="scut_deleted_pc">Számítógép eltávolítva</string>
     <string name="resolution_prefix_native_fullscreen">Natív teljes képernyős</string>
-    <string name="resolution_360p">360p</string>
     <string name="title_native_fps_dialog">Natív FPS figyelmeztetés</string>
     <string name="summary_full_range">Ez részletvesztést okoz a világos és sötét területeken, ha a készülék nem jeleníti meg megfelelően a teljes színtartományú videotartalmat.</string>
     <string name="resolution_4k">4K</string>
@@ -190,7 +189,6 @@
     <string name="frame_conversion_error">A gazdagép végzetes videokódolási hibát jelentett.\n\nPróbáld meg letiltani a HDR módot, megváltoztatni a streamelési felbontást, vagy megváltoztatni a gazdagép kijelzőjének felbontását.</string>
     <string name="summary_checkbox_gamepad_touchpad_as_mouse">Kényszeríti a gamepad touchpad bevitelét a gazdagép egér vezérlésére, még akkor is, ha egy touchpaddal ellátott gamepadot emulál.</string>
     <string name="resolution_1440p">1440p</string>
-    <string name="resolution_480p">480p</string>
     <string name="videoformat_hevcalways">HEVC előnyben részesítése</string>
     <string name="fps_60">60 FPS</string>
     <string name="audioconf_51surround">5.1 Térhatású hangzás</string>

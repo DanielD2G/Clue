@@ -335,7 +335,10 @@ public class PreferenceConfiguration {
         SharedPreferences.Editor editor = prefs.edit();
         boolean changed = false;
 
-        if (!prefs.contains(RESOLUTION_PREF_STRING) && !prefs.contains(LEGACY_RES_FPS_PREF_STRING)) {
+        // CLUE: a stored 360p or 480p (no longer offered) is replaced by the native resolution too
+        boolean removedRes = com.clue.defaults.ClueDefaults.isRemovedResolution(
+                prefs.getString(RESOLUTION_PREF_STRING, null));
+        if ((!prefs.contains(RESOLUTION_PREF_STRING) || removedRes) && !prefs.contains(LEGACY_RES_FPS_PREF_STRING)) {
             String nativeRes = DEFAULT_RESOLUTION;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 android.hardware.display.DisplayManager dm =

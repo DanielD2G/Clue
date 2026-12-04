@@ -204,8 +204,6 @@
     <string name="title_enable_perf_overlay">Показване на статистика за производителността</string>
     <string name="title_enable_post_stream_toast">Показване на съобщение относно забавянето след излъчването</string>
     <string name="title_privacy_policy">Политика за поверителност</string>
-    <string name="resolution_360p">360p</string>
-    <string name="resolution_480p">480p</string>
     <string name="resolution_720p">720p</string>
     <string name="resolution_1440p">1440p</string>
     <string name="resolution_4k">4K</string>
