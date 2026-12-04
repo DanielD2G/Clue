@@ -214,7 +214,6 @@
     <string name="videoformat_auto">Automatisch (Aanbevolen)</string>
     <string name="videoformat_av1always">Geef de voorkeur aan AV1 (Experimenteel)</string>
     <string name="videoformat_h264always">Voorkeur geven aan H.264</string>
-    <string name="pacing_balanced">Gebalanceerd</string>
     <string name="resolution_480p">480p</string>
     <string name="audioconf_stereo">Stereo</string>
     <string name="fps_60">60 FPS</string>
@@ -223,14 +222,11 @@
     <string name="category_gamepad_settings">Gamepad­instellingen</string>
     <string name="title_checkbox_absolute_mouse_mode">Muis­modus voor extern bureau­blad</string>
     <string name="audioconf_71surround">7.1 Surround Sound</string>
-    <string name="pacing_latency">Geef de voorkeur aan de minste vertraging</string>
-    <string name="pacing_balanced_alt">Gebalanceerd met FPS-limiet</string>
     <string name="analogscroll_right">Rechter analoge stick</string>
     <string name="analogscroll_left">Linker analoge stick</string>
     <string name="audioconf_51surround">5.1 Surround Sound</string>
     <string name="pcview_menu_eol">NVIDIA GameStream - Beëindiging van service</string>
     <string name="title_native_fps_dialog">Oorspronkelijke FPS-waarschuwing</string>
-    <string name="title_frame_pacing">Video­frame­tempo</string>
     <string name="frame_conversion_error">De host-PC meldde een fatale videocoderingsfout.\n\nProbeer de HDR-modus uit te schakelen, de streamingresolutie te wijzigen of de schermresolutie van uw host-PC te wijzigen.</string>
     <string name="perf_overlay_hostprocessinglatency">Hostverwerkingsvertraging min/max/gemiddeld: %1$.1f/%2$.1f/%3$.1f ms</string>
     <string name="title_checkbox_enable_audiofx">Systeem-equalizerondersteuning inschakelen</string>
@@ -245,13 +241,9 @@
     <string name="title_checkbox_gamepad_motion_fallback">Emuleer ondersteuning voor gamepad-bewegingsensoren</string>
     <string name="summary_checkbox_gamepad_motion_fallback">Gebruikt de ingebouwde bewegingssensoren van uw apparaat als gamepadsensoren niet worden ondersteund door uw aangesloten gamepad of uw Android-versie.\nLet op: Als u deze optie inschakelt, kan de gamepad op de host als PlayStation-controller worden weergegeven.</string>
     <string name="summary_checkbox_absolute_mouse_mode">Dit kan ervoor zorgen dat de muisacceleratie natuurlijker werkt bij gebruik van een extern bureaublad, maar het is niet compatibel met veel spellen.</string>
-    <string name="title_checkbox_reduce_refresh_rate">Sta verlaging van de vernieuwingsfrequentie toe</string>
-    <string name="summary_checkbox_reduce_refresh_rate">Lagere vernieuwingsfrequenties van het scherm kunnen energie besparen, maar dit kan wel wat extra videovertraging opleveren</string>
     <string name="title_full_range">Video met volledig bereik forceren (Experimenteel)</string>
     <string name="summary_full_range">Dit leidt tot verlies van details in lichte en donkere gebieden als uw apparaat het volledige bereik van de video-inhoud niet goed weergeeft.</string>
     <string name="toast_controller_type_changed">Het type gamepad kan worden gewijzigd vanwege de emulatie van bewegingssensoren</string>
-    <string name="summary_frame_pacing">Geef aan hoe u de videovertraging en vloeiend beeld wil balanceren</string>
-    <string name="pacing_smoothness">Geef de voorkeur aan het meest vloeiende beeld (kan de vertraging aanzienlijk verhogen)</string>
     <string name="title_analog_scrolling">Gebruik een analoge stick om te scrollen</string>
     <string name="summary_analog_scrolling">Selecteer een analoge stick om te scrollen in de muis-emulatiemodus</string>
     <string name="analogscroll_none">Geen (beide sticks bewegen de muis)</string>

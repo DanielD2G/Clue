@@ -862,9 +862,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     private boolean mayReduceRefreshRate() {
+        // CLUE: upstream also allowed it in balanced mode behind "Allow refresh rate reduction", which is gone (off)
         return prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_CAP_FPS ||
-                prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
-                (prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED && prefConfig.reduceRefreshRate);
+                prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS;
     }
 
     private float prepareDisplayForRendering() {

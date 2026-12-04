@@ -211,7 +211,6 @@
     <string name="audioconf_71surround">7.1环绕声</string>
     <string name="videoformat_auto">自动（推荐）</string>
     <string name="videoformat_hevcalways">首选 HEVC</string>
-    <string name="title_frame_pacing">视频帧速调节</string>
     <string name="resolution_360p">360p</string>
     <string name="resolution_480p">480p</string>
     <string name="resolution_1440p">1440p</string>
@@ -222,12 +221,7 @@
     <string name="fps_120">120 FPS</string>
     <string name="resolution_1080p">1080p</string>
     <string name="resolution_720p">720p</string>
-    <string name="pacing_balanced">平衡</string>
-    <string name="pacing_smoothness">优先视频流畅度（可能会显著增大延迟）</string>
     <string name="title_privacy_policy">隐私政策</string>
-    <string name="summary_frame_pacing">指定如何平衡视频延迟和流畅度</string>
-    <string name="pacing_balanced_alt">有FPS限制的平衡</string>
-    <string name="pacing_latency">优先最低延迟</string>
     <string name="summary_seekbar_deadzone">注意：有些游戏可以执行一个比Moonlight摇杆配置的更大的盲区。</string>
     <string name="title_checkbox_absolute_mouse_mode">适合远程桌面的鼠标模式</string>
     <string name="summary_checkbox_absolute_mouse_mode">这可以使得鼠标加速在远程桌面使用中表现得更自然，但它与许多游戏不兼容。</string>
@@ -235,8 +229,6 @@
     <string name="resolution_prefix_native_portrait">（纵向）</string>
     <string name="title_checkbox_enable_audiofx">启用对系统均衡器的支持</string>
     <string name="summary_checkbox_enable_audiofx">串流时允许音效工作，可能会导致音频延迟增加</string>
-    <string name="title_checkbox_reduce_refresh_rate">允许降低刷新率</string>
-    <string name="summary_checkbox_reduce_refresh_rate">较低的屏幕刷新率可以在增加一些视频延迟的情况下省电</string>
     <string name="frame_conversion_error">主机 PC 报告了致命的视频编码错误。
 \n
 \n尝试禁用 HDR 模式、更改流分辨率或更改主机 PC 的显示分辨率。</string>

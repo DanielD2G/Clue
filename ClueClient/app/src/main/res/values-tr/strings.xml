@@ -204,8 +204,6 @@
     <string name="summary_checkbox_enable_pip">Çoklu görev sırasında akışın görüntülenmesine (ancak kontrol edilmemesine) olanak tanır</string>
     <string name="summary_osc_opacity">Ekrandaki kontrolleri daha fazla/daha az saydam hale getirin</string>
     <string name="category_advanced_settings">Gelişmiş Ayarlar</string>
-    <string name="title_checkbox_reduce_refresh_rate">Yenileme hızının azaltılmasına izin ver</string>
-    <string name="summary_checkbox_reduce_refresh_rate">Daha düşük ekran yenileme hızları, bazı ek video gecikmeleri pahasına güç tasarrufu sağlayabilir</string>
     <string name="summary_checkbox_disable_warnings">Akış sırasında ekrandaki bağlantı uyarı mesajlarını devre dışı bırakın</string>
     <string name="title_video_format">Çözücü ayarlarını değiştir</string>
     <string name="summary_video_format">Daha yeni çözücü bileşenleri, cihazınız destekliyorsa video bant genişliği gereksinimlerini azaltabilir. Ana yazılım veya GPU tarafından desteklenmiyorsa çözücü seçimleri göz ardı edilebilir.</string>
@@ -227,15 +225,9 @@
     <string name="fps_90">90 FPS</string>
     <string name="fps_120">120 FPS</string>
     <string name="audioconf_stereo">Stereo</string>
-    <string name="title_frame_pacing">Video kare ilerleme hızı</string>
-    <string name="summary_frame_pacing">Video gecikmesinin ve akıcılığının nasıl dengeleneceğini belirtin</string>
-    <string name="pacing_latency">Düşük gecikmeyi tercih et</string>
-    <string name="pacing_balanced">Dengeli</string>
     <string name="videoformat_av1always">AV1 tercih et (Deneysel)</string>
     <string name="videoformat_hevcalways">HEVC tercih et</string>
     <string name="videoformat_h264always">H.264 tercih et</string>
-    <string name="pacing_balanced_alt">FPS limiti ile dengeli</string>
-    <string name="pacing_smoothness">En akıcı videoyu tercih et (gecikmeyi önemli ölçüde artırabilir)</string>
     <string name="title_analog_scrolling">Kaydırmak için analog çubuk kullan</string>
     <string name="summary_analog_scrolling">Fare taklit etme kipindeyken kaydırmak için bir analog çubuk seçin</string>
     <string name="analogscroll_none">Yok (her iki çubuk da fareyi hareket ettirir)</string>

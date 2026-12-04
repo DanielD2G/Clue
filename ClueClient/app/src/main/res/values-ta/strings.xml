@@ -178,7 +178,6 @@
     <string name="title_only_l3r3">L3 மற்றும் R3 ஐ மட்டுமே காட்டு</string>
     <string name="summary_only_l3r3">L3 மற்றும் R3 தவிர அனைத்து மெய்நிகர் பொத்தான்களையும் மறைக்கவும்</string>
     <string name="title_reset_osc">தெளிவான சேமிக்கப்பட்ட திரை கட்டுப்பாடுகள் தளவமைப்பு</string>
-    <string name="title_checkbox_reduce_refresh_rate">புதுப்பிப்பு வீதக் குறைப்பை அனுமதிக்கவும்</string>
     <string name="summary_reset_osc">அனைத்து திரை கட்டுப்பாடுகளையும் அவற்றின் இயல்புநிலை அளவு மற்றும் நிலைக்கு மீட்டமைக்கிறது</string>
     <string name="dialog_title_reset_osc">தளவமைப்பை மீட்டமைக்கவும்</string>
     <string name="dialog_text_reset_osc">நீங்கள் சேமித்த திரை கட்டுப்பாட்டு தளவமைப்பை நீக்க விரும்புகிறீர்களா?</string>
@@ -195,7 +194,6 @@
     <string name="title_checkbox_host_audio">கணினியில் ஆடியோ இயக்கவும்</string>
     <string name="summary_checkbox_host_audio">கணினி மற்றும் இந்த சாதனத்திலிருந்து ஆடியோவை இயக்கவும்</string>
     <string name="category_advanced_settings">மேம்பட்ட அமைப்புகள்</string>
-    <string name="summary_checkbox_reduce_refresh_rate">குறைந்த காட்சி புதுப்பிப்பு விகிதங்கள் சில கூடுதல் வீடியோ தாமதத்தின் இழப்பில் சக்தியை மிச்சப்படுத்தும்</string>
     <string name="title_checkbox_disable_warnings">எச்சரிக்கை செய்திகளை முடக்கு</string>
     <string name="summary_checkbox_disable_warnings">ச்ட்ரீமிங் செய்யும் போது திரை இணைப்பு எச்சரிக்கை செய்திகளை முடக்கு</string>
     <string name="title_video_format">கோடெக் அமைப்புகளை மாற்றவும்</string>
@@ -223,12 +221,6 @@
     <string name="videoformat_av1always">AV1 ஐ விரும்புங்கள் (சோதனை)</string>
     <string name="videoformat_hevcalways">HEVC ஐ விரும்புங்கள்</string>
     <string name="videoformat_h264always">H.264 ஐ விரும்புங்கள்</string>
-    <string name="title_frame_pacing">வீடியோ பிரேம் வேகக்கட்டுப்பாடு</string>
-    <string name="summary_frame_pacing">வீடியோ நேரந்தவறுகை மற்றும் மென்மையை எவ்வாறு சமநிலைப்படுத்துவது என்பதைக் குறிப்பிடவும்</string>
-    <string name="pacing_latency">குறைந்த தாமதத்தை விரும்புங்கள்</string>
-    <string name="pacing_balanced">சமநிலையானது</string>
-    <string name="pacing_balanced_alt">FPS வரம்புடன் சமநிலையானது</string>
-    <string name="pacing_smoothness">மென்மையான வீடியோவை விரும்புங்கள் (தாமதத்தை கணிசமாக அதிகரிக்கக்கூடும்)</string>
     <string name="title_analog_scrolling">உருட்ட ஒரு அனலாக் குச்சியைப் பயன்படுத்தவும்</string>
     <string name="summary_analog_scrolling">சுட்டி எமுலேசன் பயன்முறையில் இருக்கும்போது உருட்ட ஒரு அனலாக் குச்சியைத் தேர்ந்தெடுக்கவும்</string>
     <string name="analogscroll_none">எதுவுமில்லை (இரண்டு குச்சிகளும் சுட்டியை நகர்த்துகின்றன)</string>

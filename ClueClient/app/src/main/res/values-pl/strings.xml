@@ -97,8 +97,6 @@
     <string name="title_checkbox_host_audio">Odtwarzanie dźwięku na komputerze</string>
     <string name="summary_checkbox_host_audio">Odtwarzanie dźwięku z komputera i tego urządzenia</string>
     <string name="category_advanced_settings">Ustawienia zaawansowane</string>
-    <string name="title_checkbox_reduce_refresh_rate">Zezwalaj na zmniejszenie częstotliwości odświeżania</string>
-    <string name="summary_checkbox_reduce_refresh_rate">Niższe częstotliwości odświeżania wyświetlacza mogą oszczędzać energię kosztem dodatkowych opóźnień wideo</string>
     <string name="title_checkbox_disable_warnings">Wyłączanie komunikatów ostrzegawczych</string>
     <string name="summary_checkbox_disable_warnings">Wyłączanie wyświetlanych na ekranie komunikatów ostrzegawczych o połączeniu podczas przesyłania strumieniowego</string>
     <string name="title_video_format">Zmiana ustawień kodeka</string>
@@ -120,8 +118,6 @@
     <string name="fps_90">90 FPS</string>
     <string name="fps_120">120 FPS</string>
     <string name="videoformat_h264always">Preferowany H.264</string>
-    <string name="pacing_balanced_alt">Zrównoważone z limitem FPS</string>
-    <string name="pacing_smoothness">Preferowanie najbardziej płynnego wideo (może znacznie zwiększyć opóźnienie)</string>
     <string name="title_analog_scrolling">Użyj drążka analogowego do przewijania</string>
     <string name="summary_analog_scrolling">Wybór drążka analogowego do przewijania w trybie emulacji myszy</string>
     <string name="analogscroll_none">Brak (oba drążki poruszają myszą)</string>
@@ -166,8 +162,6 @@
     <string name="applist_refresh_msg">Odświeżanie aplikacji…</string>
     <string name="addpc_enter_ip">Należy wprowadzić adres IP</string>
     <string name="category_audio_settings">Ustawienia audio</string>
-    <string name="title_frame_pacing">Tempo klatek wideo</string>
-    <string name="pacing_balanced">Zrównoważone</string>
     <string name="no">Nie</string>
     <string name="applist_menu_quit">Zakończenie sesji</string>
     <string name="title_seekbar_bitrate">Szybkość transmisji wideo</string>
@@ -192,8 +186,6 @@
     <string name="audioconf_51surround">5.1 Surround Sound</string>
     <string name="audioconf_71surround">7.1 Surround Sound</string>
     <string name="videoformat_hevcalways">Preferowany HEVC</string>
-    <string name="summary_frame_pacing">Określenie sposobu równoważenia opóźnienia i płynności wideo</string>
-    <string name="pacing_latency">Preferowane najniższe opóźnienia</string>
     <string name="perf_overlay_hostprocessinglatency">Opóźnienie przetwarzania hosta min/max/średnia: %1$.1f/%2$.1f/%3$.1f ms</string>
     <string name="perf_overlay_netlatency">Średnie opóźnienie sieci: %1$d ms (wariancja: %2$d ms)</string>
     <string name="applist_connect_msg">Podłączanie do komputera…</string>

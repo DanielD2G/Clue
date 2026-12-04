@@ -2,9 +2,6 @@
 <resources>
     <string name="pair_incorrect_pin">Неправилен ПИН</string>
     <string name="no_video_received_error">Не се получава видео от отдалечения компютър.</string>
-    <string name="pacing_latency">Предпочитане на най-ниското забавяне</string>
-    <string name="pacing_balanced_alt">Балансирано с ограничение на кадрите/сек</string>
-    <string name="pacing_smoothness">Предпочитане на най-плавното видео (може значително да увеличи забавянето)</string>
     <string name="conn_metered">Внимание: Вашата активна мрежова връзка се измерва!</string>
     <string name="conn_client_latency_hw">Забавяне на хардуерния декодер:</string>
     <string name="conn_hardware_latency">Средно забавяне на хардуерно декодиране:</string>
@@ -73,9 +70,6 @@
     <string name="audioconf_51surround">5.1 обемен звук</string>
     <string name="videoformat_auto">Автоматично (препоръчително)</string>
     <string name="videoformat_hevcalways">Предпочитане на HEVC</string>
-    <string name="summary_frame_pacing">Посочете как да се балансира забавянето и плавността на видеото</string>
-    <string name="title_frame_pacing">Темпо на видео кадрите</string>
-    <string name="pacing_balanced">Балансирано</string>
     <string name="check_ports_msg">Проверете защитната стена и правилата за препращане на портове за следния порт или портове:</string>
     <string name="conn_establishing_title">Установяване на връзка</string>
     <string name="conn_establishing_msg">Стартиране на връзката</string>
@@ -201,12 +195,10 @@
     <string name="title_native_res_dialog">Предупреждение относно локалната резолюция</string>
     <string name="title_checkbox_vibrate_fallback">Симулиране на вибрирането на контролер</string>
     <string name="title_seekbar_vibrate_fallback_strength">Сила на симулираната вибрация</string>
-    <string name="summary_checkbox_reduce_refresh_rate">По-ниските честоти на опресняване на екрана могат да намалят консумацията за сметка на малко допълнително забавяне на видеото</string>
     <string name="summary_checkbox_vibrate_fallback">Използва вибрацията на устройството за симулиране на вибрация на контролер, ако контролерът не поддържа тази функция</string>
     <string name="summary_seekbar_vibrate_fallback_strength">Увеличаване или намаляване на силата на вибриране на устройството</string>
     <string name="title_checkbox_gamepad_motion_sensors">Разрешаване на ползването на сензорите за движение на контролера</string>
     <string name="title_checkbox_gamepad_motion_fallback">Симулиране на поддържането на сензори за движение на контролер</string>
-    <string name="title_checkbox_reduce_refresh_rate">Разрешаване на намаляването на честотата на опресняване</string>
     <string name="title_checkbox_disable_warnings">Изключване на предупредителните съобщения</string>
     <string name="summary_checkbox_disable_warnings">Изключване на екранните предупредителни съобщения за връзката по време на излъчването</string>
     <string name="title_video_format">Промяна на настройките на кодиране</string>

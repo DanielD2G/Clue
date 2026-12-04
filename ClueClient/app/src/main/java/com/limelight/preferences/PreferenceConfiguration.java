@@ -59,7 +59,6 @@ public class PreferenceConfiguration {
     private static final String FRAME_PACING_PREF_STRING = "frame_pacing";
     private static final String ABSOLUTE_MOUSE_MODE_PREF_STRING = "checkbox_absolute_mouse_mode";
     private static final String ENABLE_AUDIO_FX_PREF_STRING = "checkbox_enable_audiofx";
-    private static final String REDUCE_REFRESH_RATE_PREF_STRING = "checkbox_reduce_refresh_rate";
     private static final String FULL_RANGE_PREF_STRING = "checkbox_full_range";
     private static final String GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING = "checkbox_gamepad_touchpad_as_mouse";
     private static final String GAMEPAD_MOTION_SENSORS_PREF_STRING = "checkbox_gamepad_motion_sensors";
@@ -97,7 +96,6 @@ public class PreferenceConfiguration {
     private static final String DEFAULT_FRAME_PACING = com.clue.defaults.ClueDefaults.FRAME_PACING; // CLUE: was "latency"
     private static final boolean DEFAULT_ABSOLUTE_MOUSE_MODE = false;
     private static final boolean DEFAULT_ENABLE_AUDIO_FX = false;
-    private static final boolean DEFAULT_REDUCE_REFRESH_RATE = false;
     private static final boolean DEFAULT_FULL_RANGE = false;
     private static final boolean DEFAULT_GAMEPAD_TOUCHPAD_AS_MOUSE = false;
     private static final boolean DEFAULT_GAMEPAD_MOTION_SENSORS = true;
@@ -149,7 +147,6 @@ public class PreferenceConfiguration {
     public boolean clueAsyncDecode; // CLUE: async MediaCodec output path (A/B experiment)
     public boolean absoluteMouseMode;
     public boolean enableAudioFx;
-    public boolean reduceRefreshRate;
     public boolean fullRange;
     public boolean gamepadMotionSensors;
     public boolean gamepadTouchpadAsMouse;
@@ -362,14 +359,13 @@ public class PreferenceConfiguration {
             changed = true;
         }
 
-        // CLUE: move installs still on the old balanced default to the Clue presenter, once.
-        // An explicit choice of any other pacing mode is kept.
-        if (!prefs.getBoolean("clue_pacing_v2", false)) {
-            String pacing = prefs.getString(FRAME_PACING_PREF_STRING, null);
-            if (pacing == null || pacing.equals("balanced")) {
-                editor.putString(FRAME_PACING_PREF_STRING, com.clue.defaults.ClueDefaults.FRAME_PACING);
-            }
-            editor.putBoolean("clue_pacing_v2", true);
+        // CLUE: frame pacing is fixed to the Clue presenter; the settings row is gone. Every install
+        // moves to it once, including an old choice of a Moonlight mode made on the settings screen.
+        // After that only measurement scripts change it (am start --es clue_pacing <mode>, see
+        // applyCluePacingExtra), and their choice persists until the next script run.
+        if (!prefs.getBoolean(com.clue.defaults.ClueDefaults.PACING_FIXED_MIGRATION_PREF, false)) {
+            editor.putString(FRAME_PACING_PREF_STRING, com.clue.defaults.ClueDefaults.FRAME_PACING);
+            editor.putBoolean(com.clue.defaults.ClueDefaults.PACING_FIXED_MIGRATION_PREF, true);
             changed = true;
         }
 
@@ -757,7 +753,6 @@ public class PreferenceConfiguration {
         config.enableLatencyToast = prefs.getBoolean(LATENCY_TOAST_PREF_STRING, DEFAULT_LATENCY_TOAST);
         config.absoluteMouseMode = prefs.getBoolean(ABSOLUTE_MOUSE_MODE_PREF_STRING, DEFAULT_ABSOLUTE_MOUSE_MODE);
         config.enableAudioFx = prefs.getBoolean(ENABLE_AUDIO_FX_PREF_STRING, DEFAULT_ENABLE_AUDIO_FX);
-        config.reduceRefreshRate = prefs.getBoolean(REDUCE_REFRESH_RATE_PREF_STRING, DEFAULT_REDUCE_REFRESH_RATE);
         config.fullRange = prefs.getBoolean(FULL_RANGE_PREF_STRING, DEFAULT_FULL_RANGE);
         config.gamepadTouchpadAsMouse = prefs.getBoolean(GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING, DEFAULT_GAMEPAD_TOUCHPAD_AS_MOUSE);
         config.gamepadMotionSensors = prefs.getBoolean(GAMEPAD_MOTION_SENSORS_PREF_STRING, DEFAULT_GAMEPAD_MOTION_SENSORS);

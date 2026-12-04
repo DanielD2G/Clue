@@ -37,6 +37,19 @@ Ninguna optimización entra sin datos (ver [AGENTS.md](../../AGENTS.md)). Este e
 | `tools/pull-traces.sh` | Baja las trazas de las sesiones de Clue al PC (carpeta `../traces`) |
 | `java tools/TraceAnalyze.java <carpeta>` | Desglose por etapa (n, p50, p95, p99, máx.) de una sesión. Las deltas negativas se reportan aparte |
 
+## Forzar un modo de pacing
+
+En Ajustes ya no se elige el frame pacing: la app usa siempre el presentador de Clue ("Clue adaptive"). Los modos de Moonlight se pueden forzar solo para medir:
+
+```bash
+adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <modo>
+```
+
+- **Modos:** `clue`, `latency`, `balanced`, `cap-fps` y `smoothness`. Cualquier otro valor se ignora (`PreferenceConfiguration.applyCluePacingExtra`).
+- **Desde los scripts:** `measure.sh` recibe el modo como primer argumento y `photon.sh` como segundo. `clue-launch-desktop.sh` y `clue-launch-app.sh` lo toman de `CLUE_PACING`.
+- **Persistencia:** el modo queda guardado hasta la próxima vez que se pase `clue_pacing`. **Al terminar, volver a `clue`**, porque desde la app no hay forma de cambiarlo.
+- **Tablets con Android 12 o anterior:** el presentador de Clue necesita API 33, así que usan `balanced` por su cuenta (`Game.java`).
+
 ## Advertencias
 
 - En la POCO Pad, `onFrameRendered` informa la hora de presentación **programada**, no la real. La latencia "a pantalla" de la traza llega entonces hasta el vsync programado, y la cadencia real sale únicamente de `cadence.sh`.

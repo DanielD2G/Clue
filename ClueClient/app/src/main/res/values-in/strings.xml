@@ -169,8 +169,6 @@
     <string name="title_language_list">Bahasa</string>
     <string name="summary_checkbox_host_audio">Putar audio dari komputer dan perangkat ini</string>
     <string name="category_advanced_settings">Pengaturan lanjutan</string>
-    <string name="title_checkbox_reduce_refresh_rate">Izinkan pengurangan kecepatan penyegaran</string>
-    <string name="summary_checkbox_reduce_refresh_rate">Kecepatan refresh tampilan yang lebih rendah dapat menghemat daya dengan mengorbankan beberapa latensi video tambahan</string>
     <string name="applist_refresh_error_title">Kesalahan</string>
     <string name="pair_pairing_help">Jika PC host Anda menjalankan Sunshine, buka UI web Sunshine untuk memasukkan PIN.</string>
     <string name="applist_quit_app">Berhenti</string>

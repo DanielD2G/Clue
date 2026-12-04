@@ -10,6 +10,8 @@ public final class ClueDefaults {
     /** Top of the bitrate slider (keep in sync with android:max in res/xml/preferences.xml). */
     public static final int MAX_BITRATE_KBPS = 300000;
     public static final String FRAME_PACING = "clue";
+    /** One-shot migration flag: every install moves to {@link #FRAME_PACING}, which has no settings row. */
+    public static final String PACING_FIXED_MIGRATION_PREF = "clue_pacing_v3";
     public static final boolean PERF_OVERLAY = true;
 
     /** Frame rates offered by the settings list (keep in sync with fps_values in res/values/arrays.xml). */
