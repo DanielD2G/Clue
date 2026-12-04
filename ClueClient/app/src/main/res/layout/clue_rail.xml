@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: the one icon rail (DroidDeck FrontEndRail) shared by Library and Settings, so it
-     looks and behaves the same on every screen. The current page is a 14dp chip with a 14% accent fill.
-     ClueRail wires it up. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- CLUE: the one icon rail (DroidDeck SideRail, icon-only) shared by Library and Settings: a
+     64dp surface, 52x48dp items stacked from the top 4dp apart (a 52dp pitch), 22dp icons, Help at
+     the end of the stack. ClueRailView draws the hairline and the one selection pill that glides
+     between items; ClueRail wires it up. -->
+<com.limelight.ui.ClueRailView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clue_rail"
     android:layout_width="@dimen/clue_home_rail_width"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_horizontal"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp"
-    android:background="#E60E1013">
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
+    android:background="@color/clue_rail_bg">
 
     <ImageView
         android:id="@+id/tab_library"
         style="@style/ClueHomeRailItem"
+        android:layout_marginTop="0dp"
         android:src="@drawable/clue_home_ic_grid"
         android:contentDescription="@string/launcher_tab_library" />
 
@@ -24,14 +26,9 @@
         android:src="@drawable/ic_settings"
         android:contentDescription="@string/launcher_tab_settings" />
 
-    <View
-        android:layout_width="1dp"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
     <ImageView
         android:id="@+id/action_help"
         style="@style/ClueHomeRailItem"
         android:src="@drawable/ic_help"
         android:contentDescription="@string/launcher_help" />
-</LinearLayout>
+</com.limelight.ui.ClueRailView>

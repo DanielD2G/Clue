@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: a rail item's own background (DroidDeck RailItem): the selection pill is drawn by
+     ClueRailView, so this only has the focus ring over a faint wash and the press wash -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="220" android:exitFadeDuration="220">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle"><corners android:radius="14dp" />
+            <solid android:color="#0DFFFFFF" />
+            <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle"><corners android:radius="14dp" />
+            <solid android:color="#0DFFFFFF" /></shape>
+    </item>
+    <item><color android:color="#00000000" /></item>
+</selector>

@@ -70,6 +70,13 @@ public class StreamSettings extends Activity {
         ).commitAllowingStateLoss();
     }
 
+    // CLUE: the page fades in beside the still rail when it was opened from it
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ClueRail.onResume(this);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

@@ -11,11 +11,6 @@
 
     <include layout="@layout/clue_rail" />
 
-    <View
-        android:layout_width="1dp"
-        android:layout_height="match_parent"
-        android:background="@color/clue_stroke" />
-
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"

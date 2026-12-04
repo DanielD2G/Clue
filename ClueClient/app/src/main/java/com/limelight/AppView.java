@@ -386,6 +386,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     @Override
     protected void onResume() {
         super.onResume();
+        com.limelight.ui.ClueRail.onResume(this); // CLUE: the page fades in beside the still rail
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);

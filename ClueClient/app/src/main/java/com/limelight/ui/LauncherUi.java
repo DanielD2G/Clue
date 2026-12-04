@@ -321,7 +321,8 @@ public class LauncherUi {
                 return true;
             case KeyEvent.KEYCODE_BUTTON_R1:
                 if (event.getRepeatCount() == 0) {
-                    requestTab(TAB_SETTINGS);
+                    // Same move as the rail's Settings item: the pill glides, only the page changes
+                    ClueRail.leave(activity, activeTab, TAB_SETTINGS, () -> requestTab(TAB_SETTINGS));
                 }
                 return true;
             case KeyEvent.KEYCODE_BUTTON_Y:
