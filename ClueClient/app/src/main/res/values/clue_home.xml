@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: DroidDeck-style launcher home (icon rail, tile row, bottom-left hero). Sizes are DroidDeck's
+<!-- CLUE: DroidDeck-style launcher home (icon rail, launch modes, tile row). Sizes are DroidDeck's
      dp (its rail is 64dp wide on a ~1110dp-wide screen, the same width as the POCO Pad), nudged up
-     a little for touch on a tablet. -->
+     a little for touch on a tablet. The tiles are larger than DroidDeck's: with no hero under the
+     row, they take that room (about 4 tiles across, the next one peeking in). -->
 <resources>
     <dimen name="clue_home_rail_width">64dp</dimen>
     <dimen name="clue_home_content_start">44dp</dimen>
-    <dimen name="clue_home_tile_width">164dp</dimen>
-    <dimen name="clue_home_tile_height">188dp</dimen>
-    <dimen name="clue_home_tile_art">102dp</dimen>
+    <dimen name="clue_home_tile_width">216dp</dimen>
+    <dimen name="clue_home_tile_height">248dp</dimen>
+    <dimen name="clue_home_tile_art">156dp</dimen>
     <dimen name="clue_home_tile_gap">14dp</dimen>
     <dimen name="clue_home_tile_focus_pad">12dp</dimen>
+    <!-- Height of the launch mode buttons -->
     <dimen name="clue_home_hero_button">58dp</dimen>
 
     <style name="ClueHomeRailItem">
@@ -28,18 +30,6 @@
         <item name="android:clickable">true</item>
     </style>
 
-    <style name="ClueHomeSquare">
-        <item name="android:stateListAnimator">@animator/clue_press</item>
-        <item name="android:layout_width">@dimen/clue_home_hero_button</item>
-        <item name="android:layout_height">@dimen/clue_home_hero_button</item>
-        <item name="android:layout_marginStart">12dp</item>
-        <item name="android:padding">16dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:tint">@color/clue_accent</item>
-        <item name="android:background">@drawable/clue_home_square</item>
-        <item name="android:focusable">true</item>
-    </style>
-
     <style name="ClueHomeTileName">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -48,7 +38,7 @@
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
         <item name="android:textColor">@color/clue_launcher_text</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.02</item>
     </style>
@@ -62,7 +52,7 @@
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
         <item name="android:textColor">@color/clue_launcher_text_dim</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <style name="ClueHomeTileBadge">

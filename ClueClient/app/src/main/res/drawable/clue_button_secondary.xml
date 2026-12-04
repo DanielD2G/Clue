@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: secondary hero button, next to the primary one: Shape12, dark fill, 1dp line2 border;
-     2dp accent ring when focused (same states as clue_home_square) -->
+     2dp accent ring when focused -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     android:enterFadeDuration="120" android:exitFadeDuration="120">
     <item android:state_focused="true">
