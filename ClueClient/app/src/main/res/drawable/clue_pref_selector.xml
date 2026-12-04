@@ -1,19 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: settings list selector, drawn on top of the row cards so the controller focus is obvious -->
+<!-- CLUE: settings list selector, drawn on top of the row cards: blue ring + glow on focus -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:exitFadeDuration="@android:integer/config_shortAnimTime">
+    android:enterFadeDuration="90"
+    android:exitFadeDuration="140">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
-            <solid android:color="#1FFFFFFF" />
+            <corners android:radius="16dp" />
+            <solid android:color="#14FFFFFF" />
         </shape>
     </item>
     <item android:state_focused="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
-            <solid android:color="#14FFFFFF" />
-            <stroke android:width="2dp" android:color="#E6FFFFFF" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="18dp" />
+                    <stroke android:width="4dp" android:color="@color/clue_accent_glow" />
+                </shape>
+            </item>
+            <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="16dp" />
+                    <solid android:color="#0D1E9BFF" />
+                    <stroke android:width="2dp" android:color="@color/clue_accent" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item>
         <color android:color="#00000000" />

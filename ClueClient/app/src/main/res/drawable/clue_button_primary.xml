@@ -1,38 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: primary button (white pill; a ring when focused by the controller) -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- CLUE: primary button: solid blue with a soft glow (DroidDeck "Play"); white ring when focused -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="90"
+    android:exitFadeDuration="140">
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
-            <corners android:radius="30dp" />
-            <solid android:color="#66FFFFFF" />
+            <corners android:radius="18dp" />
+            <solid android:color="#4D1E9BFF" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="30dp" />
-            <solid android:color="#CCFFFFFF" />
+            <corners android:radius="18dp" />
+            <solid android:color="#FF1786E0" />
         </shape>
     </item>
     <item android:state_focused="true">
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <corners android:radius="30dp" />
-                    <solid android:color="@color/clue_accent" />
+                    <corners android:radius="22dp" />
+                    <solid android:color="@color/clue_accent_glow" />
                 </shape>
             </item>
-            <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp">
+            <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
                 <shape android:shape="rectangle">
-                    <corners android:radius="27dp" />
-                    <solid android:color="#FFFFFFFF" />
+                    <corners android:radius="18dp" />
+                    <solid android:color="#FF3AA8FF" />
+                    <stroke android:width="2dp" android:color="#FFFFFFFF" />
                 </shape>
             </item>
         </layer-list>
     </item>
     <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="30dp" />
-            <solid android:color="#FFFFFFFF" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="22dp" />
+                    <solid android:color="#261E9BFF" />
+                </shape>
+            </item>
+            <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="18dp" />
+                    <gradient android:angle="90" android:startColor="#FF1786E0" android:endColor="#FF2AA3FF" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </selector>

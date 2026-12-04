@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: DroidDeck toggle: dark thumb on the blue track when on, grey thumb when off -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="false" android:color="#66FFFFFF" />
-    <item android:state_checked="true" android:color="#FFFFFFFF" />
-    <item android:color="#FFB0B6BF" />
+    <item android:state_enabled="false" android:color="#FF4A5260" />
+    <item android:state_checked="true" android:color="#FF0A121C" />
+    <item android:color="#FF9AA3AD" />
 </selector>

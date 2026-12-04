@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: settings section header -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/title"
+<!-- CLUE: settings section header (DroidDeck look): uppercase, letter-spaced, a hairline to the right -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="8dp"
-    android:paddingTop="28dp"
-    android:paddingBottom="6dp"
-    android:textColor="@color/clue_accent"
-    android:textSize="15sp"
-    android:textAllCaps="true"
-    android:letterSpacing="0.08"
-    android:fontFamily="sans-serif-medium" />
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="4dp"
+    android:paddingTop="30dp"
+    android:paddingBottom="10dp">
+
+    <TextView
+        android:id="@android:id/title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/clue_text_label"
+        android:textSize="14sp"
+        android:textAllCaps="true"
+        android:letterSpacing="0.18"
+        android:fontFamily="sans-serif-medium" />
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1"
+        android:layout_marginStart="16dp"
+        android:background="@color/clue_stroke" />
+</LinearLayout>
