@@ -142,4 +142,12 @@
         <item name="android:outlineSpotShadowColor" tools:targetApi="p">#FF1A9FFF</item>
         <item name="android:stateListAnimator">@animator/clue_press_primary</item>
     </style>
+
+    <!-- The Xbox mode button: the primary button in Xbox green, with white ink and a green shadow -->
+    <style name="ClueXboxButton" parent="CluePrimaryButton">
+        <item name="android:background">@drawable/clue_button_xbox</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:outlineAmbientShadowColor" tools:targetApi="p">#FF107C10</item>
+        <item name="android:outlineSpotShadowColor" tools:targetApi="p">#FF107C10</item>
+    </style>
 </resources>

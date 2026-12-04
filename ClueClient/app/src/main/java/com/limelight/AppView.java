@@ -2,6 +2,7 @@ package com.limelight;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
@@ -20,7 +21,7 @@ import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.CoverCarousel;
 import com.limelight.ui.HostPicker;
 import com.limelight.ui.LauncherUi;
-import com.limelight.ui.DesktopCover;
+import com.limelight.ui.LaunchModes;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -63,6 +64,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
+import android.widget.Button;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -83,6 +85,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private boolean inForeground;
     private boolean showHiddenApps;
     private HashSet<Integer> hiddenAppIds = new HashSet<>();
+    // CLUE: the host's launch modes (null until its app list has them) and the PC's name
+    private NvApp desktopMode, secondScreenMode, mirrorMode, xboxMode;
+    private boolean modesShown;
+    private String computerName;
 
     private final static int START_OR_RESUME_ID = 1;
     private final static int QUIT_ID = 2;
@@ -96,6 +102,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     public final static String NAME_EXTRA = "Name";
     public final static String UUID_EXTRA = "UUID";
     public final static String NEW_PAIR_EXTRA = "NewPair";
+    // CLUE: opened by a fresh app start for the last host, before anyone knew it was awake
+    public final static String FROM_LAUNCH_EXTRA = "com.clue.FromLaunch";
+    // CLUE: the cached app list (and the first hero) is on screen, so the first frame can be drawn
+    private volatile boolean launcherReady;
+    // CLUE: the host has answered at least once since this screen opened
+    private volatile boolean seenOnline;
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -161,7 +173,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                             // CLUE: feed the launcher carousel instead of the upstream grid fragment
                             carousel.setAdapter(appGridAdapter);
-                            carousel.requestFocus();
+                            focusHome();
+                            // The first hero art usually follows within a few frames
+                            carousel.postDelayed(() -> launcherReady = true, 250);
                         }
                     });
                 }
@@ -208,6 +222,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
 
                 if (details.state == ComputerDetails.State.OFFLINE) {
+                    // CLUE: opened on a fresh start before the host was checked, and it is asleep:
+                    // go to the host picker, which shows it asleep with a one-tap wake
+                    if (!seenOnline && getIntent().getBooleanExtra(FROM_LAUNCH_EXTRA, false)) {
+                        AppView.this.runOnUiThread(() -> {
+                            Intent picker = new Intent(AppView.this, PcView.class);
+                            picker.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                            picker.putExtra(PcView.EXTRA_SHOW_HOST_PICKER, uuidString);
+                            startActivity(picker);
+                            finish();
+                            overridePendingTransition(0, 0);
+                        });
+                        return;
+                    }
                     // The PC is unreachable now
                     AppView.this.runOnUiThread(new Runnable() {
                         @Override
@@ -219,6 +246,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     });
 
                     return;
+                }
+
+                if (details.state == ComputerDetails.State.ONLINE) {
+                    seenOnline = true; // CLUE
                 }
 
                 // Close immediately if the PC is no longer paired
@@ -322,6 +353,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         setTitle(computerName);
         setupLauncher(computerName); // CLUE
+        // CLUE: full screen from the first frame, so the layout never shifts when the bars go; and
+        // no first frame until the cached library is in (at most 700 ms), so a start never shows an
+        // empty Library that then fills in
+        com.limelight.ui.ClueScreen.applyImmersive(this);
+        launcherUi.instant = true;
+        com.limelight.ui.ClueScreen.holdFirstFrame(this, 700,
+                () -> launcherReady, () -> launcherUi.instant = false);
 
         // CLUE: this is now the last host; the picker top right switches to another one
         HostPicker.setLastHost(this, uuidString);
@@ -386,7 +424,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     @Override
     protected void onResume() {
         super.onResume();
-        com.limelight.ui.ClueRail.onResume(this); // CLUE: the page fades in beside the still rail
+        com.limelight.ui.ClueRail.onResume(this); // CLUE: the rail finishes its glide; a page opened from it fades in
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
@@ -415,7 +453,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
         AppObject selectedApp = (AppObject) appGridAdapter.getItem(info.position);
 
-        menu.setHeaderTitle(DesktopCover.isDesktop(selectedApp.app) ? getString(R.string.launcher_desktop) : selectedApp.app.getAppName()); // CLUE
+        menu.setHeaderTitle(selectedApp.app.getAppName());
 
         if (lastRunningAppId != 0) {
             if (lastRunningAppId == selectedApp.app.getAppId()) {
@@ -531,6 +569,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             public void run() {
                 boolean updated = false;
 
+                // CLUE: a running launch mode shows on its button, not on a tile
+                refreshModes();
+
                     // Look through our current app list to tag the running app
                 for (int i = 0; i < appGridAdapter.getCount(); i++) {
                     AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
@@ -563,11 +604,37 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         });
     }
 
-    private void updateUiWithAppList(final List<NvApp> appList) {
+    private void updateUiWithAppList(final List<NvApp> fullAppList) {
         AppView.this.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 boolean updated = false;
+
+                // CLUE: the launch modes go to the buttons at the top; only apps go to the tiles
+                NvApp desktop = null, secondScreen = null, mirror = null, xbox = null;
+                List<NvApp> appList = new ArrayList<>();
+                for (NvApp app : fullAppList) {
+                    if (app.getAppId() == LaunchModes.DESKTOP_ID) {
+                        desktop = app;
+                    }
+                    else if (app.getAppId() == LaunchModes.SECOND_SCREEN_ID) {
+                        secondScreen = app;
+                    }
+                    else if (app.getAppId() == LaunchModes.MIRROR_ID) {
+                        mirror = app;
+                    }
+                    else if (app.getAppId() == LaunchModes.XBOX_ID) {
+                        xbox = app;
+                    }
+                    else {
+                        appList.add(app);
+                    }
+                }
+                desktopMode = desktop;
+                secondScreenMode = secondScreen;
+                mirrorMode = mirror;
+                xboxMode = xbox;
+                refreshModes();
 
                 // First handle app updates and additions
                 for (NvApp app : appList) {
@@ -758,11 +825,16 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private String runningAppName(int appId) {
+        if (LaunchModes.isModeId(appId)) {
+            return getString(appId == LaunchModes.DESKTOP_ID ? R.string.clue_mode_desktop :
+                    appId == LaunchModes.SECOND_SCREEN_ID ? R.string.clue_mode_second_screen :
+                    appId == LaunchModes.XBOX_ID ? R.string.clue_mode_xbox : R.string.clue_mode_mirror);
+        }
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
                 AppObject app = (AppObject) appGridAdapter.getItem(i);
                 if (app.app.getAppId() == appId) {
-                    return DesktopCover.isDesktop(app.app) ? getString(R.string.launcher_desktop) : app.app.getAppName();
+                    return app.app.getAppName();
                 }
             }
         }
@@ -917,12 +989,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     // CLUE: console-style launcher (Library tab)
     private void setupLauncher(String computerName) {
+        this.computerName = computerName;
         launcherUi = new LauncherUi(this, LauncherUi.TAB_LIBRARY, new LauncherUi.Host() {
             @Override
             public void onTabRequested(int tab) {
                 // CLUE: the rail's Library is this page; hosts are switched from the chip
                 if (tab == LauncherUi.TAB_LIBRARY) {
-                    carousel.requestFocus();
+                    focusHome();
                 }
             }
         });
@@ -971,6 +1044,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onSelectedCoverChanged(int position, Drawable cover) {
                 launcherUi.setBackgroundArt(cover);
+                launcherReady = true; // CLUE
             }
 
             @Override
@@ -979,19 +1053,134 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         });
         registerForContextMenu(carousel);
+        setupModes();
         // CLUE: tile name, subtitle and status badge
         carousel.setTileBinder(new CoverCarousel.TileBinder() {
             @Override
             public void bindTile(int position, View tile) {
                 AppObject app = (AppObject) appGridAdapter.getItem(position);
-                boolean desktop = DesktopCover.isDesktop(app.app);
                 String badge = app.isRunning ? getString(R.string.launcher_chip_running) :
                         app.isHidden ? getString(R.string.launcher_chip_hidden) : null;
-                LauncherUi.bindTile(tile, desktop ? getString(R.string.launcher_desktop) : app.app.getAppName(),
-                        desktop ? getString(R.string.clue_home_sub_desktop) : computerName,
-                        badge, !app.isRunning);
+                LauncherUi.bindTile(tile, app.app.getAppName(), computerName, badge, !app.isRunning);
             }
         });
+    }
+
+    // CLUE: the launch modes at the top of the Library. D-pad: left from Desktop enters the rail,
+    // up goes to the host chip, down to the app row (whose up comes back to Desktop).
+    private void setupModes() {
+        final Button desktop = findViewById(R.id.clue_mode_desktop);
+        final Button secondScreen = findViewById(R.id.clue_mode_second_screen);
+        final Button mirror = findViewById(R.id.clue_mode_mirror);
+        final Button xbox = findViewById(R.id.clue_mode_xbox);
+        desktop.setNextFocusLeftId(com.limelight.ui.ClueRail.tabId(LauncherUi.TAB_LIBRARY));
+        desktop.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_monitor, 0xFF03111F), null, null, null);
+        secondScreen.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_second_screen, getResources().getColor(R.color.clue_accent)), null, null, null);
+        mirror.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_mirror, getResources().getColor(R.color.clue_accent)), null, null, null);
+        xbox.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_xbox, 0xFFFFFFFF), null, null, null);
+        desktop.setOnClickListener(v -> startMode(desktopMode));
+        secondScreen.setOnClickListener(v -> startMode(secondScreenMode));
+        mirror.setOnClickListener(v -> startMode(mirrorMode));
+        xbox.setOnClickListener(v -> startMode(xboxMode));
+        View.OnFocusChangeListener lineOnFocus = (v, hasFocus) -> refreshModeLine();
+        desktop.setOnFocusChangeListener(lineOnFocus);
+        secondScreen.setOnFocusChangeListener(lineOnFocus);
+        mirror.setOnFocusChangeListener(lineOnFocus);
+        xbox.setOnFocusChangeListener(lineOnFocus);
+        ((TextView) findViewById(R.id.clue_modes_title)).setText(computerName);
+    }
+
+    private Drawable modeIcon(int res, int tint) {
+        Drawable icon = getResources().getDrawable(res, getTheme()).mutate();
+        int size = Math.round(20 * getResources().getDisplayMetrics().density);
+        icon.setBounds(0, 0, size, size);
+        icon.setTint(tint);
+        return icon;
+    }
+
+    private void refreshModes() {
+        if (launcherUi == null) {
+            return;
+        }
+        boolean show = desktopMode != null || secondScreenMode != null || mirrorMode != null || xboxMode != null;
+        findViewById(R.id.clue_modes).setVisibility(show ? View.VISIBLE : View.GONE);
+        findViewById(R.id.clue_mode_desktop).setVisibility(desktopMode != null ? View.VISIBLE : View.GONE);
+        findViewById(R.id.clue_mode_second_screen).setVisibility(secondScreenMode != null ? View.VISIBLE : View.GONE);
+        findViewById(R.id.clue_mode_mirror).setVisibility(mirrorMode != null ? View.VISIBLE : View.GONE);
+        findViewById(R.id.clue_mode_xbox).setVisibility(xboxMode != null ? View.VISIBLE : View.GONE);
+        int top = firstModeId();
+        carousel.setNextFocusUpId(show ? top : R.id.launcher_host);
+        findViewById(R.id.launcher_host).setNextFocusDownId(show ? top : R.id.launcher_carousel);
+        findViewById(R.id.action_sleep_pc).setNextFocusDownId(show ? top : R.id.launcher_carousel);
+        // The rail's right goes to the modes too, since they come first
+        com.limelight.ui.ClueRail.setNextFocusRight(this, show ? top : R.id.launcher_carousel);
+        // The modes are the big title now; the selected app's hero below gets a smaller one, and
+        // the "Apps" label sits over the row, so the top label is just the page's name
+        launcherUi.setHeroTitleSize(show ? 36 : 58);
+        launcherUi.setFooter(show ? null : computerName, R.drawable.ic_computer);
+        refreshModeLine();
+
+        // Modes are chosen first: the first time they appear, they take the focus from the row
+        if (show && !modesShown) {
+            modesShown = true;
+            View focused = getCurrentFocus();
+            if (focused == null || carousel.hasFocus()) {
+                findViewById(top).requestFocus();
+            }
+        }
+    }
+
+    // The line under the PC's name says what the focused mode does, or that one is running
+    private void refreshModeLine() {
+        TextView line = findViewById(R.id.clue_modes_line);
+        if (LaunchModes.isModeId(lastRunningAppId)) {
+            line.setText(getString(R.string.clue_mode_running, runningAppName(lastRunningAppId)));
+        }
+        else if (findViewById(R.id.clue_mode_desktop).hasFocus()) {
+            line.setText(R.string.clue_mode_desktop_line);
+        }
+        else if (findViewById(R.id.clue_mode_second_screen).hasFocus()) {
+            line.setText(R.string.clue_mode_second_screen_line);
+        }
+        else if (findViewById(R.id.clue_mode_mirror).hasFocus()) {
+            line.setText(R.string.clue_mode_mirror_line);
+        }
+        else if (findViewById(R.id.clue_mode_xbox).hasFocus()) {
+            line.setText(R.string.clue_mode_xbox_line);
+        }
+        else {
+            line.setText(R.string.clue_modes_line);
+        }
+    }
+
+    // Starts (or resumes) a mode; another running app is quit first, after asking
+    private void startMode(final NvApp mode) {
+        if (mode == null) {
+            return;
+        }
+        if (lastRunningAppId != 0 && lastRunningAppId != mode.getAppId()) {
+            UiHelper.displayQuitConfirmationDialog(this, () -> ServerHelper.doStart(AppView.this, mode, computer, managerBinder), null);
+        }
+        else {
+            ServerHelper.doStart(this, mode, computer, managerBinder);
+        }
+    }
+
+    private int firstModeId() {
+        return desktopMode != null ? R.id.clue_mode_desktop :
+                xboxMode != null ? R.id.clue_mode_xbox :
+                secondScreenMode != null ? R.id.clue_mode_second_screen : R.id.clue_mode_mirror;
+    }
+
+    // Where the focus starts on this page: the first mode when the host has them, else the app row
+    private void focusHome() {
+        View modes = findViewById(R.id.clue_modes);
+        if (modes.getVisibility() == View.VISIBLE) {
+            findViewById(firstModeId()).requestFocus();
+        }
+        else {
+            carousel.requestFocus();
+        }
     }
 
     private void updateSelectionInfo() {
@@ -1026,7 +1215,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         else if (app.isHidden) {
             chip = getString(R.string.launcher_chip_hidden);
         }
-        launcherUi.setInfo(DesktopCover.isDesktop(app.app) ? getString(R.string.launcher_desktop) : app.app.getAppName(), chip, chipIcon);
+        launcherUi.setInfo(app.app.getAppName(), chip, chipIcon);
 
         int action;
         if (app.isRunning) {
@@ -1112,6 +1301,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
         }
+        // CLUE: after touch, the first D-pad press lands on the first mode (modes come first)
+        if (event.getAction() == KeyEvent.ACTION_DOWN && getWindow().getDecorView().isInTouchMode()
+                && findViewById(R.id.clue_modes).getVisibility() == View.VISIBLE && isDpadKey(event.getKeyCode())) {
+            View focused = getCurrentFocus();
+            if (focused == null || carousel.hasFocus() || focused.getId() == com.limelight.ui.ClueRail.tabId(LauncherUi.TAB_LIBRARY)) {
+                findViewById(firstModeId()).requestFocusFromTouch();
+                return true;
+            }
+        }
         if (launcherUi != null) {
             // CLUE: X searches, shoulder buttons switch launcher tabs
             if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_X) {
@@ -1134,6 +1332,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (hasFocus && launcherUi != null) {
             launcherUi.applyImmersive();
         }
+    }
+
+    private static boolean isDpadKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
+                keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
     }
 
     public static class AppObject {

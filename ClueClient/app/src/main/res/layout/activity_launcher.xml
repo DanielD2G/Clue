@@ -46,7 +46,9 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
                 <!-- Section label in small caps, with the status cluster on the right -->
                 <LinearLayout
@@ -209,6 +211,152 @@
                     </com.limelight.ui.LauncherStatusView>
                 </LinearLayout>
 
+                <!-- CLUE: launch modes, chosen first (DroidDeck's hero with its "Play Steam" button): the
+                     PC's name, a line about the focused mode, and one button per mode. AppView shows
+                     it when the host publishes the modes; the apps below always replace the monitor. -->
+                <LinearLayout
+                    android:id="@+id/clue_modes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/clue_home_content_start"
+                    android:layout_marginTop="2dp"
+                    android:orientation="vertical"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/clue_modes_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxWidth="720dp"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/clue_launcher_text"
+                        android:textSize="46sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="-0.02"
+                        android:fontFamily="sans-serif"
+                        android:shadowColor="#99000000"
+                        android:shadowRadius="12" />
+
+                    <TextView
+                        android:id="@+id/clue_modes_line"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:textColor="@color/clue_launcher_text_dim"
+                        android:textSize="16sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal"
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
+
+                        <Button
+                            android:id="@+id/clue_mode_desktop"
+                            style="@style/CluePrimaryButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/clue_home_hero_button"
+                            android:minWidth="200dp"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="28dp"
+                            android:drawablePadding="12dp"
+                            android:textSize="18sp"
+                            android:text="@string/clue_mode_desktop"
+                            android:nextFocusUp="@+id/launcher_host"
+                            android:nextFocusDown="@+id/launcher_carousel"
+                            android:nextFocusRight="@+id/clue_mode_xbox" />
+
+                        <!-- Xbox mode comes second and has its own look: Xbox green, white ink.
+                             AppView shows it when the host offers the mode; while it is gone,
+                             the focus passes through it to its neighbours. -->
+                        <Button
+                            android:id="@+id/clue_mode_xbox"
+                            style="@style/ClueXboxButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/clue_home_hero_button"
+                            android:layout_marginStart="12dp"
+                            android:minWidth="180dp"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="28dp"
+                            android:drawablePadding="12dp"
+                            android:textSize="18sp"
+                            android:text="@string/clue_mode_xbox"
+                            android:visibility="gone"
+                            android:nextFocusUp="@+id/launcher_host"
+                            android:nextFocusDown="@+id/launcher_carousel"
+                            android:nextFocusLeft="@+id/clue_mode_desktop"
+                            android:nextFocusRight="@+id/clue_mode_second_screen" />
+
+                        <Button
+                            android:id="@+id/clue_mode_second_screen"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/clue_home_hero_button"
+                            android:layout_marginStart="12dp"
+                            android:minWidth="200dp"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="28dp"
+                            android:drawablePadding="12dp"
+                            android:background="@drawable/clue_button_secondary"
+                            android:stateListAnimator="@animator/clue_press"
+                            android:textAllCaps="false"
+                            android:textColor="@color/clue_launcher_text"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.03"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/clue_mode_second_screen"
+                            android:nextFocusUp="@+id/launcher_host"
+                            android:nextFocusDown="@+id/launcher_carousel"
+                            android:nextFocusLeft="@+id/clue_mode_xbox"
+                            android:nextFocusRight="@+id/clue_mode_mirror" />
+
+                        <Button
+                            android:id="@+id/clue_mode_mirror"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/clue_home_hero_button"
+                            android:layout_marginStart="12dp"
+                            android:minWidth="160dp"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="28dp"
+                            android:drawablePadding="12dp"
+                            android:background="@drawable/clue_button_secondary"
+                            android:stateListAnimator="@animator/clue_press"
+                            android:textAllCaps="false"
+                            android:textColor="@color/clue_launcher_text"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.03"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/clue_mode_mirror"
+                            android:nextFocusUp="@+id/launcher_host"
+                            android:nextFocusDown="@+id/launcher_carousel"
+                            android:nextFocusLeft="@+id/clue_mode_second_screen"
+                            android:nextFocusRight="@+id/clue_mode_mirror" />
+                    </LinearLayout>
+
+                    <!-- Small-caps label over the app row, like the section label at the top -->
+                    <TextView
+                        android:id="@+id/clue_modes_apps_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="22dp"
+                        android:text="@string/clue_home_section_apps"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.18"
+                        android:textColor="@color/clue_launcher_text_dim"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <!-- Row of tiles. D-pad left from the first tile enters the rail, down goes to the hero. -->
                 <com.limelight.ui.CoverCarousel
                     android:id="@+id/launcher_carousel"
@@ -219,7 +367,8 @@
                     android:scrollbars="none"
                     android:overScrollMode="never"
                     android:focusable="true"
-                    android:focusableInTouchMode="true" />
+                    android:focusableInTouchMode="true"
+                    android:defaultFocusHighlightEnabled="false" />
             </LinearLayout>
 
             <LinearLayout

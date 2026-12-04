@@ -243,6 +243,11 @@ public class LauncherUi {
         }
     }
 
+    // CLUE: the selected app's title is smaller when the launch modes hold the big title above
+    public void setHeroTitleSize(float sp) {
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+    }
+
     // CLUE: DroidDeck's Rise when the selection changes: each hero piece fades in from 14dp
     // below, 450 ms on Motion.Ease, 60 ms apart
     private void rise() {
@@ -253,6 +258,11 @@ public class LauncherUi {
         for (int i = 0; i < pieces.length; i++) {
             View v = pieces[i];
             v.animate().cancel();
+            if (instant) {
+                v.setAlpha(1f);
+                v.setTranslationY(0f);
+                continue;
+            }
             v.setAlpha(0f);
             v.setTranslationY(dy);
             v.animate().alpha(1f).translationY(0f).setStartDelay(i * 60L).setDuration(450)
@@ -273,6 +283,10 @@ public class LauncherUi {
     // The hero is anchored bottom left in the layout now, so there is nothing to place
     public void positionInfo() {
     }
+
+    // CLUE: set while the screen has not drawn its first frame: the hero and its art then appear
+    // as they will settle, so the first frame is complete rather than the start of a fade
+    public boolean instant;
 
     // Shows the given cover, blurred and dimmed, behind the whole launcher (null keeps the current one)
     public void setBackgroundArt(Drawable cover) {
@@ -295,8 +309,14 @@ public class LauncherUi {
         back.setImageBitmap(small);
         back.setAlpha(0f);
         raiseBackground(back);
-        back.animate().alpha(1f).setDuration(BACKGROUND_FADE_MS).start();
-        front.animate().alpha(0f).setDuration(BACKGROUND_FADE_MS).start();
+        if (instant) {
+            back.setAlpha(1f);
+            front.setAlpha(0f);
+        }
+        else {
+            back.animate().alpha(1f).setDuration(BACKGROUND_FADE_MS).start();
+            front.animate().alpha(0f).setDuration(BACKGROUND_FADE_MS).start();
+        }
         frontBackground = 1 - frontBackground;
     }
 

@@ -50,6 +50,7 @@ public final class StepOut extends FrameLayout {
     private final Path shape = new Path();
     private final Path piece = new Path();
     private final Path hole = new Path();
+    private final Path anchorClip = new Path();
     private final android.graphics.Matrix mirrorMatrix = new android.graphics.Matrix();
     private final RectF tmp = new RectF();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -353,6 +354,14 @@ public final class StepOut extends FrameLayout {
         canvas.drawPath(shape, rim);
         // The button is drawn again on top, so it reads as the root of the panel
         canvas.save();
+        // View.draw skips the view's outline clip, so a tile's square cover would cover the rim's
+        // rounded corners: clip it to the pill, inside the rim
+        float half = rim.getStrokeWidth() / 2f;
+        float pc = Math.min(pillCorner, Math.min(pill.height(), pill.width()) / 2f);
+        tmp.set(pill.left + half, pill.top + half, pill.right - half, pill.bottom - half);
+        anchorClip.reset();
+        anchorClip.addRoundRect(tmp, Math.max(0f, pc - half), Math.max(0f, pc - half), Path.Direction.CW);
+        canvas.clipPath(anchorClip);
         canvas.translate(pill.left, pill.top);
         canvas.scale(anchor.getScaleX(), anchor.getScaleY());
         anchor.draw(canvas);
