@@ -8,6 +8,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
@@ -125,40 +126,175 @@ public class DigitalButton extends VirtualControllerElement {
 
     public void setText(String text) {
         this.text = text;
+        // CLUE: face-button letter colour and glyph, resolved once
+        letterColor = ClueOscStyle.letterColor(text);
+        buildClueGeometry();
         invalidate();
     }
 
     public void setIcon(int id) {
         this.icon = id;
+        // CLUE: load the drawable once instead of on every draw
+        iconDrawable = id != -1 ? getResources().getDrawable(id) : null;
         invalidate();
+    }
+
+    // CLUE: DroidDeck shapes (3.webp). Everything is preallocated or built in onSizeChanged;
+    // onElementDraw only sets colours and draws.
+    private static final int KIND_PILL = 0;
+    private static final int KIND_FACE = 1;
+    private static final int KIND_SMALL = 2;
+
+    private final ClueOscStyle style = new ClueOscStyle();
+    private final Path glyphPath = new Path();
+    private Drawable iconDrawable;
+    private int letterColor = ClueOscStyle.TEXT;
+    private float shapeRadius;
+    private float borderWidth;
+    private boolean hasGlyph;
+
+    private int getKind() {
+        switch (elementId) {
+            case EID_LT:
+            case EID_RT:
+            case EID_LB:
+            case EID_RB:
+            case EID_LSB:
+            case EID_RSB:
+                return KIND_PILL;
+            case EID_A:
+            case EID_B:
+            case EID_X:
+            case EID_Y:
+                return KIND_FACE;
+            default:
+                return KIND_SMALL;
+        }
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        buildClueGeometry();
+    }
+
+    private void buildClueGeometry() {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        float cx = w / 2f;
+        float cy = h / 2f;
+        glyphPath.reset();
+        hasGlyph = false;
+
+        switch (getKind()) {
+            case KIND_PILL: {
+                // 128x50 pill with a 14 radius, centred in the element's touch area
+                float inset = Math.max(1f, w * 0.04f);
+                float pillW = w - 2 * inset;
+                float pillH = Math.min(pillW * 50f / 128f, h - 2 * inset);
+                float scale = pillW / 128f;
+                rect.set(cx - pillW / 2f, cy - pillH / 2f, cx + pillW / 2f, cy + pillH / 2f);
+                shapeRadius = Math.min(14f * scale, pillH / 2f);
+                borderWidth = ClueOscStyle.borderWidth(scale);
+                style.text.setTextSize(Math.min(22f * scale, pillH * 0.5f));
+                break;
+            }
+            case KIND_FACE: {
+                float d = Math.min(w, h) * 0.94f;
+                float scale = d / 90f;
+                rect.set(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f);
+                shapeRadius = d / 2f;
+                borderWidth = ClueOscStyle.borderWidth(scale);
+                style.text.setTextSize(46f * scale);
+                break;
+            }
+            default: {
+                float d = Math.min(w, h) * 0.9f;
+                float scale = d / 56f;
+                rect.set(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f);
+                shapeRadius = d / 2f;
+                borderWidth = ClueOscStyle.borderWidth(scale);
+                style.glyph.setStrokeWidth(Math.max(1f, 2.4f * scale));
+                float g = d * 0.2f; // glyph half size
+                if ("START".equals(text)) {
+                    // menu: three lines
+                    for (int i = -1; i <= 1; i++) {
+                        glyphPath.moveTo(cx - g, cy + i * g * 0.7f);
+                        glyphPath.lineTo(cx + g, cy + i * g * 0.7f);
+                    }
+                    hasGlyph = true;
+                } else if ("BACK".equals(text)) {
+                    // view: two overlapping squares
+                    float s = g * 1.2f;
+                    float o = g * 0.4f;
+                    float r = g * 0.25f;
+                    glyphPath.addRoundRect(cx - s / 2f - o, cy - s / 2f - o, cx + s / 2f - o, cy + s / 2f - o,
+                            r, r, Path.Direction.CW);
+                    glyphPath.addRoundRect(cx - s / 2f + o, cy - s / 2f + o, cx + s / 2f + o, cy + s / 2f + o,
+                            r, r, Path.Direction.CW);
+                    hasGlyph = true;
+                } else if ("GUIDE".equals(text)) {
+                    // home
+                    glyphPath.moveTo(cx - g, cy - g * 0.05f);
+                    glyphPath.lineTo(cx, cy - g);
+                    glyphPath.lineTo(cx + g, cy - g * 0.05f);
+                    glyphPath.moveTo(cx - g * 0.7f, cy - g * 0.3f);
+                    glyphPath.lineTo(cx - g * 0.7f, cy + g * 0.9f);
+                    glyphPath.lineTo(cx + g * 0.7f, cy + g * 0.9f);
+                    glyphPath.lineTo(cx + g * 0.7f, cy - g * 0.3f);
+                    hasGlyph = true;
+                } else {
+                    // any other label: fit the text inside the circle
+                    style.text.setTextSize(14f * scale);
+                    float tw = style.text.measureText(text);
+                    if (tw > d * 0.8f) {
+                        style.text.setTextSize(14f * scale * (d * 0.8f / tw));
+                    }
+                }
+                break;
+            }
+        }
+        style.setBorderBounds(rect.top, rect.bottom);
     }
 
     @Override
     protected void onElementDraw(Canvas canvas) {
-        // set transparent background
-        canvas.drawColor(Color.TRANSPARENT);
+        // CLUE: DroidDeck shapes replace Moonlight's outlined ovals
+        int alpha = getClueAlpha();
+        int configColor = getClueConfigColor();
+        boolean pressed = isPressed();
+        int kind = getKind();
 
-        paint.setTextSize(getPercent(getWidth(), 25));
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setStrokeWidth(getDefaultStrokeWidth());
+        style.setFill(ClueOscStyle.FILL, (int) (alpha * ClueOscStyle.FILL_ALPHA));
+        canvas.drawRoundRect(rect, shapeRadius, shapeRadius, style.fill);
 
-        paint.setColor(isPressed() ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
+        if (pressed) {
+            // face buttons tint with their letter colour, the rest get the accent wash
+            int tint = kind == KIND_FACE ? letterColor : ClueOscStyle.ACCENT;
+            style.setFill(tint, (int) (alpha * (kind == KIND_FACE ? 0.4f : 0.22f)));
+            canvas.drawRoundRect(rect, shapeRadius, shapeRadius, style.fill);
+        }
 
-        rect.left = rect.top = paint.getStrokeWidth();
-        rect.right = getWidth() - rect.left;
-        rect.bottom = getHeight() - rect.top;
+        style.setBorder(borderWidth, alpha, configColor, pressed && kind != KIND_FACE);
+        canvas.drawRoundRect(rect, shapeRadius, shapeRadius, style.stroke);
 
-        canvas.drawOval(rect, paint);
-
-        if (icon != -1) {
-            Drawable d = getResources().getDrawable(icon);
-            d.setBounds(5, 5, getWidth() - 5, getHeight() - 5);
-            d.draw(canvas);
+        if (iconDrawable != null) {
+            int pad = (int) (rect.width() * 0.22f);
+            iconDrawable.setBounds((int) rect.left + pad, (int) rect.top + pad,
+                    (int) rect.right - pad, (int) rect.bottom - pad);
+            iconDrawable.setAlpha(alpha);
+            iconDrawable.draw(canvas);
+        } else if (hasGlyph) {
+            style.glyph.setColor(ClueOscStyle.argb(ClueOscStyle.TEXT, alpha));
+            canvas.drawPath(glyphPath, style.glyph);
         } else {
-            paint.setStyle(Paint.Style.FILL_AND_STROKE);
-            paint.setStrokeWidth(getDefaultStrokeWidth()/2);
-            canvas.drawText(text, getPercent(getWidth(), 50), getPercent(getHeight(), 63), paint);
+            // pressed face buttons switch the letter to white over the tinted fill
+            int color = (kind == KIND_FACE && !pressed) ? letterColor : ClueOscStyle.TEXT;
+            style.text.setColor(ClueOscStyle.argb(color, alpha));
+            style.drawCenteredText(canvas, text, rect.centerX(), rect.centerY());
         }
     }
 

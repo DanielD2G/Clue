@@ -141,27 +141,42 @@
                 android:layout_marginTop="18dp" />
         </LinearLayout>
 
+        <!-- Footer (4.webp): "Report a problem" left, the tip centred, "B Cancel" right,
+             all on one line 36dp above the bottom edge -->
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:id="@+id/connectingReport"
+            style="@style/ClueConnFooterAction"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="18dp"
+            android:text="@string/clue_conn_report"
+            android:textColor="@color/clue_conn_footer_text"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium" />
+
+        <TextView
+            android:id="@+id/connectingTip"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/clue_conn_footer_height"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="28dp"
-            android:paddingStart="120dp"
-            android:paddingEnd="120dp"
+            android:layout_marginBottom="@dimen/clue_conn_footer_margin"
+            android:layout_marginStart="200dp"
+            android:layout_marginEnd="200dp"
             android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
             android:text="@string/clue_connect_tip"
-            android:textColor="#CC9AA3AF"
+            android:textColor="@color/clue_conn_footer_text"
             android:textSize="13sp" />
 
         <LinearLayout
             android:id="@+id/connectingCancel"
-            style="@style/ClueLauncherHint"
+            style="@style/ClueConnFooterAction"
             android:layout_gravity="bottom|end"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginEnd="18dp"
+            android:orientation="horizontal"
             android:contentDescription="@string/clue_connect_hint_cancel">
-            <TextView style="@style/ClueLauncherHintButton" android:text="B" />
-            <TextView style="@style/ClueLauncherHintLabel" android:text="@string/clue_connect_hint_cancel" />
+            <TextView style="@style/ClueConnKey" android:text="B" />
+            <TextView style="@style/ClueConnKeyLabel" android:text="@string/clue_connect_hint_cancel" />
         </LinearLayout>
     </FrameLayout>
 

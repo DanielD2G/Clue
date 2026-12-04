@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: connecting screen footer (DroidDeck loading layout, 4.webp) -->
+<resources>
+    <color name="clue_conn_footer_text">#CC9AA3AF</color>
+    <color name="clue_conn_label">#E6F2F4F7</color>
+
+    <dimen name="clue_conn_footer_height">44dp</dimen>
+    <dimen name="clue_conn_footer_margin">14dp</dimen>
+    <dimen name="clue_conn_edge">26dp</dimen>
+
+    <!-- "B Cancel" / "Report a problem": no chrome at rest, the launcher pill when pressed -->
+    <style name="ClueConnFooterAction">
+        <item name="android:stateListAnimator">@animator/clue_press</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/clue_conn_footer_height</item>
+        <item name="android:layout_marginBottom">@dimen/clue_conn_footer_margin</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:background">@drawable/launcher_pill</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">false</item>
+    </style>
+
+    <style name="ClueConnKey">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/launcher_hint_circle</item>
+        <item name="android:textColor">@color/clue_launcher_bg</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:duplicateParentState">true</item>
+    </style>
+
+    <style name="ClueConnKeyLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textColor">@color/clue_conn_label</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:duplicateParentState">true</item>
+    </style>
+</resources>

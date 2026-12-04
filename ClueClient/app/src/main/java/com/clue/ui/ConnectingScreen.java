@@ -4,11 +4,17 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.view.View;
 import android.view.animation.AccelerateInterpolator;
 import android.widget.TextView;
 
 import com.limelight.R;
+import com.limelight.grid.assets.DiskAssetLoader;
+import com.limelight.utils.HelpLauncher;
+
+import java.io.File;
 
 /**
  * Drives the connecting screen in activity_game (DroidDeck's loading layout): title, the current
@@ -26,6 +32,7 @@ public final class ConnectingScreen {
     private final TextView stage;
     private final SegmentedProgressView progress;
     private final ObjectAnimator breathe;
+    private final ConnectingTilesDrawable tiles;
     private int stagesSeen;
     private boolean dismissed;
 
@@ -36,6 +43,12 @@ public final class ConnectingScreen {
         stage = activity.findViewById(R.id.connectingStage);
         progress = activity.findViewById(R.id.connectingProgress);
         activity.findViewById(R.id.connectingCancel).setOnClickListener(v -> onCancel.run());
+        // CLUE: DroidDeck footer, "Report a problem" opens the troubleshooting guide
+        activity.findViewById(R.id.connectingReport).setOnClickListener(
+                v -> HelpLauncher.launchTroubleshooting(activity));
+        // CLUE: tilted tile wall behind the logo (4.webp); box art is added by setBoxArt
+        tiles = new ConnectingTilesDrawable(activity.getResources().getDisplayMetrics().density);
+        root.setBackground(tiles);
 
         View glow = activity.findViewById(R.id.connectingGlow);
         breathe = ObjectAnimator.ofPropertyValuesHolder(glow,
@@ -56,6 +69,30 @@ public final class ConnectingScreen {
             activity.runOnUiThread(() -> title.setText(
                     activity.getString(R.string.clue_connect_title, pcName)));
         }
+    }
+
+    /**
+     * Fills the background tiles with the app's cached box art, if there is one. The file is
+     * decoded once on a short-lived thread, before the stream starts.
+     */
+    public void setBoxArt(String pcUuid, int appId) {
+        if (pcUuid == null || appId <= 0) return;
+        final File file = new DiskAssetLoader(activity).getFile(pcUuid, appId);
+        Thread t = new Thread(() -> {
+            if (!file.exists()) return;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getPath(), o);
+            o.inSampleSize = DiskAssetLoader.calculateInSampleSize(o, 150, 200);
+            o.inJustDecodeBounds = false;
+            final Bitmap bmp = BitmapFactory.decodeFile(file.getPath(), o);
+            if (bmp == null) return;
+            activity.runOnUiThread(() -> {
+                if (!dismissed) tiles.setArt(bmp);
+            });
+        }, "connect art");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
     }
 
     /** A connection stage started: show its name and advance the bar. */

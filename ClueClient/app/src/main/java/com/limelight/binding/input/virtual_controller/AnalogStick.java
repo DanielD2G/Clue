@@ -214,43 +214,55 @@ public class AnalogStick extends VirtualControllerElement {
         radius_dead_zone = getPercent(getCorrectWidth() / 2, 30);
         radius_analog_stick = getPercent(getCorrectWidth() / 2, 20);
 
+        // CLUE: DroidDeck stick sizes (reference base about 190)
+        clueBorderWidth = ClueOscStyle.borderWidth(radius_complete * 2f / 190f);
+        clueThumbRadius = radius_analog_stick * 1.4f;
+        style.setBorderBounds(h / 2f - radius_complete, h / 2f + radius_complete);
+
         super.onSizeChanged(w, h, oldw, oldh);
     }
 
+    // CLUE: DroidDeck stick: a dark ring base with a border and a darker thumb with a soft rim.
+    // Paints are preallocated in ClueOscStyle; sizes are set in onSizeChanged.
+    private final ClueOscStyle style = new ClueOscStyle();
+    private float clueBorderWidth = 1f;
+    private float clueThumbRadius;
+
     @Override
     protected void onElementDraw(Canvas canvas) {
-        // set transparent background
-        canvas.drawColor(Color.TRANSPARENT);
+        int alpha = getClueAlpha();
+        int configColor = getClueConfigColor();
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+        boolean doublePressed = isPressed() && click_state == CLICK_STATE.DOUBLE;
+        boolean moving = stick_state != STICK_STATE.NO_MOVEMENT;
 
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(getDefaultStrokeWidth());
-
-        // draw outer circle
-        if (!isPressed() || click_state == CLICK_STATE.SINGLE) {
-            paint.setColor(getDefaultColor());
-        } else {
-            paint.setColor(pressedColor);
+        // base
+        style.setFill(ClueOscStyle.FILL, (int) (alpha * ClueOscStyle.FILL_ALPHA));
+        canvas.drawCircle(cx, cy, radius_complete, style.fill);
+        if (doublePressed) {
+            style.setFill(ClueOscStyle.ACCENT, (int) (alpha * 0.18f));
+            canvas.drawCircle(cx, cy, radius_complete, style.fill);
         }
-        canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_complete, paint);
+        style.setBorder(clueBorderWidth, alpha, configColor, doublePressed);
+        canvas.drawCircle(cx, cy, radius_complete, style.stroke);
 
-        paint.setColor(getDefaultColor());
-        // draw dead zone
-        canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_dead_zone, paint);
+        // inner groove
+        style.stroke.setShader(null);
+        style.stroke.setColor(ClueOscStyle.argb(0x262A31, alpha));
+        canvas.drawCircle(cx, cy, radius_complete * 0.62f, style.stroke);
 
-        // draw stick depending on state
-        switch (stick_state) {
-            case NO_MOVEMENT: {
-                paint.setColor(getDefaultColor());
-                canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_analog_stick, paint);
-                break;
-            }
-            case MOVED_IN_DEAD_ZONE:
-            case MOVED_ACTIVE: {
-                paint.setColor(pressedColor);
-                canvas.drawCircle(position_stick_x, position_stick_y, radius_analog_stick, paint);
-                break;
-            }
-        }
+        // thumb
+        float tx = moving ? position_stick_x : cx;
+        float ty = moving ? position_stick_y : cy;
+        style.glyph.setStrokeWidth(clueBorderWidth * 3f);
+        style.glyph.setColor(ClueOscStyle.argb(moving ? ClueOscStyle.ACCENT : 0xFFFFFF, (int) (alpha * 0.10f)));
+        canvas.drawCircle(tx, ty, clueThumbRadius + clueBorderWidth * 1.5f, style.glyph);
+        style.setFill(ClueOscStyle.THUMB, (int) (alpha * ClueOscStyle.FILL_ALPHA));
+        canvas.drawCircle(tx, ty, clueThumbRadius, style.fill);
+        style.stroke.setShader(null);
+        style.stroke.setColor(ClueOscStyle.argb(moving ? ClueOscStyle.ACCENT : ClueOscStyle.BORDER_HI, alpha));
+        canvas.drawCircle(tx, ty, clueThumbRadius, style.stroke);
     }
 
     private void updatePosition(long eventTime) {

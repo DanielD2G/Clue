@@ -166,6 +166,18 @@ public abstract class VirtualControllerElement extends View {
             return normalColor;
     }
 
+    // CLUE: DroidDeck drawing helpers. The opacity setting lives in normalColor's alpha.
+    protected final int getClueAlpha() {
+        return normalColor >>> 24;
+    }
+
+    // CLUE: the move/resize colour while editing the layout (opaque), 0 while playing.
+    protected final int getClueConfigColor() {
+        if (virtualController.getControllerMode() == VirtualController.ControllerMode.Active)
+            return 0;
+        return getDefaultColor() | 0xFF000000;
+    }
+
     protected int getDefaultStrokeWidth() {
         DisplayMetrics screen = getResources().getDisplayMetrics();
         return (int)(screen.heightPixels*0.004f);
