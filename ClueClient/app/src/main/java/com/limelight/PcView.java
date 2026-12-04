@@ -584,7 +584,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     @Override
     protected void onResume() {
         super.onResume();
-        com.limelight.ui.ClueRail.onResume(this); // CLUE: the page fades in beside the still rail
+        com.limelight.ui.ClueRail.onResume(this); // CLUE: the rail finishes its glide; a page opened from it fades in
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);

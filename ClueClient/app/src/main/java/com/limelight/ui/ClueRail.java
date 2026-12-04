@@ -7,10 +7,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.PathInterpolator;
-import android.widget.FrameLayout;
 
 import com.limelight.R;
 import com.limelight.utils.HelpLauncher;
+
+import java.lang.ref.WeakReference;
 
 // CLUE: wires the shared icon rail (clue_rail.xml) the same way on every screen: the current
 // page is selected, the page buttons call back, and Help is always there (except on Fire TV,
@@ -18,23 +19,29 @@ import com.limelight.utils.HelpLauncher;
 // The rail has Library and Settings; hosts are picked from the chip at the top right.
 //
 // Library and Settings are separate activities, but moving between them from the rail looks
-// like DroidDeck's single screen: the rail never moves. The switch has no window animation and
-// both screens draw the same rail in the same place; the pill starts gliding on the tap and the
-// next screen carries the same glide on (the springs are a function of time, so it picks up
-// where the last frame left off). Only the page beside the rail fades through the background:
-// out in 90 ms, then in over 300 ms rising 12dp, like DroidDeck's page content.
+// like DroidDeck's single screen: the rail never moves and the content area is never empty.
+// Settings is a translucent window opened over the Library, so the Library stays alive and
+// drawn underneath it. Both draw the same rail in the same place, and the switch has no window
+// animation:
+// - Library to Settings: the Settings page fades in over the Library page, rising 12dp.
+// - Settings to Library: the Settings page fades out over the Library page, which rises 12dp;
+//   then Settings closes.
+// The pill starts gliding on the tap, and the next screen carries the same glide on (the
+// springs are a function of time, so it picks up where the last frame left off).
 public final class ClueRail {
     public interface Listener {
         void onTab(int tab);
     }
 
-    private static final long OUT_MS = 90;
-    private static final long IN_MS = 300;
+    private static final long FADE_MS = 300;
     private static final float RISE_DP = 12;
+    private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
 
     // The page the rail is leaving, and when the tap was (uptime), for the next screen's glide
     private static int leavingTab = -1;
     private static long leavingAt;
+    // The rail of the Library under Settings, so its page can rise as Settings fades away
+    private static WeakReference<ClueRailView> railBelow = new WeakReference<>(null);
 
     private ClueRail() {
     }
@@ -66,18 +73,18 @@ public final class ClueRail {
         else {
             help.setOnClickListener(v -> HelpLauncher.launchSetupGuide(activity));
         }
-        // The veil over the page (not the rail) that the page fades through. A screen opened from
-        // the rail starts veiled so its first frame already matches the one before it.
-        rail.veil = addVeil(activity, rail);
+        // A screen opened from the rail starts with its page hidden, so its first frame shows
+        // the screen below it (with the same rail) and the page fades in from there
         if (leavingTab >= 0 && leavingTab != activeTab) {
-            rail.veil.setAlpha(1f);
-            rail.veil.setVisibility(View.VISIBLE);
+            rail.entering = true;
+            forPages(rail, page -> page.setAlpha(0f));
         }
     }
 
     /**
-     * Moves to another rail page: the pill glides, the page fades out, then {@code go} opens the
-     * other screen without a window animation.
+     * Moves to another rail page: the pill glides, then {@code go} opens the other screen
+     * without a window animation. Leaving Settings for the Library under it, the Settings page
+     * first fades out over the Library.
      */
     public static void leave(final Activity activity, int fromTab, int toTab, final Runnable go) {
         final ClueRailView rail = activity.findViewById(R.id.clue_rail);
@@ -88,54 +95,84 @@ public final class ClueRail {
         leavingTab = fromTab;
         leavingAt = SystemClock.uptimeMillis();
         rail.glide(activity.findViewById(idFor(fromTab)), activity.findViewById(idFor(toTab)), 0);
-        final View veil = rail.veil;
-        veil.animate().cancel();
-        veil.setVisibility(View.VISIBLE);
-        veil.animate().alpha(1f).setDuration(OUT_MS).setInterpolator(null).withEndAction(() -> {
+        if (toTab == LauncherUi.TAB_SETTINGS) {
+            // Settings opens over this page and fades in over it
+            railBelow = new WeakReference<>(rail);
             go.run();
             activity.overridePendingTransition(0, 0);
-            rail.leaving = false;
-        }).start();
+            return;
+        }
+        // The Library under this window rises while this page fades away over it
+        ClueRailView below = railBelow.get();
+        if (below != null && below.isAttachedToWindow() && below.activeTab == toTab) {
+            rise(below);
+        }
+        final View[] last = new View[1];
+        forPages(rail, page -> last[0] = page);
+        forPages(rail, page -> {
+            page.animate().cancel();
+            page.animate().alpha(0f).setDuration(FADE_MS).setInterpolator(EASE).withEndAction(page == last[0] ? () -> {
+                go.run();
+                activity.overridePendingTransition(0, 0);
+            } : null).start();
+        });
     }
 
     /**
-     * From the screen's onResume: if the page is veiled (it is coming back, or was just opened
-     * from the rail), the pill finishes its glide and the page fades in rising.
+     * From the screen's onResume: if it was just opened from the rail or came back to, the pill
+     * finishes its glide; a screen just opened fades its page in, rising.
      */
     public static void onResume(Activity activity) {
         final ClueRailView rail = activity.findViewById(R.id.clue_rail);
-        if (rail == null || rail.veil == null) {
+        if (rail == null) {
             return;
         }
         rail.leaving = false;
         final int from = leavingTab;
         final long at = leavingAt;
         leavingTab = -1;
-        if (rail.veil.getVisibility() != View.VISIBLE) {
-            return;
-        }
         if (from >= 0 && from != rail.activeTab) {
             final View fromView = activity.findViewById(idFor(from));
             final View toView = activity.findViewById(idFor(rail.activeTab));
             whenLaidOut(rail, () -> rail.glide(fromView, toView,
                     (SystemClock.uptimeMillis() - at) / Math.max(0.01f, durationScale())));
         }
-        final View veil = rail.veil;
-        veil.animate().cancel();
-        veil.animate().alpha(0f).setDuration(IN_MS).setInterpolator(new PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
-                .withEndAction(() -> veil.setVisibility(View.GONE)).start();
-        // The page rises a little as it appears (the rail and the background art stay put)
-        float rise = RISE_DP * activity.getResources().getDisplayMetrics().density;
+        if (rail.entering) {
+            rail.entering = false;
+            forPages(rail, page -> {
+                page.animate().cancel();
+                page.animate().alpha(1f).setDuration(FADE_MS).setInterpolator(EASE).start();
+            });
+            rise(rail);
+        }
+        else {
+            // Back on a page that was left (or cut short): make sure it is fully shown
+            forPages(rail, page -> {
+                page.setAlpha(1f);
+            });
+        }
+    }
+
+    // The pages beside the rail rise a little (the rail and the background art stay put)
+    private static void rise(ClueRailView rail) {
+        final float rise = RISE_DP * rail.getResources().getDisplayMetrics().density;
+        forPages(rail, page -> {
+            page.setTranslationY(rise);
+            page.animate().translationY(0f).setDuration(FADE_MS).setInterpolator(EASE).start();
+        });
+    }
+
+    private interface PageAction {
+        void run(View page);
+    }
+
+    private static void forPages(ClueRailView rail, PageAction action) {
         ViewGroup row = (ViewGroup) rail.getParent();
         for (int i = 0; i < row.getChildCount(); i++) {
             View page = row.getChildAt(i);
-            if (page == rail) {
-                continue;
+            if (page != rail) {
+                action.run(page);
             }
-            page.animate().cancel();
-            page.setTranslationY(rise);
-            page.animate().translationY(0f).setDuration(IN_MS)
-                    .setInterpolator(new PathInterpolator(0.2f, 0.8f, 0.2f, 1f)).start();
         }
     }
 
@@ -156,31 +193,6 @@ public final class ClueRail {
                 return true;
             }
         });
-    }
-
-    // A plain background view over everything right of the rail, in the window's top layer
-    private static View addVeil(Activity activity, final View rail) {
-        final View veil = new View(activity);
-        veil.setBackgroundColor(activity.getColor(R.color.clue_launcher_bg));
-        veil.setAlpha(0f);
-        veil.setVisibility(View.GONE);
-        veil.setClickable(false);
-        veil.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        lp.leftMargin = activity.getResources().getDimensionPixelSize(R.dimen.clue_home_rail_width);
-        ((ViewGroup) activity.getWindow().getDecorView()).addView(veil, lp);
-        // Keep it exactly beside the rail, wherever the window puts the rail
-        final int[] at = new int[2];
-        rail.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            rail.getLocationInWindow(at);
-            int left = at[0] + rail.getWidth();
-            if (lp.leftMargin != left) {
-                lp.leftMargin = left;
-                veil.setLayoutParams(lp);
-            }
-        });
-        return veil;
     }
 
     // D-pad right from any rail item goes to {@code id}

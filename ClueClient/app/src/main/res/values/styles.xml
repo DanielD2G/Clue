@@ -35,6 +35,14 @@
         <item name="android:preferenceScreenStyle">@style/CluePreference.Screen</item>
     </style>
 
+    <!-- CLUE: Settings opens over the Library as a translucent window, so the Library stays drawn
+         under it and the page beside the rail cross-fades instead of passing through an empty
+         frame (see ClueRail). The page draws its own background. -->
+    <style name="ClueSettingsTheme" parent="AppTheme">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
     <style name="StreamBaseTheme" parent="AppBaseTheme">
         <!-- Transparent streaming background to avoid extra overdraw -->
         <item name="android:windowBackground">@android:color/transparent</item>

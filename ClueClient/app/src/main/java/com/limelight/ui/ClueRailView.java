@@ -42,11 +42,10 @@ public class ClueRailView extends LinearLayout {
     private ValueAnimator glide;
     private final ArgbEvaluator argb = new ArgbEvaluator();
     private final PathInterpolator ease = new PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
-    // Set by ClueRail: the page this rail is on, the veil over the page beside it, and whether a
-    // move to another page has started
+    // Set by ClueRail: the page this rail is on, whether a move to another page has started, and
+    // whether this screen was just opened from the rail and its page is still to fade in
     int activeTab = -1;
-    View veil;
-    boolean leaving;
+    boolean leaving, entering;
 
     public ClueRailView(Context context) {
         this(context, null);
