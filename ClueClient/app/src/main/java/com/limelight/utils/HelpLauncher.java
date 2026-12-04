@@ -37,15 +37,19 @@ public class HelpLauncher {
         context.startActivity(i);
     }
 
+    // CLUE: help opens Clue's own docs (docs/ in the Clue repo) instead of the Moonlight wiki
+    public static final String DOCS_URL = "https://github.com/DanielD2G/Clue/blob/main/docs/";
+
     public static void launchSetupGuide(Context context) {
-        launchUrl(context, "https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide");
+        launchUrl(context, DOCS_URL + "setup.md");
     }
 
     public static void launchTroubleshooting(Context context) {
-        launchUrl(context, "https://github.com/moonlight-stream/moonlight-docs/wiki/Troubleshooting");
+        launchUrl(context, DOCS_URL + "troubleshooting.md");
     }
 
     public static void launchGameStreamEolFaq(Context context) {
-        launchUrl(context, "https://github.com/moonlight-stream/moonlight-docs/wiki/NVIDIA-GameStream-End-Of-Service-Announcement-FAQ");
+        // CLUE: Clue only supports ClueHost; the guide explains what to do with a GameStream PC
+        launchUrl(context, DOCS_URL + "troubleshooting.md#my-pc-shows-up-as-nvidia-gamestream");
     }
 }
