@@ -185,7 +185,7 @@ public class CoverCarousel extends HorizontalScrollView {
         glowPaint.setColor(getResources().getColor(R.color.clue_launcher_glow));
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeWidth(stroke);
-        strokePaint.setColor(Color.WHITE);
+        strokePaint.setColor(getResources().getColor(R.color.clue_accent)); // CLUE: DroidDeck focus ring is the accent
 
         // The anchor math below assumes left-to-right
         setLayoutDirection(LAYOUT_DIRECTION_LTR);

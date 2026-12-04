@@ -6,7 +6,7 @@
     <color name="clue_launcher_text">#FFF2F4F7</color>
     <color name="clue_launcher_text_dim">#FF9AA3AF</color>
     <color name="clue_launcher_chip">#33FFFFFF</color>
-    <color name="clue_launcher_glow">#FF4FB2FF</color>
+    <color name="clue_launcher_glow">#FF1A9FFF</color>
 
     <dimen name="clue_launcher_edge">48dp</dimen>
     <dimen name="clue_launcher_bar_height">72dp</dimen>
