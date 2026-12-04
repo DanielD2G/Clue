@@ -312,21 +312,6 @@
             android:summary="@string/summary_enable_post_stream_toast"
             android:defaultValue="false"/>
     </PreferenceCategory>
-    <!--PreferenceCategory android:title="@string/category_help"
-        android:key="category_help">
-        <com.limelight.preferences.WebLauncherPreference
-            android:title="@string/title_setup_guide"
-            android:summary="@string/summary_setup_guide"
-            url="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md"/>
-        <com.limelight.preferences.WebLauncherPreference
-            android:title="@string/title_troubleshooting"
-            android:summary="@string/summary_troubleshooting"
-            url="https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md"/>
-        <com.limelight.preferences.WebLauncherPreference
-            android:title="@string/title_privacy_policy"
-            android:summary="@string/summary_privacy_policy"
-            url="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"/>
-    </PreferenceCategory-->
     <!-- CLUE: attribution required by GPL-3.0 and by the fork rules -->
     <PreferenceCategory android:title="Clue"
         android:key="category_clue_about">
@@ -340,7 +325,7 @@
             android:title="About Clue"
             android:summary="Clue 0.1.0, based on Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android"
             url="https://github.com/DanielD2G/Clue#readme"/>
-        <!-- CLUE: the help category above is hidden, so the privacy policy lives here -->
+        <!-- CLUE: the privacy policy lives here; the setup guide opens from the rail's Help -->
         <com.limelight.preferences.WebLauncherPreference
             android:key="clue_privacy"
             android:title="@string/title_privacy_policy"

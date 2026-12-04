@@ -111,7 +111,6 @@
     <string name="resolution_prefix_native_portrait">(Potret)</string>
     <string name="summary_checkbox_enable_audiofx">Mengizinkan efek audio berfungsi saat streaming, tetapi dapat meningkatkan latensi audio</string>
     <string name="category_input_settings">Pengaturan Masukan</string>
-    <string name="title_checkbox_touchscreen_trackpad">Gunakan layar sentuh sebagai trackpad</string>
     <string name="title_checkbox_vibrate_fallback">Meniru dukungan gemuruh dengan getaran</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="summary_checkbox_absolute_mouse_mode">Ini dapat membuat akselerasi mouse berperilaku lebih alami untuk penggunaan desktop jarak jauh, tetapi tidak kompatibel dengan banyak game.</string>
@@ -147,7 +146,6 @@
     <string name="category_audio_settings">Pengaturan Audio</string>
     <string name="title_audio_config_list">Konfigurasi suara surround</string>
     <string name="title_checkbox_enable_audiofx">Aktifkan dukungan equalizer sistem</string>
-    <string name="summary_checkbox_touchscreen_trackpad">Jika diaktifkan, layar sentuh berfungsi seperti trackpad. Jika dinonaktifkan, layar sentuh langsung mengontrol kursor mouse.</string>
     <string name="title_checkbox_multi_controller">Deteksi kehadiran gamepad otomatis</string>
     <string name="summary_checkbox_multi_controller">Menghapus centang opsi ini memaksa gamepad untuk selalu ada</string>
     <string name="summary_checkbox_vibrate_fallback">Getarkan perangkat Anda untuk meniru gemuruh jika gamepad Anda tidak mendukungnya</string>
@@ -163,7 +161,6 @@
     <string name="summary_checkbox_vibrate_osc">Getarkan perangkat Anda untuk meniru gemuruh untuk kontrol di layar</string>
     <string name="summary_only_l3r3">Sembunyikan semua tombol virtual kecuali L3 dan R3</string>
     <string name="summary_reset_osc">Menyetel ulang semua kontrol di layar ke ukuran dan posisi default</string>
-    <string name="title_osc_opacity">Ubah opasitas kontrol di layar</string>
     <string name="summary_osc_opacity">Jadikan kontrol di layar lebih/kurang transparan</string>
     <string name="dialog_title_osc_opacity">Ubah opasitas</string>
     <string name="suffix_osc_opacity">%</string>
@@ -200,7 +197,6 @@
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Selalu kendalikan mouse dengan touchpad</string>
     <string name="title_checkbox_gamepad_motion_sensors">Perbolehkan penggunaan sensor motion gamepad</string>
     <string name="summary_checkbox_gamepad_motion_fallback">Menggunakan motion sensor bawaan perangkat anda jika sensor gamepad tidak disupport oleh gamepad yang sedang terkoneksi atau versi Android ponsel anda.\nCatatan: mengaktifkan opsi ini dapat membuat gamepad anda muncul Sebagai PlayStation controller di pc host.</string>
-    <string name="summary_disable_frame_drop">Dapat mengurangi micro-stuttering di sebagian perangkat, tapi bisa menaikkan latency</string>
     <string name="title_video_format">Ganti setelan codec</string>
     <string name="title_enable_hdr">Aktifkan HDR (Experimental)</string>
     <string name="title_full_range">Paksa full range video (Experimental)</string>
@@ -212,5 +208,4 @@
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
     <string name="summary_checkbox_gamepad_touchpad_as_mouse">Paksa input dari touchpad gamepad untuk mengendalikan mouse di pc host, bahkan saat mengemulasi gamepad dengan touchpad.</string>
     <string name="title_checkbox_gamepad_motion_fallback">Emulasikan dukungan sensor motion gamepad</string>
-    <string name="title_disable_frame_drop">Jangan turunkan FPS</string>
 </resources>
