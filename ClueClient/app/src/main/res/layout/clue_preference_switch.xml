@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: CheckBoxPreference widget shown as a switch (CheckBoxPreference binds any Checkable with this id) -->
+<!-- CLUE: CheckBoxPreference widget shown as a DroidDeck switch (52x30dp track, 22dp knob, 4dp inset).
+     CheckBoxPreference binds any Checkable with this id. -->
 <Switch xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/checkbox"
     android:layout_width="wrap_content"
@@ -7,5 +8,7 @@
     android:background="@null"
     android:clickable="false"
     android:focusable="false"
-    android:thumbTint="@color/clue_switch_thumb"
-    android:trackTint="@color/clue_switch_track" />
+    android:showText="false"
+    android:switchMinWidth="52dp"
+    android:thumb="@drawable/clue_switch_thumb_bg"
+    android:track="@drawable/clue_switch_track_bg" />

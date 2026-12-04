@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: icon tab of the quick menu: selected = subtle accent chip; focused = accent wash + 2dp ring -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="160" android:exitFadeDuration="160">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle"><corners android:radius="10dp" />
+            <solid android:color="#241A9FFF" />
+            <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle"><corners android:radius="10dp" />
+            <solid android:color="#1F1A9FFF" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle"><corners android:radius="10dp" />
+            <solid android:color="#12FFFFFF" /></shape>
+    </item>
+    <item><color android:color="#00000000" /></item>
+</selector>

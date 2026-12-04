@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: press motion for wide rows and cards (smaller scale so long rows don't jump) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="0.985" android:duration="90" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="0.985" android:duration="90" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="1.0" android:duration="140"
+                android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="1.0" android:duration="140"
+                android:interpolator="@interpolator/clue_ease" />
+        </set>
+    </item>
+</selector>

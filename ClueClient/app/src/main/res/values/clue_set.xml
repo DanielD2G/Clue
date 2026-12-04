@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: DroidDeck settings screen tokens (pill tabs, search, row controls) -->
+<resources>
+    <color name="clue_set_line2">#FF343A43</color>
+    <color name="clue_set_navy">#FF0F2A44</color>
+    <color name="clue_set_control_fill">#FF0E1013</color>
+    <color name="clue_set_search_fill">#FF0F2236</color>
+    <color name="clue_set_icon">#FFC9CED6</color>
+
+</resources>

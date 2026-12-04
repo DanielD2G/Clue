@@ -1,44 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: PC card for the launcher carousel. CoverCarousel sets its size and rounded clip. -->
+<!-- CLUE: PC tile for the launcher row (DroidDeck home tile): the monitor on a gradient, a status
+     badge, then the name (grid_text) and a subtitle. CoverCarousel sets its size and rounded clip. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="228dp"
-    android:layout_height="320dp"
-    android:background="@drawable/launcher_pc_card">
+    android:layout_width="@dimen/clue_home_tile_width"
+    android:layout_height="@dimen/clue_home_tile_height"
+    android:background="@drawable/clue_home_tile">
 
-    <ImageView
-        android:id="@+id/grid_image"
-        android:layout_width="112dp"
-        android:layout_height="112dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="32dp"
-        android:importantForAccessibility="no" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/clue_home_tile_art"
+        android:background="@drawable/clue_home_tile_art_pc">
 
-    <ImageView
-        android:id="@+id/grid_overlay"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="42dp"
-        android:importantForAccessibility="no" />
+        <ImageView
+            android:id="@+id/grid_image"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
 
-    <ProgressBar
-        android:id="@+id/grid_spinner"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="42dp"
-        android:indeterminate="true" />
+        <ImageView
+            android:id="@+id/grid_overlay"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:layout_marginBottom="5dp"
+            android:importantForAccessibility="no" />
 
-    <TextView
-        android:id="@+id/grid_text"
+        <ProgressBar
+            android:id="@+id/grid_spinner"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:layout_marginBottom="5dp"
+            android:indeterminate="true" />
+
+        <TextView
+            android:id="@+id/clue_home_tile_badge"
+            style="@style/ClueHomeTileBadge" />
+    </FrameLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:gravity="center"
-        android:padding="18dp"
-        android:maxLines="2"
-        android:ellipsize="end"
-        android:textColor="@color/clue_launcher_text"
-        android:textSize="20sp"
-        android:fontFamily="sans-serif-medium" />
+        android:layout_marginTop="@dimen/clue_home_tile_art"
+        android:paddingTop="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/grid_text"
+            style="@style/ClueHomeTileName" />
+
+        <TextView
+            android:id="@+id/clue_home_tile_sub"
+            style="@style/ClueHomeTileSub" />
+    </LinearLayout>
 </FrameLayout>

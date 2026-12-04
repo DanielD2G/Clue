@@ -742,6 +742,74 @@ public class NvHTTP {
         return appList;
     }
     
+    // CLUE: paired-client sleep (Vibepollo/ClueHost power actions, docs/power-actions.md in the
+    // host repo). The host rejects any extra query argument, so these requests skip the
+    // uniqueid/uuid parameters every other request carries.
+    public static final class PowerActions {
+        public final boolean supported;
+        public final boolean allowed;
+        public final boolean available;
+        public final String sleepToken;
+
+        PowerActions(boolean supported, boolean allowed, boolean available, String sleepToken) {
+            this.supported = supported;
+            this.allowed = allowed;
+            this.available = available;
+            this.sleepToken = sleepToken;
+        }
+
+        /** The host lets this client put the PC to sleep (it may still be busy right now). */
+        public boolean permitted() {
+            return supported && allowed;
+        }
+    }
+
+    private String powerActionRequest(Request request) throws IOException {
+        try (Response response = performAndroidTlsHack(httpClientLongConnectTimeout).newCall(request).execute()) {
+            ResponseBody body = response.body();
+            if (!response.isSuccessful()) {
+                throw new HostHttpResponseException(response.code(), response.message());
+            }
+            return body != null ? body.string() : "";
+        }
+    }
+
+    private static boolean xmlFlag(String xml, String tag) throws XmlPullParserException, IOException {
+        return "1".equals(getXmlString(new StringReader(xml), tag, false));
+    }
+
+    /** CLUE: GET /power-actions/v1. Returns null when the host has no power actions (stock hosts). */
+    public PowerActions getPowerActions() throws IOException, XmlPullParserException {
+        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("power-actions/v1").build();
+        String xml;
+        try {
+            xml = powerActionRequest(new Request.Builder().url(url).get().build());
+        } catch (HostHttpResponseException e) {
+            if (e.getErrorCode() == 404) {
+                return null;
+            }
+            throw e;
+        }
+        if (!xmlFlag(xml, "PowerActionVersion")) {
+            return null;
+        }
+        return new PowerActions(xmlFlag(xml, "SleepSupported"), xmlFlag(xml, "SleepAllowed"),
+                xmlFlag(xml, "SleepAvailable"), getXmlString(new StringReader(xml), "SleepToken", false));
+    }
+
+    /**
+     * CLUE: POST /power-actions/v1/sleep with a token from {@link #getPowerActions()}. True when
+     * the host accepted (HTTP 202, SleepAccepted=1), which means accepted, not slept. Never
+     * retried: the token is single use and a retry needs a new confirmation from the user.
+     */
+    public boolean requestSleep(String token) throws IOException, XmlPullParserException {
+        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("power-actions/v1/sleep")
+                .addQueryParameter("token", token).build();
+        String xml = powerActionRequest(new Request.Builder().url(url)
+                .post(okhttp3.RequestBody.create(new byte[0], null)).build());
+        return xmlFlag(xml, "SleepAccepted");
+    }
+
     public String getAppListRaw() throws IOException {
         return openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), "applist");
     }

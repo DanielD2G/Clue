@@ -25,8 +25,9 @@
         android:singleLine="true"
         android:ellipsize="end"
         android:textColor="@color/clue_launcher_text"
-        android:textSize="26sp"
-        android:fontFamily="sans-serif-medium" />
+        android:textSize="30sp"
+        android:fontFamily="sans-serif"
+        android:textStyle="bold" />
 
     <LinearLayout android:id="@+id/screen_hint_b" style="@style/ClueLauncherHint">
         <TextView style="@style/ClueLauncherHintButton" android:text="B" />

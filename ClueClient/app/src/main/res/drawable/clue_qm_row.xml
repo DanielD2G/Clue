@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: row inside a quick menu group (DroidDeck menu item, 8dp): accent wash + 2dp ring on focus -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="120" android:exitFadeDuration="120">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle"><corners android:radius="8dp" />
+            <solid android:color="#1F1A9FFF" />
+            <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle"><corners android:radius="8dp" />
+            <solid android:color="#12FFFFFF" /></shape>
+    </item>
+    <item><color android:color="#00000000" /></item>
+</selector>

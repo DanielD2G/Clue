@@ -22,19 +22,42 @@
         <requestFocus />
     </com.limelight.ui.StreamView>
 
-    <TextView
-        android:id="@+id/performanceOverlay"
+    <!-- CLUE: frame meter (DroidDeck-style) with the detailed text card underneath -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="10dp"
-        android:layout_marginStart="10dp"
-        android:layout_marginTop="10dp"
-        android:layout_gravity="left"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:gravity="left"
-        android:background="#80000000"
-        android:preferKeepClear="true"
-        android:visibility="gone" />
+        android:layout_gravity="left|top"
+        android:orientation="vertical"
+        android:clickable="false"
+        android:focusable="false">
+
+        <com.clue.ui.FrameMeterView
+            android:id="@+id/frameMeter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:preferKeepClear="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/performanceOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="2dp"
+            android:maxWidth="560dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:textColor="#E6FFFFFF"
+            android:textSize="12sp"
+            android:lineSpacingMultiplier="1.15"
+            android:fontFamily="sans-serif"
+            android:gravity="left"
+            android:background="@drawable/clue_meter_detail_bg"
+            android:preferKeepClear="true"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/notificationOverlay"
@@ -49,5 +72,112 @@
         android:background="#80000000"
         android:preferKeepClear="true"
         android:visibility="gone" />
+
+    <!-- CLUE: connecting screen (DroidDeck loading layout), replaces the spinner dialog.
+         Fades out when the stream starts; GONE afterwards so it costs nothing. -->
+    <FrameLayout
+        android:id="@+id/connectingOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:background="@drawable/launcher_bg_default"
+        android:clickable="true"
+        android:focusable="false">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <FrameLayout
+                android:layout_width="180dp"
+                android:layout_height="180dp"
+                android:layout_marginTop="-35dp"
+                android:layout_marginBottom="-35dp">
+
+                <View
+                    android:id="@+id/connectingGlow"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/clue_logo_glow" />
+
+                <ImageView
+                    android:id="@+id/connectingLogo"
+                    android:layout_width="110dp"
+                    android:layout_height="110dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/clue_logo_plate"
+                    android:src="@drawable/ic_clue_foreground"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/connectingTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:text="@string/conn_establishing_title"
+                android:textColor="@color/clue_launcher_text"
+                android:textSize="20sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/connectingStage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/conn_establishing_msg"
+                android:textColor="@color/clue_launcher_text_dim"
+                android:textSize="14sp" />
+
+            <com.clue.ui.SegmentedProgressView
+                android:id="@+id/connectingProgress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp" />
+        </LinearLayout>
+
+        <!-- Footer (4.webp): "Report a problem" left, the tip centred, "B Cancel" right,
+             all on one line 36dp above the bottom edge -->
+        <TextView
+            android:id="@+id/connectingReport"
+            style="@style/ClueConnFooterAction"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="18dp"
+            android:text="@string/clue_conn_report"
+            android:textColor="@color/clue_conn_footer_text"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium" />
+
+        <TextView
+            android:id="@+id/connectingTip"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/clue_conn_footer_height"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="@dimen/clue_conn_footer_margin"
+            android:layout_marginStart="200dp"
+            android:layout_marginEnd="200dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:text="@string/clue_connect_tip"
+            android:textColor="@color/clue_conn_footer_text"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/connectingCancel"
+            style="@style/ClueConnFooterAction"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="18dp"
+            android:orientation="horizontal"
+            android:contentDescription="@string/clue_connect_hint_cancel">
+            <TextView style="@style/ClueConnKey" android:text="B" />
+            <TextView style="@style/ClueConnKeyLabel" android:text="@string/clue_connect_hint_cancel" />
+        </LinearLayout>
+    </FrameLayout>
 
 </merge>

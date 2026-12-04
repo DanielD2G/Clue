@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: DroidDeck-style launcher home (icon rail, tile row, bottom-left hero). Sizes are DroidDeck's
+     dp (its rail is 64dp wide on a ~1110dp-wide screen, the same width as the POCO Pad), nudged up
+     a little for touch on a tablet. -->
+<resources>
+    <dimen name="clue_home_rail_width">64dp</dimen>
+    <dimen name="clue_home_content_start">44dp</dimen>
+    <dimen name="clue_home_tile_width">164dp</dimen>
+    <dimen name="clue_home_tile_height">188dp</dimen>
+    <dimen name="clue_home_tile_art">102dp</dimen>
+    <dimen name="clue_home_tile_gap">14dp</dimen>
+    <dimen name="clue_home_tile_focus_pad">12dp</dimen>
+    <dimen name="clue_home_hero_button">58dp</dimen>
+
+    <style name="ClueHomeRailItem">
+        <item name="android:stateListAnimator">@animator/clue_press</item>
+        <item name="android:layout_width">52dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:paddingLeft">15dp</item>
+        <item name="android:paddingRight">15dp</item>
+        <item name="android:paddingTop">13dp</item>
+        <item name="android:paddingBottom">13dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/clue_home_rail_tint</item>
+        <item name="android:background">@drawable/clue_rail_item_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+
+    <style name="ClueHomeSquare">
+        <item name="android:stateListAnimator">@animator/clue_press</item>
+        <item name="android:layout_width">@dimen/clue_home_hero_button</item>
+        <item name="android:layout_height">@dimen/clue_home_hero_button</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/clue_accent</item>
+        <item name="android:background">@drawable/clue_home_square</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="ClueHomeTileName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/clue_launcher_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <style name="ClueHomeTileSub">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/clue_launcher_text_dim</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="ClueHomeTileBadge">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_gravity">top|end</item>
+        <item name="android:layout_margin">8dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:background">@drawable/clue_home_badge</item>
+        <item name="android:textColor">@color/clue_home_badge_text</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <!-- CLUE: the rail (DroidDeck surface, opaque so the page behind never shows through it) and its
+         idle icon colour (light gray) -->
+    <color name="clue_rail_bg">#FF0E1013</color>
+    <color name="clue_rail_icon">#FFB4BBC5</color>
+</resources>

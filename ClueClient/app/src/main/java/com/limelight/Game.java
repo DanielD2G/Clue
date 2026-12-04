@@ -129,7 +129,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private SharedPreferences tombstonePrefs;
 
     private NvConnection conn;
-    private SpinnerDialog spinner;
+    private com.clue.ui.ConnectingScreen spinner; // CLUE: DroidDeck-style connecting screen (was SpinnerDialog)
     private boolean displayedFailureDialog = false;
     private boolean connecting = false;
     private boolean connected = false;
@@ -187,6 +187,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private TextView notificationOverlayView;
     private int requestedNotificationOverlayVisibility = View.GONE;
     private TextView performanceOverlayView;
+    // CLUE: DroidDeck-style frame meter; the old text is the optional detail card under it
+    private com.clue.ui.FrameMeterView frameMeter;
+    private boolean cluePerfDetail;
+    private int clueMouseMode = -1; // CLUE: current touchscreen mode, for the quick menu
+    private volatile boolean cluePerfTextVisible;
+    private int clueMeterVideoFormat = -1;
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
@@ -274,8 +280,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         setContentView(R.layout.activity_game);
 
         // Start the spinner
-        spinner = SpinnerDialog.displayDialog(this, getResources().getString(R.string.conn_establishing_title),
-                getResources().getString(R.string.conn_establishing_msg), true);
+        spinner = new com.clue.ui.ConnectingScreen(this, this::finish); // CLUE
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
@@ -333,6 +338,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         notificationOverlayView = findViewById(R.id.notificationOverlay);
 
         performanceOverlayView = findViewById(R.id.performanceOverlay);
+        frameMeter = findViewById(R.id.frameMeter); // CLUE
+        frameMeter.setStreamInfo(prefConfig.width, prefConfig.height, prefConfig.fps, null);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
 
@@ -371,6 +378,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         appName = Game.this.getIntent().getStringExtra(EXTRA_APP_NAME);
         pcName = Game.this.getIntent().getStringExtra(EXTRA_PC_NAME);
+        spinner.setPcName(pcName); // CLUE
 
         String host = Game.this.getIntent().getStringExtra(EXTRA_HOST);
         int port = Game.this.getIntent().getIntExtra(EXTRA_PORT, NvHTTP.DEFAULT_HTTP_PORT);
@@ -378,6 +386,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         int appId = Game.this.getIntent().getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID);
         String uniqueId = Game.this.getIntent().getStringExtra(EXTRA_UNIQUEID);
         boolean appSupportsHdr = Game.this.getIntent().getBooleanExtra(EXTRA_APP_HDR, false);
+        spinner.setBoxArt(Game.this.getIntent().getStringExtra(EXTRA_PC_UUID), appId); // CLUE: connecting tiles
         byte[] derCertData = Game.this.getIntent().getByteArrayExtra(EXTRA_SERVER_CERT);
 
         app = new NvApp(appName != null ? appName : "app", appId, appSupportsHdr);
@@ -442,9 +451,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         // Check if the user has enabled performance stats overlay
-        if (prefConfig.enablePerfOverlay) {
-            performanceOverlayView.setVisibility(View.VISIBLE);
-        }
+        clueApplyPerfOverlay(); // CLUE: frame meter
 
         decoderRenderer = new MediaCodecDecoderRenderer(
                 this,
@@ -670,7 +677,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 hideGameMenu(); // CLUE (Artemis)
 
-                performanceOverlayView.setVisibility(View.GONE);
+                clueApplyPerfOverlay(); // CLUE: hides the meter while isHidingOverlays
                 notificationOverlayView.setVisibility(View.GONE);
 
                 // Disable sensors while in PiP mode
@@ -688,9 +695,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     virtualController.show();
                 }
 
-                if (prefConfig.enablePerfOverlay) {
-                    performanceOverlayView.setVisibility(View.VISIBLE);
-                }
+                clueApplyPerfOverlay(); // CLUE
 
                 notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
 
@@ -1424,6 +1429,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public boolean handleKeyDown(KeyEvent event) {
+        // CLUE: B / Back on the connecting screen cancels, like the spinner dialog did
+        if (spinner != null && spinner.isShowing() && (event.getKeyCode() == KeyEvent.KEYCODE_BACK
+                || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B)) {
+            finish();
+            return true;
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2381,6 +2393,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: ported from Artemis Game.applyMouseMode()
     private void applyMouseMode(int mode) {
+        clueMouseMode = mode; // CLUE: shown in the quick menu
         switch (mode) {
             case com.clue.input.TouchMode.MULTI_TOUCH:
                 prefConfig.enableMultiTouchScreen = true;
@@ -2502,7 +2515,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             @Override
             public void run() {
                 if (spinner != null) {
-                    spinner.setMessage(getResources().getString(R.string.conn_starting) + " " + stage);
+                    spinner.onStage(getResources().getString(R.string.conn_starting) + " " + stage); // CLUE
                 }
             }
         });
@@ -2807,6 +2820,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
         LimeLog.info("Display HDR mode: " + (enabled ? "enabled" : "disabled"));
         decoderRenderer.setHdrMode(enabled, hdrMetadata);
+        runOnUiThread(() -> frameMeter.setHdr(enabled)); // CLUE
     }
 
     @Override
@@ -3044,6 +3058,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void onBackPressed() {
+        if (spinner != null && spinner.isShowing()) { // CLUE: cancel while connecting
+            finish();
+            return;
+        }
         if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null) {
             showGameMenu(null);
             return;
@@ -3096,6 +3114,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (prefConfig.smartClipboardSync) {
             getClipboard(-1);
         }
+        finish();
+    }
+
+    // CLUE: quit without asking again; the Quick Menu's stop popover already asked
+    public void quitConfirmed() {
+        quitOnStop = true;
         finish();
     }
 
@@ -3297,13 +3321,72 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return true;
     }
 
+    // CLUE: cycles off -> frame meter -> meter + detailed stats -> off
     public void toggleHUD() {
-        prefConfig.enablePerfOverlay = !prefConfig.enablePerfOverlay;
-        if (prefConfig.enablePerfOverlay) {
-            performanceOverlayView.setVisibility(View.VISIBLE);
+        if (!prefConfig.enablePerfOverlay) {
+            prefConfig.enablePerfOverlay = true;
+            cluePerfDetail = false;
+        } else if (!cluePerfDetail) {
+            cluePerfDetail = true;
         } else {
-            performanceOverlayView.setVisibility(View.GONE);
+            prefConfig.enablePerfOverlay = false;
+            cluePerfDetail = false;
         }
+        clueApplyPerfOverlay();
+    }
+
+    // CLUE: state lines of the quick menu cards (read once when the menu opens)
+    public int clueHudLevel() {
+        return !prefConfig.enablePerfOverlay ? 0 : cluePerfDetail ? 2 : 1;
+    }
+
+    public int clueMouseMode() {
+        return clueMouseMode;
+    }
+
+    public boolean clueOnscreenControllerShown() {
+        return prefConfig.onscreenController;
+    }
+
+    // CLUE: shows or hides the frame meter and the detail card for the current HUD state
+    private void clueApplyPerfOverlay() {
+        boolean meter = prefConfig.enablePerfOverlay && !isHidingOverlays;
+        if (meter) {
+            frameMeter.show();
+        } else {
+            frameMeter.hide();
+        }
+        boolean detail = meter && cluePerfDetail;
+        performanceOverlayView.setVisibility(detail ? View.VISIBLE : View.GONE);
+        cluePerfTextVisible = detail;
+    }
+
+    @Override
+    public void onPerfNumbers(float lossPct, float fps, float decodeMs, float hostLatencyMs,
+                              int videoFormat) {
+        frameMeter.setDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs);
+        if (videoFormat != clueMeterVideoFormat) {
+            clueMeterVideoFormat = videoFormat;
+            final String codec = clueCodecLabel(videoFormat);
+            runOnUiThread(() -> frameMeter.setCodec(codec));
+        }
+    }
+
+    @Override
+    public boolean wantsPerfText() {
+        return cluePerfTextVisible;
+    }
+
+    static String clueCodecLabel(int videoFormat) {
+        boolean tenBit = (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
+        if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
+            return "H.264";
+        } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0) {
+            return tenBit ? "HEVC 10" : "HEVC";
+        } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
+            return tenBit ? "AV1 10" : "AV1";
+        }
+        return "—";
     }
 
     // Show/hide the on-screen virtual controller

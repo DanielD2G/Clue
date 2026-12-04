@@ -1,11 +1,7 @@
 package com.limelight.ui;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -15,11 +11,11 @@ import android.database.DataSetObserver;
 import android.util.AttributeSet;
 import android.view.ContextMenu;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.AnimationUtils;
+import android.view.animation.Interpolator;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.HorizontalScrollView;
@@ -27,20 +23,21 @@ import android.widget.LinearLayout;
 
 import com.limelight.R;
 
-import java.util.ArrayList;
 import java.util.BitSet;
 
-// CLUE: console-style cover carousel for the launcher (PcView / AppView).
+// CLUE: the launcher's row of tiles (PcView / AppView), in the style of DroidDeck's home row.
 //
-// It shows the items of a regular BaseAdapter in one row. The selected item is anchored at the
-// left edge, drawn larger, with a glow and an outline. The carousel itself is the only focusable
-// view: D-pad/stick left and right move the selection, A (or center/enter) activates it, Y (or
-// menu) asks for its options. On touch, a swipe scrolls and snaps to the closest cover, a tap on
-// another cover selects it, a tap on the selected cover activates it and a long press asks for
+// It shows the items of a regular BaseAdapter in one row of equal tiles. The row itself is the only
+// focusable view: D-pad/stick left and right move the selection (left from the first tile leaves to
+// the view in nextFocusLeft, the rail), A (or center/enter) activates it, Y (or menu) asks for its
+// options. The selected tile gets DroidDeck's focus: a 2dp accent ring over a 14% accent wash and a
+// slight lift in scale (the ring dims when focus is elsewhere). On touch, the row scrolls freely, a
+// tap on another tile selects it, a tap on the selected tile activates it and a long press asks for
 // its options.
 //
 // Items are bound lazily (only around the viewport), because CachedAppAssetLoader drops loads when
 // too many are queued at once, and big libraries would otherwise inflate and load everything.
+// Nothing is allocated while scrolling or drawing.
 public class CoverCarousel extends HorizontalScrollView {
     public interface Listener {
         void onSelectionChanged(int position);
@@ -51,36 +48,31 @@ public class CoverCarousel extends HorizontalScrollView {
         void onMetricsChanged(CoverCarousel carousel);
     }
 
-    private static final float BIG_HEIGHT_FRACTION = 0.54f; // of the window height
-    private static final float SMALL_SCALE = 0.8f;
-    private static final float COVER_ASPECT = 0.7f; // width / height
+    // Lets the owner fill parts of a tile the adapter doesn't know about (subtitle, badge)
+    public interface TileBinder {
+        void bindTile(int position, View tile);
+    }
+
+    private static final float FOCUS_SCALE = 1.04f;
     private static final int BIND_MARGIN = 3;
-    private static final long ANIM_MS = 170;
-    private static final long SNAP_DELAY_MS = 70;
+    private static final long SCALE_MS = 220;
 
     private final Track track;
-    private final int gap, anchor, glowPad, radius, stroke;
-    private int smallW, smallH, bigW, bigH, viewportW;
+    private final int gap, inset, focusPad, radius, ring, tileW, tileH;
+    private int viewportW;
+    private final Interpolator ease;
 
     private BaseAdapter adapter;
     private boolean observerRegistered;
     private Listener listener;
+    private TileBinder tileBinder;
     private final BitSet bound = new BitSet();
     private int selected = -1;
     private Object selectedItem;
-
-    private ValueAnimator animator;
-    private final ArrayList<View> animViews = new ArrayList<>();
-    private int[] animFrom = new int[0];
-    private int[] animTo = new int[0];
-    private int scrollFrom, scrollTo;
     private int pendingScrollX = -1;
 
-    private boolean touching, userScrolled;
-
-    private Bitmap glowBitmap;
-    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint washPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF drawRect = new RectF();
 
     private final DataSetObserver observer = new DataSetObserver() {
@@ -92,6 +84,14 @@ public class CoverCarousel extends HorizontalScrollView {
         @Override
         public void onInvalidated() {
             syncWithAdapter(true);
+        }
+    };
+
+    private final android.animation.ValueAnimator.AnimatorUpdateListener scaleUpdate =
+            new android.animation.ValueAnimator.AnimatorUpdateListener() {
+        @Override
+        public void onAnimationUpdate(android.animation.ValueAnimator animation) {
+            track.invalidate();
         }
     };
 
@@ -138,33 +138,8 @@ public class CoverCarousel extends HorizontalScrollView {
     private final CoverImageView.Listener coverListener = new CoverImageView.Listener() {
         @Override
         public void onCoverChanged(CoverImageView view) {
-            if (selected >= 0 && view.getParent() == track.getChildAt(selected)) {
+            if (selected >= 0 && selected < track.getChildCount() && isInside(view, track.getChildAt(selected))) {
                 notifySelectedCover();
-            }
-        }
-    };
-
-    private final Runnable snapRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (touching || (animator != null && animator.isRunning())) {
-                return;
-            }
-            userScrolled = false;
-
-            // Snap to the cover whose resting position is closest to the current scroll
-            int scrollX = getScrollX();
-            int best = -1;
-            int bestDistance = Integer.MAX_VALUE;
-            for (int i = 0; i < track.getChildCount(); i++) {
-                int distance = Math.abs(track.getChildAt(i).getLeft() - track.getPaddingLeft() - scrollX);
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = i;
-                }
-            }
-            if (best >= 0) {
-                setSelection(best, true);
             }
         }
     };
@@ -176,31 +151,42 @@ public class CoverCarousel extends HorizontalScrollView {
     public CoverCarousel(Context context, AttributeSet attrs) {
         super(context, attrs);
 
-        gap = getResources().getDimensionPixelSize(R.dimen.clue_launcher_card_gap);
-        anchor = getResources().getDimensionPixelSize(R.dimen.clue_launcher_edge);
-        glowPad = getResources().getDimensionPixelSize(R.dimen.clue_launcher_glow);
+        gap = getResources().getDimensionPixelSize(R.dimen.clue_home_tile_gap);
+        inset = getResources().getDimensionPixelSize(R.dimen.clue_home_content_start);
+        focusPad = getResources().getDimensionPixelSize(R.dimen.clue_home_tile_focus_pad);
         radius = getResources().getDimensionPixelSize(R.dimen.clue_launcher_card_radius);
-        stroke = getResources().getDimensionPixelSize(R.dimen.clue_launcher_stroke);
+        tileW = getResources().getDimensionPixelSize(R.dimen.clue_home_tile_width);
+        tileH = getResources().getDimensionPixelSize(R.dimen.clue_home_tile_height);
+        ring = Math.round(2 * getResources().getDisplayMetrics().density);
+        ease = AnimationUtils.loadInterpolator(context, R.interpolator.clue_ease);
 
-        glowPaint.setColor(getResources().getColor(R.color.clue_launcher_glow));
-        strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setStrokeWidth(stroke);
-        strokePaint.setColor(Color.WHITE);
+        int accent = getResources().getColor(R.color.clue_accent);
+        washPaint.setColor(accent);
+        ringPaint.setStyle(Paint.Style.STROKE);
+        ringPaint.setStrokeWidth(ring);
+        ringPaint.setColor(accent); // CLUE: DroidDeck focus ring is the accent
 
-        // The anchor math below assumes left-to-right
+        // The scroll math below assumes left-to-right
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setHorizontalScrollBarEnabled(false);
         setFillViewport(false);
-        // Cards never take focus. This also keeps focus here when a key leaves touch mode,
+        setClipToPadding(false);
+        // Tiles never take focus. This also keeps focus here when a key leaves touch mode,
         // instead of ViewRootImpl moving it to the first focusable view of the window.
         setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
 
         track = new Track(context);
+        track.setPadding(inset, focusPad, inset, focusPad);
         addView(track, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
     }
 
     public void setListener(Listener listener) {
         this.listener = listener;
+    }
+
+    // Set before setAdapter(), or call notifyDataSetChanged() on the adapter afterwards
+    public void setTileBinder(TileBinder binder) {
+        this.tileBinder = binder;
     }
 
     public void setAdapter(BaseAdapter newAdapter) {
@@ -232,19 +218,6 @@ public class CoverCarousel extends HorizontalScrollView {
         return track.getChildAt(selected);
     }
 
-    // Layout metrics for LauncherUi, in pixels relative to this view
-    public int getAnchorX() {
-        return anchor;
-    }
-
-    public int getBigCoverWidth() {
-        return bigW;
-    }
-
-    public int getSmallCoverBottom() {
-        return glowPad + smallH;
-    }
-
     public void setSelection(int index, boolean animate) {
         if (adapter == null || track.getChildCount() == 0) {
             return;
@@ -252,17 +225,31 @@ public class CoverCarousel extends HorizontalScrollView {
         index = Math.max(0, Math.min(index, track.getChildCount() - 1));
 
         boolean changed = index != selected;
+        int previous = selected;
         selected = index;
         selectedItem = adapter.getItem(index);
 
         bind(index);
-        startTransition(animate);
+        if (previous >= 0 && previous < track.getChildCount() && previous != index) {
+            applyScale(track.getChildAt(previous), false, animate);
+        }
+        applyScale(track.getChildAt(index), true, animate);
+        scrollToShow(index, animate);
 
         if (changed && listener != null) {
             listener.onSelectionChanged(index);
             notifySelectedCover();
         }
         track.invalidate();
+    }
+
+    private static boolean isInside(View view, View ancestor) {
+        for (Object p = view.getParent(); p instanceof View; p = ((View) p).getParent()) {
+            if (p == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void registerObserver() {
@@ -293,17 +280,9 @@ public class CoverCarousel extends HorizontalScrollView {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         unregisterObserver();
-        removeCallbacks(snapRunnable);
-        if (animator != null) {
-            animator.cancel();
-        }
     }
 
     private void syncWithAdapter(boolean dropViews) {
-        if (animator != null) {
-            animator.cancel();
-        }
-
         if (dropViews) {
             track.removeAllViews();
         }
@@ -313,7 +292,7 @@ public class CoverCarousel extends HorizontalScrollView {
             track.removeViewAt(track.getChildCount() - 1);
         }
         while (track.getChildCount() < count) {
-            track.addView(new Placeholder(getContext()), new LinearLayout.LayoutParams(smallW, smallH));
+            track.addView(new Placeholder(getContext()), newTileParams());
         }
         bound.clear();
 
@@ -336,10 +315,10 @@ public class CoverCarousel extends HorizontalScrollView {
         selectedItem = newSelection >= 0 ? adapter.getItem(newSelection) : null;
 
         for (int i = 0; i < count; i++) {
-            applyRestingSize(track.getChildAt(i), i == selected);
+            applyScale(track.getChildAt(i), i == selected, false);
         }
-        if (!touching && selected >= 0) {
-            setPendingScroll(scrollFor(selected));
+        if (selected >= 0) {
+            scrollToShow(selected, false);
         }
         track.requestLayout();
 
@@ -349,6 +328,12 @@ public class CoverCarousel extends HorizontalScrollView {
             listener.onSelectionChanged(selected);
             notifySelectedCover();
         }
+    }
+
+    private LinearLayout.LayoutParams newTileParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tileW, tileH);
+        lp.rightMargin = gap;
+        return lp;
     }
 
     private void notifySelectedCover() {
@@ -366,20 +351,50 @@ public class CoverCarousel extends HorizontalScrollView {
         listener.onSelectedCoverChanged(selected, cover);
     }
 
-    private int scrollFor(int index) {
-        return Math.max(0, index) * (smallW + gap);
+    private void applyScale(View child, boolean focused, boolean animate) {
+        float target = focused ? FOCUS_SCALE : 1f;
+        child.animate().cancel();
+        if (animate && isLaidOut() && child.getScaleX() != target) {
+            // The ring is drawn by the track, so it redraws along with the scale
+            child.animate().scaleX(target).scaleY(target).setDuration(SCALE_MS).setInterpolator(ease)
+                    .setUpdateListener(scaleUpdate).start();
+        }
+        else {
+            child.setScaleX(target);
+            child.setScaleY(target);
+        }
     }
 
-    private void setPendingScroll(int x) {
-        pendingScrollX = x;
-        requestLayout();
-    }
-
-    private void applyRestingSize(View child, boolean big) {
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
-        lp.width = big ? bigW : smallW;
-        lp.height = big ? bigH : smallH;
-        lp.rightMargin = gap;
+    // Scrolls just enough to show the whole tile (and its focus ring) inside the content insets
+    private void scrollToShow(int index, boolean animate) {
+        int pitch = tileW + gap;
+        int left = inset + index * pitch;
+        int right = left + tileW;
+        int current = pendingScrollX >= 0 ? pendingScrollX : getScrollX();
+        int target = current;
+        if (viewportW > 0) {
+            if (left - inset < current) {
+                target = left - inset;
+            }
+            else if (right + inset > current + viewportW) {
+                target = right + inset - viewportW;
+            }
+        }
+        else {
+            target = 0;
+        }
+        target = Math.max(0, target);
+        if (target == getScrollX() && pendingScrollX < 0) {
+            return;
+        }
+        if (animate && isLaidOut()) {
+            pendingScrollX = -1;
+            smoothScrollTo(target, 0);
+        }
+        else {
+            pendingScrollX = target;
+            requestLayout();
+        }
     }
 
     private void bindWindow() {
@@ -387,14 +402,14 @@ public class CoverCarousel extends HorizontalScrollView {
             return;
         }
         int count = track.getChildCount();
-        int pitch = smallW + gap;
+        int pitch = tileW + gap;
         if (count == 0 || pitch <= 0) {
             return;
         }
 
         int scrollX = getScrollX();
         int first = Math.max(0, scrollX / pitch - BIND_MARGIN);
-        int last = Math.min(count - 1, (scrollX + viewportW) / pitch + BIND_MARGIN);
+        int last = Math.min(count - 1, (scrollX + Math.max(viewportW, pitch)) / pitch + BIND_MARGIN);
         for (int i = first; i <= last; i++) {
             bind(i);
         }
@@ -413,8 +428,11 @@ public class CoverCarousel extends HorizontalScrollView {
         View view = adapter.getView(i, convertView, track);
         if (view != current) {
             ViewGroup.LayoutParams lp = current.getLayoutParams();
+            float scale = current.getScaleX();
             track.removeViewAt(i);
             track.addView(view, i, lp);
+            view.setScaleX(scale);
+            view.setScaleY(scale);
             view.setOutlineProvider(cardOutline);
             view.setClipToOutline(true);
             view.setOnClickListener(cardClick);
@@ -425,135 +443,31 @@ public class CoverCarousel extends HorizontalScrollView {
                 ((CoverImageView) image).setCoverListener(coverListener);
             }
         }
+        if (tileBinder != null) {
+            tileBinder.bindTile(i, view);
+        }
         bound.set(i);
-    }
-
-    private void startTransition(boolean animate) {
-        if (animator != null) {
-            animator.cancel();
-        }
-
-        // Every card whose size is not at rest animates from where it is now, so fast
-        // repeated presses retarget smoothly instead of jumping.
-        animViews.clear();
-        int count = track.getChildCount();
-        for (int i = 0; i < count; i++) {
-            View child = track.getChildAt(i);
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
-            boolean big = i == selected;
-            if (lp.width != (big ? bigW : smallW) || lp.height != (big ? bigH : smallH)) {
-                animViews.add(child);
-            }
-        }
-        if (animFrom.length < animViews.size() * 2) {
-            animFrom = new int[animViews.size() * 2];
-            animTo = new int[animViews.size() * 2];
-        }
-        for (int i = 0; i < animViews.size(); i++) {
-            View child = animViews.get(i);
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
-            boolean big = track.indexOfChild(child) == selected;
-            animFrom[i * 2] = lp.width;
-            animFrom[i * 2 + 1] = lp.height;
-            animTo[i * 2] = big ? bigW : smallW;
-            animTo[i * 2 + 1] = big ? bigH : smallH;
-        }
-        scrollFrom = getScrollX();
-        scrollTo = scrollFor(selected);
-
-        if (!animate || !isLaidOut() || bigW == 0) {
-            applyTransition(1f);
-            return;
-        }
-
-        animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(ANIM_MS);
-        animator.setInterpolator(new DecelerateInterpolator(1.5f));
-        animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                applyTransition((float) animation.getAnimatedValue());
-            }
-        });
-        animator.start();
-    }
-
-    private void applyTransition(float f) {
-        for (int i = 0; i < animViews.size(); i++) {
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) animViews.get(i).getLayoutParams();
-            lp.width = Math.round(animFrom[i * 2] + (animTo[i * 2] - animFrom[i * 2]) * f);
-            lp.height = Math.round(animFrom[i * 2 + 1] + (animTo[i * 2 + 1] - animFrom[i * 2 + 1]) * f);
-        }
-        pendingScrollX = Math.round(scrollFrom + (scrollTo - scrollFrom) * f);
-        track.requestLayout();
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
-        int big = Math.round(getResources().getDisplayMetrics().heightPixels * BIG_HEIGHT_FRACTION);
-        if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-            big = Math.min(big, MeasureSpec.getSize(heightMeasureSpec) - 2 * glowPad);
-        }
-        big = Math.max(big, 1);
-
-        updateMetrics(width, big);
-
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(big + 2 * glowPad, MeasureSpec.EXACTLY));
-    }
-
-    private void updateMetrics(int width, int big) {
-        if (big == bigH && width == viewportW) {
-            return;
-        }
-        if (animator != null) {
-            animator.cancel();
-        }
-
-        bigH = big;
-        bigW = Math.round(big * COVER_ASPECT);
-        smallH = Math.round(big * SMALL_SCALE);
-        smallW = Math.round(smallH * COVER_ASPECT);
-        viewportW = width;
-
-        // Right padding lets the last cover reach the anchor too
-        track.setPadding(anchor, glowPad, Math.max(0, width - anchor - bigW), glowPad);
-        for (int i = 0; i < track.getChildCount(); i++) {
-            applyRestingSize(track.getChildAt(i), i == selected);
-        }
-        if (!touching) {
-            pendingScrollX = scrollFor(selected);
-        }
-        buildGlow();
-
-        post(new Runnable() {
-            @Override
-            public void run() {
-                bindWindow();
-                if (listener != null) {
-                    listener.onMetricsChanged(CoverCarousel.this);
+        if (width != viewportW) {
+            viewportW = width;
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    bindWindow();
+                    if (selected >= 0) {
+                        scrollToShow(selected, false);
+                    }
+                    if (listener != null) {
+                        listener.onMetricsChanged(CoverCarousel.this);
+                    }
                 }
-            }
-        });
-    }
-
-    private void buildGlow() {
-        int w = bigW + 2 * glowPad;
-        int h = bigH + 2 * glowPad;
-        if (glowBitmap != null && glowBitmap.getWidth() == w && glowBitmap.getHeight() == h) {
-            return;
+            });
         }
-        if (glowBitmap != null) {
-            glowBitmap.recycle();
-        }
-
-        // Rendered once in software (BlurMaskFilter), then just stretched over the selected card
-        glowBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
-        Canvas canvas = new Canvas(glowBitmap);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(Color.WHITE);
-        paint.setMaskFilter(new BlurMaskFilter(glowPad * 0.7f, BlurMaskFilter.Blur.OUTER));
-        canvas.drawRoundRect(new RectF(glowPad, glowPad, glowPad + bigW, glowPad + bigH), radius, radius, paint);
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(tileH + 2 * focusPad, MeasureSpec.EXACTLY));
     }
 
     @Override
@@ -569,31 +483,6 @@ public class CoverCarousel extends HorizontalScrollView {
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
         super.onScrollChanged(l, t, oldl, oldt);
         bindWindow();
-        if (userScrolled && !touching) {
-            removeCallbacks(snapRunnable);
-            postDelayed(snapRunnable, SNAP_DELAY_MS);
-        }
-    }
-
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        switch (ev.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                touching = true;
-                removeCallbacks(snapRunnable);
-                if (animator != null && animator.isRunning()) {
-                    animator.end();
-                }
-                break;
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                touching = false;
-                userScrolled = true;
-                removeCallbacks(snapRunnable);
-                postDelayed(snapRunnable, SNAP_DELAY_MS);
-                break;
-        }
-        return super.dispatchTouchEvent(ev);
     }
 
     @Override
@@ -603,8 +492,10 @@ public class CoverCarousel extends HorizontalScrollView {
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (selected > 0) {
                     setSelection(selected - 1, true);
+                    return true;
                 }
-                return true;
+                // From the first tile, let the focus search move on to the rail (nextFocusLeft)
+                return false;
 
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (selected >= 0 && selected < count - 1) {
@@ -633,7 +524,7 @@ public class CoverCarousel extends HorizontalScrollView {
 
     @Override
     public boolean executeKeyEvent(KeyEvent event) {
-        // Selection, not free scrolling, is what moves the carousel with keys
+        // Selection, not free scrolling, is what moves the row with keys
         return false;
     }
 
@@ -641,6 +532,11 @@ public class CoverCarousel extends HorizontalScrollView {
     protected void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
         track.invalidate();
+    }
+
+    // CLUE: for ClueMenus, which shows the menu itself
+    public ContextMenu.ContextMenuInfo getSelectedMenuInfo() {
+        return getContextMenuInfo();
     }
 
     @Override
@@ -670,25 +566,32 @@ public class CoverCarousel extends HorizontalScrollView {
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
-            View card = selected >= 0 && selected < getChildCount() ? getChildAt(selected) : null;
-            float emphasis = CoverCarousel.this.hasFocus() ? 1f : 0.4f;
-
-            if (card != null && glowBitmap != null) {
-                drawRect.set(card.getLeft() - glowPad, card.getTop() - glowPad,
-                        card.getRight() + glowPad, card.getBottom() + glowPad);
-                glowPaint.setAlpha(Math.round(200 * emphasis));
-                canvas.drawBitmap(glowBitmap, null, drawRect, glowPaint);
-            }
-
             super.dispatchDraw(canvas);
 
-            if (card != null) {
-                float half = stroke / 2f;
-                drawRect.set(card.getLeft() + half, card.getTop() + half,
-                        card.getRight() - half, card.getBottom() - half);
-                strokePaint.setAlpha(Math.round(255 * emphasis));
-                canvas.drawRoundRect(drawRect, radius - half, radius - half, strokePaint);
+            View card = selected >= 0 && selected < getChildCount() ? getChildAt(selected) : null;
+            if (card == null) {
+                return;
             }
+            boolean focused = CoverCarousel.this.hasFocus();
+
+            // Follow the tile's current scale around its centre
+            float s = card.getScaleX();
+            float cx = (card.getLeft() + card.getRight()) / 2f;
+            float cy = (card.getTop() + card.getBottom()) / 2f;
+            float hw = card.getWidth() * s / 2f;
+            float hh = card.getHeight() * s / 2f;
+            float r = radius * s;
+
+            if (focused) {
+                drawRect.set(cx - hw, cy - hh, cx + hw, cy + hh);
+                washPaint.setAlpha(36); // 14%
+                canvas.drawRoundRect(drawRect, r, r, washPaint);
+            }
+
+            float half = ring / 2f;
+            drawRect.set(cx - hw + half, cy - hh + half, cx + hw - half, cy + hh - half);
+            ringPaint.setAlpha(focused ? 255 : 100);
+            canvas.drawRoundRect(drawRect, r - half, r - half, ringPaint);
         }
     }
 }

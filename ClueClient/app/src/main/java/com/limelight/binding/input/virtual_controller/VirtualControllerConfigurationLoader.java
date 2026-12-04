@@ -340,7 +340,9 @@ public class VirtualControllerConfigurationLoader {
         if(config.showGuideButton){
             controller.addElement(createDigitalButton(VirtualControllerElement.EID_GDB,
                             ControllerPacket.SPECIAL_BUTTON_FLAG, 0, 1, "GUIDE", -1, controller, context),
-                    screenScale(GUIDE_X, height)+ rightDisplacement,
+                    // CLUE: centred between Back and Start; on 16:10 screens rightDisplacement is
+                    // negative and GUIDE_X + rightDisplacement landed on top of Back
+                    (screenScale(BACK_X, height) + screenScale(START_X, height) + rightDisplacement) / 2,
                     screenScale(GUIDE_Y, height),
                     screenScale(START_BACK_WIDTH, height),
                     screenScale(START_BACK_HEIGHT, height)

@@ -220,11 +220,12 @@ public class MoonBridge {
     public static int bridgeDrSubmitDecodeUnit(byte[] decodeUnitData, int decodeUnitLength, int decodeUnitType,
                                                int frameNumber, int frameType, char frameHostProcessingLatency,
                                                long receiveTimeUs, long enqueueTimeUs,
-                                               long hostPresentationTimeUs) { // CLUE: host capture time
+                                               long hostPresentationTimeUs, // CLUE: host capture time
+                                               long hostCaptureUs) { // CLUE: captureTiming, trace clock (0 = unknown)
         if (videoRenderer != null) {
             return videoRenderer.submitDecodeUnit(decodeUnitData, decodeUnitLength,
                     decodeUnitType, frameNumber, frameType, frameHostProcessingLatency, receiveTimeUs, enqueueTimeUs,
-                    hostPresentationTimeUs);
+                    hostPresentationTimeUs, hostCaptureUs);
         }
         else {
             return DR_OK;

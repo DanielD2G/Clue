@@ -5,17 +5,20 @@ import java.io.StringReader;
 import java.util.HashSet;
 import java.util.List;
 
+import com.limelight.binding.PlatformBinding;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.grid.AppGridAdapter;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
+import com.limelight.nvstream.http.HostHttpResponseException;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.CoverCarousel;
+import com.limelight.ui.HostPicker;
 import com.limelight.ui.LauncherUi;
 import com.limelight.ui.DesktopCover;
 import com.limelight.utils.CacheHelper;
@@ -43,6 +46,8 @@ import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.view.ViewGroup;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -143,6 +148,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                     // Start updates
                     startComputerUpdates();
+
+                    // CLUE: show the sleep button if this host lets us put the PC to sleep
+                    refreshSleepAction();
 
                     runOnUiThread(new Runnable() {
                         @Override
@@ -315,6 +323,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         setTitle(computerName);
         setupLauncher(computerName); // CLUE
 
+        // CLUE: this is now the last host; the picker top right switches to another one
+        HostPicker.setLastHost(this, uuidString);
+        HostPicker.setLabel(this, computerName);
+        findViewById(R.id.launcher_host).setOnClickListener(v -> showHostPicker());
+
         // Bind to the computer manager service
         bindService(new Intent(this, ComputerManagerService.class), serviceConnection,
                 Service.BIND_AUTO_CREATE);
@@ -373,12 +386,14 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     @Override
     protected void onResume() {
         super.onResume();
+        com.limelight.ui.ClueRail.onResume(this); // CLUE: the page fades in beside the still rail
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
 
         inForeground = true;
         startComputerUpdates();
+        refreshSleepAction(); // CLUE
     }
 
     @Override
@@ -622,22 +637,296 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         });
     }
 
+    // CLUE: a game's long-press / Options menu, as a step-out grown from its tile
+    private void openTileMenu() {
+        if (carousel.getSelection() < 0) {
+            return;
+        }
+        com.clue.ui.ClueMenus.open(this, findViewById(R.id.launcher_root), carousel.getSelectedView(),
+                14 * getResources().getDisplayMetrics().density, carousel, carousel.getSelectedMenuInfo(),
+                false, QUIT_ID, START_WITH_QUIT);
+    }
+
+    // CLUE: host picker. Saved computers come from the database (a handful of rows), with the live
+    // state from the computer manager when it's bound.
+    private void showHostPicker() {
+        java.util.List<ComputerDetails> computers;
+        com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
+        try {
+            computers = db.getAllComputers();
+        }
+        finally {
+            db.close();
+        }
+        for (int i = 0; i < computers.size(); i++) {
+            ComputerDetails live = managerBinder != null ? managerBinder.getComputer(computers.get(i).uuid) : null;
+            if (live != null) {
+                computers.set(i, live);
+            }
+        }
+        HostPicker.show(this, computers, uuidString, new HostPicker.Listener() {
+            @Override
+            public void onHostPicked(ComputerDetails picked) {
+                if (picked.uuid == null || picked.uuid.equals(uuidString)) {
+                    return;
+                }
+                if (picked.state != ComputerDetails.State.ONLINE
+                        || picked.pairState != PairingManager.PairState.PAIRED) {
+                    // Pairing, waking and the rest live in PcView, under the Library
+                    handToHome(picked, false);
+                    return;
+                }
+                Intent i = new Intent(AppView.this, AppView.class);
+                i.putExtra(NAME_EXTRA, picked.name);
+                i.putExtra(UUID_EXTRA, picked.uuid);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+            }
+
+            @Override
+            public void onHostOptions(ComputerDetails picked) {
+                handToHome(picked, true);
+            }
+
+            @Override
+            public void onAddHost() {
+                startActivity(new Intent(AppView.this, com.limelight.preferences.AddComputerManually.class));
+            }
+
+            @Override
+            public void onWakeHost(ComputerDetails picked) {
+                // CLUE: one tap wakes a sleeping PC; the picker stays open showing "Waking…"
+                HostPicker.wake(AppView.this, picked, () -> {
+                    if (managerBinder != null) {
+                        managerBinder.invalidateStateForComputer(picked.uuid);
+                    }
+                });
+            }
+        });
+    }
+
+    // CLUE: PcView runs the host actions (pair, wake, options); it opens what is needed for this host
+    private void handToHome(ComputerDetails picked, boolean options) {
+        Intent i = new Intent(this, PcView.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(PcView.EXTRA_HOST_UUID, picked.uuid);
+        i.putExtra(PcView.EXTRA_HOST_OPTIONS, options);
+        startActivity(i);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
+    }
+
+    // CLUE: "put the PC to sleep" button in the top bar, next to the clock and the battery.
+    // Uses the host's paired-client sleep protocol (Vibepollo/ClueHost, power-actions v1).
+    private NvHTTP newHostConnection() throws IOException {
+        return new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
+                managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(this));
+    }
+
+    private void refreshSleepAction() {
+        if (computer == null || managerBinder == null || launcherUi == null) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean permitted = false;
+                try {
+                    NvHTTP.PowerActions actions = newHostConnection().getPowerActions();
+                    permitted = actions != null && actions.permitted();
+                } catch (Exception e) {
+                    LimeLog.info("Power actions unavailable: " + e.getMessage());
+                }
+                final boolean show = permitted;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || launcherUi == null) {
+                            return;
+                        }
+                        launcherUi.setAction(R.id.action_sleep_pc, show, show ? new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                confirmSleep();
+                            }
+                        } : null);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private String runningAppName(int appId) {
+        if (appGridAdapter != null) {
+            for (int i = 0; i < appGridAdapter.getCount(); i++) {
+                AppObject app = (AppObject) appGridAdapter.getItem(i);
+                if (app.app.getAppId() == appId) {
+                    return DesktopCover.isDesktop(app.app) ? getString(R.string.launcher_desktop) : app.app.getAppName();
+                }
+            }
+        }
+        return getString(R.string.launcher_desktop);
+    }
+
+    private void confirmSleep() {
+        if (computer == null) {
+            return;
+        }
+        final FrameLayout root = findViewById(R.id.launcher_root);
+        final View button = findViewById(R.id.action_sleep_pc);
+        if (com.clue.ui.StepOut.isOpen(root)) {
+            return;
+        }
+        final int runningId = computer.runningGameId;
+        // CLUE: the confirm steps out of the power button, like the Quick Menu's stop popover
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Math.round(18 * density), Math.round(14 * density), Math.round(12 * density), Math.round(12 * density));
+
+        TextView title = new TextView(this);
+        title.setText(getString(R.string.sleep_pc_title, computer.name));
+        title.setTextColor(getColor(R.color.clue_launcher_text));
+        title.setTextSize(18);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        box.addView(title);
+
+        TextView message = new TextView(this);
+        message.setText(runningId != 0 ? getString(R.string.sleep_pc_message_running, runningAppName(runningId))
+                : getString(R.string.sleep_pc_message));
+        message.setTextColor(getColor(R.color.clue_launcher_text_dim));
+        message.setTextSize(15);
+        message.setPadding(0, Math.round(6 * density), Math.round(6 * density), 0);
+        box.addView(message);
+
+        final com.clue.ui.StepOut[] open = new com.clue.ui.StepOut[1];
+        final boolean[] confirmed = new boolean[1];
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setGravity(android.view.Gravity.END);
+        buttons.setPadding(0, Math.round(14 * density), 0, 0);
+        TextView cancel = sleepPopoverButton(R.string.sleep_pc_cancel, getColor(R.color.clue_launcher_text),
+                () -> open[0].close());
+        TextView sleep = sleepPopoverButton(R.string.sleep_pc_confirm, SLEEP_CORAL, () -> {
+            confirmed[0] = true;
+            open[0].close();
+        });
+        buttons.addView(cancel);
+        buttons.addView(sleep);
+        box.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        open[0] = com.clue.ui.StepOut.open(root, button, SLEEP_CORAL, 10 * density, box,
+                Math.round(360 * density), new View[] { title, message, cancel, sleep }, cancel, () -> {
+                    button.requestFocus();
+                    if (confirmed[0]) {
+                        doSleep(runningId != 0);
+                    }
+                });
+    }
+
+    private static final int SLEEP_CORAL = 0xFFFF8A80; // CLUE: DroidDeck's stop/danger color
+
+    private TextView sleepPopoverButton(int label, int color, Runnable action) {
+        float density = getResources().getDisplayMetrics().density;
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextColor(color);
+        b.setTextSize(16);
+        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        b.setBackgroundResource(R.drawable.clue_text_button);
+        b.setMinHeight(Math.round(44 * density));
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setPadding(Math.round(16 * density), Math.round(10 * density), Math.round(16 * density), Math.round(10 * density));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(Math.round(4 * density));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void doSleep(final boolean quitRunningApp) {
+        final String pcName = computer.name;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String message;
+                boolean accepted = false;
+                try {
+                    NvHTTP http = newHostConnection();
+                    if (quitRunningApp) {
+                        // The host refuses to sleep while an app is retained for Resume
+                        http.quitApp();
+                    }
+                    // Discovery (not the sleep request) may be repeated while the host finishes
+                    // tearing the session down; the sleep POST itself is sent once.
+                    NvHTTP.PowerActions actions = http.getPowerActions();
+                    for (int i = 0; i < 10 && actions != null && actions.permitted() && !actions.available; i++) {
+                        Thread.sleep(500);
+                        actions = http.getPowerActions();
+                    }
+                    if (actions == null || !actions.permitted()) {
+                        message = getString(R.string.sleep_pc_not_allowed);
+                    } else if (!actions.available || actions.sleepToken == null) {
+                        message = getString(R.string.sleep_pc_busy);
+                    } else if (http.requestSleep(actions.sleepToken)) {
+                        accepted = true;
+                        message = getString(R.string.sleep_pc_accepted, pcName);
+                    } else {
+                        message = getString(R.string.sleep_pc_failed, "not accepted");
+                    }
+                } catch (HostHttpResponseException e) {
+                    switch (e.getErrorCode()) {
+                        case 409:
+                        case 503:
+                            message = getString(R.string.sleep_pc_busy);
+                            break;
+                        case 401:
+                        case 403:
+                            message = getString(R.string.sleep_pc_not_allowed);
+                            break;
+                        case 501:
+                            message = getString(R.string.sleep_pc_unsupported);
+                            break;
+                        default:
+                            message = getString(R.string.sleep_pc_failed, e.getMessage());
+                            break;
+                    }
+                } catch (Exception e) {
+                    message = getString(R.string.sleep_pc_failed, e.getMessage());
+                }
+
+                final String toast = message;
+                final boolean done = accepted;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(AppView.this, toast, Toast.LENGTH_LONG).show();
+                        if (done) {
+                            // The PC is going away: back to the home, where the host picker shows it as asleep
+                            finish();
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
     // CLUE: console-style launcher (Library tab)
     private void setupLauncher(String computerName) {
         launcherUi = new LauncherUi(this, LauncherUi.TAB_LIBRARY, new LauncherUi.Host() {
             @Override
             public void onTabRequested(int tab) {
-                if (tab == LauncherUi.TAB_COMPUTERS) {
-                    if (isTaskRoot()) {
-                        // Opened from a launcher shortcut: there is no PC list underneath
-                        startActivity(new Intent(AppView.this, PcView.class));
-                    }
-                    finish();
+                // CLUE: the rail's Library is this page; hosts are switched from the chip
+                if (tab == LauncherUi.TAB_LIBRARY) {
+                    carousel.requestFocus();
                 }
             }
         });
         launcherUi.setAction(R.id.action_add_pc, false, null);
-        launcherUi.setAction(R.id.action_help, false, null);
         launcherUi.setAction(R.id.action_search, true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -651,12 +940,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 showSearch();
             }
         });
-        launcherUi.setHint(R.id.hint_b, R.id.hint_b_label, getString(R.string.launcher_hint_back), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
+        // CLUE: no Back hint: there is no Computers page to go back to any more
+        launcherUi.setHint(R.id.hint_b, R.id.hint_b_label, null, null);
         updateSelectionInfo();
 
         carousel = launcherUi.getCarousel();
@@ -672,7 +957,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                 // Only open the context menu if something is running, otherwise start it
                 if (lastRunningAppId != 0) {
-                    openContextMenu(carousel);
+                    openTileMenu();
                 } else {
                     ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
                 }
@@ -680,7 +965,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void onItemOptions(int position) {
-                openContextMenu(carousel);
+                openTileMenu();
             }
 
             @Override
@@ -694,6 +979,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         });
         registerForContextMenu(carousel);
+        // CLUE: tile name, subtitle and status badge
+        carousel.setTileBinder(new CoverCarousel.TileBinder() {
+            @Override
+            public void bindTile(int position, View tile) {
+                AppObject app = (AppObject) appGridAdapter.getItem(position);
+                boolean desktop = DesktopCover.isDesktop(app.app);
+                String badge = app.isRunning ? getString(R.string.launcher_chip_running) :
+                        app.isHidden ? getString(R.string.launcher_chip_hidden) : null;
+                LauncherUi.bindTile(tile, desktop ? getString(R.string.launcher_desktop) : app.app.getAppName(),
+                        desktop ? getString(R.string.clue_home_sub_desktop) : computerName,
+                        badge, !app.isRunning);
+            }
+        });
     }
 
     private void updateSelectionInfo() {
@@ -750,7 +1048,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onClick(View v) {
                 if (carousel.getSelection() >= 0) {
-                    openContextMenu(carousel);
+                    openTileMenu();
                 }
             }
         });
@@ -810,6 +1108,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // CLUE: an open step-out (sleep confirm, host picker, menus) takes Back and the first key
+        if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
+            return true;
+        }
         if (launcherUi != null) {
             // CLUE: X searches, shoulder buttons switch launcher tabs
             if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_X) {

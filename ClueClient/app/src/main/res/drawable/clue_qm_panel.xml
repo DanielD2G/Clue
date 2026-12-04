@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: in-stream quick menu sheet, after DroidDeck's session drawer: page background at 97%, full height, a hairline on the open edge -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#F70A0B0D" /></item>
+    <item android:gravity="start|fill_vertical" android:width="1dp"><color android:color="@color/clue_stroke" /></item>
+</layer-list>

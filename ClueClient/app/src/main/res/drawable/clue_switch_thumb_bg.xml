@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: DroidDeck ToggleSwitch knob, 22dp with a 4dp inset top and bottom (Switch gives the thumb
+     the full track height). Light grey when off, dark ink on the blue track when on. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+        <layer-list><item android:top="4dp" android:bottom="4dp">
+            <shape android:shape="oval"><size android:width="22dp" android:height="22dp" />
+                <solid android:color="#FF4A5260" /></shape>
+        </item></layer-list>
+    </item>
+    <item android:state_checked="true">
+        <layer-list><item android:top="4dp" android:bottom="4dp">
+            <shape android:shape="oval"><size android:width="22dp" android:height="22dp" />
+                <solid android:color="#FF03111F" /></shape>
+        </item></layer-list>
+    </item>
+    <item>
+        <layer-list><item android:top="4dp" android:bottom="4dp">
+            <shape android:shape="oval"><size android:width="22dp" android:height="22dp" />
+                <solid android:color="#FFDCE1E8" /></shape>
+        </item></layer-list>
+    </item>
+</selector>

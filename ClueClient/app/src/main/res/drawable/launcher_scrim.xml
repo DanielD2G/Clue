@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: dims the blurred cover art behind the launcher so text and cards stay readable -->
+<!-- CLUE: DroidDeck WallFade over the blurred cover art: background colour from 86% on the left
+     to 4% on the right (hero text sits on the dark side), plus a 75% fade over the bottom 40% -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#66000000" />
+            <gradient android:angle="0" android:type="linear"
+                android:startColor="#DB0A0B0D"
+                android:centerX="0.4"
+                android:centerColor="#8A0A0B0D"
+                android:endColor="#0A0A0B0D" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <gradient android:angle="270"
-                android:startColor="#B3000000"
+            <gradient android:angle="270" android:type="linear"
+                android:startColor="#00000000"
+                android:centerY="0.6"
                 android:centerColor="#00000000"
-                android:endColor="#D9000000" />
+                android:endColor="#BF0A0B0D" />
         </shape>
     </item>
 </layer-list>

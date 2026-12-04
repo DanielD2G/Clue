@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: quick menu icon (Material Symbols outline, Apache-2.0) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M11,13V3H13V13ZM12,21Q10.15,21 8.5,20.29Q6.85,19.58 5.64,18.36Q4.42,17.15 3.71,15.5Q3,13.85 3,12Q3,10 3.83,8.26Q4.65,6.53 6.15,5.25L7.55,6.65Q6.35,7.6 5.68,9Q5,10.4 5,12Q5,14.93 7.03,16.96Q9.08,19 12,19Q14.93,19 16.96,16.96Q19,14.93 19,12Q19,10.4 18.33,8.99Q17.65,7.6 16.45,6.65L17.85,5.25Q19.35,6.53 20.18,8.26Q21,10 21,12Q21,13.85 20.29,15.5Q19.58,17.15 18.36,18.36Q17.15,19.58 15.5,20.29Q13.85,21 12,21Z" />
+</vector>

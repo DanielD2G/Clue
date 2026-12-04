@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: settings row. Uses the framework ids so every android.preference type binds to it. -->
+<!-- CLUE: settings row (DroidDeck SettingsRow: 14/11dp padding, 15sp semibold label, 12.5sp hint). Uses the framework ids so every android.preference type binds to it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="76dp"
+    android:minHeight="56dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="24dp"
-    android:paddingEnd="20dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="11dp"
+    android:paddingBottom="11dp"
     android:background="@drawable/clue_pref_row">
 
     <ImageView
@@ -33,25 +33,25 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/clue_launcher_text"
-            android:textSize="19sp"
+            android:textSize="15sp"
             android:fontFamily="sans-serif-medium" />
 
         <TextView
             android:id="@android:id/summary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:maxLines="4"
             android:ellipsize="end"
             android:textColor="@color/clue_launcher_text_dim"
-            android:textSize="15sp" />
+            android:textSize="12.5sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@android:id/widget_frame"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
+        android:layout_marginStart="12dp"
         android:gravity="center_vertical"
         android:orientation="vertical" />
 </LinearLayout>

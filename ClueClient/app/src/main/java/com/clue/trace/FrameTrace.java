@@ -30,6 +30,8 @@ public final class FrameTrace {
     private final long[] firstPacketUs;
     private final long[] completeUs;
     private final int[] hostLatency01ms;
+    /** Host capture time (captureTiming extension) on the trace clock, in us; 0 when unknown. */
+    private final long[] captureUs;
     private final long[] ptsUs;
     private final long[] decodeInNs;
     private final long[] decodeOutNs;
@@ -52,6 +54,7 @@ public final class FrameTrace {
         firstPacketUs = new long[capacityPow2];
         completeUs = new long[capacityPow2];
         hostLatency01ms = new int[capacityPow2];
+        captureUs = new long[capacityPow2];
         ptsUs = new long[capacityPow2];
         decodeInNs = new long[capacityPow2];
         decodeOutNs = new long[capacityPow2];
@@ -61,12 +64,18 @@ public final class FrameTrace {
     }
 
     public void onReceived(int frame, long firstPacket, long complete, int hostLatency) {
+        onReceived(frame, firstPacket, complete, hostLatency, 0);
+    }
+
+    /** As above, with the host capture time on the trace clock (us, 0 = unknown). */
+    public void onReceived(int frame, long firstPacket, long complete, int hostLatency, long capture) {
         long index = head;
         int s = (int) (index & mask);
         frameNumber[s] = frame;
         firstPacketUs[s] = firstPacket;
         completeUs[s] = complete;
         hostLatency01ms[s] = hostLatency;
+        captureUs[s] = capture;
         ptsUs[s] = NO_PTS;
         decodeInNs[s] = 0;
         decodeOutNs[s] = 0;
@@ -145,6 +154,20 @@ public final class FrameTrace {
             v.visit(frameNumber[s], firstPacketUs[s], completeUs[s], hostLatency01ms[s],
                     decodeInNs[s], decodeOutNs[s], releaseNs[s], targetVsyncNs[s], presentNs[s]);
         }
+    }
+
+    /**
+     * Host capture times (us, 0 = unknown) of the same frames {@link #forEach} visits, in the
+     * same order: element i belongs to the i-th visited frame.
+     */
+    public long[] captureTimesUs() {
+        long end = head;
+        long start = Math.max(0, end - (mask + 1));
+        long[] out = new long[(int) (end - start)];
+        for (long i = start; i < end; i++) {
+            out[(int) (i - start)] = captureUs[(int) (i & mask)];
+        }
+        return out;
     }
 
     private int slotForPts(long pts) {

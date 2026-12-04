@@ -3,7 +3,7 @@
 # extras, then ShortcutTrampoline opens the app. Confirms the "quit the running app" dialog when
 # another app is running on the host.
 #
-# Usage: tools/clue-launch-app.sh [app-name="Clue Bitrate Test"] [pc-name=DanielsPC]
+# Usage: tools/clue-launch-app.sh [app-name="Clue Bitrate Test"] [pc-name=$CLUE_PC or DanielsPC]
 # Env (all optional, persisted by Clue until changed): CLUE_FPS, CLUE_BITRATE_KBPS,
 #   CLUE_VIDEO_FORMAT (auto|forceav1|forceh265|neverh265), CLUE_PACING (clue|balanced|latency|...),
 #   CLUE_PRESENT (base|ready|ready-margin: presenter variant; "default" forgets a saved one)
@@ -11,7 +11,7 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
 app="${1:-Clue Bitrate Test}"
-pc="${2:-DanielsPC}"
+pc="${2:-${CLUE_PC:-DanielsPC}}"
 pkg="${CLUE_PACKAGE:-com.clue.client}"
 ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
 [ -x "$ADB" ] || ADB="/c/Program Files/DroidScreen/adb/adb.exe"

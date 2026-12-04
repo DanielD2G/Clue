@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: rail text (DroidDeck): current = accent, focused = onBackground, rest = onSurfaceVariant -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_selected="true" android:color="#FFFFFFFF" />
-    <item android:state_focused="true" android:color="#FFFFFFFF" />
-    <item android:color="#99FFFFFF" />
+    <item android:state_selected="true" android:color="#FF1A9FFF" />
+    <item android:state_focused="true" android:color="#FFF2F4F7" />
+    <item android:color="#FF9AA3AF" />
 </selector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: settings pill tab label: white when current or focused, soft grey otherwise -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/clue_launcher_text" />
+    <item android:state_focused="true" android:color="@color/clue_launcher_text" />
+    <item android:color="#FFB4BBC4" />
+</selector>

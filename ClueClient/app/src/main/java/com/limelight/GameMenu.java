@@ -59,7 +59,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
     private final Game game;
     private final Context dialogScreenContext;
 
-    private AlertDialog currentDialog;
+    private android.app.Dialog currentDialog; // CLUE: the quick menu panel or a list dialog
 
     public GameMenu(Game game, Context dialogScreenContext) {
         this.game = game;
@@ -154,6 +154,14 @@ public class GameMenu implements Game.GameMenuCallbacks {
     }
 
     private void showSpecialKeysMenu() {
+        List<MenuOption> options = buildSpecialKeyOptions();
+        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+
+        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
+    }
+
+    // CLUE: split out of showSpecialKeysMenu() so the quick menu panel can list them inline
+    private List<MenuOption> buildSpecialKeyOptions() {
         List<MenuOption> options = new ArrayList<>();
 
         if(!PreferenceConfiguration.readPreferences(game).disableDefaultExtraKeys){
@@ -219,12 +227,17 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 options.add(new MenuOption(sc.name, () -> sendKeys(keyCodes)));
             }
         }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
+        return options;
     }
 
     private void showAdvancedMenu(GameInputDevice device) {
+        List<MenuOption> options = buildAdvancedOptions(device, true);
+        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
+    }
+
+    // CLUE: split out of showAdvancedMenu(); the panel lists "Send keys" as its own section
+    private List<MenuOption> buildAdvancedOptions(GameInputDevice device, boolean withSendKeys) {
         List<MenuOption> options = new ArrayList<>();
         if (game.allowChangeMouseMode) {
             options.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true, () -> game.selectMouseMode(dialogScreenContext)));
@@ -240,17 +253,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
         options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
 
         // This is a UI navigation action, so it should not use withGameFocus.
-        options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
-            hideMenu();
-            showSpecialKeysMenu();
-        }));
+        if (withSendKeys) {
+            options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
+                hideMenu();
+                showSpecialKeysMenu();
+            }));
+        }
 
         options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
         if (device != null) {
             options.addAll(device.getGameMenuOptions());
         }
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
+        return options;
     }
 
     private void showServerCmd(ArrayList<String> serverCmds) {
@@ -308,12 +322,168 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     game::rotateScreen));
         }
 
-        options.add(new MenuOption(getString(R.string.game_menu_advanced), true,
-                () -> showAdvancedMenu(device)));
+        // CLUE: DroidDeck-style side panel instead of Artemis' list dialog. Same entries,
+        // grouped into tabs of collapsible cards (addPanelTabs): disconnect / quit go behind the
+        // power button, the soft keyboard and the mouse mode are also the big bottom buttons.
+        com.clue.ui.QuickMenuPanel panel = new com.clue.ui.QuickMenuPanel(dialogScreenContext,
+                getString(R.string.quick_menu_title));
+        panel.setOnCancel(this::hideMenu);
+        panel.addHeaderButton(R.drawable.ic_clue_meter, getString(R.string.game_menu_toggle_hud),
+                () -> panelRun(new MenuOption(null, true, game::toggleHUD)));
+        panel.addHeaderButton(R.drawable.ic_clue_keyboard, getString(R.string.game_menu_toggle_keyboard),
+                () -> panelRun(new MenuOption(null, true, game::toggleKeyboard)));
+        int[] moreTab = {-1};
+        panel.addHeaderButton(R.drawable.ic_clue_qm_more, getString(R.string.clue_qm_more),
+                () -> panel.selectTab(moreTab[0]));
+        panel.setPower(getString(R.string.clue_qm_end_session), getString(R.string.clue_qm_stop_title),
+                getString(R.string.game_menu_cancel),
+                new com.clue.ui.QuickMenuPanel.Item(getString(R.string.game_menu_disconnect),
+                        () -> panelRun(options.get(0))),
+                new com.clue.ui.QuickMenuPanel.Item(getString(R.string.game_menu_quit_session),
+                        // CLUE: the popover is the confirmation, so no second "are you sure" dialog
+                        () -> panelRun(new MenuOption(null, game::quitConfirmed))));
+        moreTab[0] = addPanelTabs(panel, device, options);
 
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+        panel.addBottomButton(getString(R.string.clue_qm_pc_keyboard),
+                () -> panelRun(new MenuOption(null, true, game::toggleKeyboard)));
+        if (game.allowChangeMouseMode) {
+            panel.addBottomButton(getString(R.string.clue_qm_mouse_mode),
+                    () -> panelRun(new MenuOption(null, true, () -> game.selectMouseMode(dialogScreenContext))));
+        } else {
+            panel.addBottomButton(getString(R.string.clue_qm_card_overlay),
+                    () -> panelRun(new MenuOption(null, true, game::toggleHUD)));
+        }
 
-        showMenuDialog(getString(R.string.quick_menu_title), options.toArray(new MenuOption[options.size()]));
+        if (currentDialog != null) {
+            currentDialog.dismiss();
+        }
+        currentDialog = panel.dialog();
+        panel.show();
+    }
+
+    // CLUE: the quick menu tabs. Every entry of Artemis' menu and advanced menu has a place:
+    // Input (touch, controller, on-screen controls), Performance, Display, Keyboard and keys,
+    // Clipboard, More (server commands). Returns the index of the More tab.
+    private int addPanelTabs(com.clue.ui.QuickMenuPanel panel, GameInputDevice device, List<MenuOption> menu) {
+        // The menu entries built in showMenu(), found by label so the cards run the same options
+        MenuOption upload = null, fetch = null, zoom = null, rotate = null;
+        for (MenuOption o : menu) {
+            if (o.label.equals(getString(R.string.game_menu_upload_clipboard))) upload = o;
+            else if (o.label.equals(getString(R.string.game_menu_fetch_clipboard))) fetch = o;
+            else if (o.label.equals(getString(R.string.game_menu_enable_zoom_mode))
+                    || o.label.equals(getString(R.string.game_menu_disable_zoom_mode))) zoom = o;
+            else if (o.label.equals(getString(R.string.game_menu_rotate_screen))) rotate = o;
+        }
+
+        // Input
+        int input = panel.addTab(R.drawable.ic_clue_qm_gamepad, getString(R.string.clue_qm_tab_input));
+        List<MenuOption> touch = new ArrayList<>();
+        if (game.allowChangeMouseMode) {
+            touch.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true,
+                    () -> game.selectMouseMode(dialogScreenContext)));
+        }
+        touch.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true,
+                game::switchTouchSensitivity));
+        String[] modes = game.getResources().getStringArray(R.array.mouse_mode_names);
+        int mode = game.clueMouseMode();
+        panel.addCard(input, getString(R.string.clue_qm_card_touch),
+                game.getString(R.string.clue_qm_state, getString(R.string.clue_qm_mouse_mode),
+                        mode >= 0 && mode < modes.length ? modes[mode] : "—"),
+                null, () -> panelItems(touch));
+        if (device != null) {
+            List<MenuOption> pad = device.getGameMenuOptions();
+            panel.addCard(input, getString(R.string.clue_qm_card_controller),
+                    getString(R.string.clue_qm_controller_summary), null, () -> panelItems(pad));
+        } else {
+            panel.addCard(input, getString(R.string.clue_qm_card_controller),
+                    getString(R.string.clue_qm_controller_none), getString(R.string.clue_qm_chip_no_controller), null);
+        }
+        List<MenuOption> onscreen = new ArrayList<>();
+        if (!game.isOnExternalDisplay()) {
+            onscreen.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
+        }
+        onscreen.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
+        onscreen.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
+        panel.addCard(input, getString(R.string.clue_qm_card_onscreen),
+                game.getString(R.string.clue_qm_state, getString(R.string.clue_qm_onscreen_controller),
+                        getString(game.clueOnscreenControllerShown() ? R.string.clue_qm_on : R.string.clue_qm_off)),
+                null, () -> panelItems(onscreen));
+
+        // Performance
+        int perf = panel.addTab(R.drawable.ic_clue_meter, getString(R.string.clue_qm_tab_performance));
+        int hud = game.clueHudLevel();
+        List<MenuOption> overlay = new ArrayList<>();
+        overlay.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
+        panel.addCard(perf, getString(R.string.clue_qm_card_overlay),
+                getString(hud == 0 ? R.string.clue_qm_overlay_off
+                        : hud == 1 ? R.string.clue_qm_overlay_meter : R.string.clue_qm_overlay_stats),
+                null, () -> panelItems(overlay), true);
+
+        // Display
+        int display = panel.addTab(R.drawable.ic_clue_qm_display, getString(R.string.clue_qm_tab_display));
+        List<MenuOption> view = new ArrayList<>();
+        if (zoom != null) view.add(zoom);
+        if (rotate != null) view.add(rotate);
+        panel.addCard(display, getString(R.string.clue_qm_card_view),
+                game.getString(R.string.clue_qm_state, getString(R.string.clue_qm_pan_zoom),
+                        getString(game.isZoomModeEnabled() ? R.string.clue_qm_on : R.string.clue_qm_off)),
+                null, () -> panelItems(view), true);
+
+        // Keyboard and keys
+        int keysTab = panel.addTab(R.drawable.ic_clue_keyboard, getString(R.string.clue_qm_tab_keys));
+        List<MenuOption> keyboard = new ArrayList<>();
+        keyboard.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true, game::toggleKeyboard));
+        keyboard.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_keyboard_model), true, game::toggleFullKeyboard));
+        keyboard.add(new MenuOption(getString(R.string.game_menu_task_manager), true,
+                () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
+        panel.addCard(keysTab, getString(R.string.clue_qm_card_keyboard), getString(R.string.clue_qm_keyboard_summary),
+                null, () -> panelItems(keyboard));
+        List<MenuOption> keys = buildSpecialKeyOptions();
+        panel.addCard(keysTab, getString(R.string.game_menu_send_keys), getString(R.string.clue_qm_keys_summary),
+                game.getResources().getQuantityString(R.plurals.clue_qm_keys_count, keys.size(), keys.size()),
+                () -> panelItems(keys));
+
+        // Clipboard
+        int clip = panel.addTab(R.drawable.ic_clue_qm_clipboard, getString(R.string.clue_qm_tab_clipboard));
+        List<MenuOption> clipboard = new ArrayList<>();
+        if (upload != null) clipboard.add(upload);
+        if (fetch != null) clipboard.add(fetch);
+        panel.addCard(clip, getString(R.string.clue_qm_card_clipboard), getString(R.string.clue_qm_clipboard_summary),
+                null, () -> panelItems(clipboard), true);
+
+        // More: server commands
+        int more = panel.addTab(R.drawable.ic_clue_qm_more, getString(R.string.clue_qm_more));
+        ArrayList<String> serverCmds = game.getServerCmds();
+        if (serverCmds != null && !serverCmds.isEmpty()) {
+            panel.addCard(more, getString(R.string.game_menu_server_cmd), getString(R.string.clue_qm_server_summary),
+                    null, () -> {
+                        List<MenuOption> cmds = new ArrayList<>();
+                        for (int i = 0; i < serverCmds.size(); i++) {
+                            final int index = i;
+                            cmds.add(new MenuOption(serverCmds.get(i), true, () -> game.sendExecServerCmd(index)));
+                        }
+                        return panelItems(cmds);
+                    }, true);
+        } else {
+            panel.addCard(more, getString(R.string.game_menu_server_cmd), getString(R.string.clue_qm_server_none),
+                    null, null);
+        }
+        return more;
+    }
+
+    // CLUE: closes the panel, then runs the entry the way Artemis' list did (after the game
+    // window has focus again when the entry asks for it)
+    private void panelRun(MenuOption option) {
+        hideMenu();
+        run(option);
+    }
+
+    private List<com.clue.ui.QuickMenuPanel.Item> panelItems(List<MenuOption> options) {
+        List<com.clue.ui.QuickMenuPanel.Item> items = new ArrayList<>();
+        for (MenuOption o : options) {
+            items.add(new com.clue.ui.QuickMenuPanel.Item(o.label, () -> panelRun(o)));
+        }
+        return items;
     }
 
     @Override

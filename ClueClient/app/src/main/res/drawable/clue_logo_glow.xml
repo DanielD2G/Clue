@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: soft halo that breathes behind the logo while connecting -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:type="radial" android:gradientRadius="50%"
+        android:startColor="#663DDC97" android:centerColor="#1A3DDC97" android:endColor="#003DDC97" />
+</shape>

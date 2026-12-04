@@ -53,6 +53,9 @@ public class TraceAnalyze {
         final Stage decode = new Stage("decodificacion");
         final Stage decodeToRelease = new Stage("salida decoder->release");
         final Stage completeToPresent = new Stage("completo->pantalla(prog.)");
+        // captureTiming (ClueHost): host capture (DWM present) on the client clock
+        final Stage captureToComplete = new Stage("captura->completo");
+        final Stage captureToPresent = new Stage("captura->pantalla(prog.)");
         final Stage input = new Stage("entrada->envio");
         int frames, presented, intervals;
         int[] intervalHist = new int[4]; // 1x, 2x, 3x, 4+x vsync
@@ -70,7 +73,14 @@ public class TraceAnalyze {
             long firstUs = Long.parseLong(f[1]), completeUs = Long.parseLong(f[2]);
             long decInNs = Long.parseLong(f[4]), decOutNs = Long.parseLong(f[5]);
             long relNs = Long.parseLong(f[6]), presentNs = Long.parseLong(f[8]);
+            long captureUs = f.length > 9 ? Long.parseLong(f[9]) : 0;
             r.frames++;
+            if (captureUs > 0 && completeUs > 0) {
+                r.captureToComplete.add((completeUs - captureUs) / 1000.0);
+                if (presentNs > 0) {
+                    r.captureToPresent.add((presentNs / 1000.0 - captureUs) / 1000.0);
+                }
+            }
             if (firstUs > 0 && completeUs > 0) {
                 r.net.add((completeUs - firstUs) / 1000.0);
             }
@@ -117,6 +127,10 @@ public class TraceAnalyze {
                 r.completeToPresent, r.input}) {
             System.out.println(s.row());
         }
+        if (!r.captureToComplete.values.isEmpty()) {
+            System.out.println(r.captureToComplete.row());
+            System.out.println(r.captureToPresent.row());
+        }
         if (r.intervals > 0) {
             System.out.printf("cadencia (programada): 1x=%.1f%% 2x=%.1f%% 3x=%.1f%% 4+x=%.1f%% (intervalos=%d)%n",
                     100.0 * r.intervalHist[0] / r.intervals, 100.0 * r.intervalHist[1] / r.intervals,
@@ -130,7 +144,8 @@ public class TraceAnalyze {
                 "frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs",
                 "1,1000,2000,0,2100000,6100000,7000000,0,10000000",   // net 1 ms, decode 4 ms
                 "2,3000,5000,0,5100000,11100000,12000000,0,18333333", // net 2 ms, decode 6 ms
-                "3,9000,8000,0,8100000,10100000,0,0,0");               // net negative -> reported
+                "3,9000,8000,0,8100000,10100000,0,0,0",                // net negative -> reported
+                "4,0,26000,0,0,0,0,0,35000000,23000");                 // captureTiming: 3 ms to complete, 12 ms to present (2x interval)
         List<String> input = List.of("type,eventNs,sentNs", "1,1000000,3000000", "2,5,0");
         Result r = analyze(frames, input, 8.333);
         boolean ok = true;
@@ -139,6 +154,8 @@ public class TraceAnalyze {
         if (Math.abs(r.net.pct(0.5) - 1.0) > 1e-9) { System.out.println("FAIL net p50 " + r.net.pct(0.5)); ok = false; }
         if (Math.abs(r.decode.pct(0.5) - 4.0) > 1e-9) { System.out.println("FAIL decode p50 " + r.decode.pct(0.5)); ok = false; }
         if (Math.abs(r.input.pct(0.5) - 2.0) > 1e-9) { System.out.println("FAIL input p50 " + r.input.pct(0.5)); ok = false; }
+        if (Math.abs(r.captureToComplete.pct(0.5) - 3.0) > 1e-9) { System.out.println("FAIL capture->complete p50 " + r.captureToComplete.pct(0.5)); ok = false; }
+        if (Math.abs(r.captureToPresent.pct(0.5) - 12.0) > 1e-9) { System.out.println("FAIL capture->present p50 " + r.captureToPresent.pct(0.5)); ok = false; }
         if (r.intervalHist[0] != 1) { System.out.println("FAIL cadence 1x " + r.intervalHist[0]); ok = false; }
         System.out.println(ok ? "SELFTEST OK" : "SELFTEST FAILED");
         return ok ? 0 : 1;

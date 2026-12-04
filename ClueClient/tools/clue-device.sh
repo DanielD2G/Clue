@@ -4,7 +4,9 @@
 #   clue_ui_dump <file>  uiautomator dump of the screen into <file>
 #   clue_tap_text <file> <regex>  taps the centre of the first node whose text matches <regex>
 #                        (case-insensitive, whole text); returns 1 when there is none
-#   clue_disconnect      ends the stream: back opens the Quick Menu, then taps Disconnect
+#   clue_tap_desc <file> <regex>  same, matching the node's content-desc
+#   clue_disconnect      ends the stream: back opens the Quick Menu, then taps Disconnect (opening the
+#                        power button's confirm popover first when the menu keeps it there)
 # The pipelines read their whole input (awk, no grep -m/head): an early exit would SIGPIPE adb and,
 # under the callers' "set -euo pipefail", end the script without a message.
 
@@ -31,6 +33,18 @@ clue_tap_text() {
   "$ADB" shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
 
+clue_tap_desc() {
+  local b
+  b=$(tr '>' '\n' < "$1" | awk -v re="^($2)\$" '
+        !done && match($0, /content-desc="[^"]*"/) {
+          t = substr($0, RSTART + 14, RLENGTH - 15)
+          if (tolower(t) ~ tolower(re) && match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/)) {
+            s = substr($0, RSTART, RLENGTH); gsub(/[^0-9]+/, " ", s); print s; done = 1 } }')
+  [ -n "${b// /}" ] || return 1
+  set -- $b
+  "$ADB" shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+
 clue_disconnect() {
   local xml i
   xml="$(mktemp)"
@@ -39,6 +53,13 @@ clue_disconnect() {
     sleep 1.5
     if clue_ui_dump "$xml" && clue_tap_text "$xml" 'Disconnect|Desconectar'; then
       rm -f "$xml"; return 0
+    fi
+    # The side-sheet Quick Menu keeps Disconnect in the power button's popover
+    if clue_ui_dump "$xml" && clue_tap_desc "$xml" 'End session|Terminar sesi.n'; then
+      sleep 1
+      if clue_ui_dump "$xml" && clue_tap_text "$xml" 'Disconnect|Desconectar'; then
+        rm -f "$xml"; return 0
+      fi
     fi
   done
   rm -f "$xml"
