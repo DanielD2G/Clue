@@ -125,8 +125,6 @@
     <string name="title_language_list">Lingua</string>
     <string name="summary_language_list">Lingua da usare in Moonlight</string>
     <string name="category_host_settings">Impostazioni del PC host</string>
-    <string name="title_checkbox_enable_sops">Ottimizza le impostazioni dei giochi</string>
-    <string name="summary_checkbox_enable_sops">Permetti a GFE di modificare le impostazioni dei giochi per uno streaming ottimale</string>
     <string name="title_checkbox_host_audio">Riproduci audio sul PC</string>
     <string name="summary_checkbox_host_audio">Riproduce l\'audio sul PC e su questo dispositivo</string>
     <string name="category_advanced_settings">Impostazioni avanzate</string>

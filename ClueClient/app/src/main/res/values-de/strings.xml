@@ -178,8 +178,6 @@
     <string name="title_language_list">Sprache</string>
     <string name="summary_language_list">Sprache die Moonlight verwenden soll</string>
     <string name="category_host_settings">Host Einstellungen</string>
-    <string name="title_checkbox_enable_sops">Spieleinstellungen optimieren</string>
-    <string name="summary_checkbox_enable_sops">GFE erlauben, die Spieleinstellungen für ein optimales Streaming zu ändern</string>
     <string name="title_checkbox_host_audio">Audio auf dem Host wiedergeben</string>
     <string name="summary_checkbox_host_audio">Audio auf dem Host und auf diesem Gerät wiedergeben</string>
     <string name="category_advanced_settings">Erweiterte Einstellungen</string>

@@ -15,8 +15,6 @@
     <string name="category_advanced_settings">Haladó beállítások</string>
     <string name="summary_checkbox_host_audio">Hang lejátszása a számítógépről és erről az eszközről</string>
     <string name="title_checkbox_host_audio">Hang lejátszása számítógépen</string>
-    <string name="summary_checkbox_enable_sops">Engedélyezi, hogy a GFE módosítsa a játékbeállításokat az optimális streameléshez</string>
-    <string name="title_checkbox_enable_sops">Optimalizálja a játék beállításait</string>
     <string name="category_host_settings">Gazdagép beállítások</string>
     <string name="summary_language_list">A Moonlight-hoz használt nyelv</string>
     <string name="title_language_list">Nyelv</string>

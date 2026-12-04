@@ -144,8 +144,6 @@
     <string name="error_unknown_host">Xử lý máy chủ thất bại</string>
     <string name="error_manager_not_running">Dịch vụ ComputerManager đang không chạy. Vui lòng đợi một vài giây hoặc khởi động lại ứng dụng.</string>
     <string name="error_pc_offline">Máy tính đang ngoại tuyến</string>
-    <string name="summary_checkbox_enable_sops">Cho phép GFE sửa đổi cài đặt trò chơi để stream tối ưu</string>
-    <string name="title_checkbox_enable_sops">Tối ưu hoá cài đặt trò chơi</string>
     <string name="category_host_settings">Cài đặt chủ</string>
     <string name="help">Trợ giúp</string>
     <string name="title_details">Chi tiết</string>

@@ -186,8 +186,6 @@
     <string name="title_language_list">Език</string>
     <string name="summary_language_list">Езикът, който да ползва Moonlight</string>
     <string name="category_host_settings">Настройки на отдалечения компютър</string>
-    <string name="title_checkbox_enable_sops">Оптимизиране на игралните настройки</string>
-    <string name="summary_checkbox_enable_sops">Позволява на GFE да променя игралните настройки за по-добро поточно предаване</string>
     <string name="summary_checkbox_host_audio">Възпроизвеждане на звука едновременно и на компютъра, и на това устройство</string>
     <string name="category_advanced_settings">Разширени настройки</string>
     <string name="title_checkbox_host_audio">Възпроизвеждане на звук на компютъра</string>
