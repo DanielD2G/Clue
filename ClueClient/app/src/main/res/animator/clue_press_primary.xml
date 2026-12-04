@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: DroidDeck PrimaryButton motion: 0.955 pressed, 1.02 and a higher blue lift when focused -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="0.955" android:duration="90" android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="0.955" android:duration="90" android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="translationZ" android:valueTo="0dp" android:duration="90" />
+        </set>
+    </item>
+    <item android:state_focused="true">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="1.02" android:duration="200" android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="1.02" android:duration="200" android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="translationZ" android:valueTo="8dp" android:duration="300" android:interpolator="@interpolator/clue_ease" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="1.0" android:duration="160" android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="1.0" android:duration="160" android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="translationZ" android:valueTo="0dp" android:duration="300" android:interpolator="@interpolator/clue_ease" />
+        </set>
+    </item>
+</selector>

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: app-wide look (dialogs, menus, settings, forms) matching the console launcher -->
-<resources>
-    <color name="clue_accent">#FF1E9BFF</color>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="clue_accent">#FF1A9FFF</color>
     <!-- DroidDeck-look tokens (docs/superpowers/specs/2026-12-03-clue-droiddeck-look.md) -->
-    <color name="clue_accent_glow">#401E9BFF</color>
-    <color name="clue_accent_fill">#261E9BFF</color>
-    <color name="clue_accent_line">#991E9BFF</color>
+    <color name="clue_accent_glow">#401A9FFF</color>
+    <color name="clue_accent_fill">#261A9FFF</color>
+    <color name="clue_accent_line">#991A9FFF</color>
     <color name="clue_nav_selected">#FF132438</color>
-    <color name="clue_surface_raised">#FF18202B</color>
-    <color name="clue_stroke">#FF232C38</color>
-    <color name="clue_text_label">#FF8C9AAB</color>
-    <color name="clue_danger">#FFFF5A4E</color>
-    <color name="clue_surface">#FF121821</color>
-    <color name="clue_surface_row">#FF121821</color>
-    <color name="clue_divider">#FF232C38</color>
+    <color name="clue_surface_raised">#FF1A1D22</color>
+    <color name="clue_stroke">#FF262A31</color>
+    <color name="clue_text_label">#FF9AA3AF</color>
+    <color name="clue_danger">#FFFF8A80</color>
+    <color name="clue_surface">#FF121417</color>
+    <color name="clue_surface_row">#FF121417</color>
+    <color name="clue_divider">#FF262A31</color>
 
     <!-- Dialogs, context menus, progress dialogs and the in-stream game menu -->
     <style name="ClueDialog" parent="android:Theme.Material.Dialog.Alert">
@@ -126,14 +126,20 @@
 
     <style name="CluePrimaryButton">
         <item name="android:background">@drawable/clue_button_primary</item>
-        <item name="android:minHeight">60dp</item>
+        <item name="android:minHeight">52dp</item>
         <item name="android:minWidth">140dp</item>
-        <item name="android:paddingStart">28dp</item>
-        <item name="android:paddingEnd">28dp</item>
-        <item name="android:textColor">@color/clue_launcher_text</item>
-        <item name="android:textSize">18sp</item>
+        <item name="android:paddingStart">22dp</item>
+        <item name="android:paddingEnd">26dp</item>
+        <item name="android:textColor">#FF03111F</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">0.03</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:stateListAnimator">@animator/clue_press</item>
+        <item name="android:textStyle">bold</item>
+        <!-- DroidDeck lifts its primary button on a blue shadow -->
+        <item name="android:elevation">6dp</item>
+        <item name="android:outlineAmbientShadowColor" tools:targetApi="p">#FF1A9FFF</item>
+        <item name="android:outlineSpotShadowColor" tools:targetApi="p">#FF1A9FFF</item>
+        <item name="android:stateListAnimator">@animator/clue_press_primary</item>
     </style>
 </resources>

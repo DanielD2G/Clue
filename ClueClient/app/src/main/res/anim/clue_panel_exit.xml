@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: side panels slide back out to the right (DroidDeck: 240 ms slide, 200 ms fade) -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:interpolator/accelerate_quad"
-    android:duration="140">
-    <translate android:fromXDelta="0" android:toXDelta="8%" />
-    <alpha android:fromAlpha="1" android:toAlpha="0" />
+    android:interpolator="@android:interpolator/fast_out_linear_in">
+    <translate android:fromXDelta="0" android:toXDelta="100%" android:duration="240" />
+    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="200" />
 </set>

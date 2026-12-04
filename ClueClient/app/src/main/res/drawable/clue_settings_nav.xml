@@ -1,38 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: settings rail entry: navy pill when selected, blue ring when focused (DroidDeck look) -->
+<!-- CLUE: settings rail entry (DroidDeck rail, Shape14): current = 14% accent chip, focused = 2dp accent ring over a faint white wash -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:enterFadeDuration="90"
-    android:exitFadeDuration="140">
+    android:enterFadeDuration="160" android:exitFadeDuration="120">
+    <item android:state_focused="true" android:state_selected="true">
+        <shape android:shape="rectangle"><corners android:radius="14dp" />
+            <solid android:color="#241A9FFF" />
+            <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
+    </item>
     <item android:state_focused="true">
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <corners android:radius="18dp" />
-                    <stroke android:width="4dp" android:color="@color/clue_accent_glow" />
-                </shape>
-            </item>
-            <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
-                <shape android:shape="rectangle">
-                    <corners android:radius="16dp" />
-                    <solid android:color="@color/clue_accent_fill" />
-                    <stroke android:width="2dp" android:color="@color/clue_accent" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="rectangle"><corners android:radius="14dp" />
+            <solid android:color="#0DFFFFFF" />
+            <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
     </item>
     <item android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
-            <solid android:color="@color/clue_surface_raised" />
-        </shape>
+        <shape android:shape="rectangle"><corners android:radius="14dp" />
+            <solid android:color="#0DFFFFFF" /></shape>
     </item>
     <item android:state_selected="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
-            <solid android:color="@color/clue_nav_selected" />
-        </shape>
+        <shape android:shape="rectangle"><corners android:radius="14dp" />
+            <solid android:color="#241A9FFF" /></shape>
     </item>
-    <item>
-        <color android:color="#00000000" />
-    </item>
+    <item><color android:color="#00000000" /></item>
 </selector>

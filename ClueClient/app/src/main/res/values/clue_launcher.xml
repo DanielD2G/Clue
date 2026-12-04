@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: console-style launcher (PcView / AppView) -->
 <resources>
-    <color name="clue_launcher_bg">#0A0E14</color>
-    <color name="clue_launcher_card">#121821</color>
-    <color name="clue_launcher_text">#FFFFFFFF</color>
-    <color name="clue_launcher_text_dim">#B3FFFFFF</color>
+    <color name="clue_launcher_bg">#0A0B0D</color>
+    <color name="clue_launcher_card">#121417</color>
+    <color name="clue_launcher_text">#FFF2F4F7</color>
+    <color name="clue_launcher_text_dim">#FF9AA3AF</color>
     <color name="clue_launcher_chip">#33FFFFFF</color>
-    <color name="clue_launcher_glow">#FFE8F1FF</color>
+    <color name="clue_launcher_glow">#FF4FB2FF</color>
 
     <dimen name="clue_launcher_edge">48dp</dimen>
     <dimen name="clue_launcher_bar_height">72dp</dimen>

@@ -13,18 +13,20 @@ Tomamos de DroidDeck la estructura, el movimiento y el lenguaje visual: superfic
 
 ## Tokens
 
+Fuente: el código de DroidDeck (https://github.com/Droid-Deck/DroidDeck, tema Graphite en `ui/Theme.kt`, `Motion` en `ui/FrontEndScreen.kt`, widgets en `ui/SettingsWidgets.kt`, HUD en `hud/DroidDeckHudView.kt`, carga en `ui/SessionLoading.kt`, menú de sesión en `ui/SessionOverlay.kt`). Se toman valores y comportamiento, no código ni marca.
+
 | Token | Valor | Uso |
 |---|---|---|
-| `clue_bg` | `#0A0E14` | fondo de pantallas |
-| `clue_surface` | `#121821` | tarjetas, paneles |
-| `clue_surface_raised` | `#18202B` | filas enfocadas, botones |
-| `clue_stroke` | `#26303D` | bordes de tarjeta y divisores |
-| `clue_accent` | `#1E9BFF` | acento (toggles, foco, botón primario) |
-| `clue_accent_soft` | `#1A1E9BFF` | relleno de píldora seleccionada |
-| `clue_danger` | `#FF5A4E` | detener sesión |
-| `clue_meter_codec` | `#3DA5FF` | etiqueta azul del medidor |
-| `clue_meter_hdr` | `#FFC940` | etiqueta amarilla |
-| `clue_meter_disp` | `#4FD8E0` | etiqueta cian |
+| `clue_bg` | `#0A0B0D` | fondo de pantallas |
+| `clue_surface` | `#121417` | tarjetas, paneles |
+| `clue_surface_raised` | `#1A1D22` | filas enfocadas, botones |
+| `clue_stroke` | `#262A31` | bordes de tarjeta y divisores |
+| `clue_accent` | `#1A9FFF` | acento (toggles, foco, botón primario) |
+| `clue_accent_fill` | `#241A9FFF` (14 %) | relleno de píldora seleccionada |
+| `clue_danger` | `#FF8A80` | detener sesión |
+| medidor: gráfico | `#5CB8FF` | sparkline (1,6 dp + halo de 4,5 dp al 22 %) y brillo del FPS |
+| medidor: HDR | `#FFD54F` | etiqueta amarilla |
+| medidor: DISP | `#4DD0E1` | etiqueta cian |
 
 Tipografía: `sans-serif-medium` para títulos, encabezados de sección en mayúsculas con `letterSpacing` 0.18 y una línea fina a la derecha.
 
@@ -42,12 +44,12 @@ Tipografía: `sans-serif-medium` para títulos, encabezados de sección en mayú
 
 | Animación | Dónde | Cómo |
 |---|---|---|
-| Escala al presionar (0,96) y al enfocar (1,03) | botones, tarjetas, píldoras | `res/animator/clue_press.xml` (StateListAnimator), 90 ms / 160 ms |
-| Brillo de foco | tarjetas y botones | selector con contorno de acento + halo semitransparente |
-| Panel desliza/aparece | menú rápido, diálogos | `windowAnimationStyle` (220 ms desliza desde la derecha; diálogos escala 0,94→1 + alpha) |
-| Chevron rota | secciones del menú rápido | `ViewPropertyAnimator.rotation` 180 ms |
+| Escala al presionar (0,97) y al enfocar (1,02); botón primario 0,955 / 1,02 con sombra azul que sube | botones, tarjetas, píldoras | `res/animator/clue_press*.xml` con la curva `Motion.Ease` de DroidDeck, cubic-bezier(0.2, 0.8, 0.2, 1) (`res/interpolator/clue_ease.xml`) |
+| Foco | tarjetas, filas, píldoras | como el `glideBorder` de DroidDeck: anillo nítido de 2 dp en acento sobre un lavado de acento al 14 %, sin halo extra |
+| Panel desliza/aparece | menú rápido, diálogos | `windowAnimationStyle`: el menú entra desde el borde derecho (380 ms, Ease) y sale en 240 ms, como el drawer de sesión; diálogos escala 0,94→1 + alpha |
+| Chevron rota | secciones del menú rápido | 260 ms con leve rebote (DroidDeck usa un spring de amortiguación 0,6); el cuerpo entra con fade + slide de 260 ms |
 | Pulgar del toggle | ajustes | `Switch` del framework con colores nuevos (la animación del pulgar ya existe) |
-| Barra de progreso | pantalla de conexión | `SegmentedProgressView` interpola el relleno con un `ValueAnimator` por etapa |
+| Barra de progreso | pantalla de conexión | `SegmentedProgressView` copia `LoadSegments`: 4 segmentos de 44×3 dp, separados 6 dp; el activo lleva un tramo del 40 % que lo recorre en 1300 ms |
 | Medidor entra | overlay | alpha + traslación 160 ms al mostrarse |
 
 ## Orden
