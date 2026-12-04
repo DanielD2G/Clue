@@ -2146,7 +2146,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                                 toggleKeyboard();
                                 return true;
                             } else if (currentEventTime - fourFingerDownTime < FOUR_FINGER_TAP_THRESHOLD) {
-                                toggleFullKeyboard(); // CLUE: as Artemis (still a stub until the full keyboard is ported)
+                                // CLUE: in Artemis this opens the full on-screen keyboard, which isn't ported; the tap is
+                                // still consumed so it does nothing else
                                 return true;
                             } else if (currentEventTime - fiveFingerDownTime < FIVE_FINGER_TAP_THRESHOLD) {
                                 if (prefConfig.enableBackMenu) { // CLUE: as Artemis
@@ -2249,7 +2250,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     fiveFingerDownTime = 0;
                     break;
                 } else if (pointerCount == 4 && fourFingerDownTime > 0 && currentEventTime - fourFingerDownTime < FOUR_FINGER_TAP_THRESHOLD) {
-                    toggleFullKeyboard(); // CLUE: as Artemis (still a stub until the full keyboard is ported)
+                    // CLUE: in Artemis this opens the full on-screen keyboard, which isn't ported; the tap is
+                    // still consumed so it does nothing else
                     fourFingerDownTime = 0;
                     break;
                 } else if (pointerCount == 3 && threeFingerDownTime > 0 && currentEventTime - threeFingerDownTime < THREE_FINGER_TAP_THRESHOLD) {
