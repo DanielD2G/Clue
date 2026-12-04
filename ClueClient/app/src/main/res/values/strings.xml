@@ -393,6 +393,22 @@
     <string name="game_menu_coming_soon">Coming soon</string>
     <string name="game_menu_server_cmd_failed">The host could not take the server command</string>
 
+    <!-- CLUE: DroidDeck settings screen (tabs, search, row buttons) -->
+    <string name="clue_set_tab_video_audio">Video &amp; Audio</string>
+    <string name="clue_set_tab_controller">Controller</string>
+    <string name="clue_set_tab_input">Input</string>
+    <string name="clue_set_tab_host">Host</string>
+    <string name="clue_set_tab_interface">Interface</string>
+    <string name="clue_set_tab_advanced">Advanced</string>
+    <string name="clue_set_tab_clue">Clue</string>
+    <string name="clue_set_search_hint">Search settings</string>
+    <string name="clue_set_close_search">Close search</string>
+    <string name="clue_set_no_results">No settings match “%1$s”</string>
+    <string name="clue_set_more">More</string>
+    <string name="clue_set_open">Open</string>
+    <string name="clue_set_reset">Reset</string>
+    <string name="clue_set_import">Import</string>
+
     <!-- CLUE: console-style launcher -->
     <string name="launcher_tab_library">Library</string>
     <string name="launcher_tab_computers">Computers</string>
@@ -424,6 +440,12 @@
     <string name="launcher_desktop">Desktop</string>
     <string name="launcher_add_pc_help">Type the IP address or host name of the PC running Sunshine, Apollo or Vibepollo.</string>
     <string name="launcher_add_pc_button">Add</string>
+    <!-- CLUE: DroidDeck-style launcher home (rail, tile row, hero) -->
+    <string name="clue_home_section_computers">Computers</string>
+    <string name="clue_home_section_library">Library</string>
+    <string name="clue_home_section_apps_on">Apps on %1$s</string>
+    <string name="clue_home_sub_unreachable">Unreachable</string>
+    <string name="clue_home_sub_desktop">Full desktop</string>
 
     <!-- CLUE: DroidDeck-style quick menu and connecting screen -->
     <string name="clue_qm_end_session">End session</string>
@@ -435,7 +457,41 @@
         <item quantity="one">%d key</item>
         <item quantity="other">%d keys</item>
     </plurals>
+    <!-- CLUE: quick menu tabs and cards -->
+    <string name="clue_qm_stop_title">Stop session?</string>
+    <string name="clue_qm_more">More</string>
+    <string name="clue_qm_prev_tab">Previous tab</string>
+    <string name="clue_qm_next_tab">Next tab</string>
+    <string name="clue_qm_tab_input">Input</string>
+    <string name="clue_qm_tab_performance">Performance</string>
+    <string name="clue_qm_tab_display">Display</string>
+    <string name="clue_qm_tab_keys">Keyboard and keys</string>
+    <string name="clue_qm_tab_clipboard">Clipboard</string>
+    <string name="clue_qm_card_touch">Touchscreen</string>
+    <string name="clue_qm_card_controller">Controller</string>
+    <string name="clue_qm_chip_no_controller">no controller</string>
+    <string name="clue_qm_controller_summary">Options for this controller</string>
+    <string name="clue_qm_controller_none">Open the menu from a controller for its options</string>
+    <string name="clue_qm_card_onscreen">On-screen controls</string>
+    <string name="clue_qm_card_overlay">Performance overlay</string>
+    <string name="clue_qm_overlay_off">Off</string>
+    <string name="clue_qm_overlay_meter">Frame meter</string>
+    <string name="clue_qm_overlay_stats">Frame meter · Detailed stats</string>
+    <string name="clue_qm_card_view">View</string>
+    <string name="clue_qm_card_keyboard">Keyboard</string>
+    <string name="clue_qm_keyboard_summary">Soft keyboard · On-screen keyboard</string>
+    <string name="clue_qm_card_clipboard">Clipboard</string>
+    <string name="clue_qm_clipboard_summary">Send or fetch text from the PC</string>
+    <string name="clue_qm_server_none">No commands set up on the host</string>
+    <string name="clue_qm_pc_keyboard">PC keyboard</string>
+    <string name="clue_qm_mouse_mode">Mouse mode</string>
+    <string name="clue_qm_state">%1$s · %2$s</string>
+    <string name="clue_qm_on">On</string>
+    <string name="clue_qm_off">Off</string>
+    <string name="clue_qm_pan_zoom">Pan/Zoom</string>
+    <string name="clue_qm_onscreen_controller">On-screen controller</string>
     <string name="clue_connect_title">Connecting to %1$s</string>
     <string name="clue_connect_hint_cancel">Cancel</string>
+    <string name="clue_conn_report">Report a problem</string>
     <string name="clue_connect_tip">Open the Quick Menu with Back, or tap Start then hold Start on a controller.</string>
 </resources>

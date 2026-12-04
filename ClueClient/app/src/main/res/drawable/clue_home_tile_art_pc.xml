@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: art area of a PC tile, the monitor icon sits on this gradient (navy to graphite) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315"
+        android:startColor="#FF22405F"
+        android:endColor="#FF141B25" />
+</shape>

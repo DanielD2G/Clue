@@ -694,6 +694,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         });
         registerForContextMenu(carousel);
+        // CLUE: tile name, subtitle and status badge
+        carousel.setTileBinder(new CoverCarousel.TileBinder() {
+            @Override
+            public void bindTile(int position, View tile) {
+                AppObject app = (AppObject) appGridAdapter.getItem(position);
+                boolean desktop = DesktopCover.isDesktop(app.app);
+                String badge = app.isRunning ? getString(R.string.launcher_chip_running) :
+                        app.isHidden ? getString(R.string.launcher_chip_hidden) : null;
+                LauncherUi.bindTile(tile, desktop ? getString(R.string.launcher_desktop) : app.app.getAppName(),
+                        desktop ? getString(R.string.clue_home_sub_desktop) : computerName,
+                        badge, !app.isRunning);
+            }
+        });
     }
 
     private void updateSelectionInfo() {

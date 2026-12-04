@@ -252,6 +252,32 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
         });
         registerForContextMenu(carousel);
+        // CLUE: tile subtitle (address) and status badge
+        carousel.setTileBinder(new CoverCarousel.TileBinder() {
+            @Override
+            public void bindTile(int position, View tile) {
+                ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(position)).details;
+                int badge;
+                boolean muted = false;
+                if (details.state == ComputerDetails.State.UNKNOWN) {
+                    badge = R.string.launcher_chip_checking;
+                    muted = true;
+                }
+                else if (details.state == ComputerDetails.State.OFFLINE) {
+                    badge = R.string.launcher_chip_offline;
+                    muted = true;
+                }
+                else if (details.pairState != PairState.PAIRED) {
+                    badge = R.string.launcher_chip_unpaired;
+                }
+                else {
+                    badge = details.runningGameId != 0 ? R.string.launcher_chip_in_game : R.string.launcher_chip_online;
+                }
+                String sub = details.activeAddress != null ? details.activeAddress.address :
+                        details.state == ComputerDetails.State.OFFLINE ? getString(R.string.clue_home_sub_unreachable) : null;
+                LauncherUi.bindTile(tile, null, sub, getString(badge), muted);
+            }
+        });
         carousel.setAdapter(pcGridAdapter);
         carousel.setSelection(lastSelection, false);
         carousel.requestFocus();
@@ -341,6 +367,16 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
         }
         Toast.makeText(this, getResources().getString(R.string.launcher_select_paired_pc), Toast.LENGTH_SHORT).show();
+    }
+
+    // CLUE: the Settings rail's Library entry comes back here asking for the Library tab
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null && intent.getIntExtra(com.limelight.preferences.StreamSettings.EXTRA_LAUNCHER_TAB, -1)
+                == com.limelight.ui.LauncherUi.TAB_LIBRARY) {
+            openSelectedLibrary();
+        }
     }
 
     @Override

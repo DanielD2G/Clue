@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: badge ink: dark on the accent pill, dim on the muted one -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true" android:color="#FF03111F" />
+    <item android:color="#FF9AA3AF" />
+</selector>
