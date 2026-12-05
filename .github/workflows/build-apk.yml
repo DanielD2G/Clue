@@ -3,6 +3,8 @@
 #   clue-<version>-game.apk      android:isGame + appCategory="game" (OEM game modes, e.g. Xiaomi Game Turbo)
 #
 # Every push to main and every PR: JVM tests + both APKs as the workflow artifact "clue-apks".
+# A push or PR that changes only the site (site/, published by pages.yml), docs or Markdown
+# skips the build. Tags always build: GitHub doesn't apply path filters to tag pushes.
 #
 # Releases: a tag v<version> (v0.1.0, v0.1.0-rc.1), or a manual run with the "version" input,
 # builds the APKs as exactly that version and creates a DRAFT GitHub Release with both APKs,
@@ -21,7 +23,19 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore:
+      - 'site/**'
+      - '**.md'
+      - 'ClueClient/docs/**'
+      - 'ClueClient/fastlane/**'
+      - 'ClueClient/store-assets/**'
   pull_request:
+    paths-ignore:
+      - 'site/**'
+      - '**.md'
+      - 'ClueClient/docs/**'
+      - 'ClueClient/fastlane/**'
+      - 'ClueClient/store-assets/**'
   workflow_dispatch:
     inputs:
       version:
@@ -32,9 +46,11 @@ on:
 permissions:
   contents: write   # draft release on tags / manual releases
 
+# A newer push cancels a PR's running build. On main a running build finishes, so it can save the
+# Gradle cache the next builds read.
 concurrency:
   group: build-apk-${{ github.ref }}-${{ inputs.version }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -127,7 +143,10 @@ jobs:
           mkdir -p dist
           ./gradlew :app:assembleNonRootRelease $SIGN_ARG $VERSION_ARG
           cp "$apk" "dist/clue-$VERSION-standard$suffix.apk"
-          ./gradlew :app:assembleNonRootRelease -PclueGameCategory $SIGN_ARG $VERSION_ARG
+          # The game variant differs only in its merged manifest: the first build already ran
+          # lintVital on the same code, so skip it here (~25 s).
+          ./gradlew :app:assembleNonRootRelease -PclueGameCategory $SIGN_ARG $VERSION_ARG \
+            -x lintVitalNonRootRelease -x lintVitalAnalyzeNonRootRelease -x lintVitalReportNonRootRelease
           cp "$apk" "dist/clue-$VERSION-game$suffix.apk"
           ls -l dist
 
