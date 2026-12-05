@@ -1,60 +1,60 @@
-# Cómo medir Clue
+# How to measure Clue
 
-Ninguna optimización entra sin datos (ver [AGENTS.md](../../AGENTS.md)). Este es el protocolo para comparar variantes de Clue entre sí y contra otros clientes.
+No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is the protocol for comparing Clue variants against each other and against other clients.
 
-## Condiciones fijas
+## Fixed conditions
 
-- **Host:** Vibepollo 2.0.x en modo **Desktop**, con `capture = ddx` (con WGC, Vibepollo 2.0.1 entregó unos 33 fps). Anotar en cada medición el preset de encoder activo. El cliente pide 2560×1600 a 120 fps y 80 Mbps HEVC.
-- **Contenido:** la misma página de movimiento a pantalla completa en todas las corridas (TestUFO o una página sintética con contador de frames), sin otras ventanas encima.
-- **Red:** el Wi-Fi de siempre. Durante las corridas no se usan otras descargas ni otros streams.
-- **Tablet:** la pantalla queda encendida durante toda la corrida (opciones de desarrollador → "Mantener la pantalla activa").
-  - Con cargador de pared y batería por encima del 30 %. El stream continuo consume más de lo que carga el USB del PC: el 2026-10-19 la tablet se apagó por batería en medio de una corrida (`sys.boot.reason = shutdown,battery`). Con batería baja HyperOS también puede limitar el rendimiento.
+- **Host:** Vibepollo 2.0.x in **Desktop** mode, with `capture = ddx` (with WGC, Vibepollo 2.0.1 delivered about 33 fps). Note the active encoder preset in every measurement. The client requests 2560×1600 at 120 fps and 80 Mbps HEVC.
+- **Content:** the same full-screen motion page in every run (TestUFO or a synthetic page with a frame counter), with no other windows on top.
+- **Network:** the usual Wi-Fi. No other downloads or streams are used during the runs.
+- **Tablet:** the screen stays on for the whole run (developer options → "Mantener la pantalla activa" ("Stay awake")).
+  - On a wall charger and with the battery above 30 %. The continuous stream draws more than the PC's USB port charges: on 2026-10-19 the tablet shut down on battery in the middle of a run (`sys.boot.reason = shutdown,battery`). With low battery HyperOS can also throttle performance.
 
-## Flujo
+## Flow
 
-1. **Filtrar en el PC.** Cada idea para el presentador se prueba primero con `tools/presenter-sim.sh` sobre una sesión grabada. Corre la política real contra un modelo de SurfaceFlinger, en segundos. A la tablet llega solo la variante que gana.
-2. **Validar en la tablet.** Usar `tools/measure.sh <modo> [segundos]`: una pasada da cadencia real, cola → presentación real, espera salida → release y salida → pantalla.
-3. **Repetir la referencia solo si cambian las condiciones.** Equilibrado se vuelve a medir solo si cambia el host, la red o el contenido. Si no, vale la última medición registrada.
+1. **Filter on the PC.** Every presenter idea is first tested with `tools/presenter-sim.sh` on a recorded session. It runs the real policy against a SurfaceFlinger model, in seconds. Only the winning variant reaches the tablet.
+2. **Validate on the tablet.** Use `tools/measure.sh <mode> [seconds]`: one pass gives real cadence, real queue → present, output → release wait and output → screen.
+3. **Repeat the reference only if conditions change.** Balanced is measured again only if the host, the network or the content changes. Otherwise, the last recorded measurement stands.
 
-## Corridas
+## Runs
 
-- **Duración: al menos 3 ciclos del batido** entre el reloj del host y el del panel. `measure.sh` informa el batido medido y avisa si la corrida fue más corta.
-  - Con el host a 120,02 fps el ciclo dura ~50 s, así que hacen falta 120 s o más.
-  - Con el host a 120,2 fps dura ~4,5 s, y 40 s alcanzan.
-- **Para comparar variantes A y B:** como mínimo 2 corridas de cada una, alternadas (A, B, A, B).
+- **Duration: at least 3 cycles of the beat** between the host clock and the panel clock. `measure.sh` reports the measured beat and warns if the run was shorter.
+  - With the host at 120.02 fps the cycle lasts ~50 s, so 120 s or more are needed.
+  - With the host at 120.2 fps it lasts ~4.5 s, and 40 s are enough.
+- **To compare variants A and B:** at least 2 runs of each, alternated (A, B, A, B).
 
-## Herramientas
+## Tools
 
-| Herramienta | Qué mide |
+| Tool | What it measures |
 |---|---|
-| `tools/measure.sh <modo> [s] [etiqueta]` | Una corrida completa en el modo de pacing pedido (`clue`, `balanced`, …). Con `CLUE_APP` arranca esa app por el trampolín. Corta el stream con Quick Menu → Disconnect. Agrega una línea a `../traces/measure-results.txt` |
-| `tools/presenter-sim.sh <sesión> [latch ms]` | Reproduce una sesión grabada (`presenter.csv` + `vsync.csv`) con la política del presentador y un modelo de SurfaceFlinger. `-Dskip=k` simula un juego que saltea 1 de cada k frames |
-| `tools/clue-launch-desktop.sh` | Abre Clue y arranca o reanuda "Desktop". Con `CLUE_PACING=<modo>` elige antes el modo de pacing |
-| `tools/clue-launch-app.sh [app] [pc]` | Arranca una app del host por `ShortcutTrampoline`, sin tocar la UI. Con `CLUE_FPS`, `CLUE_BITRATE_KBPS`, `CLUE_VIDEO_FORMAT` y `CLUE_PACING` fija el stream antes, y confirma el diálogo de "quit running app" |
-| `tools/sweep.sh <s> "<formato> <kbps> [fps]" …` | Barrido de códec × bitrate × fps. Por corrida: cadencia SF, cola → presentación, TraceAnalyze, latencia del host y lo que Vibepollo registró **durante esa corrida** (si no hay líneas nuevas, la marca `DUDOSO`). Resultados en `../traces/sweep-results.txt` |
-| `tools/cadence.sh 120 [package] [vsync_ms]` | Cadencia **real** de presentación según SurfaceFlinger: % de intervalos de 1, 2, 3 y 4+ vsync. Sirve para cualquier cliente (`com.clue.client`, `com.limelight.noir`, …) |
-| Overlay de Clue | Latencias p50/p99 en vivo: red, decodificación, a pantalla y entrada→envío |
-| `tools/pull-traces.sh` | Baja las trazas de las sesiones de Clue al PC (carpeta `../traces`) |
-| `java tools/TraceAnalyze.java <carpeta>` | Desglose por etapa (n, p50, p95, p99, máx.) de una sesión. Las deltas negativas se reportan aparte |
+| `tools/measure.sh <mode> [s] [label]` | A complete run in the requested pacing mode (`clue`, `balanced`, …). With `CLUE_APP` it starts that app through the trampoline. It ends the stream with Quick Menu → Disconnect. Appends a line to `../traces/measure-results.txt` |
+| `tools/presenter-sim.sh <session> [latch ms]` | Replays a recorded session (`presenter.csv` + `vsync.csv`) with the presenter policy and a SurfaceFlinger model. `-Dskip=k` simulates a game that skips 1 out of every k frames |
+| `tools/clue-launch-desktop.sh` | Opens Clue and starts or resumes "Desktop". With `CLUE_PACING=<mode>` it picks the pacing mode first |
+| `tools/clue-launch-app.sh [app] [pc]` | Starts a host app through `ShortcutTrampoline`, without touching the UI. With `CLUE_FPS`, `CLUE_BITRATE_KBPS`, `CLUE_VIDEO_FORMAT` and `CLUE_PACING` it sets the stream first, and confirms the "quit running app" dialog |
+| `tools/sweep.sh <s> "<format> <kbps> [fps]" …` | Codec × bitrate × fps sweep. Per run: SF cadence, queue → present, TraceAnalyze, host latency and what Vibepollo logged **during that run** (if there are no new lines, it marks it `DOUBTFUL`). Results in `../traces/sweep-results.txt` |
+| `tools/cadence.sh 120 [package] [vsync_ms]` | **Real** presentation cadence according to SurfaceFlinger: % of intervals of 1, 2, 3 and 4+ vsyncs. Works for any client (`com.clue.client`, `com.limelight.noir`, …) |
+| Clue overlay | Live p50/p99 latencies: network, decode, to screen and input→send |
+| `tools/pull-traces.sh` | Pulls the Clue session traces to the PC (folder `../traces`) |
+| `java tools/TraceAnalyze.java <folder>` | Per-stage breakdown (n, p50, p95, p99, max) of a session. Negative deltas are reported separately |
 
-## Forzar un modo de pacing
+## Forcing a pacing mode
 
-En Ajustes ya no se elige el frame pacing: la app usa siempre el presentador de Clue ("Clue adaptive"). Los modos de Moonlight se pueden forzar solo para medir:
+Frame pacing is no longer chosen in Settings: the app always uses the Clue presenter ("Clue adaptive"). The Moonlight modes can be forced for measuring only:
 
 ```bash
-adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <modo>
+adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <mode>
 ```
 
-- **Modos:** `clue`, `latency`, `balanced`, `cap-fps` y `smoothness`. Cualquier otro valor se ignora (`PreferenceConfiguration.applyCluePacingExtra`).
-- **Desde los scripts:** `measure.sh` recibe el modo como primer argumento y `photon.sh` como segundo. `clue-launch-desktop.sh` y `clue-launch-app.sh` lo toman de `CLUE_PACING`.
-- **Persistencia:** el modo queda guardado hasta la próxima vez que se pase `clue_pacing`. **Al terminar, volver a `clue`**, porque desde la app no hay forma de cambiarlo.
-- **Tablets con Android 12 o anterior:** el presentador de Clue necesita API 33, así que usan `balanced` por su cuenta (`Game.java`).
+- **Modes:** `clue`, `latency`, `balanced`, `cap-fps` and `smoothness`. Any other value is ignored (`PreferenceConfiguration.applyCluePacingExtra`).
+- **From the scripts:** `measure.sh` takes the mode as its first argument and `photon.sh` as its second. `clue-launch-desktop.sh` and `clue-launch-app.sh` take it from `CLUE_PACING`.
+- **Persistence:** the mode stays saved until the next time `clue_pacing` is passed. **When done, switch back to `clue`**, because there is no way to change it from the app.
+- **Tablets with Android 12 or earlier:** the Clue presenter needs API 33, so they use `balanced` on their own (`Game.java`).
 
-## Advertencias
+## Caveats
 
-- En la POCO Pad, `onFrameRendered` informa la hora de presentación **programada**, no la real. La latencia "a pantalla" de la traza llega entonces hasta el vsync programado, y la cadencia real sale únicamente de `cadence.sh`.
-- El "decode time" del overlay de upstream no es una métrica confiable. Hay que usar las líneas de Clue.
-- Los eventos inyectados con `adb input` no sirven para medir latencia de entrada: su hora de evento la pone el shell antes de inyectarlos.
-- El vsync no es fijo. `measure.sh`, `sweep.sh` y `cadence.sh` lo leen de `dumpsys display` (`mActiveRenderFrameRate`), y `TraceAnalyze` lo saca de `vsync.csv`. Se puede forzar con `CLUE_VSYNC_MS` o `--vsync-ms`.
-- "Completo→pantalla(prog.)" usa el instante programado, que el presentador pone medio período antes del vsync esperado. Al comparar frecuencias distintas hay que sumarle medio período o usar cola → presentación de SurfaceFlinger (ver [2026-11-08-tb323fu-165hz.md](2026-11-08-tb323fu-165hz.md)).
-- En Windows, `TaskStop` sobre un script de medición en segundo plano puede dejar vivo el `bash` hijo, que sigue lanzando streams. Hay que correr los barridos en primer plano, o revisar después que no quede ningún proceso (`Get-CimInstance Win32_Process | ? CommandLine -match 'sweep|measure'`).
+- On the POCO Pad, `onFrameRendered` reports the **scheduled** presentation time, not the real one. The trace's "to screen" latency therefore only goes up to the scheduled vsync, and the real cadence comes only from `cadence.sh`.
+- The upstream overlay's "decode time" is not a reliable metric. Use the Clue lines.
+- Events injected with `adb input` are no good for measuring input latency: their event time is set by the shell before injecting them.
+- The vsync is not fixed. `measure.sh`, `sweep.sh` and `cadence.sh` read it from `dumpsys display` (`mActiveRenderFrameRate`), and `TraceAnalyze` takes it from `vsync.csv`. It can be forced with `CLUE_VSYNC_MS` or `--vsync-ms`.
+- "complete->screen(sched.)" uses the scheduled instant, which the presenter sets half a period before the expected vsync. When comparing different refresh rates, add half a period or use SurfaceFlinger's queue → present (see [2026-11-08-tb323fu-165hz.md](2026-11-08-tb323fu-165hz.md)).
+- On Windows, `TaskStop` on a measurement script running in the background can leave the child `bash` alive, and it keeps launching streams. Run the sweeps in the foreground, or check afterwards that no process is left (`Get-CimInstance Win32_Process | ? CommandLine -match 'sweep|measure'`).

@@ -1,125 +1,125 @@
-# Clue H0 + H1 — Identidad, build e instrumentación: plan de implementación
+# Clue H0 + H1 — Identity, build and instrumentation: implementation plan
 
-> **Para agentes:** sub-skill requerido: usar superpowers:subagent-driven-development (recomendado) o superpowers:executing-plans para implementar este plan tarea por tarea. Los pasos usan checkboxes (`- [ ]`) para el seguimiento.
+> **For agents:** required sub-skill: use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task by task. Steps use checkboxes (`- [ ]`) for tracking.
 
-**Objetivo:** convertir el fork de Moonlight 12.2 en la app **Clue**, instalable junto a Moonlight y Artemis, con defaults para la POCO Pad. Además, cada frame, evento de entrada y anomalía de audio queda medido en un único reloj, exportable y analizable en el PC.
+**Goal:** turn the Moonlight 12.2 fork into the **Clue** app, installable alongside Moonlight and Artemis, with defaults for the POCO Pad. In addition, every frame, input event and audio anomaly is measured on a single clock, exportable and analyzable on the PC.
 
-**Arquitectura:**
-- El código nuevo vive en el paquete Java `com.clue` (`trace`, `defaults`).
-- Se engancha en los puntos existentes de upstream (`MediaCodecDecoderRenderer`, `ControllerHandler`, `Game`, `AndroidAudioRenderer`) con cambios mínimos y comentados `// CLUE:`.
-- Las trazas viven en buffers circulares preasignados, sin asignar memoria en el camino caliente, y se escriben a CSV al terminar la sesión.
-- El análisis corre en el PC con programas Java de un solo archivo.
+**Architecture:**
+- New code lives in the Java package `com.clue` (`trace`, `defaults`).
+- It hooks into existing upstream points (`MediaCodecDecoderRenderer`, `ControllerHandler`, `Game`, `AndroidAudioRenderer`) with minimal changes, commented `// CLUE:`.
+- Traces live in preallocated ring buffers, with no memory allocation on the hot path, and are written to CSV when the session ends.
+- Analysis runs on the PC with single-file Java programs.
 
-**Stack:** Android Gradle Plugin 9.4, Gradle 9.7.1, JDK 21 (Temurin), compileSdk 37 / targetSdk 36, NDK 29.0.14206865 (ndk-build), Java 17 en la app, JUnit 4 para los tests de JVM, Git Bash para los scripts.
+**Stack:** Android Gradle Plugin 9.4, Gradle 9.7.1, JDK 21 (Temurin), compileSdk 37 / targetSdk 36, NDK 29.0.14206865 (ndk-build), Java 17 in the app, JUnit 4 for the JVM tests, Git Bash for the scripts.
 
-**Spec:** [docs/superpowers/specs/2026-10-19-clue-client-design.md](../specs/2026-10-19-clue-client-design.md). Reglas: [AGENTS.md](../../../AGENTS.md).
+**Spec:** [docs/superpowers/specs/2026-10-19-clue-client-design.md](../specs/2026-10-19-clue-client-design.md). Rules: [AGENTS.md](../../../AGENTS.md).
 
-## Restricciones globales
+## Global constraints
 
-- **Identidad:**
-  - `applicationId` `com.clue.client` (flavor nonRoot) y `com.clue.client.root` (flavor root).
-  - En debug, sufijo `.debug` y etiqueta "Clue (Debug)"; en release, etiqueta "Clue", sin el sufijo `.unofficial`.
-- **SDK y NDK:** no se cambian los valores de upstream: `minSdk 21`, `compileSdk 37`, `targetSdk 36`, `ndkVersion "29.0.14206865"`. El `namespace` sigue siendo `com.limelight`, así no hay que tocar las clases `R`.
-- **Defaults de fábrica:** resolución nativa del display, **120 fps**, **80000 kbps**, pacing `balanced` y overlay de rendimiento activado. Se aplican solo cuando no existe la preferencia.
-- **Un único reloj:** todo timestamp de traza está en `CLOCK_MONOTONIC`. En Java es `System.nanoTime()` y `MotionEvent.getEventTimeNanos()`; en C, `clock_gettime(CLOCK_MONOTONIC)`. Los tiempos de moonlight-common-c (`CLOCK_MONOTONIC_RAW`) se convierten en JNI.
-- **Camino caliente sin asignaciones ni locks:** los hooks de traza solo escriben en arrays preasignados.
-- **Overhead:** el de la instrumentación tiene que ser ≤ 1 % de CPU.
-- **Compatibilidad:** funciona contra Vibepollo 2.0.x, Sunshine y Apollo sin cambios en el host. moonlight-common-c **no se modifica** en este plan.
-- **Licencia:** GPL-3.0. Se conserva `LICENSE.txt` y la atribución visible a Moonlight.
-- **Medición:** corridas de ≥ 120 s, con el host en modo Desktop y TestUFO a pantalla completa. La línea base de Artemis es 95–96 % de intervalos a 1 vsync y ~13,7 ms del buffer listo a pantalla.
-- **Comentarios:** en español o inglés, siguiendo el estilo del archivo que se toca. Las líneas nuevas en código upstream llevan el prefijo `// CLUE:`.
+- **Identity:**
+  - `applicationId` `com.clue.client` (nonRoot flavor) and `com.clue.client.root` (root flavor).
+  - In debug, `.debug` suffix and label "Clue (Debug)"; in release, label "Clue", without the `.unofficial` suffix.
+- **SDK and NDK:** upstream values are not changed: `minSdk 21`, `compileSdk 37`, `targetSdk 36`, `ndkVersion "29.0.14206865"`. The `namespace` stays `com.limelight`, so the `R` classes don't need to be touched.
+- **Factory defaults:** native display resolution, **120 fps**, **80000 kbps**, `balanced` pacing and performance overlay on. They are applied only when the preference does not exist.
+- **A single clock:** every trace timestamp is in `CLOCK_MONOTONIC`. In Java that is `System.nanoTime()` and `MotionEvent.getEventTimeNanos()`; in C, `clock_gettime(CLOCK_MONOTONIC)`. moonlight-common-c times (`CLOCK_MONOTONIC_RAW`) are converted in JNI.
+- **Hot path without allocations or locks:** trace hooks only write into preallocated arrays.
+- **Overhead:** the instrumentation's overhead has to be ≤ 1 % CPU.
+- **Compatibility:** works against Vibepollo 2.0.x, Sunshine and Apollo with no changes on the host. moonlight-common-c **is not modified** in this plan.
+- **License:** GPL-3.0. `LICENSE.txt` and the visible attribution to Moonlight are kept.
+- **Measurement:** runs of ≥ 120 s, with the host in Desktop mode and fullscreen TestUFO. The Artemis baseline is 95–96 % of intervals at 1 vsync and ~13.7 ms from buffer ready to screen.
+- **Comments:** in Spanish or English, following the style of the file being touched. New lines in upstream code carry the `// CLUE:` prefix.
 
-## Foco de revisión
+## Review focus
 
-1. **Sesiones de más de 18 min:** el anillo de 131072 frames da la vuelta. Se espera que sobrescriba lo más viejo, sin excepciones ni registros cruzados. Test en la Tarea 5: `wrapsAroundWithoutMixingFrames`.
-2. **Frames sin `onFrameRendered`**, porque SurfaceFlinger los descartó o el pacer los saltó. Se espera que queden marcados como no presentados, nunca emparejados con la presentación de otro frame. Tests en la Tarea 5: `unpresentedFramesStayUnpresented` y `ptsMissIsCounted`.
-3. **Reinicio del decodificador** (cambio de resolución, error, IDR tras una reconfiguración). Se espera que los PTS viejos no se asocien con frames nuevos. Test en la Tarea 5: `resetClearsPtsAssociation`.
-4. **Almacenamiento no disponible** o app cerrada a mitad de sesión. Se espera que el stream nunca se caiga por la traza: la escritura falla en silencio con un log, y en `onStop` se escribe lo acumulado. Test en la Tarea 9: `writeFailureDoesNotThrow`.
-5. **Relojes mezclados.** Se espera que ninguna etapa dé negativa. El analizador cuenta y reporta las deltas negativas en lugar de promediarlas. Test en la Tarea 11: `negativeDeltasAreReportedNotAveraged`.
+1. **Sessions longer than 18 min:** the 131072-frame ring wraps around. It is expected to overwrite the oldest entries, with no exceptions and no mixed-up records. Test in Task 5: `wrapsAroundWithoutMixingFrames`.
+2. **Frames without `onFrameRendered`**, because SurfaceFlinger dropped them or the pacer skipped them. They are expected to stay marked as not presented, never paired with another frame's presentation. Tests in Task 5: `unpresentedFramesStayUnpresented` and `ptsMissIsCounted`.
+3. **Decoder reset** (resolution change, error, IDR after a reconfiguration). Old PTS values are expected not to be associated with new frames. Test in Task 5: `resetClearsPtsAssociation`.
+4. **Storage unavailable** or app closed mid-session. The stream is expected to never go down because of the trace: the write fails silently with a log, and whatever has accumulated is written in `onStop`. Test in Task 9: `writeFailureDoesNotThrow`.
+5. **Mixed clocks.** No stage is expected to come out negative. The analyzer counts and reports negative deltas instead of averaging them. Test in Task 11: `negativeDeltasAreReportedNotAveraged`.
 
 ---
 
-### Tarea 1: Toolchain y build limpio de upstream
+### Task 1: Toolchain and clean upstream build
 
-**Archivos:**
-- Crear: `ClueClient/local.properties` (ya ignorado por `.gitignore`)
-- Crear: `ClueClient/docs/BUILD.md`
+**Files:**
+- Create: `ClueClient/local.properties` (already ignored by `.gitignore`)
+- Create: `ClueClient/docs/BUILD.md`
 
 **Interfaces:**
-- Produce: un comando de build que funciona (`./gradlew :app:assembleNonRootDebug`) y la ruta del SDK que usan las tareas siguientes.
+- Produces: a working build command (`./gradlew :app:assembleNonRootDebug`) and the SDK path the following tasks use.
 
-- [ ] **Paso 1: instalar el JDK 21.** Ejecutar `winget install --id EclipseAdoptium.Temurin.21.JDK -e`. Verificar que `java -version` muestre `21.`.
-- [ ] **Paso 2: instalar las Android command-line tools** en `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest`, desde el zip oficial de `dl.google.com/android/repository/commandlinetools-win-*_latest.zip`. El zip va en su propio directorio temporal.
-- [ ] **Paso 3: aceptación de licencias. La hace el usuario**, no el agente, porque implica aceptar los términos del Android SDK. Pedirle que ejecute:
+- [ ] **Step 1: install JDK 21.** Run `winget install --id EclipseAdoptium.Temurin.21.JDK -e`. Verify that `java -version` shows `21.`.
+- [ ] **Step 2: install the Android command-line tools** in `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest`, from the official zip at `dl.google.com/android/repository/commandlinetools-win-*_latest.zip`. The zip goes in its own temporary directory.
+- [ ] **Step 3: license acceptance. The user does it**, not the agent, because it means accepting the Android SDK terms. Ask them to run:
   ```bash
   "%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat" --licenses
   ```
-- [ ] **Paso 4: instalar los paquetes.**
+- [ ] **Step 4: install the packages.**
   ```bash
   sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.14206865"
   ```
-  Si `build-tools;37.0.0` no existe, usar la versión 37.x más alta que liste `sdkmanager --list`.
-- [ ] **Paso 5: crear `ClueClient/local.properties`** con `sdk.dir=C\:\\Users\\Daniel\\AppData\\Local\\Android\\Sdk`.
-- [ ] **Paso 6: build de upstream sin cambios.** Ejecutar `cd ClueClient && ./gradlew :app:assembleNonRootDebug`. Esperado: `BUILD SUCCESSFUL`, y el APK en `app/build/outputs/apk/nonRoot/debug/`.
-- [ ] **Paso 7: escribir `docs/BUILD.md`** con los pasos 1–6, en forma de comandos, para que el entorno se pueda reproducir.
-- [ ] **Paso 8: commit.**
+  If `build-tools;37.0.0` does not exist, use the highest 37.x version that `sdkmanager --list` lists.
+- [ ] **Step 5: create `ClueClient/local.properties`** with `sdk.dir=C\:\\Users\\Daniel\\AppData\\Local\\Android\\Sdk`.
+- [ ] **Step 6: unmodified upstream build.** Run `cd ClueClient && ./gradlew :app:assembleNonRootDebug`. Expected: `BUILD SUCCESSFUL`, and the APK in `app/build/outputs/apk/nonRoot/debug/`.
+- [ ] **Step 7: write `docs/BUILD.md`** with steps 1–6, as commands, so the environment can be reproduced.
+- [ ] **Step 8: commit.**
   ```bash
   git add ClueClient/docs/BUILD.md
   git commit -m "docs: build toolchain setup for Clue"
   ```
 
-### Tarea 2: Identidad Clue, firma y script de instalación
+### Task 2: Clue identity, signing and install script
 
-**Archivos:**
-- Modificar: `ClueClient/app/build.gradle` (bloques `productFlavors`, `buildTypes`, `defaultConfig`, y un `signingConfigs` nuevo)
-- Crear: `ClueClient/app/src/main/res/drawable/ic_clue_foreground.xml`, `ClueClient/app/src/main/res/values/ic_clue_background.xml`
-- Modificar: `ClueClient/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` (y `ic_launcher_round.xml` si existe), para apuntar a los recursos de Clue
-- Modificar: la pantalla de preferencias (`ClueClient/app/src/main/res/xml/preferences.xml`), agregando la entrada "Acerca de Clue"
-- Crear: `ClueClient/.gitignore` con la entrada `keystore.properties`, más `ClueClient/tools/build-install.sh`
+**Files:**
+- Modify: `ClueClient/app/build.gradle` (`productFlavors`, `buildTypes`, `defaultConfig` blocks, and a new `signingConfigs`)
+- Create: `ClueClient/app/src/main/res/drawable/ic_clue_foreground.xml`, `ClueClient/app/src/main/res/values/ic_clue_background.xml`
+- Modify: `ClueClient/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` (and `ic_launcher_round.xml` if it exists), to point to the Clue resources
+- Modify: the preferences screen (`ClueClient/app/src/main/res/xml/preferences.xml`), adding the "About Clue" entry
+- Create: `ClueClient/.gitignore` with the `keystore.properties` entry, plus `ClueClient/tools/build-install.sh`
 
 **Interfaces:**
-- Produce:
-  - `tools/build-install.sh [debug|release]`: compila nonRoot, instala por `adb install -r` y muestra el package.
-  - Packages `com.clue.client` (release) y `com.clue.client.debug` (debug).
+- Produces:
+  - `tools/build-install.sh [debug|release]`: builds nonRoot, installs with `adb install -r` and shows the package.
+  - Packages `com.clue.client` (release) and `com.clue.client.debug` (debug).
 
-- [ ] **Paso 1: `app/build.gradle`.**
-  - `applicationId` de nonRoot pasa a `"com.clue.client"` y el de root a `"com.clue.client.root"`.
-  - En debug: `resValue` `app_label` "Clue (Debug)" y `app_label_root` "Clue (Root Debug)".
-  - En release: se elimina `applicationIdSuffix ".unofficial"` (se cambió el applicationId, que es lo que pide ese comentario de upstream; el comentario se conserva y se agrega una línea `// CLUE:` que lo explica). `app_label` "Clue" y `app_label_root` "Clue (Root)".
-  - `versionName "0.1.0"` y `versionCode 1`.
-- [ ] **Paso 2: firma.** Agregar `signingConfigs { release { … } }` que lea `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) solo si el archivo existe, y usarlo en `buildTypes.release`.
-  - Generar el keystore local con `keytool -genkeypair -alias clue -keyalg RSA -keysize 4096 -validity 36500`, con una contraseña aleatoria generada por el agente.
-  - Guardarlo en `ClueClient/clue-release.jks` y guardar los datos en `keystore.properties`. **Ambos quedan fuera de git**, y la contraseña no se muestra en el chat.
-- [ ] **Paso 3: ícono adaptativo.** Fondo de color sólido `#0F1720` y un monograma vectorial "C" en primer plano, color `#3DDC97`. El diseño queda a criterio de quien implemente, dentro del área segura de 66 dp.
-- [ ] **Paso 4: preferencia "Acerca de Clue"**, sin acción. El summary dice: "Clue 0.1.0, basado en Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android".
-- [ ] **Paso 5: `tools/build-install.sh`.** Ejecuta `./gradlew :app:assembleNonRoot<Debug|Release>`, después `"$ADB" install -r <apk>` con `ADB` tomado de `$ANDROID_HOME/platform-tools/adb.exe`, o como fallback `/c/Program Files/DroidScreen/adb/adb.exe`. Al final imprime `pm list packages | grep clue`.
-- [ ] **Paso 6: verificar.**
-  - Ejecutar `bash tools/build-install.sh release`. Esperado: `package:com.clue.client`.
-  - Ejecutar `adb shell pm list packages | grep -E "limelight|clue"`. Esperado: siguen `com.limelight`, `com.limelight.noir` y `com.limelight.perf`, más `com.clue.client`.
-  - En la tablet aparece el ícono "Clue".
-- [ ] **Paso 7: commit.**
+- [ ] **Step 1: `app/build.gradle`.**
+  - The nonRoot `applicationId` becomes `"com.clue.client"` and the root one `"com.clue.client.root"`.
+  - In debug: `resValue` `app_label` "Clue (Debug)" and `app_label_root` "Clue (Root Debug)".
+  - In release: `applicationIdSuffix ".unofficial"` is removed (the applicationId was changed, which is what that upstream comment asks for; the comment is kept and a `// CLUE:` line explaining it is added). `app_label` "Clue" and `app_label_root` "Clue (Root)".
+  - `versionName "0.1.0"` and `versionCode 1`.
+- [ ] **Step 2: signing.** Add `signingConfigs { release { … } }` that reads `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) only if the file exists, and use it in `buildTypes.release`.
+  - Generate the local keystore with `keytool -genkeypair -alias clue -keyalg RSA -keysize 4096 -validity 36500`, with a random password generated by the agent.
+  - Save it to `ClueClient/clue-release.jks` and save the details in `keystore.properties`. **Both stay out of git**, and the password is not shown in the chat.
+- [ ] **Step 3: adaptive icon.** Solid color background `#0F1720` and a vector "C" monogram in the foreground, color `#3DDC97`. The design is left to the implementer, within the 66 dp safe zone.
+- [ ] **Step 4: "About Clue" preference**, with no action. The summary reads: "Clue 0.1.0, based on Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android".
+- [ ] **Step 5: `tools/build-install.sh`.** Runs `./gradlew :app:assembleNonRoot<Debug|Release>`, then `"$ADB" install -r <apk>` with `ADB` taken from `$ANDROID_HOME/platform-tools/adb.exe`, or as a fallback `/c/Program Files/DroidScreen/adb/adb.exe`. At the end it prints `pm list packages | grep clue`.
+- [ ] **Step 6: verify.**
+  - Run `bash tools/build-install.sh release`. Expected: `package:com.clue.client`.
+  - Run `adb shell pm list packages | grep -E "limelight|clue"`. Expected: `com.limelight`, `com.limelight.noir` and `com.limelight.perf` are still there, plus `com.clue.client`.
+  - The "Clue" icon appears on the tablet.
+- [ ] **Step 7: commit.**
   ```bash
   git add ClueClient/app/build.gradle ClueClient/app/src/main/res ClueClient/.gitignore ClueClient/tools/build-install.sh
   git commit -m "feat(h0): Clue identity, package id, icon, about entry and release signing"
   ```
 
-### Tarea 3: Defaults de fábrica para el hardware de referencia
+### Task 3: Factory defaults for the reference hardware
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/defaults/ClueDefaults.java`
-- Modificar: `ClueClient/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java` (constantes `DEFAULT_*` en las líneas ~72–103 y lectura de preferencias)
-- Modificar: `ClueClient/app/build.gradle`, agregando `testImplementation 'junit:junit:4.13.2'`
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/defaults/ClueDefaults.java`
+- Modify: `ClueClient/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java` (`DEFAULT_*` constants at lines ~72–103 and preference reading)
+- Modify: `ClueClient/app/build.gradle`, adding `testImplementation 'junit:junit:4.13.2'`
 - Test: `ClueClient/app/src/test/java/com/clue/defaults/ClueDefaultsTest.java`
 
 **Interfaces:**
-- Produce: clase final `com.clue.defaults.ClueDefaults` con:
+- Produces: final class `com.clue.defaults.ClueDefaults` with:
   - `static final String FPS = "120"`
   - `static final int BITRATE_KBPS = 80000`
   - `static final String FRAME_PACING = "balanced"`
   - `static final boolean PERF_OVERLAY = true`
-  - `static String nativeResolution(int displayWidth, int displayHeight)`: devuelve `"<lado largo>x<lado corto>"`. Por ejemplo, `nativeResolution(1600, 2560)` devuelve `"2560x1600"`.
+  - `static String nativeResolution(int displayWidth, int displayHeight)`: returns `"<long side>x<short side>"`. For example, `nativeResolution(1600, 2560)` returns `"2560x1600"`.
 
-- [ ] **Paso 1: test que falla.**
+- [ ] **Step 1: failing test.**
   ```java
   @Test public void nativeResolutionIsLandscape() {
       assertEquals("2560x1600", ClueDefaults.nativeResolution(1600, 2560));
@@ -132,231 +132,231 @@
       assertTrue(ClueDefaults.PERF_OVERLAY);
   }
   ```
-- [ ] **Paso 2: ejecutarlo.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.defaults.ClueDefaultsTest`. Esperado: FAIL, porque `ClueDefaults` no existe.
-- [ ] **Paso 3: implementar `ClueDefaults`.** Después, en `PreferenceConfiguration`:
-  - `DEFAULT_FPS = ClueDefaults.FPS`, `DEFAULT_FRAME_PACING = ClueDefaults.FRAME_PACING` y `DEFAULT_ENABLE_PERF_OVERLAY = ClueDefaults.PERF_OVERLAY`.
-  - Si `RESOLUTION_PREF_STRING` no existe, usar `ClueDefaults.nativeResolution` con las dimensiones reales del display.
-  - Si la preferencia de bitrate no existe, usar `ClueDefaults.BITRATE_KBPS` en lugar de `getDefaultBitrate`.
-- [ ] **Paso 4: tests y verificación.** Ejecutar el test del Paso 2. Esperado: PASS. Después, `bash tools/build-install.sh release`, limpiar los datos de la app (`adb shell pm clear com.clue.client`) y abrir la configuración: tiene que mostrar 2560×1600 (nativo), 120 FPS, 80 Mbps, "Equilibrado" y estadísticas activadas.
-- [ ] **Paso 5: commit.** `git commit -m "feat(h0): reference-hardware factory defaults"`.
+- [ ] **Step 2: run it.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.defaults.ClueDefaultsTest`. Expected: FAIL, because `ClueDefaults` does not exist.
+- [ ] **Step 3: implement `ClueDefaults`.** Then, in `PreferenceConfiguration`:
+  - `DEFAULT_FPS = ClueDefaults.FPS`, `DEFAULT_FRAME_PACING = ClueDefaults.FRAME_PACING` and `DEFAULT_ENABLE_PERF_OVERLAY = ClueDefaults.PERF_OVERLAY`.
+  - If `RESOLUTION_PREF_STRING` does not exist, use `ClueDefaults.nativeResolution` with the actual display dimensions.
+  - If the bitrate preference does not exist, use `ClueDefaults.BITRATE_KBPS` instead of `getDefaultBitrate`.
+- [ ] **Step 4: tests and verification.** Run the Step 2 test. Expected: PASS. Then `bash tools/build-install.sh release`, clear the app data (`adb shell pm clear com.clue.client`) and open the settings: they have to show 2560×1600 (native), 120 FPS, 80 Mbps, "Equilibrado" (Balanced) and stats on.
+- [ ] **Step 5: commit.** `git commit -m "feat(h0): reference-hardware factory defaults"`.
 
-### Tarea 4: Un único reloj (conversión en JNI)
+### Task 4: A single clock (conversion in JNI)
 
-**Archivos:**
-- Modificar: `ClueClient/app/src/main/jni/moonlight-core/callbacks.c`, en la función que llama a `bridgeDrSubmitDecodeUnit`
+**Files:**
+- Modify: `ClueClient/app/src/main/jni/moonlight-core/callbacks.c`, in the function that calls `bridgeDrSubmitDecodeUnit`
 
 **Interfaces:**
-- Produce: `receiveTimeUs` y `enqueueTimeUs` que llegan a `MediaCodecDecoderRenderer.submitDecodeUnit` ya en **`CLOCK_MONOTONIC` µs**, comparables con `System.nanoTime() / 1000`.
+- Produces: `receiveTimeUs` and `enqueueTimeUs` that reach `MediaCodecDecoderRenderer.submitDecodeUnit` already in **`CLOCK_MONOTONIC` µs**, comparable with `System.nanoTime() / 1000`.
 
-- [ ] **Paso 1: agregar `static uint64_t clueRawToMonoUs(uint64_t rawUs)` en `callbacks.c`.**
-  - Lee `CLOCK_MONOTONIC` y `CLOCK_MONOTONIC_RAW` con `clock_gettime`, calcula `offsetUs = mono − raw` en cada llamada (sin cache, para seguir la deriva) y devuelve `rawUs + offsetUs`.
-  - Se aplica a `receiveTimeUs` y `enqueueTimeUs` antes de pasarlos a Java.
-- [ ] **Paso 2: verificar en el dispositivo.**
-  - Agregar temporalmente un `LimeLog` una vez por segundo en `submitDecodeUnit` con `System.nanoTime()/1000 − enqueueTimeUs`.
-  - Con un stream a 120 fps, los valores tienen que quedar entre 0 y 50000 µs, siempre positivos.
-  - Comando: `adb logcat -s com.limelight.LimeLog:I | grep CLUE-CLOCK`.
-  - Quitar el log después.
-- [ ] **Paso 3: commit.** `git commit -m "feat(h1): convert common-c timestamps to CLOCK_MONOTONIC in JNI"`.
+- [ ] **Step 1: add `static uint64_t clueRawToMonoUs(uint64_t rawUs)` in `callbacks.c`.**
+  - It reads `CLOCK_MONOTONIC` and `CLOCK_MONOTONIC_RAW` with `clock_gettime`, computes `offsetUs = mono − raw` on every call (no cache, to follow the drift) and returns `rawUs + offsetUs`.
+  - It is applied to `receiveTimeUs` and `enqueueTimeUs` before passing them to Java.
+- [ ] **Step 2: verify on the device.**
+  - Temporarily add a `LimeLog` once per second in `submitDecodeUnit` with `System.nanoTime()/1000 − enqueueTimeUs`.
+  - With a 120 fps stream, the values have to stay between 0 and 50000 µs, always positive.
+  - Command: `adb logcat -s com.limelight.LimeLog:I | grep CLUE-CLOCK`.
+  - Remove the log afterwards.
+- [ ] **Step 3: commit.** `git commit -m "feat(h1): convert common-c timestamps to CLOCK_MONOTONIC in JNI"`.
 
-### Tarea 5: Registro de frames (`FrameTrace`)
+### Task 5: Frame log (`FrameTrace`)
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/trace/FrameTrace.java`
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/trace/FrameTrace.java`
 - Test: `ClueClient/app/src/test/java/com/clue/trace/FrameTraceTest.java`
 
 **Interfaces:**
-- Produce `com.clue.trace.FrameTrace`. Es struct-of-arrays con capacidad potencia de 2 y escritura sin locks. En arm64 las escrituras de `long` son atómicas; las carreras al leer durante la sesión se aceptan, porque solo afectan al overlay.
-  - `FrameTrace(int capacityPow2)`. Default de la app: `1 << 17`.
+- Produces `com.clue.trace.FrameTrace`. It is struct-of-arrays with power-of-2 capacity and lock-free writes. On arm64 `long` writes are atomic; races when reading during the session are accepted, because they only affect the overlay.
+  - `FrameTrace(int capacityPow2)`. App default: `1 << 17`.
   - `void onReceived(int frameNumber, long firstPacketUs, long completeUs, int hostLatency01ms)`
   - `void onDecodeInput(int frameNumber, long ptsUs, long tNs)`
   - `void onDecodeOutput(long ptsUs, long tNs)`
-  - `void onRelease(long ptsUs, long tNs, long targetVsyncNs)`, donde `targetVsyncNs = 0` si no se conoce.
+  - `void onRelease(long ptsUs, long tNs, long targetVsyncNs)`, where `targetVsyncNs = 0` if unknown.
   - `void onPresented(long ptsUs, long presentNs)`
-  - `void reset()`: se llama al recrear el decodificador.
-  - `long ptsMisses()`: cantidad de búsquedas de PTS que no encontraron frame.
-  - `int size()`: frames registrados, hasta la capacidad.
-  - `void forEach(FrameVisitor v)`, del más viejo al más nuevo, con `interface FrameVisitor { void visit(int frameNumber, long firstPacketUs, long completeUs, int hostLatency01ms, long decodeInNs, long decodeOutNs, long releaseNs, long targetVsyncNs, long presentNs); }`. Los campos sin dato valen `0`.
-- La asociación por PTS busca hacia atrás, desde el último `onDecodeInput`, como máximo **16 slots**. Si no encuentra el PTS, incrementa `ptsMisses()` y no escribe nada.
+  - `void reset()`: called when the decoder is recreated.
+  - `long ptsMisses()`: number of PTS lookups that found no frame.
+  - `int size()`: frames recorded, up to the capacity.
+  - `void forEach(FrameVisitor v)`, from oldest to newest, with `interface FrameVisitor { void visit(int frameNumber, long firstPacketUs, long completeUs, int hostLatency01ms, long decodeInNs, long decodeOutNs, long releaseNs, long targetVsyncNs, long presentNs); }`. Fields with no data are `0`.
+- PTS association searches backwards from the last `onDecodeInput`, at most **16 slots**. If it does not find the PTS, it increments `ptsMisses()` and writes nothing.
 
-- [ ] **Paso 1: tests que fallan.**
-  - `recordsAllStagesInOrder`: un frame recorre las cinco etapas y `forEach` devuelve los valores exactos que se pasaron.
-  - `wrapsAroundWithoutMixingFrames`: con capacidad 8 y 20 frames, `size()==8` y los frameNumbers visitados son 12..19.
-  - `unpresentedFramesStayUnpresented`: si se presenta el frame 2 y no el 1, el 1 queda con `presentNs==0`.
-  - `ptsMissIsCounted`: `onPresented` con un PTS desconocido hace `ptsMisses()==1`, y ningún frame cambia.
-  - `resetClearsPtsAssociation`: después de `reset()`, un `onDecodeOutput` con un PTS anterior al reset es un miss.
-- [ ] **Paso 2: ejecutarlos.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.FrameTraceTest`. Esperado: FAIL.
-- [ ] **Paso 3: implementar `FrameTrace`**, según la interfaz anterior.
-- [ ] **Paso 4: ejecutar los tests.** Esperado: PASS.
-- [ ] **Paso 5: commit.** `git commit -m "feat(h1): lock-free per-frame trace ring"`.
+- [ ] **Step 1: failing tests.**
+  - `recordsAllStagesInOrder`: a frame goes through the five stages and `forEach` returns the exact values that were passed in.
+  - `wrapsAroundWithoutMixingFrames`: with capacity 8 and 20 frames, `size()==8` and the visited frameNumbers are 12..19.
+  - `unpresentedFramesStayUnpresented`: if frame 2 is presented and frame 1 is not, frame 1 keeps `presentNs==0`.
+  - `ptsMissIsCounted`: `onPresented` with an unknown PTS makes `ptsMisses()==1`, and no frame changes.
+  - `resetClearsPtsAssociation`: after `reset()`, an `onDecodeOutput` with a PTS from before the reset is a miss.
+- [ ] **Step 2: run them.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.FrameTraceTest`. Expected: FAIL.
+- [ ] **Step 3: implement `FrameTrace`**, per the interface above.
+- [ ] **Step 4: run the tests.** Expected: PASS.
+- [ ] **Step 5: commit.** `git commit -m "feat(h1): lock-free per-frame trace ring"`.
 
-### Tarea 6: Enganchar `FrameTrace` al pipeline de video
+### Task 6: Hook `FrameTrace` into the video pipeline
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/trace/TraceSession.java`
-- Modificar: `ClueClient/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java`
-  - `USE_FRAME_RENDER_TIME`, líneas ~42–43 y ~660–672
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/trace/TraceSession.java`
+- Modify: `ClueClient/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java`
+  - `USE_FRAME_RENDER_TIME`, lines ~42–43 and ~660–672
   - `submitDecodeUnit`, ~1346
   - `queueInputBuffer`, ~1287
-  - salida y release, ~1015–1110
-- Modificar: `ClueClient/app/src/main/java/com/limelight/Game.java` (inicio y fin de la conexión)
+  - output and release, ~1015–1110
+- Modify: `ClueClient/app/src/main/java/com/limelight/Game.java` (connection start and end)
 
 **Interfaces:**
-- Consume: `FrameTrace` (Tarea 5) y los tiempos en `CLOCK_MONOTONIC` (Tarea 4).
-- Produce `com.clue.trace.TraceSession`:
+- Consumes: `FrameTrace` (Task 5) and the `CLOCK_MONOTONIC` times (Task 4).
+- Produces `com.clue.trace.TraceSession`:
   - `static TraceSession start(Context ctx)`
-  - `static TraceSession current()`, que devuelve null si no hay sesión
+  - `static TraceSession current()`, which returns null if there is no session
   - `FrameTrace frames()`
-  - `InputTrace input()` (Tarea 7)
-  - `SessionCounters counters()` (Tarea 8)
+  - `InputTrace input()` (Task 7)
+  - `SessionCounters counters()` (Task 8)
   - `void stop()`
 
-- [ ] **Paso 1: crear `TraceSession`.** Al principio solo contiene `frames()`. `input()` y `counters()` se agregan en las Tareas 7 y 8.
-- [ ] **Paso 2: hooks en `MediaCodecDecoderRenderer`.**
-  - `onReceived`, al inicio de `submitDecodeUnit`.
-  - `onDecodeInput`, justo antes de `queueInputBuffer`, con el PTS que se pasa a esa llamada.
-  - `onDecodeOutput`, al obtener cada buffer de salida.
-  - `onRelease`, en cada `releaseOutputBuffer`. Va con el timestamp de release cuando se usa la variante con timestamp, o con 0.
-  - `reset`, al (re)configurar el decodificador.
-  - `USE_FRAME_RENDER_TIME` pasa a `true`, y el `OnFrameRenderedListener` llama a `onPresented(presentationTimeUs, nanoTime)` con el `nanoTime` que entrega el callback.
-- [ ] **Paso 3: sesión en `Game`.** `TraceSession.start` al iniciar el stream y `stop` al terminar.
-- [ ] **Paso 4: verificar en el dispositivo.**
-  - Hacer un stream de 60 s con TestUFO, contra Vibepollo, en modo Desktop.
-  - Dejar temporalmente un log al final que muestre `size()`, `ptsMisses()` y la cantidad de frames con `presentNs>0`.
-  - Esperado: `size()≈7200`, `ptsMisses()==0` y ≥ 95 % de frames presentados.
-- [ ] **Paso 5: commit.** `git commit -m "feat(h1): trace every frame through receive, decode, release and present"`.
+- [ ] **Step 1: create `TraceSession`.** At first it only contains `frames()`. `input()` and `counters()` are added in Tasks 7 and 8.
+- [ ] **Step 2: hooks in `MediaCodecDecoderRenderer`.**
+  - `onReceived`, at the start of `submitDecodeUnit`.
+  - `onDecodeInput`, right before `queueInputBuffer`, with the PTS passed to that call.
+  - `onDecodeOutput`, when each output buffer is obtained.
+  - `onRelease`, on each `releaseOutputBuffer`. It goes with the release timestamp when the timestamp variant is used, or with 0.
+  - `reset`, when the decoder is (re)configured.
+  - `USE_FRAME_RENDER_TIME` becomes `true`, and the `OnFrameRenderedListener` calls `onPresented(presentationTimeUs, nanoTime)` with the `nanoTime` the callback delivers.
+- [ ] **Step 3: session in `Game`.** `TraceSession.start` when the stream starts and `stop` when it ends.
+- [ ] **Step 4: verify on the device.**
+  - Run a 60 s stream with TestUFO, against Vibepollo, in Desktop mode.
+  - Temporarily leave a log at the end showing `size()`, `ptsMisses()` and the number of frames with `presentNs>0`.
+  - Expected: `size()≈7200`, `ptsMisses()==0` and ≥ 95 % of frames presented.
+- [ ] **Step 5: commit.** `git commit -m "feat(h1): trace every frame through receive, decode, release and present"`.
 
-### Tarea 7: Registro de entrada (`InputTrace`)
+### Task 7: Input log (`InputTrace`)
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/trace/InputTrace.java`
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/trace/InputTrace.java`
 - Test: `ClueClient/app/src/test/java/com/clue/trace/InputTraceTest.java`
-- Modificar:
-  - `ClueClient/app/src/main/java/com/limelight/binding/input/ControllerHandler.java`, en los puntos que llaman a `conn.sendControllerInput` (líneas ~422, ~1307 y ~1311)
-  - `ClueClient/app/src/main/java/com/limelight/Game.java`, en los handlers de teclado, mouse y touch
+- Modify:
+  - `ClueClient/app/src/main/java/com/limelight/binding/input/ControllerHandler.java`, at the points that call `conn.sendControllerInput` (lines ~422, ~1307 and ~1311)
+  - `ClueClient/app/src/main/java/com/limelight/Game.java`, in the keyboard, mouse and touch handlers
 
 **Interfaces:**
-- Produce `com.clue.trace.InputTrace`:
+- Produces `com.clue.trace.InputTrace`:
   - `static final byte GAMEPAD=1, MOUSE=2, KEYBOARD=3, TOUCH=4`
   - `InputTrace(int capacityPow2)`. Default: `1 << 16`.
-  - `int onEvent(byte type, long eventNs)`: devuelve el slot.
+  - `int onEvent(byte type, long eventNs)`: returns the slot.
   - `void onSent(int slot, long sentNs)`
   - `int size()`
-  - `void forEach(InputVisitor v)`, con `interface InputVisitor { void visit(byte type, long eventNs, long sentNs); }`
-- **Definición de "enviado":** el momento en que `conn.sendControllerInput` (o la llamada equivalente de teclado, mouse o touch) **vuelve**, es decir, cuando el evento quedó encolado en moonlight-common-c. El tiempo real de salida al cable se mide en H3, cuando se vendorice common-c.
-- `eventNs` es `InputEvent.getEventTimeNanos()`, disponible en API ≥ 34. En versiones anteriores, `getEventTime() * 1_000_000L`.
+  - `void forEach(InputVisitor v)`, with `interface InputVisitor { void visit(byte type, long eventNs, long sentNs); }`
+- **Definition of "sent":** the moment `conn.sendControllerInput` (or the equivalent keyboard, mouse or touch call) **returns**, that is, when the event has been queued in moonlight-common-c. The actual time it goes out on the wire is measured in H3, once common-c is vendored.
+- `eventNs` is `InputEvent.getEventTimeNanos()`, available on API ≥ 34. On earlier versions, `getEventTime() * 1_000_000L`.
 
-- [ ] **Paso 1: tests que fallan.**
-  - `pairsEventWithSend`: `onEvent` seguido de `onSent` en el mismo slot y `forEach` devuelve el par.
-  - `unsentEventKeepsZero`: un evento sin `onSent` queda con `sentNs == 0`.
-  - `wrapsAround`: con capacidad 4 y 6 eventos, solo quedan los últimos 4.
-- [ ] **Paso 2: ejecutarlos.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.InputTraceTest`. Esperado: FAIL.
-- [ ] **Paso 3: implementar `InputTrace`.** Agregar `input()` a `TraceSession`.
-- [ ] **Paso 4: enganchar los hooks.** En el `GenericControllerContext` de `ControllerHandler`, guardar `int pendingTraceSlot` (−1 cuando no hay evento) tomado del `InputEvent` en curso, y llamar a `onSent` después de cada `sendControllerInput`. Lo mismo para teclado, mouse y touch en `Game`.
-- [ ] **Paso 5: ejecutar los tests.** Esperado: PASS. En el dispositivo, con un mando conectado durante 30 s, los registros tienen que tener `sentNs ≥ eventNs` en todos los casos.
-- [ ] **Paso 6: commit.** `git commit -m "feat(h1): trace input event-to-send for gamepad, mouse, keyboard and touch"`.
+- [ ] **Step 1: failing tests.**
+  - `pairsEventWithSend`: `onEvent` followed by `onSent` on the same slot, and `forEach` returns the pair.
+  - `unsentEventKeepsZero`: an event without `onSent` keeps `sentNs == 0`.
+  - `wrapsAround`: with capacity 4 and 6 events, only the last 4 remain.
+- [ ] **Step 2: run them.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.InputTraceTest`. Expected: FAIL.
+- [ ] **Step 3: implement `InputTrace`.** Add `input()` to `TraceSession`.
+- [ ] **Step 4: hook up the hooks.** In `ControllerHandler`'s `GenericControllerContext`, store `int pendingTraceSlot` (−1 when there is no event) taken from the current `InputEvent`, and call `onSent` after each `sendControllerInput`. Same for keyboard, mouse and touch in `Game`.
+- [ ] **Step 5: run the tests.** Expected: PASS. On the device, with a controller connected for 30 s, the records have to have `sentNs ≥ eventNs` in every case.
+- [ ] **Step 6: commit.** `git commit -m "feat(h1): trace input event-to-send for gamepad, mouse, keyboard and touch"`.
 
-### Tarea 8: Contadores de audio y de sesión
+### Task 8: Audio and session counters
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/trace/SessionCounters.java`
-- Modificar: `ClueClient/app/src/main/java/com/limelight/binding/audio/AndroidAudioRenderer.java`, en la rama "Too much pending audio data" (líneas ~188–200)
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/trace/SessionCounters.java`
+- Modify: `ClueClient/app/src/main/java/com/limelight/binding/audio/AndroidAudioRenderer.java`, in the "Too much pending audio data" branch (lines ~188–200)
 
 **Interfaces:**
-- Produce `com.clue.trace.SessionCounters`, con campos `AtomicLong`:
+- Produces `com.clue.trace.SessionCounters`, with `AtomicLong` fields:
   - `audioPacketsDropped`
-  - `audioUnderruns`: `AudioTrack.getUnderrunCount()` al cerrar
+  - `audioUnderruns`: `AudioTrack.getUnderrunCount()` on close
   - `audioPacketsPlayed`
-- Agregar `counters()` a `TraceSession`.
+- Add `counters()` to `TraceSession`.
 
-- [ ] **Paso 1: incrementar los contadores.** `audioPacketsDropped` en la rama de descarte, `audioPacketsPlayed` en cada `write` exitoso, y `audioUnderruns` al cerrar el `AudioTrack`.
-- [ ] **Paso 2: verificar en el dispositivo.** En un stream de 2 min con audio, `audioPacketsPlayed` tiene que ser ≈ 24000 (paquetes de 5 ms) y `audioPacketsDropped` tiene que coincidir con la cantidad de líneas "Too much pending audio data" en logcat.
-- [ ] **Paso 3: commit.** `git commit -m "feat(h1): audio drop and underrun counters"`.
+- [ ] **Step 1: increment the counters.** `audioPacketsDropped` in the drop branch, `audioPacketsPlayed` on each successful `write`, and `audioUnderruns` when the `AudioTrack` is closed.
+- [ ] **Step 2: verify on the device.** In a 2 min stream with audio, `audioPacketsPlayed` has to be ≈ 24000 (5 ms packets) and `audioPacketsDropped` has to match the number of "Too much pending audio data" lines in logcat.
+- [ ] **Step 3: commit.** `git commit -m "feat(h1): audio drop and underrun counters"`.
 
-### Tarea 9: Escritura de trazas y descarga
+### Task 9: Trace writing and download
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/trace/TraceWriter.java`
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/trace/TraceWriter.java`
 - Test: `ClueClient/app/src/test/java/com/clue/trace/TraceWriterTest.java`
-- Crear: `ClueClient/tools/pull-traces.sh`
+- Create: `ClueClient/tools/pull-traces.sh`
 
 **Interfaces:**
-- Produce: `static boolean TraceWriter.write(TraceSession s, File dir, Map<String,String> meta)`. Escribe:
-  - `frames.csv`, con las columnas `frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs`;
-  - `input.csv`, con las columnas `type,eventNs,sentNs`;
-  - `summary.txt`, con `clave=valor`: el contenido de `meta`, los contadores de sesión, `ptsMisses`, y el modelo, la resolución, los fps, el bitrate y el pacing.
-  - Devuelve `false` si algo falla. **Nunca lanza excepciones.**
-- `meta` lo arma `TraceSession.stop()`. El directorio es `getExternalFilesDir("traces")/<yyyyMMdd-HHmmss>/`, y la escritura corre en un hilo de fondo.
-- `tools/pull-traces.sh [destino]` copia `/sdcard/Android/data/com.clue.client/files/traces/` a `destino`. El default es `../traces`, fuera de git.
+- Produces: `static boolean TraceWriter.write(TraceSession s, File dir, Map<String,String> meta)`. It writes:
+  - `frames.csv`, with the columns `frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs`;
+  - `input.csv`, with the columns `type,eventNs,sentNs`;
+  - `summary.txt`, with `key=value`: the contents of `meta`, the session counters, `ptsMisses`, and the model, resolution, fps, bitrate and pacing.
+  - Returns `false` if anything fails. **It never throws exceptions.**
+- `meta` is built by `TraceSession.stop()`. The directory is `getExternalFilesDir("traces")/<yyyyMMdd-HHmmss>/`, and the write runs on a background thread.
+- `tools/pull-traces.sh [destination]` copies `/sdcard/Android/data/com.clue.client/files/traces/` to `destination`. The default is `../traces`, outside git.
 
-- [ ] **Paso 1: tests que fallan.**
-  - `writesHeadersAndRows`: con 2 frames y 1 evento, los CSV tienen exactamente los encabezados de arriba y 2 y 1 filas.
-  - `writeFailureDoesNotThrow`: si `dir` es un archivo y no un directorio, devuelve `false` sin lanzar excepciones.
-- [ ] **Paso 2: ejecutarlos.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.TraceWriterTest`. Esperado: FAIL.
-- [ ] **Paso 3: implementar `TraceWriter`.** Llamarlo desde `TraceSession.stop()` y también desde `Game.onStop`, para cubrir el cierre de la app.
-- [ ] **Paso 4: ejecutar los tests.** Esperado: PASS. En el dispositivo, después de un stream, `bash tools/pull-traces.sh` tiene que bajar una carpeta con los 3 archivos.
-- [ ] **Paso 5: commit.** `git commit -m "feat(h1): export traces to CSV and pull script"`.
+- [ ] **Step 1: failing tests.**
+  - `writesHeadersAndRows`: with 2 frames and 1 event, the CSVs have exactly the headers above and 2 and 1 rows.
+  - `writeFailureDoesNotThrow`: if `dir` is a file and not a directory, it returns `false` without throwing exceptions.
+- [ ] **Step 2: run them.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.TraceWriterTest`. Expected: FAIL.
+- [ ] **Step 3: implement `TraceWriter`.** Call it from `TraceSession.stop()` and also from `Game.onStop`, to cover the app being closed.
+- [ ] **Step 4: run the tests.** Expected: PASS. On the device, after a stream, `bash tools/pull-traces.sh` has to download a folder with the 3 files.
+- [ ] **Step 5: commit.** `git commit -m "feat(h1): export traces to CSV and pull script"`.
 
-### Tarea 10: Estadísticas en el overlay
+### Task 10: Stats in the overlay
 
-**Archivos:**
-- Crear: `ClueClient/app/src/main/java/com/clue/trace/TraceStats.java`
+**Files:**
+- Create: `ClueClient/app/src/main/java/com/clue/trace/TraceStats.java`
 - Test: `ClueClient/app/src/test/java/com/clue/trace/TraceStatsTest.java`
-- Modificar: `ClueClient/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java`, donde se arma el texto del overlay (líneas ~1392–1410)
+- Modify: `ClueClient/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java`, where the overlay text is built (lines ~1392–1410)
 
 **Interfaces:**
-- Produce `com.clue.trace.TraceStats`, con `long[]` preasignados y sin asignar memoria por llamada:
-  - `TraceStats(int window)`. La app usa `window = 240`, es decir, 2 s a 120 fps.
+- Produces `com.clue.trace.TraceStats`, with preallocated `long[]` and no memory allocation per call:
+  - `TraceStats(int window)`. The app uses `window = 240`, that is, 2 s at 120 fps.
   - `void compute(FrameTrace ft, InputTrace it, long vsyncNs)`
-  - getters `p50`/`p99` en ms para estas etapas:
+  - `p50`/`p99` getters in ms for these stages:
     - `netAssembly`: `completeUs − firstPacketUs`
     - `decode`: `decodeOutNs − decodeInNs`
     - `toPresent`: `presentNs − completeUs×1000`
     - `inputSend`: `sentNs − eventNs`
-  - `repeatedPct`: porcentaje de intervalos de presentación con ≥ 1,5×vsync.
+  - `repeatedPct`: percentage of presentation intervals with ≥ 1.5×vsync.
   - `unpresentedPct`.
-- El percentil se calcula con *nearest-rank* sobre los valores válidos (> 0) de la ventana.
+- The percentile is computed with *nearest-rank* over the valid values (> 0) in the window.
 
-- [ ] **Paso 1: tests que fallan.**
-  - `percentilesNearestRank`: con valores 1..100 ms, p50 = 50 y p99 = 99.
-  - `repeatedCountsDoubleIntervals`: con presentaciones cada 8,333 ms y una de 16,67 ms, el resultado es `repeatedPct` ≈ 1/N·100.
-  - `ignoresMissingStages`: los frames con `presentNs==0` no entran en `toPresent`.
-- [ ] **Paso 2: ejecutarlos.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.TraceStatsTest`. Esperado: FAIL.
-- [ ] **Paso 3: implementar `TraceStats`.** Agregar tres líneas al overlay existente, con `compute` una vez por actualización del overlay (no por frame):
-  - `Clue red+ensamblado p50/p99 · decode p50/p99 · a pantalla p50/p99`
-  - `Repetidos X% · no presentados Y% · audio descartado N`
-  - `Entrada→envío p50/p99`
-- [ ] **Paso 4: ejecutar los tests.** Esperado: PASS. En el dispositivo, el overlay tiene que mostrar las tres líneas con valores plausibles.
-- [ ] **Paso 5: commit.** `git commit -m "feat(h1): Clue latency and cadence lines in the performance overlay"`.
+- [ ] **Step 1: failing tests.**
+  - `percentilesNearestRank`: with values 1..100 ms, p50 = 50 and p99 = 99.
+  - `repeatedCountsDoubleIntervals`: with presentations every 8.333 ms and one of 16.67 ms, the result is `repeatedPct` ≈ 1/N·100.
+  - `ignoresMissingStages`: frames with `presentNs==0` do not go into `toPresent`.
+- [ ] **Step 2: run them.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.trace.TraceStatsTest`. Expected: FAIL.
+- [ ] **Step 3: implement `TraceStats`.** Add three lines to the existing overlay, with `compute` once per overlay update (not per frame):
+  - `Clue net+assembly p50/p99 · decode p50/p99 · to screen p50/p99`
+  - `Repeated X% · not presented Y% · audio dropped N`
+  - `Input→send p50/p99`
+- [ ] **Step 4: run the tests.** Expected: PASS. On the device, the overlay has to show the three lines with plausible values.
+- [ ] **Step 5: commit.** `git commit -m "feat(h1): Clue latency and cadence lines in the performance overlay"`.
 
-### Tarea 11: Herramientas de análisis en el PC y línea base de Clue
+### Task 11: PC analysis tools and Clue baseline
 
-**Archivos:**
-- Crear: `ClueClient/tools/TraceAnalyze.java`, un programa Java de un archivo (`java tools/TraceAnalyze.java <carpeta>`)
-- Crear: `ClueClient/tools/cadence.sh`. Toma muestras de `dumpsys SurfaceFlinger --frametimeline -all` durante N segundos, para la capa `SurfaceView[com.clue.client…]`, e imprime el porcentaje de intervalos a 1, 2 y 3+ vsync. Es la versión versionada de los scripts de medición que se usaron en las pruebas.
-- Crear: `ClueClient/docs/measurements/README.md` (protocolo) y `ClueClient/docs/measurements/2026-10-xx-baseline-clue-0.1.md` (resultados)
+**Files:**
+- Create: `ClueClient/tools/TraceAnalyze.java`, a single-file Java program (`java tools/TraceAnalyze.java <folder>`)
+- Create: `ClueClient/tools/cadence.sh`. It samples `dumpsys SurfaceFlinger --frametimeline -all` for N seconds, for the `SurfaceView[com.clue.client…]` layer, and prints the percentage of intervals at 1, 2 and 3+ vsync. It is the versioned version of the measurement scripts used in the tests.
+- Create: `ClueClient/docs/measurements/README.md` (protocol) and `ClueClient/docs/measurements/2026-10-xx-baseline-clue-0.1.md` (results)
 
 **Interfaces:**
-- Consume: los archivos de la Tarea 9.
-- Produce: una tabla por etapa (n, p50, p95, p99 y máximo, en ms), con la cadencia según `presentNs` (porcentaje de 1x, 2x y 3+ vsync), la entrada→envío y los contadores. Las deltas negativas se cuentan y se listan aparte.
+- Consumes: the files from Task 9.
+- Produces: a table per stage (n, p50, p95, p99 and max, in ms), with the cadence from `presentNs` (percentage of 1x, 2x and 3+ vsync), input→send and the counters. Negative deltas are counted and listed separately.
 
-- [ ] **Paso 1: test del analizador.** En `TraceAnalyze.java`, un `main` con el argumento `--selftest` que arma en memoria un CSV con deltas conocidas (incluida una negativa) y verifica dos cosas:
-  - `negativeDeltasAreReportedNotAveraged`: la negativa aparece en el contador `negative=1` y no entra en los percentiles.
-  - Los p50 coinciden con los valores esperados.
+- [ ] **Step 1: analyzer test.** In `TraceAnalyze.java`, a `main` with the `--selftest` argument that builds an in-memory CSV with known deltas (including a negative one) and checks two things:
+  - `negativeDeltasAreReportedNotAveraged`: the negative one shows up in the `negative=1` counter and does not go into the percentiles.
+  - The p50 values match the expected values.
 
-  Ejecutar `java tools/TraceAnalyze.java --selftest`. Esperado: `SELFTEST OK`.
-- [ ] **Paso 2: implementar el análisis** sobre carpetas reales.
-- [ ] **Paso 3: escribir `docs/measurements/README.md`.**
-  - Host Vibepollo 2.0.x en modo Desktop, con P4 + AQ + split-frame.
-  - TestUFO a pantalla completa.
-  - Corridas de ≥ 120 s, alternando A/B.
-  - Usar `tools/cadence.sh` y `tools/TraceAnalyze.java`.
-- [ ] **Paso 4: línea base.** Con Clue 0.1 (defaults de la Tarea 3), hacer 2 corridas de 120 s. En el documento de resultados anotar:
-  - la cadencia de `cadence.sh`, para comparar con Artemis (95–96 % a 1 vsync);
-  - la tabla de `TraceAnalyze`;
-  - el overhead de CPU: `adb shell top -n 5 -p <pid>`, con y sin traza; para esto, agregar en `TraceSession` un interruptor de preferencia `clue_trace_enabled`, en `true` por defecto.
+  Run `java tools/TraceAnalyze.java --selftest`. Expected: `SELFTEST OK`.
+- [ ] **Step 2: implement the analysis** on real folders.
+- [ ] **Step 3: write `docs/measurements/README.md`.**
+  - Vibepollo 2.0.x host in Desktop mode, with P4 + AQ + split-frame.
+  - Fullscreen TestUFO.
+  - Runs of ≥ 120 s, alternating A/B.
+  - Use `tools/cadence.sh` and `tools/TraceAnalyze.java`.
+- [ ] **Step 4: baseline.** With Clue 0.1 (Task 3 defaults), do 2 runs of 120 s. In the results document record:
+  - the cadence from `cadence.sh`, to compare with Artemis (95–96 % at 1 vsync);
+  - the `TraceAnalyze` table;
+  - the CPU overhead: `adb shell top -n 5 -p <pid>`, with and without tracing; for this, add a `clue_trace_enabled` preference switch in `TraceSession`, `true` by default.
 
-  Verificar que el overhead sea ≤ 1 %.
-- [ ] **Paso 5: commit y push.**
+  Verify that the overhead is ≤ 1 %.
+- [ ] **Step 5: commit and push.**
   ```bash
   git add ClueClient/tools ClueClient/docs/measurements
   git commit -m "feat(h1): trace analyzer, cadence tool and Clue 0.1 baseline"
@@ -365,10 +365,10 @@
 
 ---
 
-## Fuera de este plan (siguen en planes propios)
+## Outside this plan (they continue in their own plans)
 
-- **H2:** presentador alineado al vsync con colchón adaptativo.
-- **H3:** prioridad de entrada AC_VO, envío no confiable con redundancia, detección del enlace del mando y prueba botón → pantalla. Antes hay que vendorizar moonlight-common-c como subtree.
-- **H4:** audio con AAudio.
-- **H5:** red del lado del cliente.
-- **H6:** negociación de extensiones `x-clue-`.
+- **H2:** vsync-aligned presenter with adaptive buffer.
+- **H3:** AC_VO input priority, unreliable sending with redundancy, controller link detection and button → screen test. moonlight-common-c has to be vendored as a subtree first.
+- **H4:** audio with AAudio.
+- **H5:** client-side network.
+- **H6:** `x-clue-` extension negotiation.

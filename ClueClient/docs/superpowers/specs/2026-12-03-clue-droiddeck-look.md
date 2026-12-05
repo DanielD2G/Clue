@@ -1,64 +1,64 @@
-# Clue con el lenguaje visual de DroidDeck
+# Clue with DroidDeck's visual language
 
-Fecha: 2026-12-03. Alcance: solo el cliente Android (`ClueClient/`).
+Date: 2026-12-03. Scope: the Android client only (`ClueClient/`).
 
-Tomamos de DroidDeck la estructura, el movimiento y el lenguaje visual: superficies azul marino y grafito, acento azul, tarjetas redondeadas, pestañas en píldora, paneles con brillo, el medidor de frames en vivo y las microanimaciones. No tomamos su nombre, logo ni textos: Clue conserva su nombre, ícono y copy (en inglés en la app).
+We take DroidDeck's structure, motion and visual language: navy and graphite surfaces, blue accent, rounded cards, pill tabs, glowing panels, the live frame meter and the micro-animations. We do not take its name, logo or copy: Clue keeps its name, icon and copy (in English in the app).
 
-## Reglas
+## Rules
 
-- **Nada de esto puede costar frames.** El overlay no asigna memoria por frame, actualiza texto a 5 Hz, dibuja la sparkline con `drawLines` sobre un `float[]` preasignado y cachea el marco con brillo en un bitmap que se regenera solo al cambiar de tamaño.
-- **Las estadísticas salen del hilo del decodificador.** Hoy `clueFlipStatsWindowIfDue()` arma el texto del overlay (formateo, percentiles, drenado JNI) en el hilo de entrada del decodificador una vez por segundo. El medidor nuevo lee el `FrameTrace` desde un `HandlerThread` de prioridad baja; el decodificador solo copia números a un snapshot preasignado. El texto detallado viejo se arma únicamente si está visible.
-- **Animaciones cortas:** 90–220 ms, interpolador desacelerado; nada anima durante el stream salvo el medidor (que se redibuja a 5 Hz) y los paneles que el usuario abre.
-- No se toca el pipeline de color ni la configuración del decodificador (lo investiga otra sesión).
+- **None of this may cost frames.** The overlay does not allocate memory per frame, updates text at 5 Hz, draws the sparkline with `drawLines` over a preallocated `float[]`, and caches the glowing frame in a bitmap that is regenerated only when the size changes.
+- **Stats move off the decoder thread.** Today `clueFlipStatsWindowIfDue()` builds the overlay text (formatting, percentiles, JNI drain) on the decoder's input thread once per second. The new meter reads the `FrameTrace` from a low-priority `HandlerThread`; the decoder only copies numbers into a preallocated snapshot. The old detailed text is built only when it is visible.
+- **Short animations:** 90–220 ms, decelerate interpolator; nothing animates during the stream except the meter (redrawn at 5 Hz) and the panels the user opens.
+- The color pipeline and decoder configuration are not touched (another session is looking into them).
 
 ## Tokens
 
-Fuente: el código de DroidDeck (https://github.com/Droid-Deck/DroidDeck, tema Graphite en `ui/Theme.kt`, `Motion` en `ui/FrontEndScreen.kt`, widgets en `ui/SettingsWidgets.kt`, HUD en `hud/DroidDeckHudView.kt`, carga en `ui/SessionLoading.kt`, menú de sesión en `ui/SessionOverlay.kt`). Se toman valores y comportamiento, no código ni marca.
+Source: DroidDeck's code (https://github.com/Droid-Deck/DroidDeck, Graphite theme in `ui/Theme.kt`, `Motion` in `ui/FrontEndScreen.kt`, widgets in `ui/SettingsWidgets.kt`, HUD in `hud/DroidDeckHudView.kt`, loading in `ui/SessionLoading.kt`, session menu in `ui/SessionOverlay.kt`). Values and behavior are taken, not code or branding.
 
-| Token | Valor | Uso |
+| Token | Value | Use |
 |---|---|---|
-| `clue_bg` | `#0A0B0D` | fondo de pantallas |
-| `clue_surface` | `#121417` | tarjetas, paneles |
-| `clue_surface_raised` | `#1A1D22` | filas enfocadas, botones |
-| `clue_stroke` | `#262A31` | bordes de tarjeta y divisores |
-| `clue_accent` | `#1A9FFF` | acento (toggles, foco, botón primario) |
-| `clue_accent_fill` | `#241A9FFF` (14 %) | relleno de píldora seleccionada |
-| `clue_danger` | `#FF8A80` | detener sesión |
-| medidor: gráfico | `#5CB8FF` | sparkline (1,6 dp + halo de 4,5 dp al 22 %) y brillo del FPS |
-| medidor: HDR | `#FFD54F` | etiqueta amarilla |
-| medidor: DISP | `#4DD0E1` | etiqueta cian |
+| `clue_bg` | `#0A0B0D` | screen background |
+| `clue_surface` | `#121417` | cards, panels |
+| `clue_surface_raised` | `#1A1D22` | focused rows, buttons |
+| `clue_stroke` | `#262A31` | card borders and dividers |
+| `clue_accent` | `#1A9FFF` | accent (toggles, focus, primary button) |
+| `clue_accent_fill` | `#241A9FFF` (14 %) | selected pill fill |
+| `clue_danger` | `#FF8A80` | stop session |
+| meter: graph | `#5CB8FF` | sparkline (1.6 dp + 4.5 dp halo at 22 %) and FPS glow |
+| meter: HDR | `#FFD54F` | yellow label |
+| meter: DISP | `#4DD0E1` | cyan label |
 
-Tipografía: `sans-serif-medium` para títulos, encabezados de sección en mayúsculas con `letterSpacing` 0.18 y una línea fina a la derecha.
+Typography: `sans-serif-medium` for titles, uppercase section headers with `letterSpacing` 0.18 and a thin line to the right.
 
-## Mapa patrón → pantalla de Clue
+## Pattern → Clue screen map
 
-| Patrón de DroidDeck (capturas) | Pantalla de Clue | Implementación |
+| DroidDeck pattern (screenshots) | Clue screen | Implementation |
 |---|---|---|
-| Medidor de frames: panel con borde azul brillante, marca + reloj, FPS grande, sparkline de frametime, dos columnas de stats con etiquetas de color (1–3) | Overlay de rendimiento en `Game` (`performanceOverlay`) | `com.clue.ui.FrameMeterView` (dibujo propio) + `com.clue.ui.FrameMeterStats` (cálculo puro, con tests). FPS presentados, lows de 1 % y 0,1 %, frametime medio, red+ensamblado, latencia del host, decode p50, completo→pantalla p50 (DISP), códec, HDR, pérdida. El HUD cicla: apagado → medidor → medidor + detalle. |
-| Menú rápido lateral: botones redondos (cerrar, más, power con anillo rojo), tarjetas de sección colapsables con título en mayúsculas, resumen y chevron, popover "Stop session?" (1–2) | Menú del juego (`GameMenu`, hoy un `AlertDialog` con lista) | `com.clue.ui.QuickMenuPanel`: panel a la derecha que entra deslizándose; las acciones de primer nivel como tarjetas, "Advanced" y "Send keys" como secciones colapsables con chevron que rota; power abre un popover con Disconnect / Quit. Mismas `MenuOption` y la misma lógica de foco del juego. |
-| Pantalla de carga: logo centrado, título y subtítulo, barra de progreso segmentada, pistas abajo (4) | Conexión al host (`SpinnerDialog` en `Game`) | Capa `connectingOverlay` en `activity_game`: logo de Clue, "Connecting to <PC>", etapa actual, `SegmentedProgressView` que avanza con `stageStarting`, pista "B Cancel". Se desvanece al empezar el stream. |
-| Ajustes: riel de íconos con píldora seleccionada, título grande, pestañas en píldora con subrayado, encabezados de sección con línea, tarjetas agrupadas con divisores, toggles azules, buscador con anillo de foco azul (5–11, 14) | `StreamSettings` (riel de categorías + `clue_preference*`) | Se cambian los tokens y los drawables: riel con píldora azul marino, filas con borde y foco azul, encabezados en mayúsculas con línea, switch azul con pulgar oscuro. |
-| Inicio/biblioteca: wordmark grande, botón primario azul con brillo, chips de filtro con puntos de color, grilla "More" (12, 15, 16, 13) | Launcher (`PcView`/`AppView`, `LauncherUi`) | Botón primario azul con brillo, pestañas en píldora con contorno azul al enfocar, tarjetas de PC con borde fino y foco azul. Sin rediseño de estructura en esta pasada. |
+| Frame meter: panel with a glowing blue border, brand + clock, large FPS, frametime sparkline, two columns of stats with colored labels (1–3) | Performance overlay in `Game` (`performanceOverlay`) | `com.clue.ui.FrameMeterView` (custom drawing) + `com.clue.ui.FrameMeterStats` (pure computation, with tests). Presented FPS, 1 % and 0.1 % lows, average frametime, net+assembly, host latency, decode p50, complete→screen p50 (DISP), codec, HDR, loss. The HUD cycles: off → meter → meter + detail. |
+| Side quick menu: round buttons (close, more, power with a red ring), collapsible section cards with an uppercase title, summary and chevron, "Stop session?" popover (1–2) | Game menu (`GameMenu`, today an `AlertDialog` with a list) | `com.clue.ui.QuickMenuPanel`: panel on the right that slides in; top-level actions as cards, "Advanced" and "Send keys" as collapsible sections with a rotating chevron; power opens a popover with Disconnect / Quit. Same `MenuOption`s and the same game focus logic. |
+| Loading screen: centered logo, title and subtitle, segmented progress bar, hints at the bottom (4) | Connecting to the host (`SpinnerDialog` in `Game`) | `connectingOverlay` layer in `activity_game`: Clue logo, "Connecting to <PC>", current stage, `SegmentedProgressView` that advances with `stageStarting`, "B Cancel" hint. Fades out when the stream starts. |
+| Settings: icon rail with a selected pill, large title, pill tabs with underline, section headers with a line, grouped cards with dividers, blue toggles, search box with a blue focus ring (5–11, 14) | `StreamSettings` (category rail + `clue_preference*`) | Tokens and drawables are changed: rail with a navy pill, rows with a border and blue focus, uppercase headers with a line, blue switch with a dark thumb. |
+| Home/library: large wordmark, glowing blue primary button, filter chips with colored dots, "More" grid (12, 15, 16, 13) | Launcher (`PcView`/`AppView`, `LauncherUi`) | Glowing blue primary button, pill tabs with a blue outline on focus, PC cards with a thin border and blue focus. No structural redesign in this pass. |
 
-## Microanimaciones
+## Micro-animations
 
-| Animación | Dónde | Cómo |
+| Animation | Where | How |
 |---|---|---|
-| Escala al presionar (0,97) y al enfocar (1,02); botón primario 0,955 / 1,02 con sombra azul que sube | botones, tarjetas, píldoras | `res/animator/clue_press*.xml` con la curva `Motion.Ease` de DroidDeck, cubic-bezier(0.2, 0.8, 0.2, 1) (`res/interpolator/clue_ease.xml`) |
-| Foco | tarjetas, filas, píldoras | como el `glideBorder` de DroidDeck: anillo nítido de 2 dp en acento sobre un lavado de acento al 14 %, sin halo extra |
-| Panel desliza/aparece | menú rápido, diálogos | `windowAnimationStyle`: el menú entra desde el borde derecho (380 ms, Ease) y sale en 240 ms, como el drawer de sesión; diálogos escala 0,94→1 + alpha |
-| Chevron rota | secciones del menú rápido | 260 ms con leve rebote (DroidDeck usa un spring de amortiguación 0,6); el cuerpo entra con fade + slide de 260 ms |
-| Pulgar del toggle | ajustes | `Switch` del framework con colores nuevos (la animación del pulgar ya existe) |
-| Barra de progreso | pantalla de conexión | `SegmentedProgressView` copia `LoadSegments`: 4 segmentos de 44×3 dp, separados 6 dp; el activo lleva un tramo del 40 % que lo recorre en 1300 ms |
-| Medidor entra | overlay | alpha + traslación 160 ms al mostrarse |
+| Scale on press (0.97) and on focus (1.02); primary button 0.955 / 1.02 with a rising blue shadow | buttons, cards, pills | `res/animator/clue_press*.xml` with DroidDeck's `Motion.Ease` curve, cubic-bezier(0.2, 0.8, 0.2, 1) (`res/interpolator/clue_ease.xml`) |
+| Focus | cards, rows, pills | like DroidDeck's `glideBorder`: a sharp 2 dp accent ring over a 14 % accent wash, no extra halo |
+| Panel slides/appears | quick menu, dialogs | `windowAnimationStyle`: the menu enters from the right edge (380 ms, Ease) and exits in 240 ms, like the session drawer; dialogs scale 0.94→1 + alpha |
+| Chevron rotates | quick menu sections | 260 ms with a slight bounce (DroidDeck uses a spring with damping 0.6); the body enters with a 260 ms fade + slide |
+| Toggle thumb | settings | framework `Switch` with new colors (the thumb animation already exists) |
+| Progress bar | connection screen | `SegmentedProgressView` copies `LoadSegments`: 4 segments of 44×3 dp, 6 dp apart; the active one has a 40 % stretch that sweeps it in 1300 ms |
+| Meter enters | overlay | alpha + 160 ms translation when shown |
 
-## Orden
+## Order
 
-1. Medidor de frames (más prioridad).
-2. Tokens + microanimaciones.
-3. Menú rápido, pantalla de conexión, ajustes y listas.
+1. Frame meter (highest priority).
+2. Tokens + micro-animations.
+3. Quick menu, connection screen, settings and lists.
 
-## Verificación
+## Verification
 
-- `./gradlew :app:testNonRootDebugUnitTest` (incluye tests de `FrameMeterStats`).
-- Con la tablet conectada: `tools/sweep.sh` con el overlay prendido y apagado, comparando decode y completo→pantalla p50/p99 contra la línea base. Capturas de cada pantalla junto a las de referencia.
+- `./gradlew :app:testNonRootDebugUnitTest` (includes `FrameMeterStats` tests).
+- With the tablet connected: `tools/sweep.sh` with the overlay on and off, comparing decode and complete→screen p50/p99 against the baseline. Screenshots of each screen next to the reference ones.

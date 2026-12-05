@@ -43,7 +43,7 @@ for attempt in 1 2 3 4 5 6 7 8; do
       if [ -n "$b" ]; then set -- $b; "$ADB" shell input tap $(( ($1+$3)/2 )) $(( $2 - 80 )); fi
       sleep 4 ;;
     *com.limelight.AppView*)
-      dump; b="$(bounds_of "Reanudar sesión")"
+      dump; b="$(bounds_of "Reanudar sesión")"   # Spanish UI ("Resume Session", POCO Pad)
       [ -n "$b" ] || b="$(bounds_of "Resume Session")"   # English UI (Lenovo TB323FU)
       if [ -n "$b" ]; then set -- $b; "$ADB" shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 8; continue; fi
       # Desktop tile: found by its label when the dump has it, else the POCO Pad position

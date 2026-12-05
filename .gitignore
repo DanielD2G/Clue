@@ -1,16 +1,18 @@
-# El repo Clue versiona solo la app (ClueClient/). La investigacion,
-# informes, backups y herramientas de este workspace quedan locales.
+# The Clue repo versions only the app (ClueClient/). Research,
+# reports, backups and tools from this workspace stay local.
 /*
 !/.gitignore
 !/.gitmodules
 !/README.md
+!/AGENTS.md
+!/CLAUDE.md
 !/LICENSE
 !/docs/
 !/site/
 !/ClueClient/
 !/.github/
 
-# router.cfg guarda las claves Wi-Fi en claro
+# router.cfg stores the Wi-Fi keys in plain text
 hardware/puppis-s1/backups/
-# snapshots con SSID/BSSID/serie del router
+# snapshots with the router's SSID/BSSID/serial number
 hardware/puppis-s1/snapshots/

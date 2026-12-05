@@ -140,7 +140,7 @@ Numbers from Clue's own instrumentation and from Android's SurfaceFlinger frame 
 | Frames one vsync apart | **99.8%**, irregular intervals 0.17% (1.2% before) | Legion Tab at 165&nbsp;Hz, HEVC 150&nbsp;Mbps, three alternating runs per variant ([2026-11-13](ClueClient/docs/measurements/2026-11-13-presenter-keep-if-ready.md)) |
 | Hardware decode | **2.9&nbsp;ms** p50 (Legion Tab) · ~12&nbsp;ms p50 (POCO Pad) | HEVC 80&nbsp;Mbps ([Legion](ClueClient/docs/measurements/2026-11-08-tb323fu-av1-bitrate.md), [POCO Pad](ClueClient/docs/measurements/2026-10-19-baseline-clue-0.1.md)) |
 
-Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&nbsp;ms from wake-up to display, and up to half a refresh is lost to the beat between the host's capture and the panel's vsync ([2026-12-02](ClueClient/docs/measurements/2026-12-02-tb323fu-queue-present.md)). The measurement notes, in Spanish, are in [`ClueClient/docs/measurements/`](ClueClient/docs/measurements/README.md) together with the protocol and tools.
+Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&nbsp;ms from wake-up to display, and up to half a refresh is lost to the beat between the host's capture and the panel's vsync ([2026-12-02](ClueClient/docs/measurements/2026-12-02-tb323fu-queue-present.md)). The measurement notes are in [`ClueClient/docs/measurements/`](ClueClient/docs/measurements/README.md) together with the protocol and tools.
 
 ## Build from source
 
@@ -153,7 +153,7 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:assembleNonRootDebug
 ```
 
-The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM tests with `./gradlew :app:testNonRootDebugUnitTest`. [`ClueClient/docs/BUILD.md`](ClueClient/docs/BUILD.md) (in Spanish) covers a Windows build machine, release signing and the `game` variant.
+The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM tests with `./gradlew :app:testNonRootDebugUnitTest`. [`ClueClient/docs/BUILD.md`](ClueClient/docs/BUILD.md) covers a Windows build machine, release signing and the `game` variant.
 
 ## Documentation
 
@@ -162,8 +162,8 @@ The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM 
 | [Setup guide](docs/setup.md) | Install, pair with ClueHost, launch modes, in-stream controls and settings |
 | [Troubleshooting](docs/troubleshooting.md) | Discovery, pairing, firewall ports, stutter, refresh-rate caps, bug reports |
 | [Privacy policy](docs/privacy.md) | What Clue keeps on the device and what it sends over the network |
-| [Measurements](ClueClient/docs/measurements/README.md) | Latency and cadence protocol, tools and every recorded run (Spanish) |
-| [Fork rules](ClueClient/AGENTS.md) | The principles every change follows (Spanish) |
+| [Measurements](ClueClient/docs/measurements/README.md) | Latency and cadence protocol, tools and every recorded run |
+| [Fork rules](ClueClient/AGENTS.md) | The principles every change follows |
 
 ## Credits
 

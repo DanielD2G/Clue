@@ -1,58 +1,58 @@
-# H2 — presentador Clue contra Equilibrado (2026-10-19)
+# H2 — Clue presenter vs Balanced (2026-10-19)
 
-Primera medición del presentador alineado al vsync, el modo de pacing `clue`, contra el pacer Equilibrado de upstream. Ambos corren sobre el mismo build, con las claves `operating-rate` y qti del decoder activas.
+First measurement of the vsync-aligned presenter, the `clue` pacing mode, against upstream's Balanced pacer. Both run on the same build, with the decoder's `operating-rate` and qti keys active.
 
-## Condiciones
+## Conditions
 
-- Las mismas de la [línea base](2026-10-19-baseline-clue-0.1.md): Vibepollo 2.0.1 en Desktop con `capture = ddx`, 2560×1600, 120 fps y 80 Mbps HEVC, y la misma página de movimiento.
-- El host entregó entre 120,1 y 120,2 fps.
-- 4 corridas alternadas: Clue, Equilibrado, Equilibrado, Clue. En cada una:
-  - 120 s de cadencia (`tools/cadence.sh`);
-  - 30 s de cola → presentación real;
-  - traza de Clue para la espera salida del decoder → release.
+- The same as the [baseline](2026-10-19-baseline-clue-0.1.md): Vibepollo 2.0.1 in Desktop with `capture = ddx`, 2560×1600, 120 fps and 80 Mbps HEVC, and the same motion page.
+- The host delivered between 120.1 and 120.2 fps.
+- 4 alternated runs: Clue, Balanced, Balanced, Clue. In each one:
+  - 120 s of cadence (`tools/cadence.sh`);
+  - 30 s of real queue → present;
+  - Clue trace for the decoder output → release wait.
 
-## Métrica nueva: presentación real
+## New metric: real presentation
 
-`onFrameRendered` no da la hora real de presentación. En el pacer Equilibrado devuelve el `frameTime` del vsync con que se liberó el frame, que ya pasó. Por eso el "a pantalla" de la traza no se puede comparar entre modos.
+`onFrameRendered` does not give the real presentation time. In the Balanced pacer it returns the `frameTime` of the vsync the frame was released with, which has already passed. That is why the trace's "to screen" cannot be compared across modes.
 
-La hora real sale del frametimeline de SurfaceFlinger. Para cada buffer de la capa del video se toma de **Actual End**, cuando el buffer quedó en cola, a **Actual Present**.
+The real time comes from SurfaceFlinger's frametimeline. For each buffer of the video layer it is taken from **Actual End**, when the buffer was queued, to **Actual Present**.
 
-De la salida del decoder a la pantalla:
+From decoder output to screen:
 
-- **Equilibrado:** espera salida → release (traza) + cola → presentación (SurfaceFlinger).
-- **Clue:** libera apenas sale el frame (~1 ms), así que es casi solo su cola → presentación.
+- **Balanced:** output → release wait (trace) + queue → present (SurfaceFlinger).
+- **Clue:** releases as soon as the frame comes out (~1 ms), so it is almost only its queue → present.
 
-## Resultados
+## Results
 
-| Corrida | 1 vsync | Desvío | Salida → release p50 | Cola → presentación p50 / p99 | Salida → pantalla p50 (aprox.) |
+| Run | 1 vsync | Std. dev. | Output → release p50 | Queue → present p50 / p99 | Output → screen p50 (approx.) |
 |---|---|---|---|---|---|
-| Clue #1 | 99,4 % | 0,65 ms | ~1 ms | 20,64 / 24,46 | ~21,6 ms |
-| Equilibrado #1 | 99,8 % | 0,41 ms | 12,65 | 13,94 / 14,67 | ~26,6 ms |
-| Equilibrado #2 | 99,6 % | 0,98 ms | 13,27 | 13,84 / 14,69 | ~27,1 ms |
-| Clue #2 | 99,4 % | 1,20 ms | 0,93 | 22,94 / 31,41 | ~23,9 ms |
+| Clue #1 | 99.4 % | 0.65 ms | ~1 ms | 20.64 / 24.46 | ~21.6 ms |
+| Balanced #1 | 99.8 % | 0.41 ms | 12.65 | 13.94 / 14.67 | ~26.6 ms |
+| Balanced #2 | 99.6 % | 0.98 ms | 13.27 | 13.84 / 14.69 | ~27.1 ms |
+| Clue #2 | 99.4 % | 1.20 ms | 0.93 | 22.94 / 31.41 | ~23.9 ms |
 
-- **Latencia:** Clue baja en promedio **~4,1 ms en p50** desde la salida del decoder hasta la pantalla real.
-- **Cadencia:** prácticamente igual a la de Equilibrado, 99,4 % contra 99,7 %.
-- **Cola de p99:** mejor en Clue #1 y peor en Clue #2, con unos 3 ms más que Equilibrado. En esa corrida la red tenía ~4 ms de variación y el margen del PLL creció.
+- **Latency:** Clue lowers on average **~4.1 ms at p50** from decoder output to the real screen.
+- **Cadence:** practically the same as Balanced, 99.4 % vs 99.7 %.
+- **p99 tail:** better in Clue #1 and worse in Clue #2, about 3 ms more than Balanced. In that run the network had ~4 ms of variation and the PLL margin grew.
 
-## Por qué no es más
+## Why it is not more
 
-- **El piso de SurfaceFlinger** en este equipo, del latch a la presentación, es de 12,33 ms (2 vsync menos 1/2).
-- **Equilibrado** absorbe el jitter con un frame entero de colchón (8,33 ms).
-- **Clue** lo absorbe con un margen medido de ~2–4 ms más 1 ms de seguridad.
-- **Ganancia máxima:** un frame menos ese margen. El margen lo fija el jitter de llegada:
-  - decodificación con p95 − p50 ≈ 3 ms;
-  - variación de red de 1 a 4 ms.
+- **The SurfaceFlinger floor** on this device, from latch to presentation, is 12.33 ms (2 vsyncs minus 1/2).
+- **Balanced** absorbs jitter with a whole frame of buffer (8.33 ms).
+- **Clue** absorbs it with a measured margin of ~2–4 ms plus 1 ms of safety.
+- **Maximum gain:** one frame minus that margin. The margin is set by the arrival jitter:
+  - decode with p95 − p50 ≈ 3 ms;
+  - network variation of 1 to 4 ms.
 
-Para bajar más hay que reducir ese jitter. Es trabajo de H5 (red) y de la evaluación de AMediaCodec nativo y ADPF, no de la política.
+To go lower, that jitter has to be reduced. That is work for H5 (network) and for the evaluation of native AMediaCodec and ADPF, not for the policy.
 
-## Decisión
+## Decision
 
-- **El criterio del plan no se cumple:** pedía bajar ≥ 5 ms en p50, y la medición da ~4,1 ms.
-- **Igual se mantiene `clue` como default.** Las reglas del proyecto ponen la latencia primero, la cadencia no empeora más de 1 punto, y la spec (§8) define esos umbrales como provisionales.
-- **Riesgo aceptado:** la cola p99 puede subir unos 3 ms con una red ruidosa.
-- **Cómo volver atrás:** basta con elegir "Equilibrado" en Ajustes → Ritmo de cuadros.
+- **The plan's criterion is not met:** it asked for a ≥ 5 ms drop at p50, and the measurement gives ~4.1 ms.
+- **`clue` is kept as the default anyway.** The project rules put latency first, cadence does not get worse by more than 1 point, and the spec (§8) defines those thresholds as provisional.
+- **Accepted risk:** the p99 tail can go up about 3 ms with a noisy network.
+- **How to roll back:** just pick "Balanced" in Settings → Frame pacing.
 
-## Herramientas
+## Tools
 
-El muestreo de cola → presentación usa el frametimeline de SurfaceFlinger, igual que `tools/cadence.sh`. Queda pendiente pasarlo a `tools/`.
+The queue → present sampling uses SurfaceFlinger's frametimeline, like `tools/cadence.sh`. Moving it into `tools/` is still pending.
