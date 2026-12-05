@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clue: low-latency game streaming from your PC to an Android tablet</title>
+  <meta name="description" content="Clue streams games and your desktop from a Windows PC running ClueHost to an Android tablet, tuned and measured for the smoothest picture and the fastest response. Free and open source under GPL-3.0.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0A0B0D">
+  <link rel="canonical" href="https://danield2g.github.io/Clue/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Clue">
+  <meta property="og:title" content="Clue: low-latency game streaming to your tablet">
+  <meta property="og:description" content="Clue on the tablet, ClueHost on your Windows PC. Two open-source halves, built and measured together for the smoothest picture and the fastest response.">
+  <meta property="og:url" content="https://danield2g.github.io/Clue/">
+  <meta property="og:image" content="https://danield2g.github.io/Clue/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Clue logo next to Clue's Library on a tablet, with the line: low-latency game streaming from your PC to an Android tablet.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__in">
+      <a class="brand" href="#top" aria-label="Clue, back to top">
+        <img src="assets/favicon.svg" width="32" height="32" alt="">
+        <span>Clue</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#latency">Latency</a>
+        <a href="#start">Get started</a>
+        <a href="#docs">Docs</a>
+      </nav>
+      <a class="pill pill--ghost topbar__gh" href="https://github.com/DanielD2G/Clue">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap hero__in">
+        <div class="hero__copy">
+          <img class="hero__logo" src="assets/logo.svg" width="120" height="120" alt="">
+          <h1 id="hero-title">Clue</h1>
+          <p class="hero__lead">Low-latency game streaming from your PC to an Android tablet.</p>
+          <p class="hero__sub">Clue on the tablet, <strong>ClueHost</strong> on your Windows PC. Two open-source halves, built and measured together for the smoothest picture and the fastest response a tablet can give.</p>
+
+          <div class="downloads" aria-label="Downloads">
+            <div class="dl" data-release="DanielD2G/Clue" data-asset="apk">
+              <a class="btn btn--primary" href="https://github.com/DanielD2G/Clue/releases/latest" data-dl-link>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span><span class="btn__title">Clue for Android</span><span class="btn__meta" data-dl-meta>APK · GitHub Releases</span></span>
+              </a>
+              <p class="dl__note" data-dl-note hidden></p>
+            </div>
+            <div class="dl" data-release="DanielD2G/ClueHost" data-asset="installer">
+              <a class="btn btn--raised" href="https://github.com/DanielD2G/ClueHost/releases/latest" data-dl-link>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17v3.5M8 20.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span><span class="btn__title">ClueHost for Windows</span><span class="btn__meta" data-dl-meta>Installer · GitHub Releases</span></span>
+              </a>
+              <p class="dl__note" data-dl-note hidden></p>
+            </div>
+          </div>
+          <p class="hero__fine">Free and open source under GPL-3.0. Clue needs Android 5.0 or newer with a hardware HEVC decoder; ClueHost needs a Windows PC with a GPU video encoder.</p>
+        </div>
+
+        <figure class="hero__shot">
+          <div class="device">
+            <img src="assets/img/library.jpg" srcset="assets/img/library-800.jpg 800w, assets/img/library.jpg 1600w" sizes="(min-width: 1100px) 640px, 92vw" width="1600" height="1002" alt="Clue's Library on a tablet: the ClueHost launch modes Desktop, Xbox mode, Second screen and Mirror above a carousel of apps." fetchpriority="high">
+          </div>
+          <figcaption>The Library on a Lenovo Legion Tab, with ClueHost's launch modes on top.</figcaption>
+        </figure>
+      </div>
+
+      <div class="wrap">
+        <ul class="stats" aria-label="Measured highlights">
+          <li><strong>0.34&nbsp;ms</strong><span>controller event to packet on the air, p50</span></li>
+          <li><strong>99.8%</strong><span>of frames one vsync apart at 165&nbsp;Hz</span></li>
+          <li><strong>≈&nbsp;2.5&nbsp;ms</strong><span>on the host, DWM present to last packet</span></li>
+          <li><strong>165&nbsp;fps</strong><span>up to the panel's top refresh rate</span></li>
+        </ul>
+        <p class="stats__more"><a href="#latency">How and where these were measured</a></p>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">From your PC to the tablet's next refresh</h2>
+        <p class="section__lead">ClueHost captures a virtual screen (or your monitor), encodes it on the GPU and streams video and audio over your local network. Clue decodes in hardware and hands every frame to Android at the moment it can make the next refresh. Your input travels the other way on its own channel.</p>
+
+        <ol class="flow">
+          <li class="flow__card">
+            <div class="flow__head">
+              <span class="flow__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="2.5" y="4" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17v3.5M8 20.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <div><h3>ClueHost</h3><p class="flow__where">Windows PC</p></div>
+            </div>
+            <ul class="steps">
+              <li>Captures the desktop, each frame tagged with its DWM present time</li>
+              <li>Encodes with the GPU's hardware encoder (NVENC on the reference PC)</li>
+              <li>Sends video and audio over UDP</li>
+              <li>Injects input on its own high-priority thread</li>
+            </ul>
+          </li>
+          <li class="flow__link" aria-hidden="true">
+            <span class="flow__wire"><span class="flow__label">Video and audio</span></span>
+            <span class="flow__wire flow__wire--back"><span class="flow__label">Input</span></span>
+          </li>
+          <li class="flow__card">
+            <div class="flow__head">
+              <span class="flow__icon flow__icon--net" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2.5 9.5a14 14 0 0 1 19 0M5.5 12.8a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19.2" r="1.6" fill="currentColor"/></svg></span>
+              <div><h3>Your home network</h3><p class="flow__where">Cable to the PC, 5&nbsp;GHz Wi-Fi to the tablet</p></div>
+            </div>
+            <ul class="steps">
+              <li>Both devices on the same local network</li>
+              <li>Input travels on its own channel, apart from video</li>
+              <li>Controller state goes with redundancy, so a lost packet does not wait for a resend</li>
+            </ul>
+          </li>
+          <li class="flow__link" aria-hidden="true">
+            <span class="flow__wire"><span class="flow__label">Frames</span></span>
+            <span class="flow__wire flow__wire--back"><span class="flow__label">Touch, pad, keys</span></span>
+          </li>
+          <li class="flow__card">
+            <div class="flow__head">
+              <span class="flow__icon flow__icon--clue" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <div><h3>Clue</h3><p class="flow__where">Android tablet</p></div>
+            </div>
+            <ul class="steps">
+              <li>Reassembles each frame</li>
+              <li>Decodes in hardware with the decoder's low-latency settings, Qualcomm vendor keys included</li>
+              <li>Presents on the next vsync</li>
+              <li>Sends input the moment it happens</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <p class="eyebrow">Features</p>
+        <h2 id="features-title">Tuned on both ends</h2>
+        <p class="section__lead">Clue is a fork of moonlight-android 12.2 and ClueHost a fork of Vibepollo, which builds on Apollo and Sunshine. Every change on either side is measured against the baseline before it lands.</p>
+
+        <div class="side">
+          <h3 class="side__title"><span class="tag tag--clue">Clue</span> On the tablet</h3>
+          <ul class="cards">
+            <li class="card"><img src="assets/icons/presenter.svg" width="44" height="44" alt=""><h4>Frames land on the next vsync</h4><p>Clue's own presenter releases each frame as soon as it is decoded, timed against the panel's vsync: about 4&nbsp;ms less from decoder to screen than Moonlight's Balanced pacer.</p></li>
+            <li class="card"><img src="assets/icons/cadence.svg" width="44" height="44" alt=""><h4>Clean cadence</h4><p>A frame that is ready keeps its vsync, with a measured safety margin. On the Legion Tab at 165&nbsp;Hz, 99.8% of frames land one vsync apart.</p></li>
+            <li class="card"><img src="assets/icons/input.svg" width="44" height="44" alt=""><h4>Input goes first</h4><p>Controller, touch, mouse and keyboard leave the moment they happen: 0.34&nbsp;ms from controller event to packet on the air (p50).</p></li>
+            <li class="card"><img src="assets/icons/speed.svg" width="44" height="44" alt=""><h4>Up to 165&nbsp;fps and 300&nbsp;Mbps</h4><p>Frame rate and resolution default to your panel's top refresh rate and native size. HEVC by default, hardware AV1 where the tablet has it.</p></li>
+            <li class="card"><img src="assets/icons/launcher.svg" width="44" height="44" alt=""><h4>Console-style Library</h4><p>Big tiles, full controller navigation and ClueHost's launch modes one press away. Wake or sleep the PC from the top bar.</p></li>
+            <li class="card"><img src="assets/icons/menu.svg" width="44" height="44" alt=""><h4>Quick Menu over the stream</h4><p>Soft keyboard, special keys, on-screen controls, mouse mode and clipboard sync. Open it with Back, a five-finger tap, or Start tap-then-hold.</p></li>
+            <li class="card"><img src="assets/icons/audio.svg" width="44" height="44" alt=""><h4>Low-latency audio</h4><p>Native AAudio output fed from a lock-free ring with gradual drift control, in place of Android's blocking AudioTrack.</p></li>
+            <li class="card"><img src="assets/icons/trace.svg" width="44" height="44" alt=""><h4>Measured, not guessed</h4><p>A live frame meter with p50/p99 latency per stage, and per-frame traces from network to screen that you can export.</p></li>
+          </ul>
+        </div>
+
+        <div class="side">
+          <h3 class="side__title"><span class="tag tag--host">ClueHost</span> On the PC</h3>
+          <ul class="cards cards--3">
+            <li class="card"><img src="assets/icons/host-app.svg" width="44" height="44" alt=""><h4>Native desktop app</h4><p>A Rust app for pairing, apps, settings, logs and maintenance, with a tray icon. It talks to the host over a local pipe, not a browser.</p></li>
+            <li class="card"><img src="assets/icons/speed.svg" width="44" height="44" alt=""><h4>≈&nbsp;2.5&nbsp;ms on the host</h4><p>From the DWM present to the last packet sent at 165&nbsp;fps. Most of it is NVENC itself.</p></li>
+            <li class="card"><img src="assets/icons/host-timing.svg" width="44" height="44" alt=""><h4>Capture timing</h4><p>Each frame carries its DWM present time and Clue syncs clocks with the host, so capture to on-screen latency is measured on one clock.</p></li>
+            <li class="card"><img src="assets/icons/host-hdr.svg" width="44" height="44" alt=""><h4>HDR10 end to end</h4><p>HEVC Main10 with PQ metadata to an HDR tablet, with no measurable latency cost over SDR.</p></li>
+            <li class="card"><img src="assets/icons/host-burst.svg" width="44" height="44" alt=""><h4>No burst stalls</h4><p>A minimum QP is on by default: the first frame after a still scene drops from 2.5&nbsp;MB to 710&nbsp;kB, and the tablet stops hitching.</p></li>
+            <li class="card"><img src="assets/icons/host-health.svg" width="44" height="44" alt=""><h4>Virtual display health</h4><p>Detects when the virtual display driver falls back to software rendering and tells the client to restart the PC, instead of streaming at 50&nbsp;fps.</p></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Latency -->
+    <section class="section" id="latency" aria-labelledby="latency-title">
+      <div class="wrap">
+        <p class="eyebrow">Measured latency</p>
+        <h2 id="latency-title">Every number comes with its conditions</h2>
+        <p class="section__lead">From Clue's own instrumentation, ClueHost's logs and Android's SurfaceFlinger frame timeline. Runs use synthetic full-screen content, and cadence runs last at least 120&nbsp;s so the clock beat between host and panel averages out. Each row links to its measurement note (in Spanish).</p>
+
+        <div class="tables">
+          <div class="tablecard">
+            <h3><span class="tag tag--clue">Clue</span> On the tablet</h3>
+            <div class="scroll" tabindex="0" role="region" aria-label="Tablet measurements">
+              <table>
+                <thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Tablet and conditions</th></tr></thead>
+                <tbody>
+                  <tr><td>Controller event → packet on the air</td><td><strong>0.34&nbsp;ms</strong> p50 · 0.75&nbsp;ms p99</td><td>POCO Pad, 120&nbsp;fps stream from Vibepollo 2.0.1 (<a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-10-19-h3-input-baseline.md">2026-10-19</a>)</td></tr>
+                  <tr><td>Button → photon (sum of stage p50s)</td><td><strong>~53&nbsp;ms</strong></td><td>POCO Pad, same run: host and network ~22&nbsp;ms, decode ~10.5&nbsp;ms, queue to screen ~20&nbsp;ms</td></tr>
+                  <tr><td>Decoder output → screen, Clue presenter vs Moonlight's Balanced</td><td><strong>~4.1&nbsp;ms faster</strong> p50, cadence unchanged</td><td>POCO Pad, 2560×1600 at 120&nbsp;fps, 80&nbsp;Mbps HEVC (<a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-10-19-h2-presenter.md">2026-10-19</a>)</td></tr>
+                  <tr><td>Frame fully received → on screen</td><td><strong>17.4–17.8&nbsp;ms</strong> p50 at 165&nbsp;Hz</td><td>Legion Tab TB323FU, HEVC 150&nbsp;Mbps, RTX&nbsp;5080 NVENC P1 (<a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-11-08-tb323fu-165hz.md">2026-11-08</a>)</td></tr>
+                  <tr><td>Frames one vsync apart</td><td><strong>99.8%</strong>, irregular 0.17% (1.2% before)</td><td>Legion Tab at 165&nbsp;Hz, HEVC 150&nbsp;Mbps, three alternating runs per variant (<a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-11-13-presenter-keep-if-ready.md">2026-11-13</a>)</td></tr>
+                  <tr><td>Hardware decode</td><td><strong>2.9&nbsp;ms</strong> p50 (Legion Tab) · ~12&nbsp;ms (POCO Pad)</td><td>HEVC 80&nbsp;Mbps (<a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-11-08-tb323fu-av1-bitrate.md">Legion</a>, <a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-10-19-baseline-clue-0.1.md">POCO Pad</a>)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tablecard">
+            <h3><span class="tag tag--host">ClueHost</span> On the PC</h3>
+            <p class="tablecard__cond">Lenovo Legion Tab (TB323FU) at 165&nbsp;Hz, HEVC at 150&nbsp;Mbps, over home Wi-Fi.</p>
+            <div class="scroll" tabindex="0" role="region" aria-label="Host measurements">
+              <table>
+                <thead><tr><th scope="col">Stage</th><th scope="col">Median</th><th scope="col">Source</th></tr></thead>
+                <tbody>
+                  <tr><td>DWM present → last packet sent (host)</td><td><strong>≈&nbsp;2.5&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
+                  <tr><td>NVENC encode call</td><td><strong>1.4–1.9&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
+                  <tr><td>Capture → frame complete on the tablet (host + Wi-Fi)</td><td><strong>4.7–4.9&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
+                  <tr><td>Capture → on screen (includes ~17&nbsp;ms in the tablet's compositor)</td><td><strong>22–24&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
+                  <tr><td>Button → frame queued (native probe)</td><td><strong>~17&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/ROADMAP.md">Roadmap</a></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <p class="note">Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&nbsp;ms from wake-up to display, and up to half a refresh is lost to the beat between the host's capture and the panel's vsync (<a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/2026-12-02-tb323fu-queue-present.md">2026-12-02</a>).</p>
+      </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section class="section" id="screens" aria-labelledby="screens-title">
+      <div class="wrap">
+        <p class="eyebrow">Screenshots</p>
+        <h2 id="screens-title">A console on the tablet, a native app on the PC</h2>
+
+        <h3 class="side__title"><span class="tag tag--clue">Clue</span> The launcher</h3>
+        <div class="gallery">
+          <figure class="shot"><a class="shot__link" href="assets/img/library.jpg"><img src="assets/img/library-800.jpg" srcset="assets/img/library-800.jpg 800w, assets/img/library.jpg 1600w" sizes="(min-width: 1100px) 360px, (min-width: 720px) 45vw, 92vw" width="1600" height="1002" loading="lazy" alt="The Library: launch modes Desktop, Xbox mode, Second screen and Mirror, then the carousel of apps."></a><figcaption>Launch modes and apps, controller-first</figcaption></figure>
+          <figure class="shot"><a class="shot__link" href="assets/img/options.jpg"><img src="assets/img/options-800.jpg" srcset="assets/img/options-800.jpg 800w, assets/img/options.jpg 1600w" sizes="(min-width: 1100px) 360px, (min-width: 720px) 45vw, 92vw" width="1600" height="1002" loading="lazy" alt="An app's options opening below its tile in the Library: Hide App, View Details, Create Shortcut."></a><figcaption>App options open from the tile</figcaption></figure>
+          <figure class="shot"><a class="shot__link" href="assets/img/settings.jpg"><img src="assets/img/settings-800.jpg" srcset="assets/img/settings-800.jpg 800w, assets/img/settings.jpg 1600w" sizes="(min-width: 1100px) 360px, (min-width: 720px) 45vw, 92vw" width="1600" height="1002" loading="lazy" alt="Clue's settings: pill tabs for Video and Audio, Controller, Input, Host, Interface, Advanced and Clue, with grouped cards for resolution, frame rate, bitrate and frame pacing."></a><figcaption>Settings, with defaults tuned for the reference tablets</figcaption></figure>
+        </div>
+
+        <h3 class="side__title"><span class="tag tag--host">ClueHost</span> The desktop app</h3>
+        <div class="gallery">
+          <figure class="shot"><a class="shot__link" href="assets/img/host-pair.jpg"><img src="assets/img/host-pair-800.jpg" srcset="assets/img/host-pair-800.jpg 800w, assets/img/host-pair.jpg 1600w" sizes="(min-width: 1100px) 360px, (min-width: 720px) 45vw, 92vw" width="1600" height="999" loading="lazy" alt="The ClueHost desktop app on its Pair page: this PC is ready, one paired tablet, and the three steps to pair a new one."></a><figcaption>Pair: approve a tablet with its PIN</figcaption></figure>
+          <figure class="shot"><a class="shot__link" href="assets/img/host-apps.jpg"><img src="assets/img/host-apps-800.jpg" srcset="assets/img/host-apps-800.jpg 800w, assets/img/host-apps.jpg 1600w" sizes="(min-width: 1100px) 360px, (min-width: 720px) 45vw, 92vw" width="1600" height="999" loading="lazy" alt="The Apps page: the apps a paired device can launch, with covers."></a><figcaption>Apps: what Clue can launch, with covers</figcaption></figure>
+          <figure class="shot"><a class="shot__link" href="assets/img/host-settings.jpg"><img src="assets/img/host-settings-800.jpg" srcset="assets/img/host-settings-800.jpg 800w, assets/img/host-settings.jpg 1600w" sizes="(min-width: 1100px) 360px, (min-width: 720px) 45vw, 92vw" width="1600" height="999" loading="lazy" alt="The Settings page: Video settings grouped by codec and bitrate, with search."></a><figcaption>Settings, with search and a command palette</figcaption></figure>
+        </div>
+        <p class="note">Tablet screenshots from a Lenovo Legion Tab (TB323FU) at 3040×1904.</p>
+      </div>
+    </section>
+
+    <!-- Get started -->
+    <section class="section" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <p class="eyebrow">Get started</p>
+        <h2 id="start-title">Three steps to your first stream</h2>
+        <p class="section__lead">Put both on the same local network. Plug the PC in with a cable if you can and put the tablet on 5&nbsp;GHz Wi-Fi.</p>
+
+        <ol class="start">
+          <li class="start__step">
+            <span class="start__n" aria-hidden="true">1</span>
+            <h3>Install ClueHost on your PC</h3>
+            <p>Install it next to an existing Vibepollo (Apollo), whose drivers it reuses. It listens on base port 57989, so both can stay installed. Its setup script adds the firewall rule for Private networks and the ClueHost service.</p>
+            <p class="start__links"><a href="https://github.com/DanielD2G/ClueHost#install-and-pair-with-clue">Install guide</a><a href="https://github.com/DanielD2G/ClueHost/releases">Releases</a></p>
+          </li>
+          <li class="start__step">
+            <span class="start__n" aria-hidden="true">2</span>
+            <h3>Install Clue on the tablet</h3>
+            <p>Use the <code>standard</code> APK unless your tablet's game mode needs the <code>game</code> one. Android asks you to allow installing apps from your browser or file manager.</p>
+            <p class="start__links"><a href="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md#2-install-clue-on-your-tablet">Setup guide</a><a href="https://github.com/DanielD2G/Clue/releases">Releases</a></p>
+          </li>
+          <li class="start__step">
+            <span class="start__n" aria-hidden="true">3</span>
+            <h3>Pair and play</h3>
+            <p>Open Clue and pick <strong>ClueHost</strong>. Clue shows a 4-digit PIN: type it on the <strong>Pair</strong> page of the ClueHost app with a name for the tablet and press <kbd>Enter</kbd>. Then choose a launch mode or an app.</p>
+            <p class="start__links"><a href="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md#3-pair-the-tablet-with-your-pc">Pairing</a><a href="https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md">Troubleshooting</a></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Docs -->
+    <section class="section" id="docs" aria-labelledby="docs-title">
+      <div class="wrap">
+        <p class="eyebrow">Documentation</p>
+        <h2 id="docs-title">Read more</h2>
+        <div class="docs">
+          <div class="docs__col">
+            <h3><span class="tag tag--clue">Clue</span> Android client</h3>
+            <ul class="links">
+              <li><a href="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md"><strong>Setup guide</strong><span>Install, pair, launch modes, in-stream controls and settings</span></a></li>
+              <li><a href="https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md"><strong>Troubleshooting</strong><span>Discovery, pairing, firewall ports, stutter, refresh-rate caps</span></a></li>
+              <li><a href="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"><strong>Privacy policy</strong><span>What Clue keeps on the device and what it sends</span></a></li>
+              <li><a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/README.md"><strong>Measurements</strong><span>Protocol, tools and every recorded run (Spanish)</span></a></li>
+              <li><a href="https://github.com/DanielD2G/Clue#build-from-source"><strong>Build from source</strong><span>JDK 21, Android SDK and NDK, one Gradle command</span></a></li>
+            </ul>
+          </div>
+          <div class="docs__col">
+            <h3><span class="tag tag--host">ClueHost</span> Windows host</h3>
+            <ul class="links">
+              <li><a href="https://github.com/DanielD2G/ClueHost#readme"><strong>README</strong><span>What ClueHost is, install and pair, the desktop app</span></a></li>
+              <li><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/ROADMAP.md"><strong>Roadmap and status</strong><span>Phases, what is done and how the host is measured (Spanish)</span></a></li>
+              <li><a href="https://github.com/DanielD2G/ClueHost/tree/master/docs/clue/measurements"><strong>Measurements</strong><span>Every A/B run behind the numbers (Spanish)</span></a></li>
+              <li><a href="https://github.com/DanielD2G/ClueHost#build-from-source"><strong>Build from source</strong><span>MSYS2, CMake and Rust for the desktop app</span></a></li>
+              <li><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/configuration.md"><strong>Configuration</strong><span>Every host option (from upstream)</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Credits -->
+    <section class="section section--last" id="credits" aria-labelledby="credits-title">
+      <div class="wrap">
+        <p class="eyebrow">Credits</p>
+        <h2 id="credits-title">Built on the work of others</h2>
+        <ul class="credits">
+          <li><a href="https://github.com/moonlight-stream/moonlight-android">Moonlight</a><span>by Cameron Gutman and contributors. Clue is a fork of moonlight-android 12.2 and streams through moonlight-common-c.</span></li>
+          <li><a href="https://github.com/ClassicOldSong/moonlight-android">Artemis</a><span>by ClassicOldSong: the in-stream game menu, the touchscreen modes and Apollo's protocol extensions.</span></li>
+          <li><a href="https://github.com/Nonary/Vibepollo">Vibepollo</a><span>by Nonary, the direct upstream of ClueHost.</span></li>
+          <li><a href="https://github.com/ClassicOldSong/Apollo">Apollo</a><span>by ClassicOldSong, which Vibepollo builds on.</span></li>
+          <li><a href="https://github.com/LizardByte/Sunshine">Sunshine</a><span>by LizardByte, the original open-source GameStream host.</span></li>
+          <li><a href="https://github.com/Droid-Deck/DroidDeck">DroidDeck</a><span>the visual language and motion that Clue and the ClueHost app follow.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__in">
+      <div class="footer__brand">
+        <img src="assets/favicon.svg" width="28" height="28" alt="">
+        <p>Clue and ClueHost are free software under the <a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/LICENSE.txt">GNU General Public License v3.0</a>. Not affiliated with the Moonlight project or NVIDIA.</p>
+      </div>
+      <p class="footer__links"><a href="https://github.com/DanielD2G/Clue">Clue on GitHub</a><a href="https://github.com/DanielD2G/ClueHost">ClueHost on GitHub</a><a href="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md">Privacy</a></p>
+      <p class="footer__fine">This page has no trackers or cookies. To show the latest version, your browser asks GitHub's public API for each repository's latest release.</p>
+    </div>
+  </footer>
+</body>
+</html>

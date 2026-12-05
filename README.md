@@ -19,6 +19,7 @@
 </p>
 
 <p>
+  <a href="https://danield2g.github.io/Clue/">Website</a> ·
   <a href="#install-and-pair">Install</a> ·
   <a href="docs/setup.md">Setup guide</a> ·
   <a href="#measured-latency">Latency</a> ·
