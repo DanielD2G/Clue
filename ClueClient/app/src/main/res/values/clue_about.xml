@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CLUE: summary of Settings > Clue > About Clue; %1$s is BuildConfig.VERSION_NAME -->
+    <string name="clue_about_summary" translatable="false">Clue %1$s, based on Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android</string>
+</resources>

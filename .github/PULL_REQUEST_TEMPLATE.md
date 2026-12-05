@@ -1,0 +1,18 @@
+## What and why
+
+<!-- What changes, and the problem it solves. -->
+
+## Measurements
+
+<!-- Required for any performance change (ClueClient/AGENTS.md, "Medición"): baseline vs. change,
+     same content and protocol, runs of at least 120 s. Write "n/a" if nothing on a hot path changes. -->
+
+## Testing
+
+- [ ] `./gradlew :app:testNonRootDebugUnitTest` passes
+- [ ] Tried on a device (which one):
+
+## Checklist
+
+- [ ] Upstream code changes are small and marked with `// CLUE:` comments
+- [ ] Needs a matching ClueHost change (link it):

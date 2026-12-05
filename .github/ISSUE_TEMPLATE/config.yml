@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup guide
+    url: https://github.com/DanielD2G/Clue/blob/main/docs/setup.md
+    about: Installing, pairing, launch modes and the in-stream controls.
+  - name: ClueHost issues
+    url: https://github.com/DanielD2G/ClueHost/issues
+    about: Problems on the PC side (capture, encoding, the host app).
+  - name: Security vulnerability
+    url: https://github.com/DanielD2G/Clue/security/advisories/new
+    about: Report it privately, not as a public issue.

@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement to Clue
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Clue puts latency and smoothness first, and every performance change ships with a measurement. Proposals that need the host too will need a matching change in [ClueHost](https://github.com/DanielD2G/ClueHost).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How Clue could solve it. Mockups or links to other apps are welcome.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Tablet
+      description: The device you would use it on, if it matters.

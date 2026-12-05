@@ -11,7 +11,7 @@
 <p><strong>Low-latency game streaming from your PC to an Android tablet.</strong></p>
 
 <p>
-  <a href="https://github.com/DanielD2G/Clue/releases"><img src="https://img.shields.io/badge/version-0.1.0-1A9FFF?style=flat-square" alt="Version 0.1.0"></a>
+  <a href="https://github.com/DanielD2G/Clue/releases/latest"><img src="https://img.shields.io/github/v/release/DanielD2G/Clue?style=flat-square&color=1A9FFF&label=version" alt="Latest release"></a>
   <a href="https://github.com/DanielD2G/Clue/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/DanielD2G/Clue/build-apk.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
   <img src="https://img.shields.io/badge/Android-5.0%2B-3DDC97?style=flat-square&logo=android&logoColor=white" alt="Android 5.0+">
   <a href="ClueClient/LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
@@ -105,7 +105,7 @@ ClueHost captures a virtual screen (or your monitor), encodes it with the GPU's 
 ## Install and pair
 
 1. **Install [ClueHost](https://github.com/DanielD2G/ClueHost#readme)** on your Windows PC.
-2. **Install Clue** on the tablet. Tagged versions attach APKs to [Releases](https://github.com/DanielD2G/Clue/releases) (none tagged yet); every push to `main` builds them as the `clue-apks` artifact of the [Build APK workflow](https://github.com/DanielD2G/Clue/actions/workflows/build-apk.yml). Use the `standard` APK unless your tablet's game mode needs the `game` one.
+2. **Install Clue** on the tablet. Download `clue-<version>-standard.apk` from the [latest release](https://github.com/DanielD2G/Clue/releases/latest) on the tablet and open it (allow installs from your browser or file manager when Android asks), or from a PC run `adb install -r clue-<version>-standard.apk`. Take the `game` APK instead only if your tablet's game mode needs Clue declared as a game (for example Xiaomi Game Turbo). Both install over each other and over earlier releases without losing pairing or settings; each release lists their SHA-256. Builds of every push to `main` are the `clue-apks` artifact of the [Build APK workflow](https://github.com/DanielD2G/Clue/actions/workflows/build-apk.yml).
 3. **Pair.** Open Clue and pick **ClueHost** in the host picker at the top right. Clue shows a 4-digit PIN: type it on the **Pair** page of the ClueHost desktop app (`cluehost-app.exe`) with a name for the tablet, and press <kbd>Enter</kbd>.
 4. **Play.** Choose a launch mode or an app in the Library.
 
