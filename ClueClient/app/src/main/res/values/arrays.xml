@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="resolution_names">
-        <item>@string/resolution_360p</item>
-        <item>@string/resolution_480p</item>
         <item>@string/resolution_720p</item>
         <item>@string/resolution_1080p</item>
         <item>@string/resolution_1440p</item>
         <item>@string/resolution_4k</item>
     </string-array>
 
-    <!-- Keep this in sync with PreferenceConfiguration.isNativeResolution()! -->
+    <!-- Keep this in sync with PreferenceConfiguration.isNativeResolution()!
+         CLUE: 360p and 480p are no longer offered (ClueDefaults.isRemovedResolution); a stored one
+         moves to the native resolution, and isNativeResolution() still treats them as non-native. -->
     <string-array name="resolution_values" translatable="false">
-        <item>640x360</item>
-        <item>854x480</item>
         <item>1280x720</item>
         <item>1920x1080</item>
         <item>2560x1440</item>
@@ -117,21 +115,6 @@
         <item>forceav1</item>
         <item>forceh265</item>
         <item>neverh265</item>
-    </string-array>
-
-    <string-array name="video_frame_pacing_names">
-        <item>@string/pacing_clue</item>
-        <item>@string/pacing_latency</item>
-        <item>@string/pacing_balanced</item>
-        <item>@string/pacing_balanced_alt</item>
-        <item>@string/pacing_smoothness</item>
-    </string-array>
-    <string-array name="video_frame_pacing_values" translatable="false">
-        <item>clue</item>
-        <item>latency</item>
-        <item>balanced</item>
-        <item>cap-fps</item>
-        <item>smoothness</item>
     </string-array>
 
     <string-array name="analog_scrolling_names">

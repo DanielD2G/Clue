@@ -134,25 +134,18 @@ public class UiPreviewActivity extends Activity {
         int input = p.addTab(R.drawable.ic_clue_qm_gamepad, getString(R.string.clue_qm_tab_input));
         p.addCard(input, getString(R.string.clue_qm_card_touch),
                 getString(R.string.clue_qm_state, getString(R.string.clue_qm_mouse_mode), getString(R.string.mouse_mode_multi_touch)),
-                null, () -> list(getString(R.string.game_menu_select_mouse_mode),
-                        getString(R.string.game_menu_switch_touch_sensitivity_model)));
+                null, () -> list(getString(R.string.game_menu_select_mouse_mode)));
         p.addCard(input, getString(R.string.clue_qm_card_controller), getString(R.string.clue_qm_controller_none),
                 getString(R.string.clue_qm_chip_no_controller), null);
         p.addCard(input, getString(R.string.clue_qm_card_onscreen),
                 getString(R.string.clue_qm_state, getString(R.string.clue_qm_onscreen_controller), getString(R.string.clue_qm_off)),
-                null, () -> list(getString(R.string.game_menu_toggle_virtual_model),
-                        getString(R.string.game_menu_toggle_keyboard_model), getString(R.string.game_menu_toggle_floating_button)));
+                null, () -> list(getString(R.string.game_menu_toggle_virtual_model)));
         int perf = p.addTab(R.drawable.ic_clue_meter, getString(R.string.clue_qm_tab_performance));
         p.addCard(perf, getString(R.string.clue_qm_card_overlay), getString(R.string.clue_qm_overlay_meter), null,
                 () -> list(getString(R.string.game_menu_toggle_hud)), true);
-        int display = p.addTab(R.drawable.ic_clue_qm_display, getString(R.string.clue_qm_tab_display));
-        p.addCard(display, getString(R.string.clue_qm_card_view),
-                getString(R.string.clue_qm_state, getString(R.string.clue_qm_pan_zoom), getString(R.string.clue_qm_off)),
-                null, () -> list(getString(R.string.game_menu_enable_zoom_mode), getString(R.string.game_menu_rotate_screen)), true);
         int keys = p.addTab(R.drawable.ic_clue_keyboard, getString(R.string.clue_qm_tab_keys));
         p.addCard(keys, getString(R.string.clue_qm_card_keyboard), getString(R.string.clue_qm_keyboard_summary), null,
-                () -> list(getString(R.string.game_menu_toggle_keyboard),
-                        getString(R.string.game_menu_toggle_virtual_keyboard_model), getString(R.string.game_menu_task_manager)));
+                () -> list(getString(R.string.game_menu_toggle_keyboard), getString(R.string.game_menu_task_manager)));
         p.addCard(keys, getString(R.string.game_menu_send_keys), getString(R.string.clue_qm_keys_summary),
                 getResources().getQuantityString(R.plurals.clue_qm_keys_count, 14, 14),
                 () -> list("ESC", "F11", "ALT + F4", "WIN + D"));

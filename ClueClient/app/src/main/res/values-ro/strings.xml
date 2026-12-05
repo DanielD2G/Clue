@@ -44,7 +44,7 @@
 	Este posibil sa apară această eroare daca folosești o alta aplicație de remote desktop. Încearcă să repornești PC-ul sau să reinstalezi GFE.
     </string>
     <string name="title_decoding_error">Decodorul video s-a închis în mod neașteptat</string>
-    <string name="message_decoding_error">Moonlight s-a închis în mod neașteptat datorită unei incompatibilități cu decodorul video al acestui dispozitiv. Asigură-te ca folosești ultima versiune de GFE. Dacă problema persistă, ajustează setările de streaming.</string>
+    <string name="message_decoding_error">Clue s-a închis în mod neașteptat datorită unei incompatibilități cu decodorul video al acestui dispozitiv. Asigură-te ca folosești ultima versiune de GFE. Dacă problema persistă, ajustează setările de streaming.</string>
     <string name="title_decoding_reset">Resetează setările video</string>
     <string name="message_decoding_reset">Decodorul video al acestui dispozitiv continuă să se blocheze folosind setările video curente. Au fost resetate cele implicite.</string>
     <string name="error_usb_prohibited">Accesul USB este interzis de către administratorul dispozitivului. Verifică setarile Knox sau MDM.</string>
@@ -54,9 +54,6 @@
     <string name="conn_establishing_title">Se stabilește conexiunea</string>
     <string name="conn_establishing_msg">Se pornește conexiunea</string>
     <string name="conn_metered">Atenție: Conexiunea ta curentă este contorizată!</string>
-    <string name="conn_client_latency">Latența medie a decodării cadrelor:</string>
-    <string name="conn_client_latency_hw">latența decodorului hardware:</string>
-    <string name="conn_hardware_latency">Latența medie a decodării cadrelor (hardware):</string>
     <string name="conn_starting">Se pornește</string>
     <string name="conn_error_title">Eroare la conectare</string>
     <string name="conn_error_msg">Pornirea a eșuat</string>
@@ -113,8 +110,6 @@
     <string name="summary_fps_list">Crește-o pentru a îmbunătăți fluiditatea imaginilor. Descrește-o pentru dispozitive neperformante sau conexiune slabă.</string>
     <string name="title_seekbar_bitrate">Rata de biți</string>
     <string name="summary_seekbar_bitrate">Crește-o pentru a îmbunătăți calitatea imaginilor. Descrește-o pentru dispozitive neperformante sau conexiune slabă.</string>
-    <string name="title_unlock_fps">Deblochează toate ratele de cadre posibile</string>
-    <string name="summary_unlock_fps">Fluxul video de rate mai mari poate reduce latența folosind dispozitive performante, dar poate introduce erori daca nu sunt suportate.</string>
     <string name="title_checkbox_stretch_video">Întindeți video pe ecranul complet</string>
     <string name="title_checkbox_disable_warnings">Dezactivează mesajele de avertizare</string>
     <string name="summary_checkbox_disable_warnings">Dezactivează mesajele de avertizare privind rețeaua în timpul conexiunii</string>
@@ -133,7 +128,7 @@
     <string name="title_checkbox_xb1_driver">Driver pentru controllerele de Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Activează un driver USB pentru dispozitivele fără suport nativ pentru controllere Xbox</string>
     <string name="title_checkbox_usb_bind_all">Inlocuiește driverul implicit pentru controllere</string>
-    <string name="summary_checkbox_usb_bind_all">Forțează driverul USB Moonlight să preia toate controllerele Xbox suportate</string>
+    <string name="summary_checkbox_usb_bind_all">Forțează driverul USB Clue să preia toate controllerele Xbox suportate</string>
     <string name="title_checkbox_mouse_emulation">Simulează mouse cu controllerul</string>
     <string name="summary_checkbox_mouse_emulation">Apăsarea lungă pe butonul Start schimba modul de operare a controllerului în modul mouse.</string>
     <string name="title_checkbox_mouse_nav_buttons">Activează butoanele de înainte și înapoi ale mousului</string>
@@ -150,23 +145,16 @@
     <string name="dialog_title_reset_osc">Resetarea schemei de controale</string>
     <string name="dialog_text_reset_osc">Sigur dorești să ștergi schema salvată a controalelor de pe ecran?</string>
     <string name="toast_reset_osc_success">Controalele de pe ecran au fost resetate la setarile implicite</string>
-    <string name="title_osc_opacity">Modifică opacitatea controalelor de pe ecran</string>
     <string name="summary_osc_opacity">Ajustează gradul de transparență al controalelor de pe ecran</string>
     <string name="dialog_title_osc_opacity">Modifică opacitatea</string>
     <string name="suffix_osc_opacity">%</string>
     <string name="category_ui_settings">Setari UI</string>
     <string name="title_language_list">Limba (Language)</string>
-    <string name="summary_language_list">Limba folosită de către Moonlight</string>
-    <string name="title_checkbox_small_icon_mode">Folosește iconițe mici</string>
-    <string name="summary_checkbox_small_icon_mode">Iconițele folosite în grile vor fi mici pentru a încăpea mai multe odata</string>
+    <string name="summary_language_list">Limba folosită de către Clue</string>
     <string name="category_host_settings">Setările PC-ului gazdă</string>
-    <string name="title_checkbox_enable_sops">Optimizarea setărilor de joc</string>
-    <string name="summary_checkbox_enable_sops">Permite GFE să modifice setările jocurilor pentru experiența optimă</string>
     <string name="title_checkbox_host_audio">Redă audio si pe PC</string>
     <string name="summary_checkbox_host_audio">Sunetul se va auzi atat pe acest dispozitiv cât și pe PC</string>
     <string name="category_advanced_settings">Setări avansate</string>
-    <string name="title_disable_frame_drop">Nu pierde cadre intenționat</string>
-    <string name="summary_disable_frame_drop">Poate să reducă micro-stuttering pe anumite device-uri, dar s-ar putea să crească latența</string>
     <string name="title_video_format">Modifica setările HEVC</string>
     <string name="summary_video_format">HEVC funcționează cu o conexiune mai slaba, dar necesită un dispozitiv recent, performant</string>
     <string name="title_enable_hdr">Activează HDR (Experimental)</string>

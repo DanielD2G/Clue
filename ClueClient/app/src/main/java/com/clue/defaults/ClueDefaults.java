@@ -10,6 +10,8 @@ public final class ClueDefaults {
     /** Top of the bitrate slider (keep in sync with android:max in res/xml/preferences.xml). */
     public static final int MAX_BITRATE_KBPS = 300000;
     public static final String FRAME_PACING = "clue";
+    /** One-shot migration flag: every install moves to {@link #FRAME_PACING}, which has no settings row. */
+    public static final String PACING_FIXED_MIGRATION_PREF = "clue_pacing_v3";
     public static final boolean PERF_OVERLAY = true;
 
     /** Frame rates offered by the settings list (keep in sync with fps_values in res/values/arrays.xml). */
@@ -57,6 +59,15 @@ public final class ClueDefaults {
             return nativeFps;
         }
         return null;
+    }
+
+    /**
+     * Whether a stored resolution is one the settings list no longer offers (360p and 480p, also in
+     * upstream's legacy "360p"/"480p" form). Such a value is replaced by the native resolution.
+     */
+    public static boolean isRemovedResolution(String resolution) {
+        return resolution != null && (resolution.equals("640x360") || resolution.equals("854x480")
+                || resolution.equalsIgnoreCase("360p") || resolution.equalsIgnoreCase("480p"));
     }
 
     /** Native resolution string in landscape orientation, e.g. "2560x1600". */

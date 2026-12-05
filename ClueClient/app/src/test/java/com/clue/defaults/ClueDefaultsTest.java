@@ -1,6 +1,7 @@
 package com.clue.defaults;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -11,6 +12,17 @@ public class ClueDefaultsTest {
     public void nativeResolutionIsLandscape() {
         assertEquals("2560x1600", ClueDefaults.nativeResolution(1600, 2560));
         assertEquals("2560x1600", ClueDefaults.nativeResolution(2560, 1600));
+    }
+
+    @Test
+    public void removedResolutionsAreRecognized() {
+        assertTrue(ClueDefaults.isRemovedResolution("640x360"));
+        assertTrue(ClueDefaults.isRemovedResolution("854x480"));
+        assertTrue(ClueDefaults.isRemovedResolution("360p"));
+        assertTrue(ClueDefaults.isRemovedResolution("480P"));
+        assertFalse(ClueDefaults.isRemovedResolution("1280x720"));
+        assertFalse(ClueDefaults.isRemovedResolution("2560x1600"));
+        assertFalse(ClueDefaults.isRemovedResolution(null));
     }
 
     @Test

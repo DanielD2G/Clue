@@ -554,7 +554,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .setRefreshRate(chosenFrameRate)
                 .setApp(app)
                 .setBitrate(prefConfig.bitrate)
-                .setEnableSops(prefConfig.enableSops)
+                // CLUE: SOPS stays on (StreamConfiguration default); ClueHost only passes it to the launched app as an env var
                 .enableLocalAudioPlayback(prefConfig.playHostAudio)
                 .setMaxPacketSize(1392)
                 .setRemoteConfiguration(StreamConfiguration.STREAM_CFG_AUTO) // NvConnection will perform LAN and VPN detection
@@ -830,9 +830,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     private boolean mayReduceRefreshRate() {
+        // CLUE: upstream also allowed it in balanced mode behind "Allow refresh rate reduction", which is gone (off)
         return prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_CAP_FPS ||
-                prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
-                (prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED && prefConfig.reduceRefreshRate);
+                prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS;
     }
 
     private float prepareDisplayForRendering() {
@@ -1135,53 +1135,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         if (conn != null) {
-            int videoFormat = decoderRenderer.getActiveVideoFormat();
-
             displayedFailureDialog = true;
             stopConnection();
 
-            if (prefConfig.enableLatencyToast) {
-                int averageEndToEndLat = decoderRenderer.getAverageEndToEndLatency();
-                int averageDecoderLat = decoderRenderer.getAverageDecoderLatency();
-                String message = null;
-                if (averageEndToEndLat > 0) {
-                    message = getResources().getString(R.string.conn_client_latency)+" "+averageEndToEndLat+" ms";
-                    if (averageDecoderLat > 0) {
-                        message += " ("+getResources().getString(R.string.conn_client_latency_hw)+" "+averageDecoderLat+" ms)";
-                    }
-                }
-                else if (averageDecoderLat > 0) {
-                    message = getResources().getString(R.string.conn_hardware_latency)+" "+averageDecoderLat+" ms";
-                }
-
-                // Add the video codec to the post-stream toast
-                if (message != null) {
-                    message += " [";
-
-                    if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
-                        message += "H.264";
-                    }
-                    else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0) {
-                        message += "HEVC";
-                    }
-                    else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
-                        message += "AV1";
-                    }
-                    else {
-                        message += "UNKNOWN";
-                    }
-
-                    if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0) {
-                        message += " HDR";
-                    }
-
-                    message += "]";
-                }
-
-                if (message != null) {
-                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-                }
-            }
+            // CLUE: no post-stream latency toast; the performance overlay shows live latency
 
             // Clear the tombstone count if we terminated normally
             if (!reportedCrash && tombstonePrefs.getInt("CrashCount", 0) != 0) {
@@ -2157,7 +2114,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                                 toggleKeyboard();
                                 return true;
                             } else if (currentEventTime - fourFingerDownTime < FOUR_FINGER_TAP_THRESHOLD) {
-                                toggleFullKeyboard(); // CLUE: as Artemis (still a stub until the full keyboard is ported)
+                                // CLUE: in Artemis this opens the full on-screen keyboard, which isn't ported; the tap is
+                                // still consumed so it does nothing else
                                 return true;
                             } else if (currentEventTime - fiveFingerDownTime < FIVE_FINGER_TAP_THRESHOLD) {
                                 if (prefConfig.enableBackMenu) { // CLUE: as Artemis
@@ -2260,7 +2218,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     fiveFingerDownTime = 0;
                     break;
                 } else if (pointerCount == 4 && fourFingerDownTime > 0 && currentEventTime - fourFingerDownTime < FOUR_FINGER_TAP_THRESHOLD) {
-                    toggleFullKeyboard(); // CLUE: as Artemis (still a stub until the full keyboard is ported)
+                    // CLUE: in Artemis this opens the full on-screen keyboard, which isn't ported; the tap is
+                    // still consumed so it does nothing else
                     fourFingerDownTime = 0;
                     break;
                 } else if (pointerCount == 3 && threeFingerDownTime > 0 && currentEventTime - threeFingerDownTime < THREE_FINGER_TAP_THRESHOLD) {
@@ -2836,7 +2795,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 clueTraceSession = com.clue.trace.TraceSession.start(Game.this, clueMeta);
             }
 
-            conn.start(new AndroidAudioRenderer(Game.this, prefConfig.enableAudioFx),
+            conn.start(new AndroidAudioRenderer(Game.this),
                     decoderRenderer, Game.this);
         }
     }
@@ -3369,45 +3328,5 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
         prefConfig.onscreenController = virtualController.switchShowHide() != 0;
-    }
-
-
-    private void clueComingSoon() {
-        Toast.makeText(this, getString(R.string.game_menu_coming_soon), Toast.LENGTH_SHORT).show();
-    }
-
-    // CLUE: TODO port from Artemis (pan/zoom mode)
-    public boolean isZoomModeEnabled() {
-        return false;
-    }
-
-    // CLUE: TODO port from Artemis (pan/zoom mode)
-    public void toggleZoomMode() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (rotate screen)
-    public void rotateScreen() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (floating menu button)
-    public void toggleFloatingButtonVisibility() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (on-screen special keys, KeyBoardController)
-    public void toggleKeyboardController() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (on-screen full keyboard, KeyBoardLayoutController)
-    public void toggleFullKeyboard() {
-        clueComingSoon();
-    }
-
-    // CLUE: TODO port from Artemis (touch sensitivity)
-    public void switchTouchSensitivity() {
-        clueComingSoon();
     }
 }

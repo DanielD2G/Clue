@@ -29,13 +29,6 @@
             android:summary="@string/summary_seekbar_bitrate"
             android:text="@string/suffix_seekbar_bitrate_mbps"
             android:title="@string/title_seekbar_bitrate" />
-        <ListPreference
-            android:key="frame_pacing"
-            android:title="@string/title_frame_pacing"
-            android:entries="@array/video_frame_pacing_names"
-            android:entryValues="@array/video_frame_pacing_values"
-            android:summary="@string/summary_frame_pacing"
-            android:defaultValue="balanced" />
         <CheckBoxPreference
             android:key="checkbox_stretch_video"
             android:title="@string/title_checkbox_stretch_video"
@@ -49,11 +42,6 @@
             android:entries="@array/audio_config_names"
             android:entryValues="@array/audio_config_values"
             android:defaultValue="2" />
-        <CheckBoxPreference
-            android:key="checkbox_enable_audiofx"
-            android:title="@string/title_checkbox_enable_audiofx"
-            android:summary="@string/summary_checkbox_enable_audiofx"
-            android:defaultValue="false" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_gamepad_settings"
         android:key="category_gamepad_settings">
@@ -209,11 +197,6 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_host_settings">
         <CheckBoxPreference
-            android:key="checkbox_enable_sops"
-            android:title="@string/title_checkbox_enable_sops"
-            android:summary="@string/summary_checkbox_enable_sops"
-            android:defaultValue="true" />
-        <CheckBoxPreference
             android:key="checkbox_host_audio"
             android:title="@string/title_checkbox_host_audio"
             android:summary="@string/summary_checkbox_host_audio"
@@ -233,10 +216,6 @@
             android:entryValues="@array/language_values"
             android:summary="@string/summary_language_list"
             android:defaultValue="default" />
-        <com.limelight.preferences.SmallIconCheckboxPreference
-            android:key="checkbox_small_icon_mode"
-            android:title="@string/title_checkbox_small_icon_mode"
-            android:summary="@string/summary_checkbox_small_icon_mode" />
         <!-- CLUE: game menu on back (Artemis) -->
         <CheckBoxPreference
             android:key="checkbox_enable_quit_dialog"
@@ -284,16 +263,6 @@
     <PreferenceCategory android:title="@string/category_advanced_settings"
         android:key="category_advanced_settings">
         <CheckBoxPreference
-            android:key="checkbox_unlock_fps"
-            android:title="@string/title_unlock_fps"
-            android:summary="@string/summary_unlock_fps"
-            android:defaultValue="false" />
-        <CheckBoxPreference
-            android:key="checkbox_reduce_refresh_rate"
-            android:title="@string/title_checkbox_reduce_refresh_rate"
-            android:summary="@string/summary_checkbox_reduce_refresh_rate"
-            android:defaultValue="false" />
-        <CheckBoxPreference
             android:key="checkbox_disable_warnings"
             android:title="@string/title_checkbox_disable_warnings"
             android:summary="@string/summary_checkbox_disable_warnings"
@@ -320,27 +289,7 @@
             android:title="@string/title_enable_perf_overlay"
             android:summary="@string/summary_enable_perf_overlay"
             android:defaultValue="true"/>
-        <CheckBoxPreference
-            android:key="checkbox_enable_post_stream_toast"
-            android:title="@string/title_enable_post_stream_toast"
-            android:summary="@string/summary_enable_post_stream_toast"
-            android:defaultValue="false"/>
     </PreferenceCategory>
-    <!--PreferenceCategory android:title="@string/category_help"
-        android:key="category_help">
-        <com.limelight.preferences.WebLauncherPreference
-            android:title="@string/title_setup_guide"
-            android:summary="@string/summary_setup_guide"
-            url="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md"/>
-        <com.limelight.preferences.WebLauncherPreference
-            android:title="@string/title_troubleshooting"
-            android:summary="@string/summary_troubleshooting"
-            url="https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md"/>
-        <com.limelight.preferences.WebLauncherPreference
-            android:title="@string/title_privacy_policy"
-            android:summary="@string/summary_privacy_policy"
-            url="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"/>
-    </PreferenceCategory-->
     <!-- CLUE: attribution required by GPL-3.0 and by the fork rules -->
     <PreferenceCategory android:title="Clue"
         android:key="category_clue_about">
@@ -354,11 +303,11 @@
             android:title="About Clue"
             android:summary="Clue 0.1.0, based on Moonlight 12.2 (GPL-3.0). github.com/DanielD2G/Clue · github.com/moonlight-stream/moonlight-android"
             url="https://github.com/DanielD2G/Clue#readme"/>
-        <!-- CLUE: the help category above is hidden, so the privacy policy lives here -->
+        <!-- CLUE: the privacy policy lives here; the setup guide opens from the rail's Help -->
         <com.limelight.preferences.WebLauncherPreference
             android:key="clue_privacy"
             android:title="@string/title_privacy_policy"
-            android:summary="What Clue keeps on this device and sends over the network"
+            android:summary="@string/summary_privacy_policy"
             url="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md"/>
     </PreferenceCategory>
 </PreferenceScreen>
