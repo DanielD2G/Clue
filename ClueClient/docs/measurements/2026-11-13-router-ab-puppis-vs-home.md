@@ -1,32 +1,32 @@
-# 2026-11-13 — Puppis S1 contra el router de casa (Legion TB323FU)
+# 2026-11-13 — Puppis S1 vs the home router (Legion TB323FU)
 
-**Cliente:** Lenovo Legion Tab TB323FU, Clue con la selección de camino más corto (rama `fix/shortest-path-host-address`).
-**Host:** Vibepollo en la RTX 5080, "Clue Bitrate Test", HEVC 150 Mbps, 165 fps (P1).
-**Redes:**
-- **Puppis:** PrismPulse, canal 149 a 80 MHz. PC por USB-Ethernet (`192.168.137.102`).
-- **Casa:** Alexneitor, canal 36 a 160 MHz. PC por cable al router (`192.168.0.137`).
-Clue eligió solo la dirección directa en cada red.
-**Protocolo:** `tools/sweep.sh 120 "forceh265 150000 165"`, intercalado Puppis, casa, Puppis, casa. En paralelo, ping ICMP del PC a la tablet a 50 Hz (se descartan los primeros 10 s). Script y datos crudos en `traces/router-ab/`.
+**Client:** Lenovo Legion Tab TB323FU, Clue with shortest-path selection (branch `fix/shortest-path-host-address`).
+**Host:** Vibepollo on the RTX 5080, "Clue Bitrate Test", HEVC 150 Mbps, 165 fps (P1).
+**Networks:**
+- **Puppis:** PrismPulse, channel 149 at 80 MHz. PC over USB-Ethernet (`192.168.137.102`).
+- **Home:** Alexneitor, channel 36 at 160 MHz. PC wired to the router (`192.168.0.137`).
+Clue picked only the direct address on each network.
+**Protocol:** `tools/sweep.sh 120 "forceh265 150000 165"`, interleaved Puppis, home, Puppis, home. In parallel, ICMP ping from the PC to the tablet at 50 Hz (the first 10 s are discarded). Script and raw data in `traces/router-ab/`.
 
-## Resultados
+## Results
 
-| Corrida | Enlace bajada | Completo→pantalla p50 / p95 / p99 | Red+ensamblado p95 / p99 | Cadencia SF 1x | No presentados | Ping p50 / p95 / p99 / máx | Ping > 20 ms | Pérdida ping |
+| Run | Downlink | Complete→screen p50 / p95 / p99 | Net+assembly p95 / p99 | SF cadence 1x | Not presented | Ping p50 / p95 / p99 / max | Ping > 20 ms | Ping loss |
 |---|---|---|---|---|---|---|---|---|
 | puppis-1 | ~1050 Mbps | 17.19 / 19.60 / 20.24 | 0.78 / 2.04 | 99.4% | 9 | 3.8 / 5.7 / 7.7 / 42 | 0.05% | 0.02% |
 | home-1 | ~2400 Mbps | 17.68 / 21.04 / 21.92 | 1.26 / 2.38 | 98.9% | 11 | 3.7 / 6.4 / 10.2 / 71 | 0.05% | 0% |
 | puppis-2 | ~1030 Mbps | 17.49 / 21.80 / 22.76 | 1.15 / 2.54 | 98.8% | 10 | 3.8 / 5.7 / 7.5 / 103 | 0.08% | 0.02% |
 | home-2 | ~2400 Mbps | 17.44 / 20.52 / 21.60 | 0.75 / 1.77 | 98.2% | 52 | 3.8 / 8.3 / 19.7 / 90 | 0.95% | 0.14% |
 
-(ms. "Completo→pantalla" es la métrica programada de TraceAnalyze; ver la nota en `2026-11-08-tb323fu-165hz.md`. Trazas: `traces/20261113-133216`, `-133717`, `-134019`, `-134313`.)
+(ms. "Complete→screen" is TraceAnalyze's scheduled metric; see the note in `2026-11-08-tb323fu-165hz.md`. Traces: `traces/20261113-133216`, `-133717`, `-134019`, `-134313`.)
 
-## Lectura
+## Reading
 
-- **En la mediana no hay diferencia.** El frame completo llega a la pantalla en 17.2–17.7 ms en las dos redes, y el ping p50 es 3.7–3.8 ms en ambas. A 150 Mbps, los dos enlaces sobran: el de casa tiene más capacidad (160 MHz), pero no se usa.
-- **La cola es más estable en el Puppis.** El ping p95/p99 da 5.7 / 7.5–7.7 ms en el Puppis contra 6.4–8.3 / 10.2–19.7 ms en casa. home-2 tuvo 0.95% de pings por encima de 20 ms, 0.14% de pérdida, 52 frames sin presentar y la peor cadencia (98.2%). El canal 149 del Puppis está libre; el canal 36 de casa lo comparten el resto de los equipos de la casa y los AP vecinos.
-- La variación entre corridas de la misma red (puppis-1 contra puppis-2) es del mismo orden que la diferencia entre redes en la mediana. Solo la cola de ping de casa se separa de forma consistente.
+- **At the median there is no difference.** The complete frame reaches the screen in 17.2–17.7 ms on both networks, and the ping p50 is 3.7–3.8 ms on both. At 150 Mbps, both links have plenty to spare: the home one has more capacity (160 MHz), but it goes unused.
+- **The tail is more stable on the Puppis.** Ping p95/p99 is 5.7 / 7.5–7.7 ms on the Puppis vs 6.4–8.3 / 10.2–19.7 ms at home. home-2 had 0.95% of pings above 20 ms, 0.14% loss, 52 frames not presented and the worst cadence (98.2%). The Puppis's channel 149 is free; the home channel 36 is shared by the rest of the devices in the house and the neighboring APs.
+- The run-to-run variation on the same network (puppis-1 vs puppis-2) is of the same order as the difference between networks at the median. Only the home ping tail separates consistently.
 
-## Límites
+## Limits
 
-- Dos corridas por red, en un solo horario. La congestión de la red de casa depende de la hora.
-- El ping es RTT ICMP desde el PC: aproxima la latencia de red, pero no es la latencia de un sentido del video.
-- Los p99 de queue→present de 90–291 ms son artefactos de las capturas de frametimeline (igual que el 2026-11-08), no frames reales.
+- Two runs per network, at a single time of day. Congestion on the home network depends on the time.
+- The ping is ICMP RTT from the PC: it approximates network latency, but it is not the one-way latency of the video.
+- The queue→present p99s of 90–291 ms are artifacts of the frametimeline captures (same as on 2026-11-08), not real frames.

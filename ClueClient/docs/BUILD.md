@@ -1,6 +1,6 @@
-# Cómo compilar Clue (Windows)
+# How to build Clue (Windows)
 
-Pasos para preparar la máquina de build. Se probaron en Windows 11 con Git Bash.
+Steps to set up the build machine. They were tested on Windows 11 with Git Bash.
 
 1. **JDK 21:**
 
@@ -8,88 +8,88 @@ Pasos para preparar la máquina de build. Se probaron en Windows 11 con Git Bash
    winget install --id EclipseAdoptium.Temurin.21.JDK -e
    ```
 
-   Después, apuntá `JAVA_HOME` a `C:\Program Files\Eclipse Adoptium\jdk-21.*-hotspot`.
+   Then point `JAVA_HOME` to `C:\Program Files\Eclipse Adoptium\jdk-21.*-hotspot`.
 
-2. **Android command-line tools.** Descargá `commandlinetools-win-*_latest.zip` de `https://dl.google.com/android/repository/` y descomprimilo de modo que quede `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat`.
+2. **Android command-line tools.** Download `commandlinetools-win-*_latest.zip` from `https://dl.google.com/android/repository/` and unzip it so that you end up with `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat`.
 
-3. **Licencias del SDK.** Tenés que leerlas y aceptarlas vos:
+3. **SDK licenses.** You have to read and accept them yourself:
 
    ```powershell
    & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat" --licenses
    ```
 
-4. **Paquetes del SDK:**
+4. **SDK packages:**
 
    ```powershell
    sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
    ```
 
-5. **`ClueClient/local.properties`.** No se versiona. Contiene una sola línea:
+5. **`ClueClient/local.properties`.** It is not under version control. It contains a single line:
 
    ```
-   sdk.dir=C\:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
+   sdk.dir=C\:\\Users\\<user>\\AppData\\Local\\Android\\Sdk
    ```
 
-6. **Build de debug:**
+6. **Debug build:**
 
    ```bash
    cd ClueClient && ./gradlew :app:assembleNonRootDebug
    ```
 
-   El APK queda en `app/build/outputs/apk/nonRoot/debug/`.
+   The APK ends up in `app/build/outputs/apk/nonRoot/debug/`.
 
-Los tests de JVM se corren con:
+The JVM tests are run with:
 
 ```bash
 ./gradlew :app:testNonRootDebugUnitTest
 ```
 
-## Instalar en la tablet
+## Installing on the tablet
 
-Para compilar e instalar la release en el dispositivo conectado:
+To build and install the release on the connected device:
 
 ```bash
 tools/build-install.sh release
 ```
 
-En HyperOS (Xiaomi/POCO) hay que activar "Instalar vía USB" en las opciones de desarrollador. Además, la primera vez hay que aceptar en la tablet el aviso de instalación; si no se activa esa opción, la instalación falla con `INSTALL_FAILED_USER_RESTRICTED`.
+On HyperOS (Xiaomi/POCO) you have to turn on "Instalar vía USB" ("Install via USB") in the developer options. Also, the first time you have to accept the install prompt on the tablet; if that option is not turned on, the install fails with `INSTALL_FAILED_USER_RESTRICTED`.
 
-## Variantes: estándar y "game"
+## Variants: standard and "game"
 
-- **Estándar** (`./gradlew :app:assembleNonRootRelease`): sin `android:isGame` ni `appCategory="game"`. Es la predeterminada, porque Legion Space de Lenovo limita a 120 Hz a las apps de juego (ver `docs/measurements/2026-11-08-tb323fu-165hz.md`).
-- **Game** (`./gradlew :app:assembleNonRootRelease -PclueGameCategory`): suma `src/gameCategory/AndroidManifest.xml` encima del manifest principal y declara la app como juego. Sirve para los modos de juego de otros fabricantes, por ejemplo Game Turbo en Xiaomi.
+- **Standard** (`./gradlew :app:assembleNonRootRelease`): no `android:isGame` and no `appCategory="game"`. It is the default, because Lenovo's Legion Space caps game apps at 120 Hz (see `docs/measurements/2026-11-08-tb323fu-165hz.md`).
+- **Game** (`./gradlew :app:assembleNonRootRelease -PclueGameCategory`): adds `src/gameCategory/AndroidManifest.xml` on top of the main manifest and declares the app as a game. It is meant for other manufacturers' game modes, for example Game Turbo on Xiaomi.
 
-Las dos tienen el mismo `applicationId`: si están firmadas con la misma clave, una se instala encima de la otra sin perder los datos ni el emparejamiento.
+Both have the same `applicationId`: if they are signed with the same key, one installs on top of the other without losing data or pairing.
 
-## Versión
+## Version
 
-La versión vive en un solo lugar: `clueVersion` en `ClueClient/gradle.properties` (hoy `0.1.0`).
+The version lives in a single place: `clueVersion` in `ClueClient/gradle.properties` (currently `0.1.0`).
 
-- `versionName` es `clueVersion` tal cual, y "Acerca de Clue" (Ajustes → Clue) la muestra.
-- `versionCode` se calcula en `app/build.gradle` como `MAYOR*1000000 + MENOR*10000 + PARCHE*100 + N`, donde `N` es el número de candidata (`-rc.N`, de 1 a 98) o 99 para la versión final. Por ejemplo, `0.1.0-rc.1` da 10001 y `0.1.0` da 10099. Cada versión se instala encima de la anterior. Los builds anteriores a 0.1.0 tenían `versionCode` 1.
-- Para una candidata no se toca el archivo: CI pasa `-PclueVersion=0.1.0-rc.1`.
+- `versionName` is `clueVersion` as is, and "About Clue" (Settings → Clue) shows it.
+- `versionCode` is computed in `app/build.gradle` as `MAJOR*1000000 + MINOR*10000 + PATCH*100 + N`, where `N` is the release candidate number (`-rc.N`, from 1 to 98) or 99 for the final version. For example, `0.1.0-rc.1` gives 10001 and `0.1.0` gives 10099. Each version installs on top of the previous one. Builds before 0.1.0 had `versionCode` 1.
+- For a release candidate the file is not touched: CI passes `-PclueVersion=0.1.0-rc.1`.
 
 ## CI (GitHub Actions)
 
-`.github/workflows/build-apk.yml`, en la raíz del repo, corre en cada push a `main`, en cada PR y a mano (`workflow_dispatch`):
+`.github/workflows/build-apk.yml`, at the repo root, runs on every push to `main`, on every PR and manually (`workflow_dispatch`):
 
-1. Corre los tests de JVM.
-2. Compila las dos variantes de release.
-3. Comprueba cada APK: que solo la "game" declare `isGame`, que el paquete sea `com.clue.client`, la versión y la firma (`apksigner`).
-4. Sube `clue-<versión>-standard.apk`, `clue-<versión>-game.apk` y `SHA256SUMS.txt` como artefacto `clue-apks` de la corrida.
+1. Runs the JVM tests.
+2. Builds both release variants.
+3. Checks each APK: that only the "game" one declares `isGame`, that the package is `com.clue.client`, the version and the signature (`apksigner`).
+4. Uploads `clue-<version>-standard.apk`, `clue-<version>-game.apk` and `SHA256SUMS.txt` as the run's `clue-apks` artifact.
 
-## Publicar una versión
+## Publishing a version
 
-1. Si es una versión nueva, subí `clueVersion` en `gradle.properties` y mergealo a `main`.
-2. Generá el release, de una de estas dos formas:
-   - Pusheá un tag: `git tag v0.1.0 && git push origin v0.1.0` (o `v0.1.0-rc.1` para una candidata).
-   - O corré el workflow a mano con la versión, sin crear el tag: `gh workflow run build-apk.yml -R DanielD2G/Clue --ref main -f version=0.1.0`.
-3. CI compila con esa versión exacta y crea un release **en borrador** `v<versión>`, con los dos APK, `SHA256SUMS.txt` y notas (qué APK usar, cómo instalar, SHA-256 y los PR desde el release anterior; el primero lista todos los PR mergeados hasta ese momento). Las candidatas `-rc.N` se marcan como prerelease.
-4. Revisá el borrador en [Releases](https://github.com/DanielD2G/Clue/releases) y publicalo a mano. Si no había tag, GitHub lo crea al publicar, sobre el commit que se compiló.
+1. If it is a new version, bump `clueVersion` in `gradle.properties` and merge it into `main`.
+2. Create the release, in one of these two ways:
+   - Push a tag: `git tag v0.1.0 && git push origin v0.1.0` (or `v0.1.0-rc.1` for a release candidate).
+   - Or run the workflow manually with the version, without creating the tag: `gh workflow run build-apk.yml -R DanielD2G/Clue --ref main -f version=0.1.0`.
+3. CI builds with that exact version and creates a **draft** release `v<version>`, with both APKs, `SHA256SUMS.txt` and notes (which APK to use, how to install, SHA-256 and the PRs since the previous release; the first one lists every PR merged up to that point). `-rc.N` candidates are marked as prerelease.
+4. Review the draft in [Releases](https://github.com/DanielD2G/Clue/releases) and publish it manually. If there was no tag, GitHub creates it on publish, on the commit that was built.
 
-La versión del tag tiene que coincidir con `clueVersion` (sin el `-rc.N`); si no, el workflow falla. Si se vuelve a correr para una versión que todavía es borrador, reemplaza ese borrador; si ya está publicada, falla.
+The tag version has to match `clueVersion` (without the `-rc.N`); otherwise the workflow fails. If it is run again for a version that is still a draft, it replaces that draft; if it is already published, it fails.
 
-**Firma.** Para que los APK de CI se puedan instalar encima de una instalación existente, hacen falta cuatro secrets en el repo (Settings → Secrets and variables → Actions). Ya están cargados desde noviembre de 2026. Si hubiera que volver a cargarlos, lo hace el dueño del repo, con la misma clave de siempre:
+**Signing.** For the CI APKs to install on top of an existing install, the repo needs four secrets (Settings → Secrets and variables → Actions). They have been set since November 2026. If they ever had to be set again, the repo owner does it, with the same key as always:
 
 ```bash
 base64 -w0 ClueClient/clue-release.jks | gh secret set CLUE_KEYSTORE_BASE64 -R DanielD2G/Clue
@@ -98,4 +98,4 @@ gh secret set CLUE_KEY_ALIAS -R DanielD2G/Clue
 gh secret set CLUE_KEY_PASSWORD -R DanielD2G/Clue
 ```
 
-(Los tres últimos piden el valor por teclado; son los mismos que están en `keystore.properties`). Sin esos secrets, los builds de ramas se firman con la clave de debug y el nombre del APK termina en `-debugsigned`: se pueden instalar en un equipo limpio, pero no encima de la release. Un release sin esos secrets falla en vez de salir con la firma equivocada.
+(The last three prompt for the value on the keyboard; they are the same ones that are in `keystore.properties`.) Without those secrets, branch builds are signed with the debug key and the APK name ends in `-debugsigned`: they can be installed on a clean device, but not on top of the release. A release without those secrets fails instead of going out with the wrong signature.

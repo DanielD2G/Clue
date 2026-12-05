@@ -1671,34 +1671,34 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     clueStats.compute(clueSession.frames(), clueSession.input(),
                             1_000_000_000L / Math.max(1, refreshRate));
                     sb.append(String.format(java.util.Locale.US,
-                            "\nClue red+ensamblado %.1f/%.1f · decode %.1f/%.1f · a pantalla %.1f/%.1f ms (p50/p99)",
+                            "\nClue net+assembly %.1f/%.1f · decode %.1f/%.1f · to screen %.1f/%.1f ms (p50/p99)",
                             clueStats.netP50(), clueStats.netP99(),
                             clueStats.decodeP50(), clueStats.decodeP99(),
                             clueStats.toPresentP50(), clueStats.toPresentP99()));
                     sb.append(String.format(java.util.Locale.US,
-                            "\nRepetidos %.1f%% · no presentados %.1f%% · audio descartado %d",
+                            "\nRepeated %.1f%% · not presented %.1f%% · audio dropped %d",
                             clueStats.repeatedPct(), clueStats.unpresentedPct(),
                             clueSession.counters().audioPacketsDropped.get()));
                     long clueAudioUs = clueSession.counters().audioOutputLatencyUs();
                     if (clueAudioUs >= 0) {
-                        sb.append(String.format(java.util.Locale.US, " · audio %.1f ms, %d cortes",
+                        sb.append(String.format(java.util.Locale.US, " · audio %.1f ms, %d dropouts",
                                 clueAudioUs / 1000.0, clueSession.counters().audioUnderruns.get()));
                     }
                     sb.append(String.format(java.util.Locale.US,
-                            "\nEntrada→envío %.2f/%.2f ms (p50/p99)",
+                            "\nInput→send %.2f/%.2f ms (p50/p99)",
                             clueStats.inputSendP50(), clueStats.inputSendP99()));
                     clueSession.drainInputWire();
                     int wireN = clueSession.recentInputWireNs(0, clueWireScratch);
                     if (wireN > 0) {
                         java.util.Arrays.sort(clueWireScratch, 0, wireN);
                         sb.append(String.format(java.util.Locale.US,
-                                "\nEncolado→aire %.2f/%.2f ms (p50/p99, %d paquetes)",
+                                "\nQueued→air %.2f/%.2f ms (p50/p99, %d packets)",
                                 clueWireScratch[wireN / 2] / 1e6,
                                 clueWireScratch[Math.min(wireN - 1, (int) (wireN * 0.99))] / 1e6, wireN));
                     }
                     if (clueMode()) {
                         sb.append(String.format(java.util.Locale.US,
-                                "\nPresentador Clue: margen %.2f ms · remapeos %d",
+                                "\nClue presenter: margin %.2f ms · remaps %d",
                                 cluePolicy.marginNs() / 1e6, cluePolicy.remaps()));
                     }
                 }

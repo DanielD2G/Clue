@@ -48,15 +48,15 @@ public class TraceAnalyze {
     }
 
     static final class Result {
-        final Stage net = new Stage("red+ensamblado");
-        final Stage completeToDecodeIn = new Stage("completo->entrada decoder");
-        final Stage decode = new Stage("decodificacion");
-        final Stage decodeToRelease = new Stage("salida decoder->release");
-        final Stage completeToPresent = new Stage("completo->pantalla(prog.)");
+        final Stage net = new Stage("net+assembly");
+        final Stage completeToDecodeIn = new Stage("complete->decoder input");
+        final Stage decode = new Stage("decode");
+        final Stage decodeToRelease = new Stage("decoder output->release");
+        final Stage completeToPresent = new Stage("complete->screen(sched.)");
         // captureTiming (ClueHost): host capture (DWM present) on the client clock
-        final Stage captureToComplete = new Stage("captura->completo");
-        final Stage captureToPresent = new Stage("captura->pantalla(prog.)");
-        final Stage input = new Stage("entrada->envio");
+        final Stage captureToComplete = new Stage("capture->complete");
+        final Stage captureToPresent = new Stage("capture->screen(sched.)");
+        final Stage input = new Stage("input->send");
         int frames, presented, intervals;
         int[] intervalHist = new int[4]; // 1x, 2x, 3x, 4+x vsync
     }
@@ -132,7 +132,7 @@ public class TraceAnalyze {
             System.out.println(r.captureToPresent.row());
         }
         if (r.intervals > 0) {
-            System.out.printf("cadencia (programada): 1x=%.1f%% 2x=%.1f%% 3x=%.1f%% 4+x=%.1f%% (intervalos=%d)%n",
+            System.out.printf("cadence (scheduled): 1x=%.1f%% 2x=%.1f%% 3x=%.1f%% 4+x=%.1f%% (intervals=%d)%n",
                     100.0 * r.intervalHist[0] / r.intervals, 100.0 * r.intervalHist[1] / r.intervals,
                     100.0 * r.intervalHist[2] / r.intervals, 100.0 * r.intervalHist[3] / r.intervals,
                     r.intervals);

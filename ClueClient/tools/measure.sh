@@ -76,7 +76,7 @@ if [ -n "$session" ]; then
   done
   "$jdk/bin/java" "$(cygpath -w "$here/TraceAnalyze.java")" "$(cygpath -w "$traces/$session")" --vsync-ms "$vsync" > "$traces/$session/analyze.txt" || true
   stage() { awk -v s="$1" 'index($0, s) && !d { print; d=1 }' "$traces/$session/analyze.txt" | grep -oE 'p(50|95|99)= *[0-9.]+' | tr -d ' ' | tr '\n' ' ' | sed 's/ $//'; }
-  stages="net[$(stage 'red+ensamblado')] decode[$(stage 'decodificacion')] out->release[$(stage 'salida decoder->release')] complete->screen[$(stage 'completo->pantalla')]"
+  stages="net[$(stage 'net+assembly')] decode[$(stage 'decode ')] out->release[$(stage 'decoder output->release')] complete->screen[$(stage 'complete->screen')]"
   # Host/panel beat, both rates on the tablet's clock: frames arriving from the decoder per second
   # (over the whole session) against the panel rate from the recorded vsync periods.
   fps=$(awk -F, 'NR>1 && $2>0 { if (!f) f=$2; l=$2; c++ } END { if (c>1) printf "%.4f", (c-1)/((l-f)/1e9) }' "$traces/$session/presenter.csv")

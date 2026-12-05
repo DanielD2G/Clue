@@ -11,7 +11,7 @@
 #      CLUE_VSYNC_MS (panel vsync; read from dumpsys display per run by default),
 #      CLUE_HOST_LOGS (Vibepollo log folder).
 # Host fields come only from log lines written after the run started (byte offset saved at launch);
-# a field with no new line is printed as "?" and the run is flagged "host=DUDOSO".
+# a field with no new line is printed as "?" and the run is flagged "host=DOUBTFUL".
 set -uo pipefail
 export MSYS_NO_PATHCONV=1
 
@@ -83,15 +83,15 @@ for cfg in "$@"; do
     done
     a=$("$J/bin/java" "$(cygpath -w "$here/TraceAnalyze.java")" "$(cygpath -w "$traces/$session")" --vsync-ms "$vsync" 2>&1)
     echo "$a" > "$traces/$session/analyze.txt"
-    net=$(echo "$a" | grep "red+ensamblado" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
-    decs=$(echo "$a" | grep "^decodificacion" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+ max= *[0-9.]+" | tr -s ' ')
-    rel=$(echo "$a" | grep "salida decoder->release" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
-    e2e=$(echo "$a" | grep "^completo->pantalla" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
+    net=$(echo "$a" | grep "net+assembly" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
+    decs=$(echo "$a" | grep "^decode " | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+ max= *[0-9.]+" | tr -s ' ')
+    rel=$(echo "$a" | grep "decoder output->release" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
+    e2e=$(echo "$a" | grep "^complete->screen" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
     # captureTiming (ClueHost): host capture -> complete on the client, with the synced clock
-    cap=$(echo "$a" | grep "^captura->completo" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
-    capscr=$(echo "$a" | grep "^captura->pantalla" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
+    cap=$(echo "$a" | grep "^capture->complete" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
+    capscr=$(echo "$a" | grep "^capture->screen" | grep -oE "p50= *[0-9.]+ p95= *[0-9.]+ p99= *[0-9.]+" | tr -s ' ')
     fr=$(echo "$a" | grep -oE "^frames=[0-9]+ presented=[0-9]+")
-    sched=$(echo "$a" | grep "cadencia (programada)" | sed 's/.*: //')
+    sched=$(echo "$a" | grep "cadence (scheduled)" | sed 's/.*: //')
     # Host processing latency (capture to send, includes NVENC) and stream rate on the client clock
     hostlat=$(awk -F, 'NR>1 && $4>0 { print $4/10 }' "$traces/$session/frames.csv" | sort -n |
       awk '{ v[n++]=$1 } END { if (n) printf "p50=%.1f p99=%.1f max=%.1f", v[int(n*.5)], v[int(n*.99)], v[n-1] }')
@@ -115,7 +115,7 @@ for cfg in "$@"; do
   enc=$(hostfield "created encoder" "created encoder [A-Z0-9]+ P[0-9]")
   hfps=$(hostfield "Requested frame rate" "Requested frame rate \[[^]]*\]" | grep -oE "\[[^]]*\]" || true)
   doubt=""
-  [ -n "$req" ] && [ -n "$enc" ] && [ -n "$hfps" ] || doubt=" host=DUDOSO(no new log lines)"
+  [ -n "$req" ] && [ -n "$enc" ] && [ -n "$hfps" ] || doubt=" host=DOUBTFUL(no new log lines)"
   [ -n "$req" ] && [ "$req" != "[${kbps}kbps]" ] && doubt="$doubt host-bitrate-mismatch"
   vs="vsync=${vsync}ms"
   [ -n "$vsync_end" ] && [ "$vsync_end" != "$vsync" ] && vs="$vs->${vsync_end}ms(CHANGED)"

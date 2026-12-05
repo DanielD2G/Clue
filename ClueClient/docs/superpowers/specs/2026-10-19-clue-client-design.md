@@ -1,225 +1,225 @@
-# Clue — diseño del cliente
+# Clue — client design
 
-**Fecha:** 2026-10-19
-**Estado:** borrador para revisión
-**Base:** moonlight-android v12.2 (`b48494c`), con moonlight-common-c `874ac95`
-**Reglas del proyecto:** [AGENTS.md](../../../AGENTS.md)
+**Date:** 2026-10-19
+**Status:** draft for review
+**Base:** moonlight-android v12.2 (`b48494c`), with moonlight-common-c `874ac95`
+**Project rules:** [AGENTS.md](../../../AGENTS.md)
 
-## 1. Intención
+## 1. Intent
 
-Clue es el cliente de game streaming para Android de este proyecto. Hoy se juega con Artemis contra Vibepollo, y medimos dónde se pierde la experiencia:
+Clue is this project's Android game streaming client. Today we play with Artemis against Vibepollo, and we measured where the experience is lost:
 
-- **El host y la red ya están bien.** El procesamiento del host ronda los 3 ms y la red los 4 ms, sin pérdida.
-- **Lo que queda está en el cliente:**
-  - La decodificación y la presentación suman unos 12 ms más unos 14 ms.
-  - Los clicks de audio vienen de que el cliente descarta paquetes.
-  - Hay un temblor periódico: el reloj del host y el del panel se desfasan de a poco. Con el pacing "Menor latencia" provoca rachas de 40–50 % de frames repetidos.
-  - Las opciones de serie obligan a elegir entre fluidez y latencia.
+- **The host and the network are already fine.** Host processing is around 3 ms and the network around 4 ms, with no loss.
+- **What remains is in the client:**
+  - Decoding and presentation add up to about 12 ms plus about 14 ms.
+  - The audio clicks come from the client dropping packets.
+  - There is a periodic judder: the host clock and the panel clock slowly drift apart. With the "Lowest latency" pacing it causes streaks of 40–50 % repeated frames.
+  - The stock options force a choice between smoothness and latency.
 
-Clue existe para dar **la mejor experiencia posible en nuestro hardware, con latencia casi nula**. Las prioridades, en este orden, son:
+Clue exists to deliver **the best possible experience on our hardware, with near-zero latency**. The priorities, in this order, are:
 
 1. performance;
-2. baja latencia, sobre todo en los mandos;
-3. exprimir el hardware;
-4. usabilidad.
+2. low latency, above all on controllers;
+3. squeezing the hardware;
+4. usability.
 
-Ver [AGENTS.md](../../../AGENTS.md).
+See [AGENTS.md](../../../AGENTS.md).
 
-## 2. Objetivos
+## 2. Goals
 
-| # | Objetivo | Cómo se verifica |
+| # | Goal | How it is verified |
 |---|---|---|
-| O1 | La app se llama **Clue** y convive con Moonlight y Artemis | Package id propio, nombre e ícono de Clue, instalable junto a los otros |
-| O2 | Medición propia por frame, confiable | Traza por frame con todas las etapas en un único reloj, sincronizado con el host |
-| O3 | Fluidez de "Equilibrado" con latencia de "Menor latencia" | Cadencia y latencia mejores o iguales que Artemis en las dos métricas (§8) |
-| O4 | Mandos y entrada con latencia mínima | Del evento de Android al envío: p99 ≤ 1 ms; sin bloqueo detrás de un paquete perdido |
-| O5 | Audio sin cortes y con baja latencia | Cero "pending audio" descartado en 10 min de juego; latencia de salida medida y menor que la de AudioTrack |
-| O6 | Todo funciona contra hosts de serie | Vibepollo 2.0.x, Sunshine y Apollo sin cambios |
-| O7 | Base lista para extensiones con el host | Mecanismo de negociación opcional, sin uso todavía (§6, H2) |
+| O1 | The app is called **Clue** and coexists with Moonlight and Artemis | Its own package id, Clue name and icon, installable alongside the others |
+| O2 | Its own reliable per-frame measurement | Per-frame trace with every stage on a single clock, synchronized with the host |
+| O3 | Smoothness of "Balanced" with the latency of "Lowest latency" | Cadence and latency better than or equal to Artemis on both metrics (§8) |
+| O4 | Controllers and input with minimal latency | From the Android event to the send: p99 ≤ 1 ms; no blocking behind a lost packet |
+| O5 | Audio without dropouts and with low latency | Zero "pending audio" dropped in 10 min of play; output latency measured and lower than AudioTrack's |
+| O6 | Everything works against stock hosts | Vibepollo 2.0.x, Sunshine and Apollo with no changes |
+| O7 | Foundation ready for extensions with the host | Optional negotiation mechanism, not used yet (§6, H2) |
 
-## 3. No objetivos, por ahora
+## 3. Non-goals, for now
 
-- **Host propio.** Va en un proyecto aparte.
-- **Anti-batido cooperativo**, en el que el host ajusta su fase al vsync del cliente. Va en una segunda spec; acá solo se deja la base (O7).
-- **PyroWave** queda en evaluación (§7). No se implementa en esta spec.
-- **Rediseño de la UI.** En esta etapa solo cambian la marca y los defaults.
-- **iOS, macOS, Android TV y otros clientes.**
-- **Optimizar dispositivos distintos de la POCO Pad**, más allá de no romperlos.
+- **Our own host.** It goes in a separate project.
+- **Cooperative anti-beat**, where the host adjusts its phase to the client's vsync. It goes in a second spec; here only the foundation is laid (O7).
+- **PyroWave** stays under evaluation (§7). It is not implemented in this spec.
+- **UI redesign.** At this stage only the branding and the defaults change.
+- **iOS, macOS, Android TV and other clients.**
+- **Optimizing devices other than the POCO Pad**, beyond not breaking them.
 
-## 4. Anti-objetivos (aunque "funcione", esto sería un fracaso)
+## 4. Anti-goals (even if it "works", this would be a failure)
 
-- Ganar latencia a cambio de tirones, o fluidez a cambio de latencia, sin datos que lo justifiquen.
-- Romper la compatibilidad con hosts de serie.
-- Exigir que el usuario toque ajustes para obtener lo mejor. Los defaults tienen que ser óptimos para nuestro hardware.
-- Divergir tanto de upstream que traer actualizaciones de Moonlight se vuelva impracticable.
-- Aceptar una optimización sin medición, o con una corrida de menos de 120 s.
+- Gaining latency at the cost of stutter, or smoothness at the cost of latency, without data to justify it.
+- Breaking compatibility with stock hosts.
+- Requiring the user to touch settings to get the best result. The defaults have to be optimal for our hardware.
+- Diverging so far from upstream that pulling Moonlight updates becomes impractical.
+- Accepting an optimization without measurement, or with a run shorter than 120 s.
 
-## 5. Restricciones
+## 5. Constraints
 
-- **Hardware de referencia:** POCO Pad (`2405CPCFBG`).
-  - Snapdragon 7s Gen 2 y panel 2560×1600 de 30–120 Hz, sin refresco variable.
-  - Decodificador `c2.qti.hevc.decoder.low_latency`, calificado para 4K60 y 70 Mbps.
-  - Sin AV1 y sin HDR10.
-  - HyperOS 3 sobre Android 16.
-- **Host de referencia:** Vibepollo 2.0.x en una RTX 5080, en modo Desktop, con P4 + AQ + split-frame, 2560×1600 a 120 fps y 80 Mbps.
-- **Licencia:** GPL-3.0. El código queda público en `DanielD2G/Clue` y se conserva la atribución a Moonlight.
-- **Repo:** solo `ClueClient/`. Upstream entra con `git subtree` y moonlight-common-c es un submódulo.
-- **Plataforma:** compileSdk y targetSdk los de upstream (36/37), y NDK r29. El código nuevo va en Java/Kotlin o en C dentro de `moonlight-core`.
-- **Una app sin privilegios no puede usar SCHED_FIFO.** Las prioridades se manejan con nice, `THREAD_PRIORITY_*` y ADPF.
+- **Reference hardware:** POCO Pad (`2405CPCFBG`).
+  - Snapdragon 7s Gen 2 and a 2560×1600 30–120 Hz panel, without variable refresh.
+  - Decoder `c2.qti.hevc.decoder.low_latency`, rated for 4K60 and 70 Mbps.
+  - No AV1 and no HDR10.
+  - HyperOS 3 on Android 16.
+- **Reference host:** Vibepollo 2.0.x on an RTX 5080, in Desktop mode, with P4 + AQ + split-frame, 2560×1600 at 120 fps and 80 Mbps.
+- **License:** GPL-3.0. The code stays public in `DanielD2G/Clue` and the attribution to Moonlight is kept.
+- **Repo:** only `ClueClient/`. Upstream comes in with `git subtree` and moonlight-common-c is a submodule.
+- **Platform:** compileSdk and targetSdk as in upstream (36/37), and NDK r29. New code goes in Java/Kotlin or in C inside `moonlight-core`.
+- **An unprivileged app cannot use SCHED_FIFO.** Priorities are handled with nice, `THREAD_PRIORITY_*` and ADPF.
 
-## 6. Qué se construye: hitos
+## 6. What gets built: milestones
 
-Cada hito termina con una medición contra la línea base (§8). Un cambio que no mejora la medición o la empeora se revierte, aunque "debería" ayudar.
+Each milestone ends with a measurement against the baseline (§8). A change that does not improve the measurement, or makes it worse, is reverted, even if it "should" help.
 
-### H0 — Identidad y build
+### H0 — Identity and build
 
-- Package id propio y `applicationId` nuevo. El nombre visible es **Clue**, con ícono propio.
-- El nombre de cliente que ve el host es "Clue (POCO Pad)" o similar, en lugar del modelo del dispositivo.
-- Build reproducible de debug y release firmado con una clave propia. Script de build e instalación por `adb`.
-- Pantalla "Acerca de" con la atribución a Moonlight y la GPL.
-- **Defaults de fábrica para el hardware de referencia:**
-  - resolución nativa, 120 fps y 80 Mbps HEVC;
-  - presentador de Clue (H2);
-  - overlay de estadísticas accesible.
+- Its own package id and a new `applicationId`. The visible name is **Clue**, with its own icon.
+- The client name the host sees is "Clue (POCO Pad)" or similar, instead of the device model.
+- Reproducible debug build and a release signed with our own key. Build and install script over `adb`.
+- "About" screen with the attribution to Moonlight and the GPL.
+- **Factory defaults for the reference hardware:**
+  - native resolution, 120 fps and 80 Mbps HEVC;
+  - Clue presenter (H2);
+  - stats overlay accessible.
 
-### H1 — Instrumentación (antes de optimizar)
+### H1 — Instrumentation (before optimizing)
 
-- **Registro por frame en un único dominio de reloj** (`CLOCK_MONOTONIC`), con estos instantes:
-  1. primer paquete recibido;
-  2. último paquete recibido;
-  3. frame reensamblado;
-  4. entrada al decodificador (`queueInputBuffer`);
-  5. salida del decodificador;
+- **Per-frame log on a single clock domain** (`CLOCK_MONOTONIC`), with these instants:
+  1. first packet received;
+  2. last packet received;
+  3. frame reassembled;
+  4. decoder input (`queueInputBuffer`);
+  5. decoder output;
   6. release;
-  7. presentación real (`onFrameRendered`, que se activa: upstream lo tiene apagado);
-  8. vsync objetivo.
-- Hay que unificar los relojes de common-c (`CLOCK_MONOTONIC_RAW`) y de Java (`CLOCK_MONOTONIC`).
-- **Sincronización de reloj con el host** al estilo NTP, sobre el ping que ya existe en el canal de control. Así cada frame queda referenciado al tiempo de captura y envío del host. Si el host de serie no expone su reloj, se reporta solo la parte del cliente; la referencia al host completa llega con la extensión (§6, H6).
-- **Registro por evento de entrada:** timestamp del evento de Android y momento en que se encola y se envía.
-- **Audio:** frames encolados y presentados, underruns y overruns, y latencia de salida (`AAudioStream_getTimestamp`).
-- **Exportación:** archivo binario o CSV por sesión, que se baja por `adb`, más un script de análisis en el PC con las métricas de §8. Overhead del registro: ≤ 1 % de CPU y nada de asignaciones en el camino caliente.
-- **Overlay de Clue** que muestre lo que importa: p50 y p99 de cada etapa, frames repetidos y descartados por causa, y estado del audio.
+  7. actual presentation (`onFrameRendered`, which gets enabled: upstream has it off);
+  8. target vsync.
+- The common-c clock (`CLOCK_MONOTONIC_RAW`) and the Java clock (`CLOCK_MONOTONIC`) have to be unified.
+- **Clock synchronization with the host**, NTP style, over the ping that already exists on the control channel. That way each frame is referenced to the host's capture and send time. If the stock host does not expose its clock, only the client part is reported; the full host reference arrives with the extension (§6, H6).
+- **Per input event log:** timestamp of the Android event and the moment it is queued and sent.
+- **Audio:** frames queued and presented, underruns and overruns, and output latency (`AAudioStream_getTimestamp`).
+- **Export:** a binary or CSV file per session, pulled over `adb`, plus an analysis script on the PC with the §8 metrics. Logging overhead: ≤ 1 % CPU and no allocations on the hot path.
+- **Clue overlay** showing what matters: p50 and p99 of each stage, repeated and dropped frames by cause, and audio state.
 
-### H2 — Video: presentador alineado al vsync
+### H2 — Video: vsync-aligned presenter
 
-- Decodificación con `AMediaCodec` en modo **asíncrono**, en un hilo nativo. Se conservan las claves de baja latencia que funcionan en `c2.qti`. Las claves de fence experimentales de Artemis **no** se usan, porque empeoraban la cadencia en este chip.
-- Presentador guiado por las **frame timelines de Choreographer**, con `AChoreographer_postExtendedFrameCallback`:
-  - en cada vsync se elige el frame decodificado más nuevo que llega al próximo deadline;
-  - se libera con su `expectedPresentTime`;
-  - nunca hay más de 1 frame de colchón.
-- La alternativa a evaluar es `ASurfaceTransaction_setFrameTimeline`.
-- **Colchón adaptativo** de 0 o 1 frame según el jitter de llegada medido. Si los frames llegan lejos del deadline, se presenta sin colchón (latencia mínima). Si llegan cerca, que es la zona del batido, se usa 1 frame (fluidez). Así se combina lo mejor de "Menor latencia" y "Equilibrado".
-- Stream a **120,000 fps exactos** con `setFrameRate(…, FIXED_SOURCE, CHANGE_FRAME_RATE_ALWAYS)`, verificando que HyperOS no baje la frecuencia a 90 o 60.
-- Hilos de recepción, decodificación y presentación con prioridad `URGENT_DISPLAY` y sesión **ADPF** (`PerformanceHintManager`) con el presupuesto de un frame.
-- Se mantienen RFI y LTR de upstream, verificando que RFI quede activo en `c2.qti`.
+- Decoding with `AMediaCodec` in **asynchronous** mode, on a native thread. The low-latency keys that work on `c2.qti` are kept. Artemis's experimental fence keys are **not** used, because they made cadence worse on this chip.
+- Presenter driven by **Choreographer frame timelines**, with `AChoreographer_postExtendedFrameCallback`:
+  - on each vsync, the newest decoded frame that makes the next deadline is picked;
+  - it is released with its `expectedPresentTime`;
+  - there is never more than 1 frame of buffer.
+- The alternative to evaluate is `ASurfaceTransaction_setFrameTimeline`.
+- **Adaptive buffer** of 0 or 1 frame depending on the measured arrival jitter. If frames arrive far from the deadline, they are presented with no buffer (minimum latency). If they arrive close, which is the beat zone, 1 frame is used (smoothness). This combines the best of "Lowest latency" and "Balanced".
+- Stream at **exactly 120.000 fps** with `setFrameRate(…, FIXED_SOURCE, CHANGE_FRAME_RATE_ALWAYS)`, verifying that HyperOS does not drop the refresh rate to 90 or 60.
+- Receive, decode and present threads with `URGENT_DISPLAY` priority and an **ADPF** session (`PerformanceHintManager`) with a one-frame budget.
+- Upstream's RFI and LTR are kept, verifying that RFI stays active on `c2.qti`.
 
-### H3 — Entrada: mandos primero (prioridad máxima del proyecto)
+### H3 — Input: controllers first (top project priority)
 
-La entrada tiene **prioridad por encima del video y del audio** en todo el cliente: en el aire, en los hilos y en las colas.
+Input has **priority above video and audio** throughout the client: over the air, in threads and in queues.
 
-Estado actual de upstream, verificado en el código de v12.2:
+Current upstream state, verified in the v12.2 code:
 
-- Ya hace bien tres cosas:
-  - `requestUnbufferedDispatch` incluye `SOURCE_CLASS_JOYSTICK`;
-  - cada mando va por su propio canal ENet (`CTRL_CHANNEL_GAMEPAD_BASE + n`);
-  - el paquete en cola se actualiza con el estado más nuevo.
-- Y tiene tres problemas:
-  - el socket ENet de control se crea sin prioridad (*best effort*), mientras que video y audio usan `SO_PRIORITY` 5 y 6;
-  - el estado del mando viaja `ENET_PACKET_FLAG_RELIABLE`, con un TODO para pasarlo a no confiable;
-  - `sendMessageEnet` puede esperar hasta 10 ms, en pasos de 1 ms, a que un paquete confiable salga.
+- It already does three things right:
+  - `requestUnbufferedDispatch` includes `SOURCE_CLASS_JOYSTICK`;
+  - each controller goes over its own ENet channel (`CTRL_CHANNEL_GAMEPAD_BASE + n`);
+  - the queued packet is updated with the newest state.
+- And it has three problems:
+  - the ENet control socket is created without priority (*best effort*), while video and audio use `SO_PRIORITY` 5 and 6;
+  - the controller state travels `ENET_PACKET_FLAG_RELIABLE`, with a TODO to make it unreliable;
+  - `sendMessageEnet` can wait up to 10 ms, in 1 ms steps, for a reliable packet to go out.
 
-Cambios:
+Changes:
 
-1. **Prioridad en el aire (WMM AC_VO).**
-   - El socket de control/entrada se marca con `SO_PRIORITY` 6–7 y DSCP EF (`IP_TOS` 0xB8), para que el driver Wi-Fi lo mande por la cola de voz.
-   - Se verifica en captura que la marca llegue y que no rompa nada contra Vibepollo y Sunshine.
-   - Se mide la latencia de subida bajo la carga de video, con y sin la marca.
-2. **Sin bloqueo de cabeza de línea.**
-   - El estado de los mandos y el mouse relativo viajan **no confiables y secuenciados**: gana el más nuevo.
-   - Para resistir pérdidas, el último estado se reenvía cada pocos ms mientras haya entrada activa (intervalo a medir; por ejemplo 4 ms).
-   - Los cambios de botón se mandan además por duplicado, en dos datagramas.
-   - Se elimina la espera de backpressure de hasta 10 ms para estos paquetes.
-   - Se adopta solo si Vibepollo y Sunshine los procesan correctamente; si no, queda el camino confiable con la prioridad del punto 1.
-3. **Envío inmediato.** El evento se envía en el mismo hilo en que llega, sin agrupar con otros mandos ni retener. El hilo de entrada tiene la prioridad más alta de la app.
-4. **Enlace del mando.**
-   - Clue detecta si el mando está conectado por USB, Bluetooth o receptor de 2,4 GHz, y estima su tasa de reportes a partir de los timestamps de los eventos.
-   - Muestra la latencia medida y recomienda la mejor conexión disponible: cable o 2,4 GHz a 1000 Hz.
-5. **Modo de prueba botón → pantalla, automático.**
-   - Clue envía una pulsación sintética y anota el instante.
-   - En el host, una página o app liviana que lee el mando virtual (por ejemplo, la Gamepad API del navegador) cambia de color al recibirla.
-   - Clue detecta el cambio en el video recibido, con una lectura de una región chica de la superficie.
-   - Resultado: latencia de entrada de punta a punta en ms (p50 y p99), sin cámara. Es la métrica oficial de H3.
-6. El touch y la lapicera conservan las muestras históricas que ya envía upstream.
-7. **Más adelante, con el host:** un canal de entrada propio con timestamps e inyección inmediata (extensión `x-clue-`, segunda spec).
+1. **Over-the-air priority (WMM AC_VO).**
+   - The control/input socket is marked with `SO_PRIORITY` 6–7 and DSCP EF (`IP_TOS` 0xB8), so the Wi-Fi driver sends it on the voice queue.
+   - Verify in a capture that the marking arrives and that it does not break anything against Vibepollo and Sunshine.
+   - Measure upstream latency under video load, with and without the marking.
+2. **No head-of-line blocking.**
+   - Controller state and relative mouse travel **unreliable and sequenced**: the newest wins.
+   - To withstand loss, the last state is resent every few ms while there is active input (interval to be measured; for example 4 ms).
+   - Button changes are additionally sent twice, in two datagrams.
+   - The backpressure wait of up to 10 ms is removed for these packets.
+   - Adopted only if Vibepollo and Sunshine process them correctly; otherwise the reliable path stays, with the priority from point 1.
+3. **Immediate send.** The event is sent on the same thread it arrives on, without batching with other controllers or holding it. The input thread has the highest priority in the app.
+4. **Controller link.**
+   - Clue detects whether the controller is connected over USB, Bluetooth or a 2.4 GHz receiver, and estimates its report rate from the event timestamps.
+   - It shows the measured latency and recommends the best available connection: cable or 2.4 GHz at 1000 Hz.
+5. **Button → screen test mode, automatic.**
+   - Clue sends a synthetic press and records the instant.
+   - On the host, a lightweight page or app that reads the virtual controller (for example, the browser's Gamepad API) changes color when it receives it.
+   - Clue detects the change in the received video, by reading a small region of the surface.
+   - Result: end-to-end input latency in ms (p50 and p99), without a camera. This is the official H3 metric.
+6. Touch and pen keep the historical samples upstream already sends.
+7. **Later, with the host:** our own input channel with timestamps and immediate injection (`x-clue-` extension, second spec).
 
 ### H4 — Audio
 
-- Se reemplaza el `AudioTrack` bloqueante por **AAudio** en modo `EXCLUSIVE` + `LOW_LATENCY` con callback. Si el dispositivo no lo soporta, se usa `SHARED`.
-- Opus decodifica a un ring lock-free que alimenta el callback. El buffer arranca en 2 bursts y se ajusta según los XRuns.
-- **Control de deriva:** el reloj del host y el del DAC se desfasan. En lugar de descartar 40 ms de golpe, se corrige de a poco con resampling fino o descarte y duplicado de muestras sueltas.
-- Objetivo: ningún paquete descartado por "pending audio" y latencia de salida medida.
+- The blocking `AudioTrack` is replaced with **AAudio** in `EXCLUSIVE` + `LOW_LATENCY` mode with a callback. If the device does not support it, `SHARED` is used.
+- Opus decodes into a lock-free ring that feeds the callback. The buffer starts at 2 bursts and is adjusted according to XRuns.
+- **Drift control:** the host clock and the DAC clock drift apart. Instead of dropping 40 ms at once, it is corrected gradually with fine resampling or by dropping and duplicating individual samples.
+- Goal: no packets dropped for "pending audio" and output latency measured.
 
-### H5 — Red, del lado del cliente
+### H5 — Network, on the client side
 
-- Recepción con `recvmmsg` por lotes en el hilo de video, con timestamp por lote.
-- Buffers de socket dimensionados para la ráfaga de un frame a 150 Mbps.
-- Locks de Wi-Fi de baja latencia que ya usa upstream, verificando que el driver los respete.
-- Avisar si el teléfono está en 2,4 GHz o con RSSI bajo.
+- Batched receive with `recvmmsg` on the video thread, with a timestamp per batch.
+- Socket buffers sized for the burst of one frame at 150 Mbps.
+- Low-latency Wi-Fi locks that upstream already uses, verifying that the driver honors them.
+- Warn if the phone is on 2.4 GHz or has low RSSI.
 
-### H6 — Base para extensiones con el host
+### H6 — Foundation for extensions with the host
 
-- Negociación opcional por atributos SDP propios con prefijo `x-clue-`. Los hosts de serie la ignoran.
-- No se usa todavía. Prepara la segunda spec:
-  - reporte de la fase de vsync al host, contra el batido;
-  - feedback de llegada por frame;
-  - sincronización de reloj completa con el host.
+- Optional negotiation through our own SDP attributes with the `x-clue-` prefix. Stock hosts ignore it.
+- Not used yet. It prepares the second spec:
+  - reporting the vsync phase to the host, against the clock beat;
+  - per-frame arrival feedback;
+  - full clock synchronization with the host.
 
-## 7. Para más adelante
+## 7. For later
 
-- **PyroWave.** Primero se evalúa si en la POCO Pad rinde mejor que HEVC en latencia, cadencia y calidad dentro de nuestro ancho de banda. Necesita mucho bitrate y LAN rápida. Solo se integra si gana en las mediciones.
-- **UI nueva**, en su propia spec cuando el núcleo esté estable.
-- **Anti-batido cooperativo**, junto con el host o con un parche a Vibepollo.
+- **PyroWave.** First evaluate whether on the POCO Pad it performs better than HEVC in latency, cadence and quality within our bandwidth. It needs a lot of bitrate and a fast LAN. It is only integrated if it wins in the measurements.
+- **New UI**, in its own spec once the core is stable.
+- **Cooperative anti-beat**, together with the host or with a patch to Vibepollo.
 
-## 8. Medición y criterios de aceptación
+## 8. Measurement and acceptance criteria
 
-- **Protocolo.** Mismo contenido en todas las corridas (TestUFO a pantalla completa o una app de frames sintéticos), con el host en modo Desktop.
-  - Corridas de **120 s o más**, alternando las variantes A/B en orden aleatorio.
-  - Cadencia tomada de `dumpsys SurfaceFlinger --frametimeline -all` más la traza de Clue.
-- **Línea base:** Artemis 12.1 con 120 fps, 80 Mbps, ULL apagado y pacing Equilibrado. Medido: 95–96 % de intervalos a 1 vsync y unos 13,7 ms de buffer listo a pantalla.
+- **Protocol.** Same content in every run (fullscreen TestUFO or a synthetic-frames app), with the host in Desktop mode.
+  - Runs of **120 s or more**, alternating the A/B variants in random order.
+  - Cadence taken from `dumpsys SurfaceFlinger --frametimeline -all` plus the Clue trace.
+- **Baseline:** Artemis 12.1 with 120 fps, 80 Mbps, ULL off and Balanced pacing. Measured: 95–96 % of intervals at 1 vsync and about 13.7 ms from buffer ready to screen.
 
-| Métrica | Objetivo de Clue |
+| Metric | Clue target |
 |---|---|
-| Intervalos a 1 vsync, 120 s, host de serie | ≥ la línea base, con picos de la fase mala del batido ≤ 5 % |
-| Del último paquete a la presentación, p50 | ≤ línea base − 1 frame (≈ 8 ms) |
-| Del último paquete a la presentación, p99 | ≤ 2 frames |
-| Del evento de entrada al envío, p99 | ≤ 1 ms |
-| Botón → pantalla (modo de prueba, H3), p50 / p99 | Se fija con la primera medición; cada cambio de H3 tiene que bajarlo |
-| Pérdida de un paquete de mando | No traba la entrada: el siguiente estado llega en ≤ 1 intervalo de reenvío |
-| Audio descartado en 10 min | 0 |
-| Overhead de la instrumentación | ≤ 1 % de CPU |
+| Intervals at 1 vsync, 120 s, stock host | ≥ baseline, with peaks from the bad beat phase ≤ 5 % |
+| Last packet to presentation, p50 | ≤ baseline − 1 frame (≈ 8 ms) |
+| Last packet to presentation, p99 | ≤ 2 frames |
+| Input event to send, p99 | ≤ 1 ms |
+| Button → screen (test mode, H3), p50 / p99 | Set with the first measurement; every H3 change has to lower it |
+| Loss of a controller packet | Does not stall input: the next state arrives within ≤ 1 resend interval |
+| Audio dropped in 10 min | 0 |
+| Instrumentation overhead | ≤ 1 % CPU |
 
-Estos números son objetivos iniciales, propuestos por el agente: se ajustan con la primera medición de H1.
+These numbers are initial targets, proposed by the agent: they get adjusted with the first H1 measurement.
 
-## 9. Decisiones tomadas
+## 9. Decisions made
 
-| Decisión | Quién |
+| Decision | Who |
 |---|---|
-| Base Moonlight 12.2 upstream, no Artemis | Usuario |
-| Nombre Clue; repo `DanielD2G/Clue` con solo `ClueClient/` | Usuario |
-| Primer alcance solo cliente, contra hosts de serie | Usuario |
-| Hardware de referencia primero; generalizar después | Usuario |
-| Upstream por `git subtree` conservando el historial | Agente |
-| Orden de hitos H0 → H1 → H2 → H3 → H4 → H5 → H6, con H1 antes de toda optimización | Agente |
-| Colchón adaptativo de 0 o 1 frame en el presentador | Agente |
-| La entrada tiene prioridad máxima, por encima del video y del audio | Usuario |
-| Mejoras de H3: AC_VO, no confiable con redundancia, detección del enlace, prueba botón → pantalla | Usuario (aprobado); detalles como el intervalo de reenvío, del agente |
-| Prefijo `x-clue-` para las extensiones | Agente |
-| Objetivos numéricos de §8 | Agente (provisorios) |
+| Base on upstream Moonlight 12.2, not Artemis | User |
+| Name Clue; repo `DanielD2G/Clue` with only `ClueClient/` | User |
+| First scope client only, against stock hosts | User |
+| Reference hardware first; generalize later | User |
+| Upstream via `git subtree`, keeping the history | Agent |
+| Milestone order H0 → H1 → H2 → H3 → H4 → H5 → H6, with H1 before any optimization | Agent |
+| Adaptive 0 or 1 frame buffer in the presenter | Agent |
+| Input has top priority, above video and audio | User |
+| H3 improvements: AC_VO, unreliable with redundancy, link detection, button → screen test | User (approved); details such as the resend interval, from the agent |
+| `x-clue-` prefix for the extensions | Agent |
+| §8 numeric targets | Agent (provisional) |
 
-## 10. Lo que queda a criterio de quien implemente
+## 10. Left to the implementer's judgment
 
-- Java o Kotlin para el código nuevo del lado de Android. Conviene seguir el estilo del archivo que se toque.
-- Formato exacto del archivo de trazas y del script de análisis, mientras produzca las métricas de §8.
-- El package id concreto, por ejemplo `com.clue.client`, y el diseño del ícono.
-- Si el presentador usa `releaseOutputBuffer(timestamp)` o `ASurfaceTransaction`: lo decide la medición de H2.
-- Cómo se expone en la UI el colchón adaptativo. Lo deseable es que no sea una opción visible.
+- Java or Kotlin for new Android-side code. Best to follow the style of the file being touched.
+- Exact format of the trace file and the analysis script, as long as it produces the §8 metrics.
+- The concrete package id, for example `com.clue.client`, and the icon design.
+- Whether the presenter uses `releaseOutputBuffer(timestamp)` or `ASurfaceTransaction`: the H2 measurement decides.
+- How the adaptive buffer is exposed in the UI. Ideally it is not a visible option.

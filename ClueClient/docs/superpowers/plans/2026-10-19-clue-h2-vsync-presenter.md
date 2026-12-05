@@ -1,189 +1,189 @@
-# Clue H2 — presentador alineado al vsync: plan de implementación
+# Clue H2 — vsync-aligned presenter: implementation plan
 
-> **Para agentes:** SUB-SKILL REQUERIDO: usar superpowers:subagent-driven-development (recomendado) o superpowers:executing-plans para implementar este plan tarea por tarea. Los pasos usan checkboxes (`- [ ]`).
+> **For agents:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task by task. Steps use checkboxes (`- [ ]`).
 
-**Objetivo:** bajar la espera salida del decoder → release, hoy de ~12 ms p50, sin perder la cadencia de 1 vsync.
+**Goal:** cut the decoder output → release wait, currently ~12 ms p50, without losing the 1-vsync cadence.
 
-**Arquitectura:**
-- Un modo de pacing nuevo, **"clue"**, que pasa a ser el default.
-- Cada frame se libera **apenas sale del decoder**, con `releaseOutputBuffer(index, t)`, donde `t` es el `expectedPresentationTime` del primer vsync cuyo deadline todavía se alcanza.
-- Los timelines salen de `Choreographer.postVsyncCallback` (API 33+).
-- Una política pura (`PresentPolicy`) elige ese vsync y decide el colchón adaptativo de 0 o 1 frame:
-  - 0 cuando los frames llegan lejos del deadline;
-  - 1 cuando el batido de relojes los acerca al borde.
-- Si dos frames apuntan al mismo vsync, SurfaceFlinger descarta el más viejo.
+**Architecture:**
+- A new pacing mode, **"clue"**, which becomes the default.
+- Each frame is released **as soon as it leaves the decoder**, with `releaseOutputBuffer(index, t)`, where `t` is the `expectedPresentationTime` of the first vsync whose deadline can still be met.
+- The timelines come from `Choreographer.postVsyncCallback` (API 33+).
+- A pure policy (`PresentPolicy`) picks that vsync and decides the adaptive buffer of 0 or 1 frame:
+  - 0 when frames arrive far from the deadline;
+  - 1 when the clock beat pushes them close to the edge.
+- If two frames target the same vsync, SurfaceFlinger drops the older one.
 
-**Stack:** Java (estilo del archivo que se toca), Android SDK 37 con API 33+ para el modo nuevo, JUnit 4.
+**Stack:** Java (in the style of the file being touched), Android SDK 37 with API 33+ for the new mode, JUnit 4.
 
-**Spec:** [`docs/superpowers/specs/2026-10-19-clue-client-design.md`](../specs/2026-10-19-clue-client-design.md) §H2. Línea base: [`docs/measurements/2026-10-19-baseline-clue-0.1.md`](../../measurements/2026-10-19-baseline-clue-0.1.md).
+**Spec:** [`docs/superpowers/specs/2026-10-19-clue-client-design.md`](../specs/2026-10-19-clue-client-design.md) §H2. Baseline: [`docs/measurements/2026-10-19-baseline-clue-0.1.md`](../../measurements/2026-10-19-baseline-clue-0.1.md).
 
-## Punto de partida (medido el 2026-10-19)
+## Starting point (measured on 2026-10-19)
 
-Ya está en `clue/h0-h1` (commit `3dac8c2a`): claves `operating-rate` y qti en el decoder.
+Already in `clue/h0-h1` (commit `3dac8c2a`): `operating-rate` and qti keys on the decoder.
 
-| Medida | Valor |
+| Measure | Value |
 |---|---|
-| Cadencia real | 97,9 % / 99,1 % a 1 vsync |
-| Decodificación p50 | ~11 ms; es tiempo real del hardware, el decoder no retiene frames (verificado con huecos de llegada) |
-| Salida → release p50 | ~12,3 ms |
-| Completo → pantalla p50 | ~20,4 ms |
+| Actual cadence | 97.9 % / 99.1 % at 1 vsync |
+| Decode p50 | ~11 ms; this is real hardware time, the decoder does not hold frames (verified with arrival gaps) |
+| Output → release p50 | ~12.3 ms |
+| Complete → screen p50 | ~20.4 ms |
 
-Lo que causa la espera: el pacer Equilibrado de upstream libera en `doFrame` el frame **más viejo** de una cola de 2. Como el host corre a 120,02 fps y el panel a 120,00 Hz, la cola se queda con un frame extra en régimen.
+What causes the wait: upstream's Balanced pacer releases, in `doFrame`, the **oldest** frame from a queue of 2. Since the host runs at 120.02 fps and the panel at 120.00 Hz, the queue keeps an extra frame in steady state.
 
-## Fuera de este plan
+## Out of scope for this plan
 
-Decodificación nativa con `AMediaCodec` asíncrono, sesión ADPF y `ASurfaceTransaction`. Entran solo si después de este plan la medición muestra que el cuello está ahí (spec §10).
+Native decoding with asynchronous `AMediaCodec`, an ADPF session and `ASurfaceTransaction`. They come in only if, after this plan, measurement shows the bottleneck is there (spec §10).
 
-## Restricciones globales
+## Global constraints
 
-- Nada en el camino caliente asigna memoria, bloquea ni espera sin tope. Caminos calientes: decode-out, callback de vsync y release.
-- Ninguna cola del pipeline de video crece más allá de un frame.
-- Cambios en código upstream: acotados y marcados `// CLUE`, sin reformatear.
-- Con API < 33, el valor `clue` se comporta exactamente como `balanced`.
-- Los defaults tienen que ser los correctos para la POCO Pad sin que el usuario toque nada.
-- Ninguna optimización entra sin medición: corridas de 120 s alternadas contra la línea base. La cadencia se toma de SurfaceFlinger (`tools/cadence.sh`).
-- Tests: `./gradlew :app:testNonRootDebugUnitTest`. Build e instalación: `bash tools/build-install.sh release`.
+- Nothing on the hot path allocates memory, blocks or waits without a bound. Hot paths: decode-out, the vsync callback and release.
+- No queue in the video pipeline grows beyond one frame.
+- Changes to upstream code: contained and marked `// CLUE`, without reformatting.
+- With API < 33, the `clue` value behaves exactly like `balanced`.
+- The defaults must be the right ones for the POCO Pad without the user touching anything.
+- No optimization goes in without measurement: alternating 120 s runs against the baseline. Cadence is taken from SurfaceFlinger (`tools/cadence.sh`).
+- Tests: `./gradlew :app:testNonRootDebugUnitTest`. Build and install: `bash tools/build-install.sh release`.
 
 ## Review Focus
 
-1. **Panel a otra frecuencia que el stream** (HyperOS baja a 90 o 60 Hz, o stream de 60 fps): los targets nunca retroceden y avanzan con el período real del panel. Test `periodMismatchKeepsTargetsMonotonic` (Tarea 1).
-2. **Callbacks de vsync detenidos** (app en segundo plano o PiP) mientras el decoder sigue entregando: con un snapshot viejo, el target sigue siendo futuro y sin overflow. Test `staleSnapshotStillTargetsFuture` (Tarea 1).
-3. **Reconfiguración o reset del codec:** `reset()` borra el último target, el colchón y la ventana de bordes. Test `resetClearsState` (Tarea 1).
-4. **Recuperación del codec:** upstream espera la bandera `CR_FLAG_CHOREOGRAPHER` cuando hay hilo de Choreographer, así que el callback de vsync del modo `clue` tiene que llamar a `doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER)` igual que `doFrame`. Verificación manual en la Tarea 3: rotar o salir y volver al stream sin que se cuelgue.
-5. **Dispositivos con API < 33 y `clue` guardado:** se comportan como `balanced`. Lo cubre la condición de la Tarea 3; se revisa en el diff.
+1. **Panel at a different rate than the stream** (HyperOS drops to 90 or 60 Hz, or a 60 fps stream): targets never go backwards and advance with the panel's real period. Test `periodMismatchKeepsTargetsMonotonic` (Task 1).
+2. **Vsync callbacks stopped** (app in the background or PiP) while the decoder keeps delivering: with a stale snapshot, the target is still in the future and does not overflow. Test `staleSnapshotStillTargetsFuture` (Task 1).
+3. **Codec reconfiguration or reset:** `reset()` clears the last target, the buffer and the edge window. Test `resetClearsState` (Task 1).
+4. **Codec recovery:** upstream waits for the `CR_FLAG_CHOREOGRAPHER` flag when there is a Choreographer thread, so the `clue` mode's vsync callback has to call `doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER)` just like `doFrame`. Manual verification in Task 3: rotate, or leave and return to the stream, without it hanging.
+5. **Devices with API < 33 and `clue` saved:** they behave like `balanced`. Covered by the condition in Task 3; checked in the diff.
 
 ---
 
-### Tarea 1: `PresentPolicy`, la política pura
+### Task 1: `PresentPolicy`, the pure policy
 
-**Archivos:**
-- Crear: `app/src/main/java/com/clue/video/PresentPolicy.java`
+**Files:**
+- Create: `app/src/main/java/com/clue/video/PresentPolicy.java`
 - Test: `app/src/test/java/com/clue/video/PresentPolicyTest.java`
 
-**Interfaces que produce:**
+**Interfaces it produces:**
 
 ```java
 public final class PresentPolicy {
-    public static final long DEFAULT_SAFETY_NS = 1_000_000L;  // margen antes del deadline
-    public static final long DEFAULT_GUARD_NS = 1_500_000L;   // zona de borde a cada lado del deadline
-    public static final int ENTER_WINDOW = 120, ENTER_EDGES = 12; // >=12 bordes en los últimos 120 frames -> colchón 1
-    public static final int EXIT_WINDOW = 240;                    // 0 bordes en los últimos 240 frames -> colchón 0
+    public static final long DEFAULT_SAFETY_NS = 1_000_000L;  // margin before the deadline
+    public static final long DEFAULT_GUARD_NS = 1_500_000L;   // edge zone on each side of the deadline
+    public static final int ENTER_WINDOW = 120, ENTER_EDGES = 12; // >=12 edges in the last 120 frames -> buffer 1
+    public static final int EXIT_WINDOW = 240;                    // 0 edges in the last 240 frames -> buffer 0
 
     public PresentPolicy(long safetyNs, long guardNs);
-    /** Hilo de vsync. Snapshot del timeline preferido; periodNs <= 0 conserva el período anterior. */
+    /** Vsync thread. Snapshot of the preferred timeline; periodNs <= 0 keeps the previous period. */
     public void onVsync(long deadlineNs, long expectedPresentNs, long periodNs);
-    /** Hilo del renderer, al salir cada frame del decoder. Devuelve el tiempo para releaseOutputBuffer, o 0 si todavía no hubo vsync. */
+    /** Renderer thread, as each frame leaves the decoder. Returns the time for releaseOutputBuffer, or 0 if there has been no vsync yet. */
     public long targetFor(long nowNs);
-    public int depth();            // 0 o 1
-    public int edgesInWindow();    // bordes en los últimos ENTER_WINDOW frames, para el overlay
+    public int depth();            // 0 or 1
+    public int edgesInWindow();    // edges in the last ENTER_WINDOW frames, for the overlay
     public long depthSwitches();
-    public void reset();           // conserva el snapshot de vsync y borra el resto
+    public void reset();           // keeps the vsync snapshot and clears the rest
 }
 ```
 
-**Algoritmo** (los tests no lo determinan del todo):
-- **Snapshot entre hilos:** seqlock con `volatile long seq` y campos `long`. Sin asignar memoria.
-- **Elegir el vsync:** con el snapshot `(D0, P0, T)`, calcular `k = max(0, ceilDiv(now + safety - D0, T))` y `slack = D0 + k*T - now - safety`, con `slack` en `[0, T)`.
-- **Bordes:** un frame es "borde" si `slack < guard || slack > T - guard`. Se registra en un ring fijo de `EXIT_WINDOW` booleans con contadores incrementales para las dos ventanas.
-- **Colchón:**
-  - con colchón 0, si los bordes en `ENTER_WINDOW` llegan a `ENTER_EDGES` o más, pasa a 1;
-  - con colchón 1, si hay 0 bordes en `EXIT_WINDOW`, vuelve a 0;
-  - en cada cambio, `depthSwitches++`.
-- **Target:** `target = P0 + (k + depth) * T` y después `target = max(target, lastTarget)`. Se guarda `lastTarget` y se devuelve `target`.
+**Algorithm** (the tests do not fully determine it):
+- **Cross-thread snapshot:** seqlock with `volatile long seq` and `long` fields. No memory allocation.
+- **Picking the vsync:** with the snapshot `(D0, P0, T)`, compute `k = max(0, ceilDiv(now + safety - D0, T))` and `slack = D0 + k*T - now - safety`, with `slack` in `[0, T)`.
+- **Edges:** a frame is an "edge" if `slack < guard || slack > T - guard`. It is recorded in a fixed ring of `EXIT_WINDOW` booleans with incremental counters for both windows.
+- **Buffer:**
+  - with buffer 0, if the edges in `ENTER_WINDOW` reach `ENTER_EDGES` or more, it switches to 1;
+  - with buffer 1, if there are 0 edges in `EXIT_WINDOW`, it goes back to 0;
+  - on each switch, `depthSwitches++`.
+- **Target:** `target = P0 + (k + depth) * T` and then `target = max(target, lastTarget)`. `lastTarget` is stored and `target` is returned.
 
-- [ ] **Paso 1: escribir los tests que fallan.** Constantes: `T = 8_333_333L`, `D0 = 100_000_000L`, `P0 = 110_000_000L`, y `new PresentPolicy(1_000_000L, 1_500_000L)`.
-  - `noVsyncReturnsZero`: `targetFor(5)` da `0`.
-  - `picksNextAchievableTimeline`: después de `onVsync(D0, P0, T)`:
-    - `targetFor(95_000_000L)` da `P0`;
-    - `targetFor(99_500_000L)`, que no deja margen, da `P0 + T`.
-  - `lateCallbackExtrapolates`: `targetFor(D0 + 3*T + 500_000L)` da `P0 + 4*T`.
-  - `cleanArrivalsStayAtDepth0`: 500 frames en `now = D0 + i*T - 5_000_000L` dan `depth() == 0` y `depthSwitches() == 0`.
-  - `edgeArrivalsSwitchToDepth1`: 120 frames, uno de cada 10 en `now = D0 + i*T - 1_200_000L` (borde) y el resto como en el test anterior:
-    - después, `depth() == 1`;
-    - el siguiente frame limpio en el índice `i` devuelve `P0 + (i + 1)*T`.
-  - `quietWindowReturnsToDepth0`: partiendo del estado anterior, 240 frames limpios dan `depth() == 0` y `depthSwitches() == 2`.
+- [ ] **Step 1: write the failing tests.** Constants: `T = 8_333_333L`, `D0 = 100_000_000L`, `P0 = 110_000_000L`, and `new PresentPolicy(1_000_000L, 1_500_000L)`.
+  - `noVsyncReturnsZero`: `targetFor(5)` gives `0`.
+  - `picksNextAchievableTimeline`: after `onVsync(D0, P0, T)`:
+    - `targetFor(95_000_000L)` gives `P0`;
+    - `targetFor(99_500_000L)`, which leaves no margin, gives `P0 + T`.
+  - `lateCallbackExtrapolates`: `targetFor(D0 + 3*T + 500_000L)` gives `P0 + 4*T`.
+  - `cleanArrivalsStayAtDepth0`: 500 frames at `now = D0 + i*T - 5_000_000L` give `depth() == 0` and `depthSwitches() == 0`.
+  - `edgeArrivalsSwitchToDepth1`: 120 frames, one in every 10 at `now = D0 + i*T - 1_200_000L` (edge) and the rest as in the previous test:
+    - afterwards, `depth() == 1`;
+    - the next clean frame at index `i` returns `P0 + (i + 1)*T`.
+  - `quietWindowReturnsToDepth0`: starting from the previous state, 240 clean frames give `depth() == 0` and `depthSwitches() == 2`.
   - `periodMismatchKeepsTargetsMonotonic`:
-    - snapshot con `T = 11_111_111L`;
-    - 300 frames cada 8 333 333 ns;
-    - cada target es ≥ el anterior y > `now`.
-  - `staleSnapshotStillTargetsFuture`: `now = D0 + 10_000_000_000L` da un target > `now` y < `now + 3*T`.
-  - `resetClearsState`: después de llegar a colchón 1:
-    - `reset()` deja `depth() == 0` y `edgesInWindow() == 0`;
-    - `targetFor` vuelve a dar `P0` para `now = 95_000_000L`, porque `lastTarget` se borra.
-- [ ] **Paso 2: ejecutarlos.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.video.PresentPolicyTest`. Esperado: FAIL, porque `PresentPolicy` no existe.
-- [ ] **Paso 3: implementar `PresentPolicy`** con el algoritmo de arriba.
-- [ ] **Paso 4: ejecutar los tests otra vez.** Esperado: PASS. También pasa la suite completa.
-- [ ] **Paso 5: commit.** `feat(h2): adaptive vsync target policy for the Clue presenter`
+    - snapshot with `T = 11_111_111L`;
+    - 300 frames every 8 333 333 ns;
+    - each target is ≥ the previous one and > `now`.
+  - `staleSnapshotStillTargetsFuture`: `now = D0 + 10_000_000_000L` gives a target > `now` and < `now + 3*T`.
+  - `resetClearsState`: after reaching buffer 1:
+    - `reset()` leaves `depth() == 0` and `edgesInWindow() == 0`;
+    - `targetFor` gives `P0` again for `now = 95_000_000L`, because `lastTarget` is cleared.
+- [ ] **Step 2: run them.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.video.PresentPolicyTest`. Expected: FAIL, because `PresentPolicy` does not exist.
+- [ ] **Step 3: implement `PresentPolicy`** with the algorithm above.
+- [ ] **Step 4: run the tests again.** Expected: PASS. The full suite passes too.
+- [ ] **Step 5: commit.** `feat(h2): adaptive vsync target policy for the Clue presenter`
 
-### Tarea 2: modo de pacing "clue" como default
+### Task 2: "clue" pacing mode as the default
 
-**Archivos:**
-- Modificar `app/src/main/java/com/clue/defaults/ClueDefaults.java`: `FRAME_PACING = "clue"`.
-- Modificar `app/src/test/java/com/clue/defaults/ClueDefaultsTest.java`: `assertEquals("clue", ClueDefaults.FRAME_PACING)`.
-- Modificar `app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java`:
+**Files:**
+- Modify `app/src/main/java/com/clue/defaults/ClueDefaults.java`: `FRAME_PACING = "clue"`.
+- Modify `app/src/test/java/com/clue/defaults/ClueDefaultsTest.java`: `assertEquals("clue", ClueDefaults.FRAME_PACING)`.
+- Modify `app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java`:
   - `public static final int FRAME_PACING_CLUE = 4;`;
-  - en el parseo, `"clue"` → `FRAME_PACING_CLUE`;
-  - migración en `applyClueFirstRunDefaults`.
-- Modificar `res/values/arrays.xml`: primer item en names (`@string/pacing_clue`) y en values (`clue`).
-- Modificar `res/values/strings.xml`: `pacing_clue` = "Clue adaptive (recommended)".
-- Modificar `res/values-es/strings.xml`: `pacing_clue` = "Clue adaptativo (recomendado)".
+  - in parsing, `"clue"` → `FRAME_PACING_CLUE`;
+  - migration in `applyClueFirstRunDefaults`.
+- Modify `res/values/arrays.xml`: first item in names (`@string/pacing_clue`) and in values (`clue`).
+- Modify `res/values/strings.xml`: `pacing_clue` = "Clue adaptive (recommended)".
+- Modify `res/values-es/strings.xml`: `pacing_clue` = "Clue adaptativo (recomendado)".
 
-**Interfaces que produce:** `PreferenceConfiguration.FRAME_PACING_CLUE` (int 4), que guarda `prefs.framePacing`.
+**Interfaces it produces:** `PreferenceConfiguration.FRAME_PACING_CLUE` (int 4), stored in `prefs.framePacing`.
 
-- [ ] **Paso 1: actualizar el test de defaults.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.defaults.ClueDefaultsTest`. Esperado: FAIL.
-- [ ] **Paso 2: cambiar `ClueDefaults`, el parseo, los arrays y los strings.**
-- [ ] **Paso 3: migración.** En `applyClueFirstRunDefaults`, si `!prefs.getBoolean("clue_pacing_v2", false)`:
-  - si `frame_pacing` no existe o vale `"balanced"`, guardar `"clue"`;
-  - guardar `clue_pacing_v2 = true`.
+- [ ] **Step 1: update the defaults test.** `./gradlew :app:testNonRootDebugUnitTest --tests com.clue.defaults.ClueDefaultsTest`. Expected: FAIL.
+- [ ] **Step 2: change `ClueDefaults`, parsing, the arrays and the strings.**
+- [ ] **Step 3: migration.** In `applyClueFirstRunDefaults`, if `!prefs.getBoolean("clue_pacing_v2", false)`:
+  - if `frame_pacing` does not exist or equals `"balanced"`, save `"clue"`;
+  - save `clue_pacing_v2 = true`.
 
-  La elección explícita de otro modo se respeta.
-- [ ] **Paso 4: ejecutar la suite.** Esperado: PASS.
-- [ ] **Paso 5: commit.** `feat(h2): Clue adaptive frame pacing option, default and migration`
+  An explicit choice of another mode is respected.
+- [ ] **Step 4: run the suite.** Expected: PASS.
+- [ ] **Step 5: commit.** `feat(h2): Clue adaptive frame pacing option, default and migration`
 
-### Tarea 3: integrar el presentador en el renderer
+### Task 3: integrate the presenter into the renderer
 
-**Archivos:**
-- Crear `app/src/main/java/com/clue/video/ClueVsyncSource.java` (API 33+): `Choreographer.VsyncCallback` que se re-postea en cada vsync.
-  - Toma el timeline preferido: `getDeadlineNanos()` y `getExpectedPresentationTimeNanos()`.
-  - El período es la diferencia entre los dos primeros timelines si hay al menos 2; si no, `0`.
-  - Llama a `policy.onVsync(...)` y después a un `Runnable` de recuperación.
-  - `start()` y `stop()` corren en el looper del hilo de Choreographer existente.
-- Modificar `app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java`, con todo marcado `// CLUE`:
+**Files:**
+- Create `app/src/main/java/com/clue/video/ClueVsyncSource.java` (API 33+): a `Choreographer.VsyncCallback` that re-posts itself on every vsync.
+  - Takes the preferred timeline: `getDeadlineNanos()` and `getExpectedPresentationTimeNanos()`.
+  - The period is the difference between the first two timelines if there are at least 2; otherwise `0`.
+  - Calls `policy.onVsync(...)` and then a recovery `Runnable`.
+  - `start()` and `stop()` run on the looper of the existing Choreographer thread.
+- Modify `app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java`, all of it marked `// CLUE`:
   - `clueMode = prefs.framePacing == FRAME_PACING_CLUE && SDK_INT >= 33`.
-  - Si el modo es `clue` y la API es menor a 33, se usa el camino de `FRAME_PACING_BALANCED` en todas las comparaciones.
+  - If the mode is `clue` and the API is below 33, the `FRAME_PACING_BALANCED` path is used in every comparison.
   - `startChoreographerThread()`:
-    - en `clueMode` crea el `HandlerThread` con `Process.THREAD_PRIORITY_URGENT_DISPLAY`;
-    - arranca `ClueVsyncSource` en lugar de `postFrameCallback`;
-    - la recuperación llama a `doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER)`.
-  - Hilo del renderer:
-    - `Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)` al inicio de `run()`, en todos los modos;
-    - en `clueMode` usa la rama "no balanced", que vacía las salidas y se queda con la más nueva;
-    - libera con `long t = policy.targetFor(System.nanoTime()); releaseOutputBuffer(lastIndex, t != 0 ? t : System.nanoTime())`;
-    - registra la traza con `onRelease(pts, System.nanoTime(), t)`.
-  - En la configuración del codec, junto al `reset` de la traza, llamar a `policy.reset()`.
-  - Detener `ClueVsyncSource` donde hoy se quita el frame callback.
-  - Overlay: agregar una línea `Presentador Clue: colchón %d · bordes %d/120 · cambios %d` solo en `clueMode`.
+    - in `clueMode` creates the `HandlerThread` with `Process.THREAD_PRIORITY_URGENT_DISPLAY`;
+    - starts `ClueVsyncSource` instead of `postFrameCallback`;
+    - recovery calls `doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER)`.
+  - Renderer thread:
+    - `Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)` at the start of `run()`, in all modes;
+    - in `clueMode` uses the "non-balanced" branch, which drains the outputs and keeps the newest one;
+    - releases with `long t = policy.targetFor(System.nanoTime()); releaseOutputBuffer(lastIndex, t != 0 ? t : System.nanoTime())`;
+    - records the trace with `onRelease(pts, System.nanoTime(), t)`.
+  - In codec configuration, next to the trace `reset`, call `policy.reset()`.
+  - Stop `ClueVsyncSource` where the frame callback is removed today.
+  - Overlay: add a line `Clue presenter: buffer %d · edges %d/120 · switches %d` only in `clueMode`.
 
-- [ ] **Paso 1: implementar `ClueVsyncSource` y los cambios del renderer.**
-- [ ] **Paso 2: compilar y ejecutar la suite.** `bash tools/build-install.sh release`. Esperado: `Success` y tests en PASS.
-- [ ] **Paso 3: verificar en la tablet.** Ejecutar `tools/clue-launch-desktop.sh`.
-  - El overlay muestra la línea del presentador.
-  - El logcat muestra `Configuring with format` sin excepciones.
-  - Salir y volver al stream 3 veces seguidas: el stream no se cuelga.
-- [ ] **Paso 4: commit.** `feat(h2): release frames at decode-out against Choreographer vsync timelines`
+- [ ] **Step 1: implement `ClueVsyncSource` and the renderer changes.**
+- [ ] **Step 2: build and run the suite.** `bash tools/build-install.sh release`. Expected: `Success` and tests PASS.
+- [ ] **Step 3: verify on the tablet.** Run `tools/clue-launch-desktop.sh`.
+  - The overlay shows the presenter line.
+  - Logcat shows `Configuring with format` with no exceptions.
+  - Leave and return to the stream 3 times in a row: the stream does not hang.
+- [ ] **Step 4: commit.** `feat(h2): release frames at decode-out against Choreographer vsync timelines`
 
-### Tarea 4: medición y registro
+### Task 4: measurement and record
 
-**Archivos:**
-- Crear: `docs/measurements/2026-10-19-h2-presenter.md`
+**Files:**
+- Create: `docs/measurements/2026-10-19-h2-presenter.md`
 
-- [ ] **Paso 1: corridas.** 4 corridas de 120 s, alternadas: `clue`, `balanced`, `balanced`, `clue`.
-  - El modo se cambia desde la UI de Clue.
-  - Cada corrida: `tools/cadence.sh 120 com.clue.client`, luego `tools/pull-traces.sh` y `TraceAnalyze`.
-- [ ] **Paso 2: criterio de aceptación.** El modo `clue` queda como default solo si cumple las dos condiciones:
-  - el promedio de completo → pantalla p50 baja **≥ 5 ms** frente a `balanced`;
-  - el promedio a 1 vsync no cae más de 1 punto frente a `balanced`.
+- [ ] **Step 1: runs.** 4 runs of 120 s, alternating: `clue`, `balanced`, `balanced`, `clue`.
+  - The mode is changed from the Clue UI.
+  - Each run: `tools/cadence.sh 120 com.clue.client`, then `tools/pull-traces.sh` and `TraceAnalyze`.
+- [ ] **Step 2: acceptance criterion.** The `clue` mode stays as the default only if it meets both conditions:
+  - the average complete → screen p50 drops **≥ 5 ms** compared with `balanced`;
+  - the average at 1 vsync does not fall more than 1 point compared with `balanced`.
 
-  Si no las cumple, se revierte el default de la Tarea 2 a `"balanced"` y se documenta el motivo.
-- [ ] **Paso 3: documentar.** Tabla de cadencia y latencia por etapa con el mismo formato que la línea base, más los cambios de colchón observados.
-- [ ] **Paso 4: commit.** `docs(measurements): H2 presenter against balanced`
+  If it does not meet them, the Task 2 default is reverted to `"balanced"` and the reason is documented.
+- [ ] **Step 3: document.** Cadence and per-stage latency table in the same format as the baseline, plus the buffer switches observed.
+- [ ] **Step 4: commit.** `docs(measurements): H2 presenter against balanced`

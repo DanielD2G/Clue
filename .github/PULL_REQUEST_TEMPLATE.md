@@ -4,7 +4,7 @@
 
 ## Measurements
 
-<!-- Required for any performance change (ClueClient/AGENTS.md, "Medición"): baseline vs. change,
+<!-- Required for any performance change (ClueClient/AGENTS.md, "Measurement"): baseline vs. change,
      same content and protocol, runs of at least 120 s. Write "n/a" if nothing on a hot path changes. -->
 
 ## Testing
