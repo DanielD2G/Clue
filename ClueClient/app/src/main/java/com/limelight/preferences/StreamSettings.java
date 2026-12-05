@@ -586,9 +586,7 @@ public class StreamSettings extends Activity {
         }
 
         private void addNativeResolutionEntries(int nativeWidth, int nativeHeight, boolean insetsRemoved) {
-            if (PreferenceConfiguration.isSquarishScreen(nativeWidth, nativeHeight)) {
-                addNativeResolutionEntry(nativeHeight, nativeWidth, insetsRemoved, true);
-            }
+            // CLUE: no portrait native entry on square-ish screens; Clue is landscape-only.
             addNativeResolutionEntry(nativeWidth, nativeHeight, insetsRemoved, false);
         }
 
