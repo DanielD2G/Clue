@@ -18,11 +18,11 @@ import com.limelight.R;
 import com.limelight.preferences.StreamSettings;
 
 // CLUE: shared chrome of the console-style launcher (activity_launcher.xml), laid out like
-// DroidDeck's home: an icon rail with the tabs, a section label over a row of tiles, and a
-// bottom-left hero with the selected item's title, the primary action (A), square buttons for the
-// secondary actions and an Options tab (Y). Also the blurred cover background, button hints and
-// immersive mode. PcView is the Computers tab and AppView the Library tab; Settings opens
-// StreamSettings.
+// DroidDeck's home: an icon rail with the tabs and a section label over a row of tiles. There is
+// no hero for the selected tile any more: the tile shows its own name, and its actions (A, Y, X)
+// are in the tappable controller legend, on the tile (tap, long press) and, for search, in the top
+// bar. Also the blurred cover background and immersive mode. PcView is the Library with no host
+// open yet and AppView the Library of one host; Settings opens StreamSettings.
 public class LauncherUi {
     public static final int TAB_LIBRARY = 0;
     public static final int TAB_COMPUTERS = 1;
@@ -42,16 +42,8 @@ public class LauncherUi {
     private final Host host;
 
     private final CoverCarousel carousel;
-    private final View info;
-    private final TextView title;
-    private final TextView play;
-    private final View heroRow;
-    private final View options;
     private final TextView section;
     private final View hintY;
-    private final int iconSize;
-    private final Drawable iconPlay, iconMonitor, iconPair, iconMore;
-    private CharSequence shownTitle;
     private final View empty;
     private final View emptyProgress;
     private final TextView emptyText;
@@ -66,11 +58,6 @@ public class LauncherUi {
         this.host = host;
 
         carousel = activity.findViewById(R.id.launcher_carousel);
-        info = activity.findViewById(R.id.launcher_info);
-        title = activity.findViewById(R.id.launcher_title);
-        play = activity.findViewById(R.id.launcher_play);
-        heroRow = activity.findViewById(R.id.clue_home_hero_row);
-        options = activity.findViewById(R.id.clue_home_options);
         section = activity.findViewById(R.id.clue_home_section);
         hintY = activity.findViewById(R.id.hint_y);
         empty = activity.findViewById(R.id.launcher_empty);
@@ -86,36 +73,12 @@ public class LauncherUi {
         carousel.setNextFocusLeftId(ClueRail.tabId(activeTab));
         section.setText(activeTab == TAB_LIBRARY ? R.string.clue_home_section_library : R.string.clue_home_section_computers);
 
-        // The Options tab under the primary button does what Y does
-        options.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (hintY.getVisibility() == View.VISIBLE) {
-                    hintY.performClick();
-                }
-            }
-        });
-
-        // The primary button's icons are sized here: their intrinsic sizes don't matter
-        iconSize = Math.round(20 * activity.getResources().getDisplayMetrics().density);
-        iconPlay = loadIcon(R.drawable.clue_home_ic_play);
-        iconMonitor = loadIcon(R.drawable.clue_home_ic_monitor);
-        iconPair = loadIcon(R.drawable.clue_home_ic_link);
-        iconMore = loadIcon(R.drawable.clue_home_ic_more);
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // The source is a tiny bitmap, so the GPU blur on top is cheap and only redone on change
             RenderEffect blur = RenderEffect.createBlurEffect(72, 72, Shader.TileMode.CLAMP);
             backgrounds[0].setRenderEffect(blur);
             backgrounds[1].setRenderEffect(blur);
         }
-    }
-
-    private Drawable loadIcon(int res) {
-        Drawable icon = activity.getResources().getDrawable(res, activity.getTheme()).mutate();
-        icon.setBounds(0, 0, iconSize, iconSize);
-        icon.setTint(0xFF03111F); // the primary button's dark ink
-        return icon;
     }
 
     public CoverCarousel getCarousel() {
@@ -159,53 +122,11 @@ public class LauncherUi {
         View hint = activity.findViewById(hintId);
         if (label == null) {
             hint.setVisibility(View.GONE);
-            if (hintId == R.id.hint_a) {
-                setPrimary(null, null);
-            }
-            else if (hintId == R.id.hint_y) {
-                options.setVisibility(View.INVISIBLE);
-            }
             return;
         }
         hint.setVisibility(View.VISIBLE);
         ((TextView) activity.findViewById(labelId)).setText(label);
         hint.setOnClickListener(listener);
-        if (hintId == R.id.hint_a) {
-            setPrimary(label, listener);
-        }
-        else if (hintId == R.id.hint_y) {
-            ((TextView) options).setText(label);
-            options.setVisibility(View.VISIBLE);
-        }
-    }
-
-    // CLUE: the hero's primary button repeats the A action (Launch, Resume, Open, Pair...)
-    private void setPrimary(String label, View.OnClickListener listener) {
-        if (label == null) {
-            if (play.hasFocus()) {
-                carousel.requestFocus();
-            }
-            play.setVisibility(View.GONE);
-            return;
-        }
-        play.setText(label);
-        play.setCompoundDrawablesRelative(iconFor(label), null, null, null);
-        play.setOnClickListener(listener);
-        play.setVisibility(View.VISIBLE);
-    }
-
-    private Drawable iconFor(String label) {
-        if (label.equals(activity.getString(R.string.launcher_hint_launch)) ||
-                label.equals(activity.getString(R.string.launcher_hint_resume))) {
-            return iconPlay;
-        }
-        if (label.equals(activity.getString(R.string.launcher_hint_open))) {
-            return iconMonitor;
-        }
-        if (label.equals(activity.getString(R.string.launcher_hint_pair))) {
-            return iconPair;
-        }
-        return iconMore;
     }
 
     // The footer text becomes the section label ("APPS ON <PC>"); the icon is no longer shown
@@ -228,48 +149,6 @@ public class LauncherUi {
         }
     }
 
-    // The status now shows as the tile's badge, so chipText and chipIconRes are not drawn here
-    public void setInfo(CharSequence titleText, CharSequence chipText, int chipIconRes) {
-        if (titleText == null) {
-            info.setVisibility(View.INVISIBLE);
-            shownTitle = null;
-            return;
-        }
-        info.setVisibility(View.VISIBLE);
-        title.setText(titleText);
-        if (!titleText.toString().equals(shownTitle == null ? null : shownTitle.toString())) {
-            shownTitle = titleText;
-            rise();
-        }
-    }
-
-    // CLUE: the selected app's title is smaller when the launch modes hold the big title above
-    public void setHeroTitleSize(float sp) {
-        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
-    }
-
-    // CLUE: DroidDeck's Rise when the selection changes: each hero piece fades in from 14dp
-    // below, 450 ms on Motion.Ease, 60 ms apart
-    private void rise() {
-        float dy = 14 * activity.getResources().getDisplayMetrics().density;
-        android.view.animation.Interpolator ease =
-                android.view.animation.AnimationUtils.loadInterpolator(activity, R.interpolator.clue_ease);
-        View[] pieces = {title, heroRow, options};
-        for (int i = 0; i < pieces.length; i++) {
-            View v = pieces[i];
-            v.animate().cancel();
-            if (instant) {
-                v.setAlpha(1f);
-                v.setTranslationY(0f);
-                continue;
-            }
-            v.setAlpha(0f);
-            v.setTranslationY(dy);
-            v.animate().alpha(1f).translationY(0f).setStartDelay(i * 60L).setDuration(450)
-                    .setInterpolator(ease).start();
-        }
-    }
-
     public void setEmpty(String text, boolean loading) {
         if (text == null) {
             empty.setVisibility(View.GONE);
@@ -280,11 +159,7 @@ public class LauncherUi {
         emptyText.setText(text);
     }
 
-    // The hero is anchored bottom left in the layout now, so there is nothing to place
-    public void positionInfo() {
-    }
-
-    // CLUE: set while the screen has not drawn its first frame: the hero and its art then appear
+    // CLUE: set while the screen has not drawn its first frame: the background art then appears
     // as they will settle, so the first frame is complete rather than the start of a fade
     public boolean instant;
 
@@ -346,7 +221,7 @@ public class LauncherUi {
                 }
                 return true;
             case KeyEvent.KEYCODE_BUTTON_Y:
-                // The tile row handles Y itself; from the rail or the hero, Y still opens Options
+                // The tile row handles Y itself; from the rail, the modes or the top bar, Y still opens Options
                 if (!carousel.hasFocus()) {
                     if (event.getRepeatCount() == 0 && hintY.getVisibility() == View.VISIBLE) {
                         hintY.performClick();

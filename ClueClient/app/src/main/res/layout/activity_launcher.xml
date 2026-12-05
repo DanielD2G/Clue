@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: console-style launcher shared by PcView (Computers tab) and AppView (Library tab).
-     DroidDeck home structure: icon rail on the left, a section label and a row of tiles at the top,
-     the selected item's hero (title, primary button, square icon buttons, Options tab) bottom left. -->
+<!-- CLUE: console-style launcher shared by PcView (no host open yet) and AppView (Library tab).
+     DroidDeck home structure: icon rail on the left; a section label with search, host chip and
+     status at the top; the launch modes; then a row of tiles. There is no hero for the selected
+     tile: the tile already shows its name and host, and its actions are on the tile itself (tap,
+     long press, A, Y) and in the controller legend bottom right, which is tappable too. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/launcher_root"
     android:layout_width="match_parent"
@@ -90,6 +92,23 @@
                         android:layout_width="0dp"
                         android:layout_height="1dp"
                         android:layout_weight="1" />
+
+                    <!-- CLUE: search the app row (mirrors X); AppView shows it -->
+                    <ImageButton
+                        android:id="@+id/action_search"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="12dp"
+                        android:padding="12dp"
+                        android:scaleType="fitCenter"
+                        android:background="@drawable/clue_host_chip_bg"
+                        android:stateListAnimator="@animator/clue_press"
+                        android:tint="@color/clue_launcher_text"
+                        android:nextFocusDown="@+id/launcher_carousel"
+                        android:nextFocusRight="@+id/launcher_host"
+                        android:src="@drawable/ic_launcher_search"
+                        android:visibility="gone"
+                        android:contentDescription="@string/launcher_search" />
 
                     <!-- Host picker: the current host; tap (or focus + A) to pick another one -->
                     <LinearLayout
@@ -357,13 +376,14 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Row of tiles. D-pad left from the first tile enters the rail, down goes to the hero. -->
+                <!-- Row of tiles. D-pad left from the first tile enters the rail; down stays here,
+                     since nothing below takes focus (the legend is for touch). -->
                 <com.limelight.ui.CoverCarousel
                     android:id="@+id/launcher_carousel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nextFocusUp="@+id/launcher_host"
-                    android:nextFocusDown="@+id/launcher_play"
+                    android:nextFocusDown="@+id/launcher_carousel"
                     android:scrollbars="none"
                     android:overScrollMode="never"
                     android:focusable="true"
@@ -393,97 +413,6 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/clue_launcher_text_dim"
                     android:textSize="20sp" />
-            </LinearLayout>
-
-            <!-- Hero, bottom left (DroidDeck home): big title, primary button (mirrors A), square
-                 icon buttons for the secondary actions, and the Options tab (mirrors Y) -->
-            <LinearLayout
-                android:id="@+id/launcher_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="@dimen/clue_home_content_start"
-                android:layout_marginEnd="360dp"
-                android:orientation="vertical"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:visibility="invisible">
-
-                <TextView
-                    android:id="@+id/launcher_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:textColor="@color/clue_launcher_text"
-                    android:textSize="58sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="-0.02"
-                    android:fontFamily="sans-serif"
-                    android:shadowColor="#99000000"
-                    android:shadowRadius="12" />
-
-                <LinearLayout
-                    android:id="@+id/clue_home_hero_row"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
-                    android:orientation="horizontal"
-                    android:clipChildren="false"
-                    android:clipToPadding="false">
-
-                    <Button
-                        android:id="@+id/launcher_play"
-                        style="@style/CluePrimaryButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/clue_home_hero_button"
-                        android:minWidth="180dp"
-                        android:paddingStart="22dp"
-                        android:paddingEnd="28dp"
-                        android:drawablePadding="12dp"
-                        android:textSize="18sp"
-                        android:nextFocusUp="@+id/launcher_carousel"
-                        android:nextFocusDown="@+id/clue_home_options"
-                        android:visibility="gone" />
-
-                    <ImageButton
-                        android:id="@+id/action_search"
-                        style="@style/ClueHomeSquare"
-                        android:nextFocusUp="@+id/launcher_carousel"
-                        android:src="@drawable/ic_launcher_search"
-                        android:contentDescription="@string/launcher_search" />
-
-                    <ImageButton
-                        android:id="@+id/action_add_pc"
-                        style="@style/ClueHomeSquare"
-                        android:nextFocusUp="@+id/launcher_carousel"
-                        android:padding="17dp"
-                        android:src="@drawable/ic_add"
-                        android:contentDescription="@string/launcher_add_pc" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/clue_home_options"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="44dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="14dp"
-                    android:paddingTop="2dp"
-                    android:drawableEnd="@drawable/clue_home_ic_chevron_up"
-                    android:drawablePadding="8dp"
-                    android:background="@drawable/clue_home_options_tab"
-                    android:stateListAnimator="@animator/clue_press"
-                    android:focusable="true"
-                    android:clickable="true"
-                    android:nextFocusUp="@+id/launcher_play"
-                    android:text="@string/launcher_hint_options"
-                    android:textColor="@color/clue_launcher_text_dim"
-                    android:textSize="15sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:visibility="invisible" />
             </LinearLayout>
 
             <!-- Slim controller legend, bottom right (also tappable) -->

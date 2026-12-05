@@ -999,7 +999,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
             }
         });
-        launcherUi.setAction(R.id.action_add_pc, false, null);
+        // CLUE: search sits in the top bar (and on X), so touch can reach it without the legend
         launcherUi.setAction(R.id.action_search, true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1049,7 +1049,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void onMetricsChanged(CoverCarousel c) {
-                launcherUi.positionInfo();
             }
         });
         registerForContextMenu(carousel);
@@ -1112,11 +1111,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         carousel.setNextFocusUpId(show ? top : R.id.launcher_host);
         findViewById(R.id.launcher_host).setNextFocusDownId(show ? top : R.id.launcher_carousel);
         findViewById(R.id.action_sleep_pc).setNextFocusDownId(show ? top : R.id.launcher_carousel);
+        findViewById(R.id.action_search).setNextFocusDownId(show ? top : R.id.launcher_carousel);
         // The rail's right goes to the modes too, since they come first
         com.limelight.ui.ClueRail.setNextFocusRight(this, show ? top : R.id.launcher_carousel);
-        // The modes are the big title now; the selected app's hero below gets a smaller one, and
-        // the "Apps" label sits over the row, so the top label is just the page's name
-        launcherUi.setHeroTitleSize(show ? 36 : 58);
+        // The modes hold the big title and the "Apps" label sits over the row, so the top label
+        // is just the page's name
         launcherUi.setFooter(show ? null : computerName, R.drawable.ic_computer);
         refreshModeLine();
 
@@ -1186,7 +1185,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private void updateSelectionInfo() {
         int position = carousel != null && appGridAdapter != null ? carousel.getSelection() : -1;
         if (position < 0) {
-            launcherUi.setInfo(null, null, 0);
             launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, null, null);
             launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, null, null);
 
@@ -1205,18 +1203,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         launcherUi.setEmpty(null, false);
 
+        // CLUE: the tile shows the name and the Running / Hidden badge; only the legend changes here
         AppObject app = (AppObject) appGridAdapter.getItem(position);
-        String chip = null;
-        int chipIcon = 0;
-        if (app.isRunning) {
-            chip = getString(R.string.launcher_chip_running);
-            chipIcon = R.drawable.ic_play;
-        }
-        else if (app.isHidden) {
-            chip = getString(R.string.launcher_chip_hidden);
-        }
-        launcherUi.setInfo(app.app.getAppName(), chip, chipIcon);
-
         int action;
         if (app.isRunning) {
             action = R.string.launcher_hint_resume;

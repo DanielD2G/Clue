@@ -24,7 +24,9 @@ import com.limelight.R;
  * the panel: the shape stays joined to the button (a concave fillet where the button meets the
  * panel's top edge), stretches down and sideways on a soft spring while the screen dims, starts
  * tinted with the accent and settles to the surface colour, and then the panel's items fade up
- * one after another. Closing runs it backwards and shrinks back into the button.
+ * one after another. Closing runs it backwards and shrinks back into the button. When there is
+ * no room under the button (a tall launcher tile, a long menu), the panel steps out beside it
+ * instead and grows sideways ({@link StepOutPlacement}).
  *
  * Timings and sizes are DroidDeck's (6dp pull, 16dp panel corner, 10dp fillet, spring damping 0.8
  * at stiffness 380, dim 260 ms, tint 200 ms, items 220 ms from 260 ms + 55 ms each); the drawing
@@ -35,6 +37,8 @@ import com.limelight.R;
  */
 public final class StepOut extends FrameLayout {
     private static final float PULL_DP = 6, BOX_CORNER_DP = 16, FILLET_DP = 10, RIM_DP = 1.4f, RISE_DP = 6;
+    // CLUE: how far from the screen's edge a panel placed beside its button stays
+    private static final float MARGIN_DP = 16;
     private static final int SCRIM = 0x59000000;
 
     private final View anchor;
@@ -60,6 +64,9 @@ public final class StepOut extends FrameLayout {
     private final int[] hostAt = new int[2];
 
     private boolean extendLeft;
+    // The panel's top edge: under the button, or beside it when there is no room under it
+    private float panelTop;
+    private boolean beside;
     private float boxEdgeTarget, boxBottomTarget;
     // Animated: where the panel's far edge and bottom are, how dim the screen is, how settled the tint is
     private float edge, bottom, dim, tint;
@@ -126,19 +133,21 @@ public final class StepOut extends FrameLayout {
         // getLocationInWindow follows the anchor's scale (a focused tile is scaled up), so scale the size too
         pill.set(l, t, l + anchor.getWidth() * anchor.getScaleX(), t + anchor.getHeight() * anchor.getScaleY());
 
-        // The panel hangs under the button, flush with its right edge if it fits on the left
-        int w = panel.getMeasuredWidth() > 0 ? panel.getMeasuredWidth() : ((LayoutParams) panel.getLayoutParams()).width;
-        // Grow toward the preferred side, unless only the other side has room
-        boolean leftFits = pill.right - w >= 0, rightFits = pill.left + w <= getWidth();
-        extendLeft = preferLeft ? (leftFits || !rightFits) : (!rightFits && leftFits);
-        float panelLeft = extendLeft ? Math.max(0, pill.right - w) : pill.left;
-        float panelTop = pill.bottom + PULL_DP * dp;
+        // The panel hangs under the button, flush with its right edge if it fits on the left; when
+        // there is no room under it (a tall tile low on the screen), it steps out beside it
         LayoutParams lp = (LayoutParams) panel.getLayoutParams();
+        panel.measure(MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(getHeight(), MeasureSpec.AT_MOST));
+        StepOutPlacement place = StepOutPlacement.place(pill.left, pill.top, pill.right, pill.bottom,
+                panel.getMeasuredWidth(), panel.getMeasuredHeight(), getWidth(), getHeight(),
+                PULL_DP * dp, MARGIN_DP * dp, preferLeft);
+        extendLeft = place.extendLeft;
+        beside = place.side;
+        float panelLeft = place.left;
+        panelTop = place.top;
         lp.leftMargin = Math.round(panelLeft);
         lp.topMargin = Math.round(panelTop);
         panel.setLayoutParams(lp);
-        panel.measure(MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(getHeight(), MeasureSpec.AT_MOST));
         boxEdgeTarget = extendLeft ? panelLeft : panelLeft + panel.getMeasuredWidth();
         boxBottomTarget = panelTop + panel.getMeasuredHeight();
         panel.setVisibility(VISIBLE);
@@ -296,14 +305,19 @@ public final class StepOut extends FrameLayout {
     private void buildShape() {
         float mirror = pill.left + pill.right;
         float far = extendLeft ? edge : mirror - edge; // the panel's left edge, in "extends left" terms
-        float top = pill.bottom + PULL_DP * dp;
+        float top = panelTop;
         float b = Math.max(bottom, pill.bottom);
         float r = pill.right;
         float pc = Math.min(pillCorner, Math.min(pill.height(), pill.width()) / 2f);
 
+        // Beside the button, the panel only tucks under its side, so it never caps the button
+        if (beside) {
+            r = Math.min(r, pill.left + pc + BOX_CORNER_DP * dp);
+        }
+
         shape.reset();
         shape.addRoundRect(pill, pc, pc, Path.Direction.CW);
-        if (b > pill.centerY()) {
+        if (!beside && b > pill.centerY()) {
             // The button's column runs down to the panel's bottom
             float boxR = Math.min(BOX_CORNER_DP * dp, Math.max(0f, (b - pill.top) / 2f));
             piece.reset();

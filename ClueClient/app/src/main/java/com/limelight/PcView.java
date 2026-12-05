@@ -55,7 +55,6 @@ import android.view.View.OnClickListener;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
-import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
@@ -216,16 +215,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
         });
 
-        // Setup the list view
-        ImageButton addComputerButton = findViewById(R.id.action_add_pc);
-
-        addComputerButton.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent i = new Intent(PcView.this, AddComputerManually.class);
-                startActivity(i);
-            }
-        });
+        // CLUE: adding a PC is in the host picker (the hero's add button is gone with the hero)
         // CLUE: Help lives in the shared rail now; ClueRail wires it (and hides it on Fire TV)
 
         // CLUE: host picker, top right; the label fills in once the last host is polled
@@ -259,7 +249,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
             @Override
             public void onMetricsChanged(CoverCarousel c) {
-                launcherUi.positionInfo();
             }
         });
         registerForContextMenu(carousel);
@@ -307,8 +296,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     }
 
     private void updateSelectionInfo() {
-        // CLUE: no hero here: this page only asks for a host (A opens the picker)
-        launcherUi.setInfo(null, null, 0);
+        // CLUE: this page only asks for a host (A opens the picker)
         launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, null, null);
         launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, getString(R.string.launcher_host_choose), v -> showHostPicker());
         if (CLUE_HOME_ONLY) {
@@ -316,41 +304,33 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         }
         int position = carousel.getSelection();
         if (position < 0) {
-            launcherUi.setInfo(null, null, 0);
             launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, null, null);
             launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, null, null);
             return;
         }
 
         ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(position)).details;
-        int chip, action;
+        int action;
         if (details.state == ComputerDetails.State.UNKNOWN) {
-            chip = R.string.launcher_chip_checking;
             action = R.string.launcher_hint_options;
         }
         else if (details.state == ComputerDetails.State.OFFLINE) {
             if (HostPicker.isWaking(details)) {
-                chip = R.string.launcher_chip_waking;
                 action = R.string.launcher_hint_options;
             } else if (details.macAddress != null) {
                 // CLUE: a sleeping PC is woken with one tap, never automatically
-                chip = R.string.launcher_chip_asleep;
                 action = R.string.launcher_hint_wake;
             } else {
-                chip = R.string.launcher_chip_offline;
                 action = R.string.launcher_hint_options;
             }
         }
         else if (details.pairState != PairState.PAIRED) {
-            chip = R.string.launcher_chip_unpaired;
             action = R.string.launcher_hint_pair;
         }
         else {
-            chip = details.runningGameId != 0 ? R.string.launcher_chip_in_game : R.string.launcher_chip_online;
             action = R.string.launcher_hint_open;
         }
 
-        launcherUi.setInfo(details.name, getString(chip), details.runningGameId != 0 ? R.drawable.ic_play : 0);
         launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, getString(action), new OnClickListener() {
             @Override
             public void onClick(View v) {
