@@ -66,6 +66,7 @@ static jmethodID BridgeClSetHdrModeMethod;
 static jmethodID BridgeClRumbleTriggersMethod;
 static jmethodID BridgeClSetMotionEventStateMethod;
 static jmethodID BridgeClSetControllerLEDMethod;
+static jmethodID BridgeClHostControlMessageMethod; // CLUE
 static jbyteArray DecodedFrameBuffer;
 static jshortArray DecodedAudioBuffer;
 
@@ -130,6 +131,7 @@ Java_com_limelight_nvstream_jni_MoonBridge_init(JNIEnv *env, jclass clazz) {
     BridgeClRumbleTriggersMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClRumbleTriggers", "(SSS)V");
     BridgeClSetMotionEventStateMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetMotionEventState", "(SBS)V");
     BridgeClSetControllerLEDMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetControllerLED", "(SBBB)V");
+    BridgeClHostControlMessageMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClHostControlMessage", "(I[B)V"); // CLUE
 }
 
 int BridgeDrSetup(int videoFormat, int width, int height, int redrawRate, void* context, int drFlags) {
@@ -430,6 +432,24 @@ void BridgeClSetControllerLED(uint16_t controllerNumber, uint8_t r, uint8_t g, u
     }
 }
 
+// CLUE: a control message the host listed in a=x-rl-control (link notice and friends)
+void BridgeClHostControlMessage(uint16_t messageType, const uint8_t* payload, uint16_t length) {
+    JNIEnv* env = GetThreadEnv();
+    jbyteArray array = (*env)->NewByteArray(env, length);
+
+    if (array == NULL) {
+        (*env)->ExceptionClear(env);
+        return;
+    }
+    (*env)->SetByteArrayRegion(env, array, 0, length, (const jbyte*)payload);
+    (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClHostControlMessageMethod, (jint)messageType, array);
+    (*env)->DeleteLocalRef(env, array);
+    if ((*env)->ExceptionCheck(env)) {
+        // We will crash here
+        (*JVM)->DetachCurrentThread(JVM);
+    }
+}
+
 void BridgeClLogMessage(const char* format, ...) {
     va_list va;
     va_start(va, format);
@@ -467,6 +487,7 @@ static CONNECTION_LISTENER_CALLBACKS BridgeConnListenerCallbacks = {
         .rumbleTriggers = BridgeClRumbleTriggers,
         .setMotionEventState = BridgeClSetMotionEventState,
         .setControllerLED = BridgeClSetControllerLED,
+        .hostControlMessage = BridgeClHostControlMessage, // CLUE
 };
 
 static bool

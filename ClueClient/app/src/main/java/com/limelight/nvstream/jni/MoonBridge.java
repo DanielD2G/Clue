@@ -331,6 +331,13 @@ public class MoonBridge {
         }
     }
 
+    // CLUE: a control message the host listed in a=x-rl-control, on the control callback thread
+    public static void bridgeClHostControlMessage(int messageType, byte[] payload) {
+        if (connectionListener != null) {
+            connectionListener.hostControlMessage(messageType, payload);
+        }
+    }
+
     public static void setupBridge(VideoDecoderRenderer videoRenderer, AudioRenderer audioRenderer, NvConnectionListener connectionListener) {
         MoonBridge.videoRenderer = videoRenderer;
         MoonBridge.audioRenderer = audioRenderer;
@@ -415,6 +422,10 @@ public class MoonBridge {
     // Read through com.clue.net.HostCapabilities, which gates every extension.
     public static native boolean hostSupportsCaptureTiming();
     public static native int[] getHostControlMessages();
+
+    // CLUE: sends a control message the host listed in a=x-rl-control. 0 = sent, -1 = the host
+    // did not list it, -2 = no encrypted control stream (or too long), other = send failed.
+    public static native int sendHostControlMessage(int messageType, byte[] payload, boolean reliable);
 
     public static native String getStageName(int stage);
 

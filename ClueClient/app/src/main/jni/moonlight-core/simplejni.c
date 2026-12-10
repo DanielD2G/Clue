@@ -145,6 +145,21 @@ Java_com_limelight_nvstream_jni_MoonBridge_getHostControlMessages(JNIEnv *env, j
     return array;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_sendHostControlMessage(JNIEnv *env, jclass clazz,
+                                                                 jint messageType, jbyteArray payload,
+                                                                 jboolean reliable) {
+    jsize length = payload != NULL ? (*env)->GetArrayLength(env, payload) : 0;
+    jbyte buffer[256];
+    if (length > (jsize)sizeof(buffer) || messageType < 0 || messageType > 0xFFFF) {
+        return -2;
+    }
+    if (length > 0) {
+        (*env)->GetByteArrayRegion(env, payload, 0, length, buffer);
+    }
+    return LiSendHostControlMessage((uint16_t)messageType, buffer, (uint16_t)length, reliable);
+}
+
 JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_stopConnection(JNIEnv *env, jclass clazz) {
     LiStopConnection();

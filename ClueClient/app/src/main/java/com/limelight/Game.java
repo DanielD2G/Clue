@@ -209,6 +209,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private final Runnable clueReconnectAttempt = this::clueStartReconnectAttempt;
     // CLUE: what the host advertised for the current stream (Rubylight and ClueHost extensions)
     private volatile com.clue.net.HostCapabilities clueHostCaps = com.clue.net.HostCapabilities.NONE;
+    // CLUE: link notice (0x5538) and connection warning shown on the notification line; UI thread only
+    private final com.clue.net.LinkNotice.Tracker clueLinkNotices = new com.clue.net.LinkNotice.Tracker();
+    private String clueConnectionWarning;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -2799,21 +2802,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
                     if (prefConfig.bitrate > 5000) {
-                        notificationOverlayView.setText(getResources().getString(R.string.slow_connection_msg));
+                        clueConnectionWarning = getResources().getString(R.string.slow_connection_msg);
                     }
                     else {
-                        notificationOverlayView.setText(getResources().getString(R.string.poor_connection_msg));
+                        clueConnectionWarning = getResources().getString(R.string.poor_connection_msg);
                     }
-
-                    requestedNotificationOverlayVisibility = View.VISIBLE;
                 }
                 else if (connectionStatus == MoonBridge.CONN_STATUS_OKAY) {
-                    requestedNotificationOverlayVisibility = View.GONE;
+                    clueConnectionWarning = null;
                 }
 
-                if (!isHidingOverlays) {
-                    notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
-                }
+                clueRefreshNotificationOverlay();
             }
         });
     }
@@ -2823,6 +2822,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // CLUE: every protocol extension below is gated on what this host advertised
         clueHostCaps = conn.readHostCapabilities();
         LimeLog.info("Host capabilities: " + clueHostCaps);
+        clueRequestLinkNotices(clueHostCaps);
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2938,6 +2938,60 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     public void setControllerLED(short controllerNumber, byte r, byte g, byte b) {
         controllerHandler.handleSetControllerLED(controllerNumber, r, g, b);
+    }
+
+    // CLUE: asks a host that lists 0x5538 to tell us when it moves the bitrate for the network
+    private void clueRequestLinkNotices(com.clue.net.HostCapabilities caps) {
+        runOnUiThread(() -> {
+            clueLinkNotices.reset();
+            clueRefreshNotificationOverlay();
+        });
+        if (!caps.linkNotices()) {
+            return;
+        }
+        int err = MoonBridge.sendHostControlMessage(com.clue.net.HostCapabilities.LINK_NOTICE,
+                com.clue.net.LinkNotice.encodeRequest(true), true);
+        LimeLog.info("Link notice request sent: " + err);
+    }
+
+    @Override
+    public void hostControlMessage(int messageType, byte[] payload) {
+        // CLUE: only ids the host listed reach here; act only on what we negotiated
+        if (messageType == com.clue.net.HostCapabilities.LINK_NOTICE && clueHostCaps.linkNotices()) {
+            final byte[] copy = payload.clone();
+            runOnUiThread(() -> {
+                if (clueLinkNotices.onPayload(copy)) {
+                    LimeLog.info("Link notice: " + clueLinkNotices.shown());
+                    clueRefreshNotificationOverlay();
+                }
+            });
+        }
+    }
+
+    // CLUE: the top notification line shows the host's link notice first, then the
+    // connection-quality warning; "disable warnings" hides both
+    private void clueRefreshNotificationOverlay() {
+        if (prefConfig.disableWarnings || notificationOverlayView == null) {
+            return;
+        }
+        String text = null;
+        com.clue.net.LinkNotice notice = clueLinkNotices.shown();
+        if (notice != null) {
+            String mbps = notice.currentMbps(getResources().getConfiguration().locale);
+            text = getString(notice.state == com.clue.net.LinkNotice.STATE_FLOOR
+                    ? R.string.clue_link_notice_floor : R.string.clue_link_notice_limited, mbps);
+        } else if (clueConnectionWarning != null) {
+            text = clueConnectionWarning;
+        }
+        if (text != null) {
+            notificationOverlayView.setText(text);
+            requestedNotificationOverlayVisibility = View.VISIBLE;
+        } else {
+            requestedNotificationOverlayVisibility = View.GONE;
+        }
+        if (!isHidingOverlays) {
+            notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
+        }
     }
 
     @Override

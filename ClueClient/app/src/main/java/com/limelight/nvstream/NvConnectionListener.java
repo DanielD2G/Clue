@@ -20,4 +20,8 @@ public interface NvConnectionListener {
     void setMotionEventState(short controllerNumber, byte motionType, short reportRateHz);
 
     void setControllerLED(short controllerNumber, byte r, byte g, byte b);
+
+    // CLUE: a control message the host advertised in a=x-rl-control (see HostCapabilities).
+    // Called on the control stream's callback thread; the payload follows the control header.
+    default void hostControlMessage(int messageType, byte[] payload) {}
 }
