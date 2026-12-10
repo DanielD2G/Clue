@@ -411,6 +411,11 @@ public class MoonBridge {
     // CLUE: Apollo server commands (Artemis). 0 = sent, -1 = send failed, -2 = host can't take it
     public static native int sendExecServerCmd(int cmdId);
 
+    // CLUE: what the host advertised in its RTSP DESCRIBE answer, valid once the stream started.
+    // Read through com.clue.net.HostCapabilities, which gates every extension.
+    public static native boolean hostSupportsCaptureTiming();
+    public static native int[] getHostControlMessages();
+
     public static native String getStageName(int stage);
 
     public static native String findExternalAddressIP4(String stunHostName, int stunPort);

@@ -125,6 +125,26 @@ Java_com_limelight_nvstream_jni_MoonBridge_sendExecServerCmd(JNIEnv *env, jclass
     return LiSendExecServerCmd((uint8_t)cmdId);
 }
 
+// CLUE: what the host advertised for this stream (com.clue.net.HostCapabilities)
+JNIEXPORT jboolean JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_hostSupportsCaptureTiming(JNIEnv *env, jclass clazz) {
+    return LiHostSupportsCaptureTiming();
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getHostControlMessages(JNIEnv *env, jclass clazz) {
+    uint16_t ids[64];
+    jint values[64];
+    int count = LiGetHostControlMessages(ids, 64);
+    if (count > 64) count = 64;
+    for (int i = 0; i < count; i++) values[i] = ids[i];
+    jintArray array = (*env)->NewIntArray(env, count);
+    if (array != NULL && count > 0) {
+        (*env)->SetIntArrayRegion(env, array, 0, count, values);
+    }
+    return array;
+}
+
 JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_stopConnection(JNIEnv *env, jclass clazz) {
     LiStopConnection();

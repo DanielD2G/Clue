@@ -30,4 +30,7 @@ public class ConnectionContext {
     public int negotiatedPacketSize;
 
     public int videoCapabilities;
+
+    // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
+    public int fecControlVersion;
 }
