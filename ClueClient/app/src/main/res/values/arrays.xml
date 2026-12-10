@@ -104,6 +104,15 @@
         <item>ta</item>
     </string-array>
 
+    <!-- CLUE: video FEC choice; "auto" sends rlFecPercentage=auto to PCs with FecControlVersion -->
+    <string-array name="video_fec_names">
+        <item>@string/video_fec_host</item>
+        <item>@string/video_fec_auto</item>
+    </string-array>
+    <string-array name="video_fec_values" translatable="false">
+        <item>host</item>
+        <item>auto</item>
+    </string-array>
     <string-array name="video_format_names">
         <item>@string/videoformat_auto</item>
         <item>@string/videoformat_av1always</item>

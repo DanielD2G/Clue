@@ -427,6 +427,9 @@ public class MoonBridge {
     // did not list it, -2 = no encrypted control stream (or too long), other = send failed.
     public static native int sendHostControlMessage(int messageType, byte[] payload, boolean reliable);
 
+    // CLUE: turns Rubylight's once-a-second FEC loss report (0x5539) on or off for this stream
+    public static native void setFecReportsEnabled(boolean enabled);
+
     public static native String getStageName(int stage);
 
     public static native String findExternalAddressIP4(String stunHostName, int stunPort);

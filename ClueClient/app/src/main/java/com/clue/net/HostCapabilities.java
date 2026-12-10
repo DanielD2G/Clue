@@ -79,6 +79,15 @@ public final class HostCapabilities {
         return hasControlMessage(FEC_REPORT) && fecControlVersion >= 1;
     }
 
+    /**
+     * The launch and resume query parameter that hands the host's video FEC percentage to our
+     * 0x5539 reports ("&rlFecPercentage=auto"), or "" to keep the host's own setting. Only the
+     * serverinfo element is known before the launch; a host with it lists 0x5539 too.
+     */
+    public static String fecLaunchParameter(boolean automaticFec, int fecControlVersion) {
+        return automaticFec && fecControlVersion >= 1 ? "&rlFecPercentage=auto" : "";
+    }
+
     /** The host steers its capture to our display latch from phase lock reports (0x5530). */
     public boolean phaseLock() {
         return hasControlMessage(PHASE_LOCK_REPORT);

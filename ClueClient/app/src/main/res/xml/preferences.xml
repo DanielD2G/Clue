@@ -280,6 +280,13 @@
             android:entryValues="@array/video_format_values"
             android:summary="@string/summary_video_format"
             android:defaultValue="auto" />
+        <ListPreference
+            android:key="list_video_fec"
+            android:title="@string/title_list_video_fec"
+            android:entries="@array/video_fec_names"
+            android:entryValues="@array/video_fec_values"
+            android:summary="@string/summary_list_video_fec"
+            android:defaultValue="host" />
         <CheckBoxPreference
             android:key="checkbox_enable_hdr"
             android:title="@string/title_enable_hdr"

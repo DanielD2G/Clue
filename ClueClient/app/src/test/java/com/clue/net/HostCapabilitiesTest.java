@@ -79,6 +79,14 @@ public class HostCapabilitiesTest {
     }
 
     @Test
+    public void asksForAutomaticFecOnlyWhenChosenAndOffered() {
+        assertEquals("&rlFecPercentage=auto", HostCapabilities.fecLaunchParameter(true, 1));
+        assertEquals("&rlFecPercentage=auto", HostCapabilities.fecLaunchParameter(true, 2));
+        assertEquals("host's own setting by default", "", HostCapabilities.fecLaunchParameter(false, 1));
+        assertEquals("hosts without FecControlVersion", "", HostCapabilities.fecLaunchParameter(true, 0));
+    }
+
+    @Test
     public void describesItselfForTheLog() {
         String s = HostCapabilities.of(new int[]{0x5538, 0x5530}, 1, false).toString();
         assertTrue(s, s.contains("[0x5530,0x5538]"));

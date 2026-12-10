@@ -28,6 +28,7 @@ public class StreamConfiguration {
     private int colorRange;
     private int colorSpace;
     private boolean persistGamepadsAfterDisconnect;
+    private boolean automaticFec; // CLUE
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -100,6 +101,12 @@ public class StreamConfiguration {
 
         public StreamConfiguration.Builder setPersistGamepadsAfterDisconnect(boolean value) {
             config.persistGamepadsAfterDisconnect = value;
+            return this;
+        }
+
+        // CLUE: let a host that supports it tune video FEC from our loss reports
+        public StreamConfiguration.Builder setAutomaticFec(boolean value) {
+            config.automaticFec = value;
             return this;
         }
 
@@ -208,6 +215,10 @@ public class StreamConfiguration {
 
     public boolean getPersistGamepadsAfterDisconnect() {
         return persistGamepadsAfterDisconnect;
+    }
+
+    public boolean getAutomaticFec() {
+        return automaticFec;
     }
 
     public int getClientRefreshRateX100() {

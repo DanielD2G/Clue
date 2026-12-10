@@ -1,0 +1,22 @@
+Clue
+Copyright (C) the Clue contributors. Licensed under GPL-3.0 (see LICENSE.txt).
+
+Clue's Android client is a fork of moonlight-android, Copyright (C) Moonlight Game Streaming
+Project contributors, GPL-3.0, and uses moonlight-common-c, GPL-3.0.
+
+Rubylight and Nightjar
+
+Parts of Clue are translated from Rubylight's Nightjar client,
+https://github.com/RamazanKara/Rubylight, Copyright (C) RamazanKara and the Rubylight
+contributors, licensed under GPL-3.0. Each translated file carries this notice and says how it
+was modified:
+
+- app/src/main/jni/moonlight-core/moonlight-common-c/src/RlFecReport.c and RlFecReport.h: the FEC loss report (control message
+  0x5539) block accounting, from client/protocol/core/src/fec_report.rs (FecTally,
+  blocks_never_seen, FecReport::encode). Translated from Rust to C and split between the video
+  receive thread and the control stream.
+- app/src/main/jni/moonlight-core/test/clue_fec_report_test.c: test cases from
+  client/protocol/core/src/fec_report/tests.rs, translated to C.
+
+The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538) are
+implemented from Rubylight's documented wire format in docs/control-messages.md.
