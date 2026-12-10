@@ -425,6 +425,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return avcDecoder != null;
     }
 
+    // CLUE: set once the first complete frame arrived; read by Game's automatic reconnect
+    private volatile boolean clueReceivedVideo;
+
+    public boolean hasReceivedVideo() {
+        return clueReceivedVideo;
+    }
+
     public boolean isHevcMain10Hdr10Supported() {
         if (hevcDecoder == null) {
             return false;
@@ -1969,6 +1976,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
         activeWindowVideoStats.totalFramesReceived++;
         activeWindowVideoStats.totalFrames++;
+        if (!clueReceivedVideo) {
+            clueReceivedVideo = true; // CLUE: a dropped stream that showed video may reconnect
+        }
 
         // CLUE: picture data for this frame was fully received (timestamps already CLOCK_MONOTONIC)
         com.clue.trace.FrameTrace clueTrace = com.clue.trace.TraceSession.activeFrames();

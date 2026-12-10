@@ -49,6 +49,11 @@ public class NvConnection {
     private final boolean isMonkey;
     private final Context appContext;
 
+    // CLUE: automatic reconnect. A reconnect only resumes the app that was streaming; it never
+    // launches or quits one. notResumable says the last start found nothing to resume.
+    private volatile boolean resumeOnly;
+    private volatile boolean notResumable;
+
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
         this.appContext = appContext;
@@ -84,6 +89,22 @@ public class NvConnection {
     
     private static int generateRiKeyId() {
         return new SecureRandom().nextInt();
+    }
+
+    /**
+     * CLUE: readies this connection for an automatic reconnect after stop(): a new RI key (an
+     * encrypted session must never reuse one) and resume-only starts.
+     */
+    public void prepareForReconnect() {
+        context.riKey = generateRiAesKey();
+        context.riKeyId = generateRiKeyId();
+        resumeOnly = true;
+        notResumable = false;
+    }
+
+    /** CLUE: the last start of a reconnect found the app no longer running on the host. */
+    public boolean wasNotResumable() {
+        return notResumable;
     }
 
     public void stop() {
@@ -238,6 +259,7 @@ public class NvConnection {
         context.serverGfeVersion = h.getGfeVersion(serverInfo);
                 
         if (h.getPairState(serverInfo) != PairingManager.PairState.PAIRED) {
+            notResumable = resumeOnly; // CLUE: retrying cannot fix this
             context.connListener.displayMessage("Device not paired with computer");
             return false;
         }
@@ -307,6 +329,14 @@ public class NvConnection {
             }
         }
         
+        // CLUE: a reconnect resumes the app it was streaming and nothing else
+        if (resumeOnly && h.getCurrentGame(serverInfo) != app.getAppId()) {
+            LimeLog.warning("Reconnect: app " + app.getAppId() + " is no longer running (current " +
+                    h.getCurrentGame(serverInfo) + ")");
+            notResumable = true;
+            return false;
+        }
+
         // If there's a game running, resume it
         if (h.getCurrentGame(serverInfo) != 0) {
             try {

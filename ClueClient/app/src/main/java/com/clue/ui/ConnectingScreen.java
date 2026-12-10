@@ -61,7 +61,18 @@ public final class ConnectingScreen {
         breathe.start();
 
         progress.setProgress(0.04f);
+        // A second screen in the same activity (automatic reconnect) follows a dismissed one
+        // whose fade-out left the root transparent
+        root.animate().cancel();
+        root.setAlpha(1f);
         root.setVisibility(View.VISIBLE);
+    }
+
+    /** Replaces the title, e.g. "Reconnecting to PC" during an automatic reconnect. */
+    public void setTitle(String text) {
+        activity.runOnUiThread(() -> {
+            if (!dismissed) title.setText(text);
+        });
     }
 
     public void setPcName(String pcName) {
