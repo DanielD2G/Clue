@@ -462,6 +462,9 @@
     <string name="clue_reconnect_gave_up">Automatic reconnecting stopped. Your game was not quit; check the connection and try again.</string>
     <string name="title_checkbox_auto_reconnect">Reconnect automatically</string>
     <string name="summary_checkbox_auto_reconnect">If the connection drops, return to the running game (up to 5 tries within a minute)</string>
+    <!-- CLUE: Rubylight link notice -->
+    <string name="clue_link_notice_limited">PC lowered the video to %1$s Mbps for the network</string>
+    <string name="clue_link_notice_floor">Weak network: video is at its lowest bitrate (%1$s Mbps)</string>
     <string name="clue_connect_hint_cancel">Cancel</string>
     <string name="clue_conn_report">Report a problem</string>
     <string name="clue_connect_tip">Open the Quick Menu with Back, or tap Start then hold Start on a controller.</string>
