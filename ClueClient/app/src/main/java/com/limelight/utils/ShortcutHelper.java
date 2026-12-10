@@ -20,7 +20,6 @@ public class ShortcutHelper {
 
     private final ShortcutManager sm;
     private final Activity context;
-    private final TvChannelHelper tvChannelHelper;
 
     public ShortcutHelper(Activity context) {
         this.context = context;
@@ -30,7 +29,6 @@ public class ShortcutHelper {
         else {
             sm = null;
         }
-        this.tvChannelHelper = new TvChannelHelper(context);
     }
 
     @TargetApi(Build.VERSION_CODES.N_MR1)
@@ -88,8 +86,8 @@ public class ShortcutHelper {
     }
 
     public void reportGameLaunched(ComputerDetails computer, NvApp app) {
-        tvChannelHelper.createTvChannel(computer);
-        tvChannelHelper.addGameToChannel(computer, app);
+        // CLUE: upstream added the game to the host's Android TV channel here; Clue does not
+        // target TVs. Kept so the caller in Game stays as upstream has it.
     }
 
     public void createAppViewShortcut(ComputerDetails computer, boolean forceAdd, boolean newlyPaired) {
@@ -129,12 +127,6 @@ public class ShortcutHelper {
                 }
             }
         }
-
-        if (newlyPaired) {
-            // Avoid hammering the channel API for each computer poll because it will throttle us
-            tvChannelHelper.createTvChannel(computer);
-            tvChannelHelper.requestChannelOnHomeScreen(computer);
-        }
     }
 
     public void createAppViewShortcutForOnlineHost(ComputerDetails details) {
@@ -169,7 +161,6 @@ public class ShortcutHelper {
     }
 
     public void disableComputerShortcut(ComputerDetails computer, CharSequence reason) {
-        tvChannelHelper.deleteChannel(computer);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             // Delete the computer shortcut itself
             if (getInfoForId(computer.uuid) != null) {
@@ -189,7 +180,6 @@ public class ShortcutHelper {
     }
 
     public void disableAppShortcut(ComputerDetails computer, NvApp app, CharSequence reason) {
-        tvChannelHelper.deleteProgram(computer, app);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             String id = getShortcutIdForGame(computer, app);
             if (getInfoForId(id) != null) {
