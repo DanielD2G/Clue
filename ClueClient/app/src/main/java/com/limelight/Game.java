@@ -568,6 +568,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .setColorSpace(decoderRenderer.getPreferredColorSpace())
                 .setColorRange(decoderRenderer.getPreferredColorRange())
                 .setPersistGamepadsAfterDisconnect(!prefConfig.multiController)
+                .setAutomaticFec(prefConfig.automaticFec)
                 .build();
 
         // Initialize the connection
@@ -2823,6 +2824,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         clueHostCaps = conn.readHostCapabilities();
         LimeLog.info("Host capabilities: " + clueHostCaps);
         clueRequestLinkNotices(clueHostCaps);
+        // CLUE: once-a-second FEC loss reports (0x5539) where the host takes them
+        MoonBridge.setFecReportsEnabled(clueHostCaps.fecReports());
 
         runOnUiThread(new Runnable() {
             @Override

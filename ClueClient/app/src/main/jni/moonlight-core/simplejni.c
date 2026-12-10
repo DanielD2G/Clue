@@ -161,6 +161,11 @@ Java_com_limelight_nvstream_jni_MoonBridge_sendHostControlMessage(JNIEnv *env, j
 }
 
 JNIEXPORT void JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_setFecReportsEnabled(JNIEnv *env, jclass clazz, jboolean enabled) {
+    LiSetFecReportsEnabled(enabled);
+}
+
+JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_stopConnection(JNIEnv *env, jclass clazz) {
     LiStopConnection();
 }

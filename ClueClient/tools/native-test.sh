@@ -45,12 +45,19 @@ w() { cygpath -w "$1"; }
   "$(w "$common/src/RubylightExt.c")" \
   -o "$(w "$out/clue_rubylight_tests")" </dev/null
 
+# Rubylight FEC loss report (0x5539): block accounting and report timing
+"$cc" --target=aarch64-linux-android29 -O2 -Wall -Wextra -Werror -Wno-unused-parameter \
+  -I "$(w "$common/src")" \
+  "$(w "$core/test/clue_fec_report_test.c")" \
+  "$(w "$common/src/RlFecReport.c")" \
+  -o "$(w "$out/clue_fec_report_tests")" </dev/null
+
 if [ "${1:-}" = "--build-only" ]; then
   echo "native tests built"
   exit 0
 fi
 
-for t in clue_native_tests clue_lbq_tests clue_audio_tests clue_rubylight_tests; do
+for t in clue_native_tests clue_lbq_tests clue_audio_tests clue_rubylight_tests clue_fec_report_tests; do
   "$ADB" push "$(w "$out/$t")" "/data/local/tmp/$t" >/dev/null
   "$ADB" shell chmod 755 "/data/local/tmp/$t"
   "$ADB" shell "/data/local/tmp/$t"
