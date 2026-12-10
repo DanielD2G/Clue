@@ -2753,12 +2753,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         String message;
         if (notResumable) {
             message = getResources().getString(R.string.clue_reconnect_not_running);
+        } else if (portFlags != 0 && errorCode == 0) {
+            // The host could not be reached at all. The same ports carried this stream until
+            // the drop, so the firewall hint of a first connection does not apply here.
+            message = getResources().getString(R.string.clue_reconnect_unreachable, pcName);
         } else {
             message = getResources().getString(R.string.conn_error_msg) + " " + stage + " (error " + errorCode + ")";
-            if (portFlags != 0) {
-                message += "\n\n" + getResources().getString(R.string.check_ports_msg) + "\n" +
-                        MoonBridge.stringifyPortFlags(portFlags, "\n");
-            }
         }
         message += "\n\n" + getResources().getString(R.string.clue_reconnect_gave_up);
         Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_terminated_title), message, true);
