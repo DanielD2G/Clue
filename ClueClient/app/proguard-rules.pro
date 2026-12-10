@@ -2,7 +2,6 @@
 -dontobfuscate
 
 # Our code
--keep class com.limelight.binding.input.evdev.* {*;}
 # CLUE: game menu custom shortcuts (Gson + VK_* lookup by reflection), as in Artemis
 -keep class com.limelight.utils.KeyMapper {*;}
 -keep class com.limelight.utils.KeyConfigHelper {*;}

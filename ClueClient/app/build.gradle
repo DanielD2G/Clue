@@ -59,33 +59,12 @@ android {
         resValues = true
     }
 
+    // CLUE: upstream's root flavor (evdev mouse capture through su, Android 5-7.1 only) is removed;
+    // nonRoot stays the only flavor so the task names and APK paths do not change.
     productFlavors {
-        root {
-            // Android O has native mouse capture, so don't show the rooted
-            // version to devices running O on the Play Store.
-            maxSdk 25
-
-            externalNativeBuild {
-                ndkBuild {
-                    arguments "PRODUCT_FLAVOR=root"
-                }
-            }
-
-            applicationId "com.clue.client.root"
-            dimension "root"
-            buildConfigField "boolean", "ROOT_BUILD", "true"
-        }
-
         nonRoot {
-            externalNativeBuild {
-                ndkBuild {
-                    arguments "PRODUCT_FLAVOR=nonRoot"
-                }
-            }
-
             applicationId "com.clue.client"
             dimension "root"
-            buildConfigField "boolean", "ROOT_BUILD", "false"
         }
     }
 
@@ -119,7 +98,6 @@ android {
         debug {
             applicationIdSuffix ".debug"
             resValue "string", "app_label", "Clue (Debug)"
-            resValue "string", "app_label_root", "Clue (Root Debug)"
         }
         release {
             // To whomever is releasing/using an APK in release mode with
@@ -154,7 +132,6 @@ android {
             // TL;DR: Leave the following line alone!
             // CLUE: applicationId changed to com.clue.client as requested above, so no ".unofficial" suffix is needed.
             resValue "string", "app_label", "Clue"
-            resValue "string", "app_label_root", "Clue (Root)"
 
             if (clueKeystoreFile.exists()) {
                 signingConfig signingConfigs.release
