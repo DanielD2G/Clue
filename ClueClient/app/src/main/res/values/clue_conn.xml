@@ -6,7 +6,6 @@
 
     <dimen name="clue_conn_footer_height">44dp</dimen>
     <dimen name="clue_conn_footer_margin">14dp</dimen>
-    <dimen name="clue_conn_edge">26dp</dimen>
 
     <!-- "B Cancel" / "Report a problem": no chrome at rest, the launcher pill when pressed -->
     <style name="ClueConnFooterAction">

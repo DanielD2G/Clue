@@ -76,20 +76,15 @@
     <string name="addpc_fail">Không thể kết nối đến máy tính được chỉ định. Hãy chắc chắn là các cổng được yêu cầu được cho phép qua tường lửa.</string>
     <string name="msg_add_pc">Đang kết nối đến PC…</string>
     <string name="title_add_pc">Thêm PC thủ công</string>
-    <string name="applist_details_id">ID ứng dụng:</string>
     <string name="applist_quit_confirmation">Bạn có chắc bạn muốn thoát ứng dụng đang chạy không\? Tất cả dữ liệu chưa được lưu sẽ bị mất.</string>
     <string name="applist_quit_fail">Thoát thất bại</string>
     <string name="applist_quit_success">Thoát thành công</string>
     <string name="applist_quit_app">Đang thoát</string>
-    <string name="applist_refresh_error_msg">Lấy danh sách ứng dụng thất bại</string>
-    <string name="applist_refresh_error_title">Lỗi</string>
     <string name="applist_refresh_msg">Đang làm mới các ứng dụng…</string>
     <string name="applist_refresh_title">Danh sách ứng dụng</string>
     <string name="applist_menu_hide_app">Ẩn ứng dụng</string>
-    <string name="applist_menu_tv_channel">Thêm vào kênh</string>
     <string name="applist_menu_scut">Tạo lối tắt</string>
     <string name="applist_menu_details">Xem chi tiết</string>
-    <string name="applist_menu_cancel">Huỷ</string>
     <string name="applist_menu_quit_and_start">Thoát trò chơi hiện tại và bắt đầu</string>
     <string name="applist_menu_quit">Thoát phiên làm việc</string>
     <string name="applist_menu_resume">Tiếp tục phiên làm việc</string>
@@ -104,9 +99,6 @@
 \nHãy giảm tốc độ bit</string>
     <string name="delete_pc_msg">Bạn có chắc bạn muốn xoá PC này không\?</string>
     <string name="yes">Có</string>
-    <string name="searching_pc">Đang tìm các PC có GameStream đang chạy…
-\n
-\nHãy chắc chắn là GameStream được bật trong cài đặt GeForce Experience SHIELD.</string>
     <string name="ip_hint">Địa chỉ IP của PC GeForce</string>
     <string name="conn_terminated_msg">Kết nối đã bị chấm dứt</string>
     <string name="conn_terminated_title">Kết nối bị chấm dứt</string>
@@ -146,7 +138,6 @@
     <string name="unpairing">Đang huỷ ghép đôi…</string>
     <string name="wol_fail">Gửi các gói Wake-On-LAN thất bại</string>
     <string name="wol_waking_msg">PC của bạn có thể sẽ mất một vài giây để thức giấc. Nếu nó không thức giấc, hãy chắc chắn là nó được thiết lập đúng cho Wake-On-LAN.</string>
-    <string name="wol_waking_pc">Đang đánh thức PC…</string>
     <string name="wol_no_mac">Không thể đánh thức PC vì GFE đã không gửi một địa chỉ MAC</string>
     <string name="wol_pc_online">Máy tính đang trực tuyến</string>
     <string name="pair_already_in_progress">Việc ghép đôi đang được thực hiện rồi</string>
@@ -173,7 +164,6 @@
     <string name="pcview_menu_test_network">Thử nghiệm kết nối mạng</string>
     <string name="pcview_menu_delete_pc">Xoá PC</string>
     <string name="pcview_menu_send_wol">Gửi yêu cầu Wake-On-LAN</string>
-    <string name="pcview_menu_unpair_pc">Huỷ ghép đôi</string>
     <string name="pcview_menu_pair_pc">Ghép đôi với PC</string>
     <string name="pcview_menu_app_list">Xem tất cả ứng dụng</string>
     <string name="pcview_menu_header_unknown">Đang làm mới</string>
