@@ -1,0 +1,56 @@
+Clue (nightjar-base branch)
+Copyright (C) 2026 DanielD2G and Clue contributors
+
+This branch of Clue is the Clue app built on Nightjar's source code. It is free software: you can
+redistribute it and/or modify it under the terms of the GNU General Public License as published by
+the Free Software Foundation, version 3 (see LICENSE and ClueClient/LICENSE.txt). It comes with
+ABSOLUTELY NO WARRANTY.
+
+Clue is not affiliated with, or endorsed by, the Nightjar, Rubylight or Moonlight projects, or
+NVIDIA.
+
+
+Based on Nightjar
+-----------------
+
+ClueClient/ is Nightjar 7.8.1 (https://github.com/RamazanKara/nightjar, tag v7.8.1, commit
+22065a162a661323e7e4b3eee3f2bfbe825bde76), imported with its full history and modified for Clue.
+Nightjar is the Android and desktop client of the Rubylight game-streaming host
+(https://github.com/RamazanKara/Rubylight); both are written by Ramazan Kara (GitHub RamazanKara)
+and contributors and are licensed under the GPL-3.0. Nightjar's contributors are listed in
+ClueClient/CONTRIBUTORS.md.
+
+Nightjar's own notices are kept unchanged:
+  - ClueClient/LICENSE.txt               the GPL-3.0 text Nightjar ships
+  - ClueClient/README.md                 "License and credits": the GPL-3.0 projects it incorporates
+  - ClueClient/docs/index.md             "License and credits": each bundled third-party component
+                                         (PyroWave, Granite, volk, Mesa's KosmicKrisp, the Khronos
+                                         Vulkan loader, SPIRV-Tools, SPIRV-Headers, libadrenotools,
+                                         AMD FSR 1, Qualcomm SGSR 1, SDL, FFmpeg, Opus, the Figtree
+                                         font and others) and the notices to retain when
+                                         redistributing
+  - the copyright and licence headers in every source file
+
+Changes made for Clue are marked with "CLUE:" comments and listed in docs/nightjar-base.md: the
+app name, application id (com.clue.nightjar), launcher icon, accent colours, the strings that name
+the app, the in-app updater switched off, and this repository's build files. Nightjar's streaming
+engine and protocol are not changed.
+
+
+Moonlight
+---------
+
+Nightjar, and therefore Clue, is a fork of Moonlight for Android
+(https://github.com/moonlight-stream/moonlight-android) by Cameron Gutman, Diego Waxemberg, Aaron
+Neyer, Andrew Hennessy and contributors, licensed under the GPL-3.0. Nightjar's Rust streaming
+engine was ported from moonlight-common-c (https://github.com/moonlight-stream/moonlight-common-c),
+also GPL-3.0.
+
+
+Clue
+----
+
+Clue's own work on the moonlight-android base (branch main of https://github.com/DanielD2G/Clue)
+is GPL-3.0 as well, and features ported from it onto this base keep their notices. Clue's earlier
+credits (Artemis by ClassicOldSong, the DroidDeck design) apply to those features as they are
+ported.

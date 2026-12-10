@@ -33,6 +33,9 @@
 
 <br>
 
+> [!IMPORTANT]
+> **This is the `nightjar-base` branch.** Here `ClueClient/` is not the moonlight-android based Clue described below: it is the Clue app rebuilt on [Nightjar](https://github.com/RamazanKara/nightjar) 7.8.1, the Rust-engine client of the [Rubylight](https://github.com/RamazanKara/Rubylight) host, renamed and recoloured as Clue (`com.clue.nightjar`) and installable beside Clue and Nightjar. Most of the features below are not ported yet. [`docs/nightjar-base.md`](docs/nightjar-base.md) describes the base, how to build it, how to merge upstream releases, and what is still missing compared with `main`. Licence and credits: [`NOTICE`](NOTICE).
+
 Clue is an Android client for streaming games and your desktop from a Windows PC. It is a fork of [moonlight-android](https://github.com/moonlight-stream/moonlight-android) 12.2, rebuilt around one goal: the smoothest picture and the fastest response a tablet can give. No optimization ships without a measurement against the baseline.
 
 > [!TIP]
@@ -144,16 +147,16 @@ Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&
 
 ## Build from source
 
-You need JDK 21 and the Android SDK with build-tools 37 and NDK r29.
+On this branch: JDK 21, the Android SDK with build-tools 37 and NDK r29, and rustup (the toolchain in `rust-toolchain.toml` and its four Android targets install on first use).
 
 ```bash
-git clone --recursive https://github.com/DanielD2G/Clue.git
+git clone --branch nightjar-base https://github.com/DanielD2G/Clue.git
 cd Clue/ClueClient
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
-./gradlew :app:assembleNonRootDebug
+./gradlew :app:assembleDebug
 ```
 
-The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM tests with `./gradlew :app:testNonRootDebugUnitTest`. [`ClueClient/docs/BUILD.md`](ClueClient/docs/BUILD.md) covers a Windows build machine, release signing and the `game` variant.
+The APK lands in `ClueClient/app/build/outputs/apk/debug/app-debug.apk`. On Windows, read [the build notes in `docs/nightjar-base.md`](docs/nightjar-base.md#build) first.
 
 ## Documentation
 
@@ -169,6 +172,7 @@ The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM 
 
 Clue stands on the work of others:
 
+- **[Nightjar](https://github.com/RamazanKara/nightjar)** and **[Rubylight](https://github.com/RamazanKara/Rubylight)** by Ramazan Kara and contributors: on this branch, `ClueClient/` is Nightjar 7.8.1 with its full history. Nightjar's own credits are in [`ClueClient/README.md`](ClueClient/README.md#license-and-credits) and [`ClueClient/docs/index.md`](ClueClient/docs/index.md#license-and-credits); see also [`NOTICE`](NOTICE).
 - **[Moonlight](https://github.com/moonlight-stream/moonlight-android)** by Cameron Gutman and contributors: Clue is a fork of moonlight-android 12.2, and streams through [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c).
 - **[Artemis](https://github.com/ClassicOldSong/moonlight-android)** by ClassicOldSong: the in-stream game menu and the touchscreen modes, and Apollo's protocol extensions.
 - **[DroidDeck](https://github.com/Droid-Deck/DroidDeck)**: the look and feel of the app. The Graphite palette, the motion, the settings cards, the frame meter and the in-stream menu follow its design.
