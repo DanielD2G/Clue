@@ -1,56 +1,35 @@
-# Builds the Clue release APK in two variants.
-#   clue-<version>-standard.apk  no game category (default: Lenovo lets it use 165 Hz)
-#   clue-<version>-game.apk      android:isGame + appCategory="game" (OEM game modes, e.g. Xiaomi Game Turbo)
+# nightjar-base branch: builds the Clue app on the Nightjar base (docs/nightjar-base.md) as a
+# debug APK, the workflow artifact "clue-nightjar-debug".
 #
-# Every push to main and every PR: JVM tests + both APKs as the workflow artifact "clue-apks".
-# A push or PR that changes only the site (site/, published by pages.yml), docs or Markdown
-# skips the build. Tags always build: GitHub doesn't apply path filters to tag pushes.
+# This replaces main's release workflow on this branch only. Main builds signed release APKs of
+# the moonlight-android based client (com.clue.client, root/nonRoot flavors, standard/game
+# variants, draft releases); none of that exists on this base yet. Here every push to
+# nightjar-base, and a manual run, builds ClueClient's :app:assembleDebug for all four ABIs:
+# applicationId com.clue.nightjar.debug, signed with the runner's debug key. No release, no tag.
 #
-# Releases: a tag v<version> (v0.1.0, v0.1.0-rc.1), or a manual run with the "version" input,
-# builds the APKs as exactly that version and creates a DRAFT GitHub Release with both APKs,
-# SHA256SUMS.txt and the release notes. Publishing the draft is left to a person. A manual run
-# does not create the tag: GitHub creates it on the target commit when the draft is published.
-# <version> must be X.Y.Z or X.Y.Z-rc.N, and X.Y.Z must equal clueVersion in
-# ClueClient/gradle.properties (bump it there first).
-#
-# Signing: with the repository secrets CLUE_KEYSTORE_BASE64, CLUE_KEYSTORE_PASSWORD,
-# CLUE_KEY_ALIAS and CLUE_KEY_PASSWORD the APKs are signed with the release key, so they
-# update an existing install. Without them, branch builds are signed with the debug key
-# ("-debugsigned" in the name) and releases fail.
+# The APK needs, besides Gradle and the NDK, the Rust toolchain pinned in rust-toolchain.toml
+# with the four Android targets: ClueClient/app/build.gradle builds Nightjar's Rust engine
+# (ClueClient/protocol, crate nightjar-android) with cargo and the NDK's clang.
 name: Build APK
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [nightjar-base]
     paths-ignore:
       - 'site/**'
       - '**.md'
       - 'ClueClient/docs/**'
-      - 'ClueClient/fastlane/**'
-      - 'ClueClient/store-assets/**'
-  pull_request:
-    paths-ignore:
-      - 'site/**'
-      - '**.md'
-      - 'ClueClient/docs/**'
+      - 'ClueClient/site/**'
       - 'ClueClient/fastlane/**'
       - 'ClueClient/store-assets/**'
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Release version without the v, e.g. 0.1.0 or 0.1.0-rc.1 (creates a draft release). Empty: build only.'
-        required: false
-        default: ''
 
 permissions:
-  contents: write   # draft release on tags / manual releases
+  contents: read
 
-# A newer push cancels a PR's running build. On main a running build finishes, so it can save the
-# Gradle cache the next builds read.
 concurrency:
-  group: build-apk-${{ github.ref }}-${{ inputs.version }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -62,38 +41,12 @@ jobs:
     env:
       NDK_VERSION: 29.0.14206865
       BUILD_TOOLS: 37.0.0
+      # Upstream's CI settings: no debug info in dev/test Rust builds keeps the cache small.
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
+      # The only submodule on this branch is SDL for Nightjar's desktop client; the APK doesn't use it.
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Release version
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          base=$(grep -m1 -E '^clueVersion=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            version="${GITHUB_REF_NAME#v}"
-          else
-            version="$INPUT_VERSION"
-          fi
-          if [ -n "$version" ]; then
-            if ! echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
-              echo "::error::Release version '$version' must be X.Y.Z or X.Y.Z-rc.N"; exit 1
-            fi
-            if [ "${version%%-*}" != "$base" ]; then
-              echo "::error::Release $version does not match clueVersion=$base in ClueClient/gradle.properties"; exit 1
-            fi
-            {
-              echo "RELEASE=1"
-              echo "VERSION=$version"
-              echo "VERSION_ARG=-PclueVersion=$version"
-            } >> "$GITHUB_ENV"
-            echo "Release build: $version"
-          else
-            echo "VERSION=$base-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
-            echo "Branch build of clueVersion=$base"
-          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -108,134 +61,42 @@ jobs:
           "$sdkmanager" --install "platforms;android-37.0" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Release signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.CLUE_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.CLUE_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.CLUE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.CLUE_KEY_PASSWORD }}
+      - name: Rust toolchain (rust-toolchain.toml)
+        working-directory: .
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clue-release.jks"
-            {
-              echo "storeFile=$RUNNER_TEMP/clue-release.jks"
-              echo "storePassword=$KEYSTORE_PASSWORD"
-              echo "keyAlias=$KEY_ALIAS"
-              echo "keyPassword=$KEY_PASSWORD"
-            } > keystore.properties
-            echo "SIGNING=release" >> "$GITHUB_ENV"
-          elif [ "$RELEASE" = 1 ]; then
-            echo "::error::A release needs the four CLUE_KEY* / CLUE_KEYSTORE* secrets (see ClueClient/docs/BUILD.md)."
-            exit 1
-          else
-            echo "::warning::No release keystore secrets: APKs are signed with the debug key."
-            echo "SIGNING=debug" >> "$GITHUB_ENV"
-            echo "SIGN_ARG=-PclueDebugSigned" >> "$GITHUB_ENV"
-          fi
+          rustup toolchain install
+          rustc -vV
+          rustup target list --installed
 
-      - name: JVM tests
-        run: ./gradlew :app:testNonRootDebugUnitTest $VERSION_ARG
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'ClueClient/protocol -> target'
+          save-if: ${{ github.ref == 'refs/heads/nightjar-base' }}
 
-      - name: Build both variants
+      - name: Build the debug APK
         run: |
-          suffix=""; [ "$SIGNING" = debug ] && suffix="-debugsigned"
-          apk=app/build/outputs/apk/nonRoot/release/app-nonRoot-release.apk
+          ./gradlew :app:assembleDebug
           mkdir -p dist
-          ./gradlew :app:assembleNonRootRelease $SIGN_ARG $VERSION_ARG
-          cp "$apk" "dist/clue-$VERSION-standard$suffix.apk"
-          # The game variant differs only in its merged manifest: the first build already ran
-          # lintVital on the same code, so skip it here (~25 s).
-          ./gradlew :app:assembleNonRootRelease -PclueGameCategory $SIGN_ARG $VERSION_ARG \
-            -x lintVitalNonRootRelease -x lintVitalAnalyzeNonRootRelease -x lintVitalReportNonRootRelease
-          cp "$apk" "dist/clue-$VERSION-game$suffix.apk"
-          ls -l dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/clue-nightjar-$(git rev-parse --short HEAD)-debug.apk"
 
-      - name: Check each APK (game category, package, version, signature)
+      - name: Check the APK (package, label, ABIs)
         run: |
           bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
           for f in dist/*.apk; do
-            n=$("$bt/aapt2" dump xmltree --file AndroidManifest.xml "$f" | grep -c 'android:isGame' || true)
-            case "$f" in
-              *-game*) [ "$n" -ge 1 ] || { echo "::error::$f lacks android:isGame"; exit 1; } ;;
-              *)       [ "$n" -eq 0 ] || { echo "::error::$f declares android:isGame"; exit 1; } ;;
-            esac
-            badging=$("$bt/aapt2" dump badging "$f" | head -1)
-            echo "$f: $badging (isGame entries=$n)"
-            echo "$badging" | grep -q "name='com.clue.client'" || { echo "::error::$f is not com.clue.client"; exit 1; }
-            if [ "$RELEASE" = 1 ]; then
-              echo "$badging" | grep -q "versionName='$VERSION'" || { echo "::error::$f is not versionName $VERSION"; exit 1; }
-            fi
-            certs=$("$bt/apksigner" verify --print-certs "$f")
-            # apksigner fails (and stops the step) if any signature doesn't verify
-            echo "$certs" | grep -qE 'certificate DN:' || { echo "::error::$f: no signer certificate"; exit 1; }
-            echo "$certs" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u
-            if [ "$SIGNING" = release ] && echo "$certs" | grep -q 'CN=Android Debug'; then
-              echo "::error::$f is signed with a debug key"; exit 1
-            fi
+            badging=$("$bt/aapt2" dump badging "$f")
+            echo "$badging" | grep -E "^(package|application-label|native-code):"
+            echo "$badging" | grep -q "name='com.clue.nightjar.debug'" || { echo "::error::$f is not com.clue.nightjar.debug"; exit 1; }
+            echo "$badging" | grep -q "application-label:'Clue (Debug)'" || { echo "::error::$f is not labelled Clue (Debug)"; exit 1; }
+            for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+              unzip -l "$f" "lib/$abi/libnightjar_core.so" > /dev/null || { echo "::error::$f lacks lib/$abi/libnightjar_core.so"; exit 1; }
+            done
           done
           (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@v4
         with:
-          name: clue-apks
+          name: clue-nightjar-debug
           path: |
             ClueClient/dist/*.apk
             ClueClient/dist/SHA256SUMS.txt
           if-no-files-found: error
-
-      - name: Draft GitHub Release
-        if: env.RELEASE == '1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$VERSION"
-          prerelease=""; case "$VERSION" in *-rc.*) prerelease="--prerelease" ;; esac
-
-          if state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
-            if [ "$state" = true ]; then
-              echo "Replacing the existing draft $tag"
-              gh release delete "$tag" --yes
-            else
-              echo "::error::$tag is already published"; exit 1
-            fi
-          fi
-
-          # Pull requests since the last published Clue release; for the first one GitHub lists
-          # every pull request merged so far.
-          prev=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
-          prev_arg=(); [ -n "$prev" ] && prev_arg=(-f previous_tag_name="$prev")
-          changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" "${prev_arg[@]}" --jq .body \
-            | sed -e "/^## What's Changed/d" -e 's/^## /### /')
-
-          {
-            echo "Android client for [ClueHost](https://github.com/DanielD2G/ClueHost) game streaming, based on Moonlight 12.2."
-            echo
-            echo "## Downloads"
-            echo
-            echo "| File | Use it for |"
-            echo "|---|---|"
-            echo "| \`clue-$VERSION-standard.apk\` | Most devices. Recommended; lets the Lenovo Legion Tab run at 165 Hz. |"
-            echo "| \`clue-$VERSION-game.apk\` | Declares Clue as a game, for OEM game modes such as Xiaomi Game Turbo. |"
-            echo
-            echo "Both are \`com.clue.client\` with the same signature: either installs over the other, or over an earlier Clue release, and keeps your pairing and settings."
-            echo
-            echo "## Install"
-            echo
-            echo "Download the APK on the tablet and open it (allow installing from your browser or file manager), or from a PC: \`adb install -r clue-$VERSION-standard.apk\`. To pair, pick ClueHost in the host picker at the top right and type the PIN Clue shows on the **Pair** page of the ClueHost app."
-            echo
-            echo "## SHA-256"
-            echo
-            echo '```'
-            cat dist/SHA256SUMS.txt
-            echo '```'
-            echo
-            echo "## Changes"
-            echo
-            echo "$changes"
-          } > "$RUNNER_TEMP/notes.md"
-
-          gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
-            --draft $prerelease --target "$GITHUB_SHA" \
-            --title "Clue $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
-          echo "Draft: $(gh release view "$tag" --json url --jq .url)"
