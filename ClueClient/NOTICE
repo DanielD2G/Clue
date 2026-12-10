@@ -17,6 +17,12 @@ was modified:
   receive thread and the control stream.
 - app/src/main/jni/moonlight-core/test/clue_fec_report_test.c: test cases from
   client/protocol/core/src/fec_report/tests.rs, translated to C.
+- app/src/main/java/com/clue/video/SlackWindow.java: the phase lock report (control message
+  0x5530) slack window, from client/protocol/core/src/phase_lock.rs (SlackWindow, report_over,
+  circular_mean, wrap_half, PhaseLock::target_ns, Report::encode) and the half-second cadence of
+  PhaseLockReports in client/protocol/android/src/extras.rs. Translated from Rust to Java.
+- app/src/test/java/com/clue/video/SlackWindowTest.java: test cases from
+  client/protocol/core/src/phase_lock/tests.rs, translated to Java.
 
 The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538) are
 implemented from Rubylight's documented wire format in docs/control-messages.md.

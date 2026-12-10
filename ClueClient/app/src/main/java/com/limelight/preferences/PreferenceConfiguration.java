@@ -67,6 +67,8 @@ public class PreferenceConfiguration {
     // CLUE: hand the host's video FEC percentage to our loss reports, where the host supports it
     private static final String VIDEO_FEC_PREF_STRING = "list_video_fec"; // CLUE: "host" or "auto"
     private static final String DEFAULT_VIDEO_FEC = "host";
+    private static final String PHASE_LOCK_PREF_STRING = "checkbox_phase_lock"; // CLUE
+    static final boolean DEFAULT_PHASE_LOCK = false;
     private static final boolean DEFAULT_HOST_AUDIO = false;
     private static final int DEFAULT_DEADZONE = 7;
     private static final int DEFAULT_OPACITY = 90;
@@ -118,6 +120,7 @@ public class PreferenceConfiguration {
     public int oscOpacity;
     public boolean stretchVideo, playHostAudio, disableWarnings;
     public boolean automaticFec; // CLUE
+    public boolean phaseLockReports; // CLUE: Rubylight phase lock reports (0x5530)
     public String language;
     public boolean multiController, usbDriver, flipFaceButtons;
     public boolean onscreenController;
@@ -713,6 +716,7 @@ public class PreferenceConfiguration {
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
         config.autoReconnect = prefs.getBoolean(AUTO_RECONNECT_PREF_STRING, DEFAULT_AUTO_RECONNECT); // CLUE
         config.automaticFec = "auto".equals(prefs.getString(VIDEO_FEC_PREF_STRING, DEFAULT_VIDEO_FEC)); // CLUE
+        config.phaseLockReports = prefs.getBoolean(PHASE_LOCK_PREF_STRING, DEFAULT_PHASE_LOCK); // CLUE
         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);

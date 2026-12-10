@@ -2467,6 +2467,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             controllerHandler.stop();
 
+            // CLUE: phase lock evidence for the log, then off until the next stream says otherwise
+            String cluePhaseLockSummary = decoderRenderer.phaseLockSummary();
+            if (cluePhaseLockSummary != null) {
+                LimeLog.info(cluePhaseLockSummary);
+            }
+            decoderRenderer.setPhaseLockReports(false);
+
             // CLUE: end the trace session (the writer is hooked here in a later step)
             if (cluePhotonTest != null) {
                 cluePhotonTest.stop();
@@ -2826,6 +2833,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         clueRequestLinkNotices(clueHostCaps);
         // CLUE: once-a-second FEC loss reports (0x5539) where the host takes them
         MoonBridge.setFecReportsEnabled(clueHostCaps.fecReports());
+        // CLUE: frame slack reports every half second (0x5530) so the host can time captures
+        // to this display, when the host lists 0x5530 and the user turned it on; the presenter
+        // itself is unchanged
+        decoderRenderer.setPhaseLockReports(clueHostCaps.phaseLock() && prefConfig.phaseLockReports);
 
         runOnUiThread(new Runnable() {
             @Override

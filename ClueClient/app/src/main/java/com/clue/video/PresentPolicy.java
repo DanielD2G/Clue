@@ -186,6 +186,28 @@ public final class PresentPolicy {
         return target;
     }
 
+    /**
+     * Phase lock slack of a frame ready at readyNs: the time it could still wait and make the
+     * first vsync deadline it can reach with the safety margin. Fills out[0] with the slack and
+     * out[1] with the vsync period, and returns false before the first vsync. Reads the vsync
+     * snapshot only; the choice of target is not affected.
+     */
+    public boolean latchSlack(long readyNs, long[] out) {
+        long d0, period, s;
+        do {
+            s = seq;
+            d0 = deadlineNs;
+            period = periodNs;
+        } while ((s & 1) != 0 || s != seq);
+        if (s == 0 || period <= 0) {
+            return false;
+        }
+        long earliest = readyNs + safetyNs;
+        out[0] = firstDeadlineAtOrAfter(earliest, d0, period) - earliest;
+        out[1] = period;
+        return true;
+    }
+
     private static long firstDeadlineAtOrAfter(long t, long d0, long period) {
         long ahead = t - d0;
         return d0 + (ahead > 0 ? (ahead + period - 1) / period : 0) * period;
