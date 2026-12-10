@@ -20,8 +20,6 @@ import com.limelight.preferences.AddComputerManually;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
-import com.limelight.ui.AdapterFragment;
-import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.CoverCarousel;
 import com.limelight.ui.ClueRail;
 import com.limelight.ui.HostPicker;

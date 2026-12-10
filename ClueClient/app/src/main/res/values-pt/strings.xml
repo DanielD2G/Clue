@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pcview_menu_header_unknown">Recarregando</string>
-    <string name="pcview_menu_unpair_pc">Desincronizar</string>
     <string name="scut_deleted_pc">PC apagado</string>
     <string name="scut_not_paired">PC desemparelhado</string>
     <string name="scut_pc_not_found">PC não encontrado</string>
@@ -51,15 +50,11 @@
     <string name="conn_terminated_title">Conexão Encerrada</string>
     <string name="conn_terminated_msg">A conexão foi encerrada</string>
     <string name="ip_hint">Endereço de IP do PC GeForce</string>
-    <string name="searching_pc">Procurando por PCs a executar o GameStream...
-\n
-\nCertifique-se de que o GameStream esteja ativado nas configurações do SHIELD do GeForce Experience.</string>
     <string name="perf_overlay_renderingfps">Taxa de quadros renderizando: %1$.2f FPS</string>
     <string name="perf_overlay_netdrops">Quadros dropados pela rede: %1$.2f%%</string>
     <string name="perf_overlay_netlatency">Latência média da rede: %1$d ms (variação: %2$d ms)</string>
     <string name="applist_menu_scut">Criar Atalho</string>
     <string name="applist_refresh_msg">A recarregar apps…</string>
-    <string name="applist_refresh_error_msg">Falha ao obter a lista de apps</string>
     <string name="applist_quit_app">Saindo</string>
     <string name="applist_quit_success">Saiu com sucesso</string>
     <string name="applist_quit_fail">Falha ao sair</string>
@@ -140,14 +135,10 @@
     <string name="applist_menu_resume">Retomar Sessão</string>
     <string name="applist_menu_quit">Sair da Sessão</string>
     <string name="applist_menu_quit_and_start">Sair do Jogo Atual e Iniciar</string>
-    <string name="applist_menu_cancel">Cancelar</string>
     <string name="applist_menu_details">Ver Detalhes</string>
-    <string name="applist_menu_tv_channel">Adicionar ao Canal</string>
     <string name="applist_menu_hide_app">Esconder app</string>
     <string name="applist_refresh_title">Lista de apps</string>
-    <string name="applist_refresh_error_title">Erro</string>
     <string name="applist_quit_confirmation">Tem certeza de que deseja sair da app em execução\? Todos os dados não salvos serão perdidos.</string>
-    <string name="applist_details_id">ID do App:</string>
     <string name="title_add_pc">Adicionar PC Manualmente</string>
     <string name="msg_add_pc">Conectando ao PC…</string>
     <string name="addpc_success">Computador adicionado com sucesso</string>
@@ -192,7 +183,6 @@
     <string name="pair_already_in_progress">Pareamento já em andamento</string>
     <string name="wol_pc_online">Esse computador está disponível</string>
     <string name="wol_no_mac">Não foi possível acordar o PC porque o GFE não enviou um endereço MAC</string>
-    <string name="wol_waking_pc">Acordando o PC…</string>
     <string name="unpairing">Despareando…</string>
     <string name="unpair_error">Aparelho não pareado</string>
     <string name="error_pc_offline">Esse computador está indisponível</string>

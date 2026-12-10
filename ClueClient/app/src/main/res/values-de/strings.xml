@@ -12,7 +12,6 @@
     <!-- PC view menu entries -->
     <string name="pcview_menu_app_list">Alle Apps anzeigen</string>
     <string name="pcview_menu_pair_pc">Mit Host koppeln</string>
-    <string name="pcview_menu_unpair_pc">Kopplung trennen</string>
     <string name="pcview_menu_send_wol">Wake-On-LAN Anfrage senden</string>
     <string name="pcview_menu_delete_pc">Host löschen</string>
     <string name="pcview_menu_test_network">Netzwerkverbindung testen</string>
@@ -42,7 +41,6 @@
     <!-- WOL messages -->
     <string name="wol_pc_online">Host ist online</string>
     <string name="wol_no_mac">Host konnte nicht aufgeweckt werden, da keine MAC-Adresse gespeichert ist</string>
-    <string name="wol_waking_pc">Host wird aufgeweckt…</string>
     <string name="wol_waking_msg">Es kann einige Momente dauern deinen Host aufzuwecken. Sollte dies fehlschlagen, stelle bitte sicher, dass Wake-On-LAN korrekt konfiguriert ist.</string>
     <string name="wol_fail">Senden der Wake-On-LAN Pakete ist fehlgeschlagen</string>
     <!-- Unpair messages -->
@@ -75,9 +73,6 @@
     <string name="conn_terminated_msg">Die Verbindung wurde beendet.</string>
     <!-- General strings -->
     <string name="ip_hint">IP-Adresse des GeForce Hosts</string>
-    <string name="searching_pc">Suche nach Host PCs in deinem lokalen Netzwerk…
-\n
-\nStelle sicher, dass Sunshine läuft oder GameStream in den GeForce Experience SHIELD-Einstellungen aktiviert ist.</string>
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="lost_connection">Verbindung zum Host verloren</string>
@@ -97,20 +92,15 @@
     <string name="applist_menu_resume">Sitzung wiederherstellen</string>
     <string name="applist_menu_quit">Sitzung beenden</string>
     <string name="applist_menu_quit_and_start">Aktuelle App beenden und starten</string>
-    <string name="applist_menu_cancel">Abbrechen</string>
     <string name="applist_menu_details">Details anzeigen</string>
     <string name="applist_menu_scut">Shortcut erstellen</string>
-    <string name="applist_menu_tv_channel">Zu Kanal hinzufügen</string>
     <string name="applist_menu_hide_app">App ausblenden</string>
     <string name="applist_refresh_title">App Liste</string>
     <string name="applist_refresh_msg">Apps aktualisieren…</string>
-    <string name="applist_refresh_error_title">Fehler</string>
-    <string name="applist_refresh_error_msg">Die App-Liste konnte nicht geladen werden</string>
     <string name="applist_quit_app">Beenden</string>
     <string name="applist_quit_success">Erfolgreich beendet</string>
     <string name="applist_quit_fail">Beenden fehlgeschlagen</string>
     <string name="applist_quit_confirmation">Bist du sicher, dass du die laufende App schließen möchtest\? Ungespeicherte Daten gehen verloren.</string>
-    <string name="applist_details_id">App ID:</string>
     <!-- Add computer manually activity -->
     <string name="title_add_pc">Host manuell hinzufügen</string>
     <string name="msg_add_pc">Verbinde zum Host…</string>

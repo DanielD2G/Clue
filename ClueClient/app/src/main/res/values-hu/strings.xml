@@ -71,22 +71,17 @@
     <string name="addpc_fail">Nem sikerült csatlakozni a megadott számítógéphez. Győződj meg arról, hogy a szükséges portok engedélyezve vannak a tűzfalon keresztül.</string>
     <string name="msg_add_pc">Csatlakozás a számítógéphez…</string>
     <string name="title_add_pc">Számítógép hozzáadása manuálisan</string>
-    <string name="applist_details_id">Alkalmazásazonosító:</string>
     <string name="applist_quit_confirmation">Biztosan kilépsz a futó alkalmazásból? Minden nem mentett adat elvész.</string>
     <string name="applist_quit_fail">Nem sikerült kilépni</string>
     <string name="applist_quit_success">Sikeresen kiléptél</string>
     <string name="applist_quit_app">Kilépés</string>
-    <string name="applist_refresh_error_msg">Nem sikerült lekérni az alkalmazások listáját</string>
-    <string name="applist_refresh_error_title">Hiba</string>
     <string name="applist_refresh_msg">Alkalmazáslista frissítése…</string>
     <string name="applist_refresh_title">Alkalmazáslista</string>
     <string name="applist_menu_quit">Kilépés a munkamenetből</string>
     <string name="applist_menu_resume">Munkamenet folytatása</string>
     <string name="applist_menu_hide_app">Alkalmazás elrejtése</string>
-    <string name="applist_menu_tv_channel">Hozzáadás a csatornához</string>
     <string name="applist_menu_scut">Parancsikon létrehozása</string>
     <string name="applist_menu_details">Részletek megtekintése</string>
-    <string name="applist_menu_cancel">Mégse</string>
     <string name="applist_menu_quit_and_start">Lépjen ki az aktuális játékból és indítsa el</string>
     <string name="applist_connect_msg">Csatlakozás a számítógéphez…</string>
     <string name="perf_overlay_dectime">Átlagos dekódolási idő: %1$.2f ms</string>
@@ -104,7 +99,6 @@
     <string name="lost_connection">Megszakadt a kapcsolat a számítógéppel</string>
     <string name="no">Nem</string>
     <string name="yes">Igen</string>
-    <string name="searching_pc">A helyi hálózaton lévő számítógépek keresése...\n\nGyőződj meg róla, hogy a Sunshine fut a gazdagépen, vagy a GameStream engedélyezve van a GeForce Experience SHIELD beállításaiban.</string>
     <string name="ip_hint">A gazdagép IP-címe</string>
     <string name="conn_terminated_msg">A kapcsolat megszakadt.</string>
     <string name="conn_terminated_title">A kapcsolat megszűnt</string>
@@ -135,7 +129,6 @@
     <string name="unpairing">Párosítás megszüntetése…</string>
     <string name="wol_fail">Nem sikerült elküldeni a Wake-On-LAN csomagokat</string>
     <string name="wol_waking_msg">Néhány másodpercbe telhet, mire a számítógép felébred. Ha ez nem történik meg, ellenőrizd, hogy megfelelően van-e konfigurálva a Wake-On-LAN számára.</string>
-    <string name="wol_waking_pc">A számítógép felébresztése…</string>
     <string name="wol_no_mac">Nem lehet felébreszteni a számítógépet, mert nincs tárolt MAC-cím</string>
     <string name="wol_pc_online">A számítógép elérhető</string>
     <string name="pair_already_in_progress">A párosítás már folyamatban van</string>
@@ -157,7 +150,6 @@
     <string name="pcview_menu_details">Részletek megtekintése</string>
     <string name="pcview_menu_delete_pc">Számítógép törlése</string>
     <string name="pcview_menu_send_wol">Wake-On-LAN kérés küldése</string>
-    <string name="pcview_menu_unpair_pc">Párosítás megszüntetése</string>
     <string name="pcview_menu_pair_pc">Számítógép párosítása</string>
     <string name="pcview_menu_app_list">Összes alkalmazás megjelenítése</string>
     <string name="pcview_menu_header_unknown">Újratöltés</string>

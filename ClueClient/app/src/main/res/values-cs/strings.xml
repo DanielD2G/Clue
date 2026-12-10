@@ -10,7 +10,6 @@
 \nUjistěte se, že na hostitelském počítači neběží žádný obsah chráněný DRM. Můžete také zkusit restartovat hostitelský PC.
 \n
 \nPokud problém přetrvává, zkuste přeinstalovat ovladače GPU a GeForce Experience.</string>
-    <string name="wol_waking_pc">Probouzení PC…</string>
     <string name="nettest_text_success">Vypadá to, že vaše síť Clue neblokuje. Pokud máte i tak potíže s připojením, zkontrolujte nastavení firewallu vašeho PC.</string>
     <string name="error_unknown_host">Nezdařilo se zjistit hostitele</string>
     <string name="nettest_text_waiting">Clue testuje vaše síťové připojení, aby zjistil, jestli je NVIDIA GameStream zablokován.
@@ -36,19 +35,13 @@
     <string name="applist_menu_hide_app">Skrýt aplikaci</string>
     <string name="title_add_pc">Přidat PC ručně</string>
     <string name="title_audio_config_list">Konfigurace prostorového zvuku</string>
-    <string name="searching_pc">Hledání PC, na kterých běží GameStream...
-\n
-\nUjistěte se, že je GameStream povolen v záložce SHIELD v nastavení GeForce Experience.</string>
     <string name="applist_menu_quit">Ukončit</string>
     <string name="applist_menu_quit_and_start">Ukončit současnou hru a spustit</string>
-    <string name="applist_menu_cancel">Zrušit</string>
-    <string name="applist_menu_tv_channel">Přidat do kanálu</string>
     <string name="applist_refresh_title">Seznam aplikací</string>
     <string name="applist_menu_resume">Pokračovat</string>
     <string name="applist_menu_details">Zobrazit detaily</string>
     <string name="applist_menu_scut">Vytvořit zkratku</string>
     <string name="addpc_success">Počítač přidán úspěšně</string>
-    <string name="applist_details_id">ID aplikace:</string>
     <string name="addpc_fail">K zadanému počítači se nepodařilo připojit. Ujistěte se, že jsou ve firewallu povoleny nezbytné porty.</string>
     <string name="addpc_enter_ip">Musíte zadat IP adresu</string>
     <string name="title_native_res_dialog">Varování pro nativní rozlišení</string>
@@ -105,7 +98,6 @@
     <string name="pcview_menu_header_unknown">Obnovování</string>
     <string name="pcview_menu_app_list">Zobrazit všechny aplikace</string>
     <string name="pcview_menu_pair_pc">Spárovat s PC</string>
-    <string name="pcview_menu_unpair_pc">Zrušit párování</string>
     <string name="pcview_menu_send_wol">Poslat Wake-On-LAN požadavek</string>
     <string name="pcview_menu_delete_pc">Smazat PC</string>
     <string name="pcview_menu_test_network">Otestovat připojení k síti</string>
@@ -140,8 +132,6 @@
     <string name="perf_overlay_renderingfps">Vykreslovací snímková frekvence: %1$.2f FPS</string>
     <string name="perf_overlay_netdrops">Snímky zahozeny vašim připojením: %1$.2f%%</string>
     <string name="applist_refresh_msg">Obnovování aplikací…</string>
-    <string name="applist_refresh_error_title">Chyba</string>
-    <string name="applist_refresh_error_msg">Nezdařilo se získat seznam aplikací</string>
     <string name="applist_quit_app">Ukončování</string>
     <string name="applist_quit_success">Úspěšně ukončeno</string>
     <string name="applist_quit_fail">Ukončení se nezdařilo</string>

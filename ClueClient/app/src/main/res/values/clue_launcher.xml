@@ -2,50 +2,11 @@
 <!-- CLUE: console-style launcher (PcView / AppView) -->
 <resources>
     <color name="clue_launcher_bg">#0A0B0D</color>
-    <color name="clue_launcher_card">#121417</color>
     <color name="clue_launcher_text">#FFF2F4F7</color>
     <color name="clue_launcher_text_dim">#FF9AA3AF</color>
-    <color name="clue_launcher_chip">#33FFFFFF</color>
-    <color name="clue_launcher_glow">#FF1A9FFF</color>
 
-    <dimen name="clue_launcher_edge">48dp</dimen>
     <dimen name="clue_launcher_bar_height">72dp</dimen>
-    <dimen name="clue_launcher_card_gap">16dp</dimen>
     <dimen name="clue_launcher_card_radius">14dp</dimen>
-    <dimen name="clue_launcher_glow">22dp</dimen>
-    <dimen name="clue_launcher_stroke">3dp</dimen>
-    <dimen name="clue_launcher_icon">28dp</dimen>
-
-    <style name="ClueLauncherTab">
-        <item name="android:stateListAnimator">@animator/clue_press</item>
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:layout_marginEnd">6dp</item>
-        <item name="android:orientation">horizontal</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-        <item name="android:background">@drawable/launcher_pill</item>
-        <item name="android:focusable">true</item>
-        <item name="android:clickable">true</item>
-    </style>
-
-    <style name="ClueLauncherTabIcon">
-        <item name="android:layout_width">@dimen/clue_launcher_icon</item>
-        <item name="android:layout_height">@dimen/clue_launcher_icon</item>
-        <item name="android:tint">@color/clue_launcher_text</item>
-        <item name="android:duplicateParentState">true</item>
-    </style>
-
-    <style name="ClueLauncherTabLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">8dp</item>
-        <item name="android:textColor">@color/clue_launcher_text</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:visibility">gone</item>
-    </style>
 
     <style name="ClueLauncherAction">
         <item name="android:stateListAnimator">@animator/clue_press</item>

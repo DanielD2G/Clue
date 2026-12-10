@@ -14,7 +14,6 @@
     <string name="pair_pc_offline">Компютърът е извън линия</string>
     <string name="pair_pc_ingame">Компютърът в момента е в игра. Трябва да затворите играта преди сдвояването.</string>
     <string name="pair_pairing_title">Сдвояване</string>
-    <string name="wol_waking_pc">Събуждане на компютъра…</string>
     <string name="unpair_fail">Неуспешно раздвояване</string>
     <string name="unpair_error">Устройството не беше сдвоено</string>
     <string name="error_pc_offline">Компютърът е извън линия</string>
@@ -39,7 +38,6 @@
     <string name="pcview_menu_pair_pc">Сдвояване с компютър</string>
     <string name="pcview_menu_header_offline">Извън линия</string>
     <string name="pcview_menu_app_list">Преглед на всички приложения</string>
-    <string name="pcview_menu_unpair_pc">Раздвояване</string>
     <string name="nettest_text_waiting">Clue тества мрежовата връзка, за да определи дали някой от необходимите портове не е блокиран.\n\nТова може да отнеме няколко секунди…</string>
     <string name="nettest_text_success">Вашата мрежа изглежда не блокира Clue. Ако все още имате проблеми със свързването, проверете настройките на защитната стена на компютъра си.</string>
     <string name="nettest_text_inconclusive">Мрежовият тест не може да бъде извършен, защото нито един от сървърите за проверка на връзката на Moonlight не е достъпен. Проверете връзката си с Интернет или опитайте отново по-късно.</string>
@@ -91,16 +89,11 @@
     <string name="msg_add_pc">Свързване към компютъра…</string>
     <string name="applist_menu_resume">Възобновяване на сесията</string>
     <string name="applist_menu_quit_and_start">Изключване на текущата игра и стартиране</string>
-    <string name="applist_menu_cancel">Отказ</string>
     <string name="applist_menu_details">Преглед на подробностите</string>
     <string name="applist_menu_scut">Създаване на пряк път</string>
-    <string name="applist_refresh_error_title">Грешка</string>
-    <string name="applist_menu_tv_channel">Добавяне към канал</string>
-    <string name="applist_refresh_error_msg">Неуспешно получаване на списъка с приложения</string>
     <string name="applist_quit_success">Успешно затваряне</string>
     <string name="applist_quit_app">Затваряне</string>
     <string name="applist_quit_fail">Неуспешно затваряне</string>
-    <string name="applist_details_id">Идентификатор на приложението:</string>
     <string name="applist_quit_confirmation">Наистина ли искате да затворите работещото приложение? Всички незапазени данни ще бъдат загубени.</string>
     <string name="title_add_pc">Ръчно добавяне на компютър</string>
     <string name="addpc_fail">Не може да се установи връзка с посочения компютър. Уверете се, че необходимите портове са разрешени в защитната стена.</string>
@@ -127,7 +120,6 @@
     <string name="summary_checkbox_mouse_emulation">Натискането и задържането на бутона Старт ще превключи контролера в режим на мишка</string>
     <string name="title_checkbox_flip_face_buttons">Размяна на бутоните вдясно</string>
     <string name="error_code_prefix">Код на грешката:</string>
-    <string name="searching_pc">Търсене на достъпни компютри в локалната мрежа…\n\n Уверете се, че Sunshine работи на отдалечения компютър, или че GameStream е включен в настройките на GeForce Experience SHIELD.</string>
     <string name="resolution_prefix_native">Локална</string>
     <string name="fps_suffix_fps">кадри/сек</string>
     <string name="title_native_fps_dialog">Предупреждение за локални кадри/сек</string>
