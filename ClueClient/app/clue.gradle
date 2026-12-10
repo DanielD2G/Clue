@@ -1,0 +1,21 @@
+// CLUE: the Clue app on the Nightjar base. Applied at the end of build.gradle.
+//
+// Everything that makes this tree "Clue" instead of "Nightjar" lives here, in src/clue/ and in two
+// lines of gradle.properties (brandName, githubUpdates), so merges from upstream Nightjar touch as
+// few upstream files as possible. See docs/nightjar-base.md at the repository root.
+
+android {
+    defaultConfig {
+        // Neither Nightjar's id (com.butterpollo.client) nor current Clue's (com.clue.client), so all
+        // three install side by side. Debug builds add upstream's ".debug" suffix.
+        applicationId 'com.clue.nightjar'
+    }
+
+    sourceSets {
+        // src/clue/res overrides Nightjar's resources by name: launcher icon, accent colours and the
+        // strings that name the app. It is added to the build-type source sets because those take
+        // precedence over main; a second res folder in main would be a duplicate-resource error.
+        debug.res.srcDirs += 'src/clue/res'
+        release.res.srcDirs += 'src/clue/res'
+    }
+}

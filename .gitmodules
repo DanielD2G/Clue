@@ -1,0 +1,7 @@
+# Nightjar's desktop client vendors SDL as a submodule (ClueClient/.gitmodules, which git does not
+# read inside a subtree). The Android app does not need it; it is mapped here so submodule commands
+# work on this branch.
+[submodule "ClueClient/protocol/vendor/sdl3-src/SDL"]
+	path = ClueClient/protocol/vendor/sdl3-src/SDL
+	url = https://github.com/libsdl-org/SDL.git
+	shallow = true

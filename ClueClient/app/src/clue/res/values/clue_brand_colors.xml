@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: Clue's look over Nightjar's design tokens.
+
+     Nightjar's accent is a ruby red (nj_color_moon #CE1E49 and the colours derived from it). Clue's
+     accent is the blue of its console launcher, clue_accent #1A9FFF on main
+     (ClueClient/app/src/main/res/values/clue_theme.xml there). These values override the generated
+     tokens in src/main/res/values/design_tokens.xml by name; only the accent family changes. Danger,
+     error and rating colours keep their meaning and stay as upstream, as do the neutral surfaces,
+     which are already close to Clue's. -->
+<resources>
+    <!-- Night (default) theme -->
+    <color name="nj_color_moon">#1A9FFF</color>
+    <color name="nj_color_moon_hi">#4DB3FF</color>
+    <color name="nj_color_moon_lo">#0F7FD6</color>
+    <!-- Clue puts dark ink on its blue (CluePrimaryButton, #03111F); white on #1A9FFF is too faint. -->
+    <color name="nj_color_on_moon">#03111F</color>
+    <color name="nj_color_ruby_soft">#132438</color>
+    <color name="nj_color_ruby_hairline">#1B4F7A</color>
+    <color name="nj_color_on_selected">#7CC8FF</color>
+    <color name="nj_color_moon_ink">#7CC8FF</color>
+    <color name="nj_tint_selected_fill">#EB132438</color>
+    <color name="nj_tint_selected_rim_top">#1B4F7A</color>
+    <color name="nj_play_fill_top">#1A9FFF</color>
+    <color name="nj_play_fill_bottom">#0F7FD6</color>
+    <color name="nj_play_rim_top">#667CC8FF</color>
+    <color name="nj_play_rim_bottom">#80073A66</color>
+    <color name="nj_play_glow">#591A9FFF</color>
+    <color name="nj_sky_glow">#3A1A9FFF</color>
+    <color name="nj_surface_control_center_card_fill_on">#EB132438</color>
+    <color name="nj_surface_control_center_card_rim_on">#B81A9FFF</color>
+    <color name="nj_pad_studio_guide_color">#E67CC8FF</color>
+    <color name="nj_pad_studio_selected_rim">#1A9FFF</color>
+    <color name="nj_pad_skin_pressed_fill">#8C1A9FFF</color>
+    <color name="nj_pad_skin_pressed_rim">#7CC8FF</color>
+
+    <!-- Day theme -->
+    <color name="nj_day_color_on_selected">#0B5FA8</color>
+    <color name="nj_day_color_moon_ink">#0F7FD6</color>
+    <color name="nj_day_tint_selected_fill">#EBE3F1FD</color>
+    <color name="nj_day_tint_selected_rim_top">#A9D3F5</color>
+    <color name="nj_day_play_glow">#470F7FD6</color>
+    <color name="nj_day_play_rim_bottom">#660B5FA8</color>
+
+    <!-- Launcher icon: Clue's background (ic_clue_background on main) -->
+    <color name="ic_launcher_background">#0F1720</color>
+</resources>

@@ -1,0 +1,8 @@
+# CLUE: the Rust toolchain for ClueClient/protocol (Nightjar's engine). In upstream's Rubylight
+# monorepo the client lives in client/ and this file sits one level above it, where
+# ClueClient/app/build.gradle looks for it; keep the channel in step with Rubylight's
+# rust-toolchain.toml when merging a new Nightjar release (docs/nightjar-base.md).
+[toolchain]
+channel = "1.98.1"
+profile = "minimal"
+targets = ["aarch64-linux-android", "armv7-linux-androideabi", "i686-linux-android", "x86_64-linux-android"]

@@ -394,7 +394,7 @@
         <activity
             android:name=".GameSecondary"
             android:process=":screen2"
-            android:taskAffinity="com.butterpollo.client.screen2"
+            android:taskAffinity="${applicationId}.screen2"
             android:windowSoftInputMode="stateHidden|adjustNothing"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection|density"
             android:supportsPictureInPicture="false"
