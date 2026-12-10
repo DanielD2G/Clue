@@ -1,7 +1,5 @@
 package com.limelight.discovery;
 
-import java.util.List;
-
 import com.limelight.nvstream.mdns.MdnsComputer;
 import com.limelight.nvstream.mdns.JmDNSDiscoveryAgent;
 import com.limelight.nvstream.mdns.MdnsDiscoveryAgent;
@@ -30,10 +28,6 @@ public class DiscoveryService extends Service {
 
         public void stopDiscovery() {
             discoveryAgent.stopDiscovery();
-        }
-
-        public List<MdnsComputer> getComputerSet() {
-            return discoveryAgent.getComputerSet();
         }
     }
 

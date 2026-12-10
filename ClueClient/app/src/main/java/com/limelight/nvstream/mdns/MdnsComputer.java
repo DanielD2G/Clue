@@ -16,10 +16,6 @@ public class MdnsComputer {
         this.port = port;
     }
 
-    public String getName() {
-        return name;
-    }
-
     public InetAddress getLocalAddress() {
         return localAddr;
     }

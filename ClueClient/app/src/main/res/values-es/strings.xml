@@ -21,10 +21,6 @@
     </string>
     <string name="wol_fail">Fallo al enviar paquetes Wake-On-LAN</string>
     <!-- Unpair messages -->
-    <string name="unpairing">Desemparejando…</string>
-    <string name="unpair_success">Desemparejado con éxito</string>
-    <string name="unpair_fail">Error al desemparejar</string>
-    <string name="unpair_error">El dispositivo no estaba emparejado</string>
     <!-- Errors -->
     <string name="error_pc_offline">El ordenador está apagado</string>
     <string name="error_manager_not_running">El servicio "ComputerManager" no está en ejecución. Por favor, espera unos segundos o reinicia la aplicación.</string>
@@ -278,7 +274,6 @@
     <string name="game_menu_send_keys_win_shift_left">Win + Shift + Izquierda (mover la ventana a otro monitor)</string>
     <string name="game_menu_send_keys_ctrl_alt_shift_f1">Ctrl+Alt+Shift+F1 (cambiar de monitor)</string>
     <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl+Alt+Shift+F12 (cambiar de monitor)</string>
-    <string name="game_menu_advanced">Menú avanzado</string>
     <string name="game_dialog_title_quit_confirm">¿Seguro que quieres cerrar la sesión?</string>
     <string name="game_dialog_message_quit_confirm">Asegúrate de no tener progreso sin guardar. Cerrar la sesión termina la aplicación que se está ejecutando en el host.</string>
     <string name="game_menu_quit_session">Cerrar sesión</string>

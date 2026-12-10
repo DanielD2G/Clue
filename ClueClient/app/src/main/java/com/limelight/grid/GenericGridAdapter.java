@@ -35,10 +35,6 @@ public abstract class GenericGridAdapter<T> extends BaseAdapter {
         }
     }
 
-    public void clear() {
-        itemList.clear();
-    }
-
     @Override
     public int getCount() {
         return itemList.size();

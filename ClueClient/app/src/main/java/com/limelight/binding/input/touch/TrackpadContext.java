@@ -60,13 +60,6 @@ public class TrackpadContext implements TouchContext {
         this.handler = new Handler(Looper.getMainLooper());
     }
 
-    public TrackpadContext(NvConnection conn, int actionIndex, boolean swapAxis, int sensitivityX, int sensitivityY) {
-        this(conn, actionIndex);
-        this.swapAxis = swapAxis;
-        this.sensitivityX = (float) sensitivityX / 100;
-        this.sensitivityY = (float) sensitivityY / 100;
-    }
-
     private final Runnable scrollTransitionRunnable = new Runnable() {
         @Override
         public void run() {
