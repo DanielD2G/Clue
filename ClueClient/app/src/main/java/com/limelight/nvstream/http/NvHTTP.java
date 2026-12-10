@@ -581,6 +581,11 @@ public class NvHTTP {
         }
     }
     
+    // CLUE: Rubylight's FecControlVersion (the host takes 0x5539 FEC reports); 0 when absent
+    public int getFecControlVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
+    }
+
     public String getGpuType(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "gputype", false);

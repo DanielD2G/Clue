@@ -207,6 +207,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private long clueConnectedAtMs = -1;        // elapsedRealtime when the current stream started
     private final Handler clueReconnectHandler = new Handler(android.os.Looper.getMainLooper());
     private final Runnable clueReconnectAttempt = this::clueStartReconnectAttempt;
+    // CLUE: what the host advertised for the current stream (Rubylight and ClueHost extensions)
+    private volatile com.clue.net.HostCapabilities clueHostCaps = com.clue.net.HostCapabilities.NONE;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -2818,6 +2820,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionStarted() {
+        // CLUE: every protocol extension below is gated on what this host advertised
+        clueHostCaps = conn.readHostCapabilities();
+        LimeLog.info("Host capabilities: " + clueHostCaps);
+
         runOnUiThread(new Runnable() {
             @Override
             public void run() {

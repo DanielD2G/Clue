@@ -107,6 +107,15 @@ public class NvConnection {
         return notResumable;
     }
 
+    /**
+     * CLUE: what the host advertised for the stream being started: its DESCRIBE answer (valid from
+     * the RTSP handshake on, so from connectionStarted) and its serverinfo.
+     */
+    public com.clue.net.HostCapabilities readHostCapabilities() {
+        return com.clue.net.HostCapabilities.of(MoonBridge.getHostControlMessages(),
+                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming());
+    }
+
     public void stop() {
         // Interrupt any pending connection. This is thread-safe.
         MoonBridge.interruptConnection();
@@ -262,6 +271,9 @@ public class NvConnection {
         }
 
         context.serverCodecModeSupport = (int)h.getServerCodecModeSupport(serverInfo);
+
+        // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
+        context.fecControlVersion = h.getFecControlVersion(serverInfo);
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {
