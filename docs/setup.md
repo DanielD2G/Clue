@@ -30,7 +30,7 @@ You manage ClueHost from its desktop app, `C:\ClueHost\cluehost-app.exe`. Vibepo
 
 Pick one:
 
-- **From GitHub Releases.** Tagged versions attach two APKs on the [Releases page](https://github.com/DanielD2G/Clue/releases). No version has been tagged yet.
+- **From GitHub Releases.** Tagged versions attach two APKs on the [Releases page](https://github.com/DanielD2G/Clue/releases).
 - **From the latest build.** Every push to `main` builds both APKs. Open the latest successful [Build APK run](https://github.com/DanielD2G/Clue/actions/workflows/build-apk.yml) and download the `clue-apks` artifact (you need to be signed in to GitHub).
 - **Build it yourself.** See [Build from source](../README.md#build-from-source).
 
@@ -90,6 +90,6 @@ Clue's defaults are set for its reference tablets, so most people never need to 
 
 - **Video frame rate** defaults to your panel's top refresh rate: 120 on the POCO Pad, 165 on the Legion Tab when Lenovo allows it (see [Troubleshooting](troubleshooting.md#the-panel-stays-at-120-hz-or-drops-to-60-hz)).
 - **Video bitrate** defaults to 80 Mbps and goes up to 300 Mbps. Higher values add network queueing without a visible benefit on most content.
-- **Video frame pacing** defaults to **Clue adaptive (recommended)**, Clue's own presenter. "Balanced" is Moonlight's original pacer if you want to compare.
+- **Frame pacing** always uses Clue's own presenter, which releases each frame on a clean vsync. It has no setting.
 - **Change codec settings** stays on **Automatic** (HEVC). **Prefer AV1** uses the hardware AV1 decoder where there is one; on the Legion Tab it decodes about 0.5 ms slower.
 - The **performance traces** switch in **Settings → Clue** records the timing of every frame and input on the tablet. See the [privacy policy](privacy.md) for what is stored.
