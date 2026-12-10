@@ -138,6 +138,9 @@ public class PreferenceConfiguration {
     public MoonBridge.AudioConfiguration audioConfiguration;
     public int framePacing;
     public boolean clueAsyncDecode; // CLUE: async MediaCodec output path (A/B experiment)
+    public boolean autoReconnect; // CLUE: reconnect into the running game when the link drops
+    public static final String AUTO_RECONNECT_PREF_STRING = "checkbox_auto_reconnect";
+    public static final boolean DEFAULT_AUTO_RECONNECT = true;
     public boolean absoluteMouseMode;
     public boolean fullRange;
     public boolean gamepadMotionSensors;
@@ -720,6 +723,7 @@ public class PreferenceConfiguration {
 
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
+        config.autoReconnect = prefs.getBoolean(AUTO_RECONNECT_PREF_STRING, DEFAULT_AUTO_RECONNECT); // CLUE
         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);

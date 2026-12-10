@@ -201,6 +201,12 @@
             android:title="@string/title_checkbox_host_audio"
             android:summary="@string/summary_checkbox_host_audio"
             android:defaultValue="false" />
+        <!-- CLUE: reconnect into the running game when the link drops -->
+        <CheckBoxPreference
+            android:key="checkbox_auto_reconnect"
+            android:title="@string/title_checkbox_auto_reconnect"
+            android:summary="@string/summary_checkbox_auto_reconnect"
+            android:defaultValue="true" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_ui_settings"
         android:key="category_ui_settings">

@@ -459,6 +459,13 @@
     <string name="clue_qm_off">Off</string>
     <string name="clue_qm_onscreen_controller">On-screen controller</string>
     <string name="clue_connect_title">Connecting to %1$s</string>
+    <!-- CLUE: automatic reconnect -->
+    <string name="clue_reconnect_title">Reconnecting to %1$s</string>
+    <string name="clue_reconnect_attempt">Connection lost. Attempt %1$d of %2$d…</string>
+    <string name="clue_reconnect_not_running">The game is no longer running on the PC, so there is nothing to reconnect to.</string>
+    <string name="clue_reconnect_gave_up">Automatic reconnecting stopped. Your game was not quit; check the connection and try again.</string>
+    <string name="title_checkbox_auto_reconnect">Reconnect automatically</string>
+    <string name="summary_checkbox_auto_reconnect">If the connection drops, return to the running game (up to 5 tries within a minute)</string>
     <string name="clue_connect_hint_cancel">Cancel</string>
     <string name="clue_conn_report">Report a problem</string>
     <string name="clue_connect_tip">Open the Quick Menu with Back, or tap Start then hold Start on a controller.</string>
