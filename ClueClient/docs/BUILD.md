@@ -71,7 +71,7 @@ The version lives in a single place: `clueVersion` in `ClueClient/gradle.propert
 
 ## CI (GitHub Actions)
 
-`.github/workflows/build-apk.yml`, at the repo root, runs on every push to `main`, on every PR and manually (`workflow_dispatch`):
+`.github/workflows/build-apk.yml`, at the repo root, runs on every push to `main`, on every PR and manually (`workflow_dispatch`). Pushes and PRs that change only the site, docs or Markdown skip it:
 
 1. Runs the JVM tests.
 2. Builds both release variants.

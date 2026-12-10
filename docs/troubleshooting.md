@@ -50,10 +50,8 @@ NVIDIA retired GameStream, and Clue does not support it or any host other than C
 
 ## The picture stutters
 
-- Keep **Settings → Video frame pacing** on **Clue adaptive (recommended)**. It holds each frame just long enough to land on a clean vsync.
 - Put the tablet on **5 GHz** Wi-Fi, close to the router, and connect the PC by cable. Other downloads or streams on the same network show up as late frames.
 - Keep the **frame rate equal to your panel's refresh rate** (the default). A rate the panel cannot divide evenly forces repeated frames.
-- Leave **Enable system equalizer support** off unless you need it: audio effects add latency.
 
 ## The panel stays at 120 Hz or drops to 60 Hz
 

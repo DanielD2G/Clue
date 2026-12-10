@@ -27,15 +27,11 @@ on:
       - 'site/**'
       - '**.md'
       - 'ClueClient/docs/**'
-      - 'ClueClient/fastlane/**'
-      - 'ClueClient/store-assets/**'
   pull_request:
     paths-ignore:
       - 'site/**'
       - '**.md'
       - 'ClueClient/docs/**'
-      - 'ClueClient/fastlane/**'
-      - 'ClueClient/store-assets/**'
   workflow_dispatch:
     inputs:
       version:
