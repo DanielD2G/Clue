@@ -14,10 +14,7 @@ public class InputCaptureManager {
             LimeLog.info("Using Android O+ native mouse capture");
             return new AndroidNativePointerCaptureProvider(activity, activity.findViewById(R.id.surfaceView));
         }
-        else if (ShieldCaptureProvider.isCaptureProviderSupported()) {
-            LimeLog.info("Using NVIDIA mouse capture extension");
-            return new ShieldCaptureProvider(activity);
-        }
+        // CLUE: upstream's NVIDIA (SHIELD) mouse capture extension came next; it is removed
         else if (AndroidPointerIconCaptureProvider.isCaptureProviderSupported()) {
             // Android N's native capture can't capture over system UI elements
             // so we want to only use it if there's no other option.
