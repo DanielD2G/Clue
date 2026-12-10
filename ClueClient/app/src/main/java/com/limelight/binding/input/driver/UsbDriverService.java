@@ -130,10 +130,6 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         public void start() {
             UsbDriverService.this.start();
         }
-
-        public void stop() {
-            UsbDriverService.this.stop();
-        }
     }
 
     private void handleUsbDeviceState(UsbDevice device) {

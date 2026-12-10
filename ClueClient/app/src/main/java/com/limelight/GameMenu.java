@@ -61,11 +61,6 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
     private android.app.Dialog currentDialog; // CLUE: the quick menu panel or a list dialog
 
-    public GameMenu(Game game, Context dialogScreenContext) {
-        this.game = game;
-        this.dialogScreenContext = dialogScreenContext;
-    }
-
     public GameMenu(Game game) {
         this.game = game;
         this.dialogScreenContext = game;
@@ -153,14 +148,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
         }
     }
 
-    private void showSpecialKeysMenu() {
-        List<MenuOption> options = buildSpecialKeyOptions();
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-
-        showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
-    }
-
-    // CLUE: split out of showSpecialKeysMenu() so the quick menu panel can list them inline
+    // CLUE: the special keys, which the quick menu panel lists inline
     private List<MenuOption> buildSpecialKeyOptions() {
         List<MenuOption> options = new ArrayList<>();
 
@@ -226,40 +214,6 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 final short[] keyCodes = sc.keys;
                 options.add(new MenuOption(sc.name, () -> sendKeys(keyCodes)));
             }
-        }
-        return options;
-    }
-
-    private void showAdvancedMenu(GameInputDevice device) {
-        List<MenuOption> options = buildAdvancedOptions(device, true);
-        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
-        showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
-    }
-
-    // CLUE: split out of showAdvancedMenu(); the panel lists "Send keys" as its own section
-    private List<MenuOption> buildAdvancedOptions(GameInputDevice device, boolean withSendKeys) {
-        List<MenuOption> options = new ArrayList<>();
-        if (game.allowChangeMouseMode) {
-            options.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true, () -> game.selectMouseMode(dialogScreenContext)));
-        }
-
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
-        // CLUE: no entries for the Artemis features that aren't ported (see addPanelTabs)
-        if (!game.isOnExternalDisplay()) {
-            options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
-        }
-        options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
-
-        // This is a UI navigation action, so it should not use withGameFocus.
-        if (withSendKeys) {
-            options.add(new MenuOption(getString(R.string.game_menu_send_keys), () -> {
-                hideMenu();
-                showSpecialKeysMenu();
-            }));
-        }
-
-        if (device != null) {
-            options.addAll(device.getGameMenuOptions());
         }
         return options;
     }

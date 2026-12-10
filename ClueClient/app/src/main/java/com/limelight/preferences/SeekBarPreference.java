@@ -162,16 +162,6 @@ public class SeekBarPreference extends DialogPreference
         }
     }
 
-    public void setProgress(int progress) {
-        this.currentValue = progress;
-        if (seekBar != null) {
-            seekBar.setProgress(progress);
-        }
-    }
-    public int getProgress() {
-        return currentValue;
-    }
-
     // CLUE: the value as the dialog shows it, for the row's value box in the settings list
     public String getValueText() {
         int value = shouldPersist() ? getPersistedInt(defaultValue) : currentValue;

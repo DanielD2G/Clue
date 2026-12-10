@@ -1,17 +1,14 @@
 package com.limelight.utils;
 
-// CLUE: copied unchanged from Artemis (ClassicOldSong/moonlight-android, GPL-3.0)
+// CLUE: copied from Artemis (ClassicOldSong/moonlight-android, GPL-3.0); its unused write helpers are removed
 
 import android.content.Context;
 import android.net.Uri;
 
 import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.io.Reader;
 
 /**
@@ -61,44 +58,5 @@ public class FileUriUtils {
             }
         }
         return result.toString();
-    }
-
-    public static boolean openUriForWrite(Context context, Uri uri, String content) {
-        if (uri == null) {
-            return false;
-        }
-
-        try {
-            //从uri构造输出流
-            OutputStream outputStream = context.getContentResolver().openOutputStream(uri);
-            //写入文件
-            outputStream.write(content.getBytes());
-            outputStream.flush();
-            outputStream.close();
-            return true;
-        } catch (Exception e) {
-            e.getLocalizedMessage();
-        }
-        return false;
-    }
-
-    public static boolean writerFileString(File file, String content) {
-        FileOutputStream fileOutputStream = null;
-        try {
-            fileOutputStream = new FileOutputStream(file);
-            fileOutputStream.write(content.getBytes());
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        } finally {
-            if (fileOutputStream != null) {
-                try {
-                    fileOutputStream.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-        return true;
     }
 }

@@ -1070,13 +1070,3 @@ class PollingTuple {
         this.networkLock = new Object();
     }
 }
-
-class ReachabilityTuple {
-    public final String reachableAddress;
-    public final ComputerDetails computer;
-
-    public ReachabilityTuple(ComputerDetails computer, String reachableAddress) {
-        this.computer = computer;
-        this.reachableAddress = reachableAddress;
-    }
-}

@@ -235,10 +235,6 @@ public final class StepOut extends FrameLayout {
         anim.start();
     }
 
-    public boolean isClosing() {
-        return closing;
-    }
-
     /**
      * For the activity's dispatchKeyEvent, before anything else: while a step-out is open over
      * {@code host}, Back/B/Esc close it and the first key pulls the focus into it, even when the

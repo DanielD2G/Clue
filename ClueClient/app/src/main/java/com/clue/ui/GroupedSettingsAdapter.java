@@ -64,10 +64,6 @@ public class GroupedSettingsAdapter implements ListAdapter {
         recompute();
     }
 
-    public ListAdapter getBase() {
-        return base;
-    }
-
     public void setFilter(Filter filter) {
         this.filter = filter;
         refilter();
