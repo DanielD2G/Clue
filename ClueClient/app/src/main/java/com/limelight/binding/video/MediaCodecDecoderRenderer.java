@@ -124,6 +124,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     // The variant is a measurement knob (am start --es clue_present <base|ready|ready-margin>)
     private final com.clue.video.PresentPolicy cluePolicy;
     private com.clue.video.ClueVsyncSource clueVsync;
+    // CLUE: Rubylight phase lock report (0x5530) from the frames the presenter releases; off
+    // unless the host lists it
+    private final com.clue.video.PhaseLockReporter cluePhaseLock =
+            new com.clue.video.PhaseLockReporter(MoonBridge::sendHostControlMessage);
     private final long[] clueWireScratch = new long[1024]; // CLUE: overlay input-to-wire window
     // CLUE: host capture time per codec PTS, written by the input thread and read at decode-out.
     // Each slot is an independent long pair; a torn read only makes one lookup miss.
@@ -449,6 +453,23 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public boolean isAv1Supported() {
         return av1Decoder != null;
+    }
+
+    // CLUE: Rubylight phase lock reports (0x5530); the stream turns them on when the host lists
+    // the message. Only frames released by the Clue presenter are measured.
+    public void setPhaseLockReports(boolean enabled) {
+        cluePhaseLock.setEnabled(enabled);
+    }
+
+    // CLUE: one line for the log at the end of a stream, or null when reports were off
+    public String phaseLockSummary() {
+        if (!cluePhaseLock.enabled()) {
+            return null;
+        }
+        return "Phase lock reports: " + cluePhaseLock.reportsSent() + " sent, " +
+                cluePhaseLock.sendFailures() + " failed, last lead " +
+                cluePhaseLock.lastLeadNs() / 1000 + " us spread " +
+                cluePhaseLock.lastSpreadNs() / 1000 + " us";
     }
 
     public boolean isAv1Main10Supported() {
@@ -1187,10 +1208,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // gets its own callback, and a newer buffer for the same vsync supersedes an older
                 // one in SurfaceFlinger.
                 long clueHostNs = clueHostTimeNs(presentationTimeUs);
+                long clueReadyNs = System.nanoTime();
                 long clueTargetNs = clueHostNs < 0 ? 0 :
-                        cluePolicy.targetFor(System.nanoTime(), clueHostNs);
+                        cluePolicy.targetFor(clueReadyNs, clueHostNs);
                 videoDecoder.releaseOutputBuffer(index,
                         clueTargetNs != 0 ? clueTargetNs : System.nanoTime());
+                cluePhaseLock.onFrame(cluePolicy, clueReadyNs, SystemClock.uptimeMillis());
 
                 if (clueFt != null) {
                     clueFt.onRelease(presentationTimeUs, System.nanoTime(), clueTargetNs);
@@ -1291,10 +1314,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                     // CLUE: target the vsync chosen by the presenter policy; until the
                                     // first vsync arrives or if the frame's host time is unknown, behave like the lowest latency mode
                                     long clueHostNs = clueHostTimeNs(presentationTimeUs);
+                                    long clueReadyNs = System.nanoTime();
                                     clueTargetNs = clueHostNs < 0 ? 0 :
-                                            cluePolicy.targetFor(System.nanoTime(), clueHostNs);
+                                            cluePolicy.targetFor(clueReadyNs, clueHostNs);
                                     videoDecoder.releaseOutputBuffer(lastIndex,
                                             clueTargetNs != 0 ? clueTargetNs : System.nanoTime());
+                                    cluePhaseLock.onFrame(cluePolicy, clueReadyNs, SystemClock.uptimeMillis());
                                 }
                                 else {
                                     // Use a PTS that will cause this frame to be dropped if another comes in within

@@ -232,6 +232,8 @@
     <string name="summary_list_video_fec">Extra packets that let the device rebuild lost video. Automatic lets PCs that support it set the amount from the loss this device measures; other PCs keep their own setting.</string>
     <string name="video_fec_host">PC default</string>
     <string name="video_fec_auto">Automatic</string>
+    <string name="title_checkbox_phase_lock">Sync PC frame timing to this display</string>
+    <string name="summary_checkbox_phase_lock">On PCs that support it, reports when frames reach this screen so the PC can time its captures to its refresh</string>
     <string name="title_video_format">Change codec settings</string>
     <string name="summary_video_format">Newer codecs can lower video bandwidth requirements if your device supports them. Codec selections may be ignored if not supported by the host software or GPU.</string>
     <string name="title_enable_hdr">Enable HDR (Experimental)</string>
