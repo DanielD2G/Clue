@@ -132,6 +132,18 @@ jobs:
       - name: JVM tests
         run: ./gradlew :app:testDebugUnitTest $VERSION_ARG
 
+      - name: Lint
+        # Full lint on the default variant. app/lint-baseline.xml lists the findings that existed
+        # when this step was added; any new error fails the build.
+        run: ./gradlew :app:lint $VERSION_ARG
+
+      - name: Upload the lint report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: ClueClient/app/build/reports/lint-results-*
+
       - name: Build both variants
         run: |
           suffix=""; [ "$SIGNING" = debug ] && suffix="-debugsigned"
