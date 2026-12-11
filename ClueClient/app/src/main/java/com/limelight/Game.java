@@ -298,6 +298,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
+        // CLUE: this game's own stream settings from the game page, over the main ones
+        com.clue.defaults.GameOverrides.apply(this, prefConfig, getIntent().getStringExtra(EXTRA_PC_UUID),
+                getIntent().getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID));
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         // CLUE: always landscape (see setPreferredOrientationForCurrentDisplay)
@@ -2835,6 +2838,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 connected = true;
                 connecting = false;
+                // CLUE: "Quit the game when I leave the stream" (game page): leaving quits it on the PC
+                if (com.clue.defaults.GameOverrides.get(Game.this, getIntent().getStringExtra(EXTRA_PC_UUID),
+                        getIntent().getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID)).quitOnLeave) {
+                    quitOnStop = true;
+                }
                 clueStreamStartMs = android.os.SystemClock.elapsedRealtime(); // CLUE: the quick menu's session clock
                 updatePipAutoEnter();
 

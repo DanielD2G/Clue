@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: view ids and tag keys of the game page and the PCs page (com.clue.ui.GamePage, PcsPage) -->
+<resources>
+    <item name="clue_page_overlay" type="id" />
+    <item name="clue_page_legend" type="id" />
+    <item name="clue_page_section" type="id" />
+    <item name="clue_page_radius" type="id" />
+    <item name="clue_gp_play" type="id" />
+    <item name="clue_gp_fav" type="id" />
+    <item name="clue_gp_more" type="id" />
+    <item name="clue_gp_back" type="id" />
+    <item name="clue_pcs_back" type="id" />
+    <item name="clue_pcs_add" type="id" />
+</resources>

@@ -23,13 +23,16 @@ import java.util.Random;
  * with jitter and an occasional repeated frame, through the real TraceSession/FrameMeterStats path.
  *
  * adb shell am start -n com.clue.client.debug/com.clue.ui.UiPreviewActivity --es screen meter
- * screens: meter (default, compact), detail (full meter), menu, connecting
+ * screens: meter (default, compact), detail (full meter), menu, connecting, game, pcs
+ * game extras: --es kind game|app|mode (default game), --ez asleep true, --ez library false (no
+ * store, installed, play time or hero art), --es mode desktop|xbox|second|mirror
  */
 public class UiPreviewActivity extends Activity {
     private static final long VSYNC_NS = 8_333_333L;
 
     private HandlerThread feeder;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private android.widget.FrameLayout pageRoot; // game / pcs screens
 
     @Override
     protected void onCreate(Bundle state) {
@@ -37,6 +40,11 @@ public class UiPreviewActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
+        String first = getIntent().getStringExtra("screen");
+        if ("game".equals(first) || "pcs".equals(first)) {
+            PagePreviews.show(this, first, ui, root -> pageRoot = root);
+            return;
+        }
         setContentView(R.layout.activity_game);
 
         // A stand-in for game video behind the overlays
@@ -215,6 +223,15 @@ public class UiPreviewActivity extends Activity {
         p.setFooter("Return to stream", null, "Disconnect", () -> p.toast("Disconnect"), "Quit", () -> p.toast("Quit"));
         p.setOnClosed(() -> ui.postDelayed(this::showMenu, 1500));
         p.show(true);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        // The game / PCs pages, as the launcher routes keys to them
+        if (pageRoot != null && (StepOut.dispatchKey(pageRoot, event) || GamePage.dispatchKey(pageRoot, event))) {
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
