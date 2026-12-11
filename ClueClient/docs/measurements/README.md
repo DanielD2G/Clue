@@ -45,7 +45,7 @@ Frame pacing is no longer chosen in Settings: the app always uses the Clue prese
 adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <mode>
 ```
 
-- **Modes:** `clue`, `latency`, `balanced`, `cap-fps` and `smoothness`. Any other value is ignored (`PreferenceConfiguration.applyCluePacingExtra`).
+- **Modes:** `clue`, `latency`, `balanced`, `cap-fps` and `smoothness`. Any other value is ignored (`com.clue.measure.MeasurementKnobs`).
 - **From the scripts:** `measure.sh` takes the mode as its first argument and `photon.sh` as its second. `clue-launch-desktop.sh` and `clue-launch-app.sh` take it from `CLUE_PACING`.
 - **Persistence:** the mode stays saved until the next time `clue_pacing` is passed. **When done, switch back to `clue`**, because there is no way to change it from the app.
 - **Tablets with Android 12 or earlier:** the Clue presenter needs API 33, so they use `balanced` on their own (`Game.java`).

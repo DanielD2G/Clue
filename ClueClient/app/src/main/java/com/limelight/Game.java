@@ -139,12 +139,15 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: one-shot button-to-frame test requested at launch (tools/photon.sh)
     private void clueMaybeStartPhotonTest() {
-        android.content.SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        int presses = prefs.getInt("clue_photon_test", 0);
-        if (presses <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+        // Below API 24 a pending request stays stored, so the version check comes before the take
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             return;
         }
-        prefs.edit().remove("clue_photon_test").apply();
+        int presses = com.clue.measure.MeasurementKnobs.takePhotonTestPresses(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this));
+        if (presses <= 0) {
+            return;
+        }
         final java.io.File dir = getExternalFilesDir("photon");
         cluePhotonTest = new com.clue.input.PhotonTest(conn, streamView, prefConfig.width, prefConfig.height, presses,
                 (press, detect, count, s) -> {
@@ -3027,11 +3030,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             clueMeta.put("fps", String.valueOf(prefConfig.fps));
             clueMeta.put("bitrateKbps", String.valueOf(prefConfig.bitrate));
             clueMeta.put("framePacing", String.valueOf(prefConfig.framePacing));
-            clueMeta.put("present", android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this)
-                    .getString("clue_present", com.clue.video.PresentPolicy.DEFAULT_VARIANT));
+            clueMeta.put("present", com.clue.measure.MeasurementKnobs.presentVariant(
+                    android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this)));
             clueMeta.put("appVersion", com.limelight.BuildConfig.VERSION_NAME);
-            int clueDropEvery = android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this)
-                    .getInt("clue_drop_every", 0);
+            int clueDropEvery = com.clue.measure.MeasurementKnobs.dropEvery(
+                    android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this));
             com.limelight.nvstream.jni.MoonBridge.clueSetInputDropEvery(clueDropEvery);
             if (clueDropEvery > 0) {
                 clueMeta.put("inputDropEvery", String.valueOf(clueDropEvery));

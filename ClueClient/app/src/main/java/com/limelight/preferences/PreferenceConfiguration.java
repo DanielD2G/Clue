@@ -25,8 +25,8 @@ public class PreferenceConfiguration {
     private static final String LEGACY_ENABLE_51_SURROUND_PREF_STRING = "checkbox_51_surround";
 
     static final String RESOLUTION_PREF_STRING = "list_resolution";
-    static final String FPS_PREF_STRING = "list_fps";
-    static final String BITRATE_PREF_STRING = "seekbar_bitrate_kbps";
+    public static final String FPS_PREF_STRING = "list_fps"; // CLUE: public for com.clue.measure
+    public static final String BITRATE_PREF_STRING = "seekbar_bitrate_kbps"; // CLUE: public for com.clue.measure
     private static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate";
     private static final String STRETCH_PREF_STRING = "checkbox_stretch_video";
     private static final String DISABLE_TOASTS_PREF_STRING = "checkbox_disable_warnings";
@@ -37,7 +37,7 @@ public class PreferenceConfiguration {
     private static final String MULTI_CONTROLLER_PREF_STRING = "checkbox_multi_controller";
     static final String AUDIO_CONFIG_PREF_STRING = "list_audio_config";
     private static final String USB_DRIVER_PREF_SRING = "checkbox_usb_driver";
-    private static final String VIDEO_FORMAT_PREF_STRING = "video_format";
+    public static final String VIDEO_FORMAT_PREF_STRING = "video_format"; // CLUE: public for com.clue.measure
     private static final String ONSCREEN_CONTROLLER_PREF_STRING = "checkbox_show_onscreen_controls";
     private static final String ONLY_L3_R3_PREF_STRING = "checkbox_only_show_L3R3";
     private static final String SHOW_GUIDE_BUTTON_PREF_STRING = "checkbox_show_guide_button";
@@ -53,7 +53,7 @@ public class PreferenceConfiguration {
     private static final String VIBRATE_FALLBACK_PREF_STRING = "checkbox_vibrate_fallback";
     private static final String VIBRATE_FALLBACK_STRENGTH_PREF_STRING = "seekbar_vibrate_fallback_strength";
     private static final String FLIP_FACE_BUTTONS_PREF_STRING = "checkbox_flip_face_buttons";
-    private static final String FRAME_PACING_PREF_STRING = "frame_pacing";
+    public static final String FRAME_PACING_PREF_STRING = "frame_pacing"; // CLUE: public for com.clue.measure
     private static final String ABSOLUTE_MOUSE_MODE_PREF_STRING = "checkbox_absolute_mouse_mode";
     private static final String FULL_RANGE_PREF_STRING = "checkbox_full_range";
     private static final String GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING = "checkbox_gamepad_touchpad_as_mouse";
@@ -350,7 +350,7 @@ public class PreferenceConfiguration {
         // CLUE: frame pacing is fixed to the Clue presenter; the settings row is gone. Every install
         // moves to it once, including an old choice of a Moonlight mode made on the settings screen.
         // After that only measurement scripts change it (am start --es clue_pacing <mode>, see
-        // applyCluePacingExtra), and their choice persists until the next script run.
+        // com.clue.measure.MeasurementKnobs), and their choice persists until the next script run.
         if (!prefs.getBoolean(com.clue.defaults.ClueDefaults.PACING_FIXED_MIGRATION_PREF, false)) {
             editor.putString(FRAME_PACING_PREF_STRING, com.clue.defaults.ClueDefaults.FRAME_PACING);
             editor.putBoolean(com.clue.defaults.ClueDefaults.PACING_FIXED_MIGRATION_PREF, true);
@@ -422,71 +422,6 @@ public class PreferenceConfiguration {
             }
         }
         return max;
-    }
-
-    // CLUE: async MediaCodec output path, only used with the Clue presenter (off until measured)
-    public static final String CLUE_ASYNC_DECODE_PREF_STRING = "clue_async_decode";
-
-    // CLUE: measurement scripts switch the async decode path at launch
-    // (am start --ez clue_async_decode <bool>); the choice persists until changed again.
-    public static void applyClueAsyncDecodeExtra(Context context, android.content.Intent intent) {
-        if (intent == null || !intent.hasExtra(CLUE_ASYNC_DECODE_PREF_STRING)) {
-            return;
-        }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putBoolean(CLUE_ASYNC_DECODE_PREF_STRING,
-                        intent.getBooleanExtra(CLUE_ASYNC_DECODE_PREF_STRING, false))
-                .apply();
-    }
-
-    // CLUE: measurement scripts pick bitrate and codec at launch (am start --ei clue_bitrate_kbps <kbps>
-    // --es clue_video_format <auto|forceav1|forceh265|neverh265> --es clue_fps <n>). Values the settings screen
-    // doesn't offer are ignored; the choice persists until changed again.
-    public static void applyClueStreamExtras(Context context, android.content.Intent intent) {
-        if (intent == null) {
-            return;
-        }
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
-        boolean changed = false;
-        int kbps = intent.getIntExtra("clue_bitrate_kbps", 0);
-        if (kbps >= 500 && kbps <= com.clue.defaults.ClueDefaults.MAX_BITRATE_KBPS) {
-            editor.putInt(BITRATE_PREF_STRING, kbps);
-            changed = true;
-        }
-        String format = intent.getStringExtra("clue_video_format");
-        if (format != null && java.util.Arrays.asList("auto", "forceav1", "forceh265", "neverh265").contains(format)) {
-            editor.putString(VIDEO_FORMAT_PREF_STRING, format);
-            changed = true;
-        }
-        // CLUE: --es clue_fps <30|60|90|120|144|165>
-        String fps = intent.getStringExtra("clue_fps");
-        if (fps != null && java.util.Arrays.asList("30", "60", "90", "120", "144", "165").contains(fps)) {
-            editor.putString(FPS_PREF_STRING, fps);
-            changed = true;
-        }
-        if (changed) {
-            editor.apply();
-        }
-    }
-
-    // CLUE: only the pacing values the settings screen itself offers are accepted
-    public static void applyCluePacingExtra(Context context, String pacing) {
-        if (pacing == null || !java.util.Arrays.asList("clue", "latency", "balanced", "cap-fps", "smoothness").contains(pacing)) {
-            return;
-        }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putString(FRAME_PACING_PREF_STRING, pacing)
-                .apply();
-    }
-
-    // CLUE: measurement scripts A/B the AAudio output (am start --ez clue_aaudio true|false)
-    public static void applyClueAAudioExtra(Context context, android.content.Intent intent) {
-        if (intent == null || !intent.hasExtra(com.clue.audio.ClueAudio.PREF)) {
-            return;
-        }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putBoolean(com.clue.audio.ClueAudio.PREF, intent.getBooleanExtra(com.clue.audio.ClueAudio.PREF, true))
-                .apply();
     }
 
     public static int getDefaultBitrate(Context context) {
@@ -750,7 +685,7 @@ public class PreferenceConfiguration {
         config.gamepadTouchpadAsMouse = prefs.getBoolean(GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING, DEFAULT_GAMEPAD_TOUCHPAD_AS_MOUSE);
         config.gamepadMotionSensors = prefs.getBoolean(GAMEPAD_MOTION_SENSORS_PREF_STRING, DEFAULT_GAMEPAD_MOTION_SENSORS);
         config.gamepadMotionSensorsFallbackToDevice = prefs.getBoolean(GAMEPAD_MOTION_FALLBACK_PREF_STRING, DEFAULT_GAMEPAD_MOTION_FALLBACK);
-        config.clueAsyncDecode = prefs.getBoolean(CLUE_ASYNC_DECODE_PREF_STRING, false); // CLUE
+        config.clueAsyncDecode = com.clue.measure.MeasurementKnobs.asyncDecode(prefs); // CLUE
 
         // CLUE: game menu (Artemis)
         config.enableBackMenu = prefs.getBoolean(CHECKBOX_ENABLE_QUIT_DIALOG, true);

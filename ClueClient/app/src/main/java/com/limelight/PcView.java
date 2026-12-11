@@ -160,37 +160,9 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
         // CLUE: write reference-hardware defaults (native resolution, 80 Mbps) first
         PreferenceConfiguration.applyClueFirstRunDefaults(this);
-        // CLUE: measurement scripts pick the pacing mode at launch (am start --es clue_pacing <mode>)
-        PreferenceConfiguration.applyCluePacingExtra(this, getIntent().getStringExtra("clue_pacing"));
-        // CLUE: and the audio output path (--ez clue_aaudio true|false)
-        PreferenceConfiguration.applyClueAAudioExtra(this, getIntent());
-        // CLUE: and request a one-shot button-to-frame test for the next stream (--ei clue_photon_test <presses>)
-        // CLUE: test-only controller loss injection (--ei clue_drop_every <N>, 0 turns it off)
-        if (getIntent().hasExtra("clue_drop_every")) {
-            android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
-                    .putInt("clue_drop_every", getIntent().getIntExtra("clue_drop_every", 0)).apply();
-        }
-        if (getIntent().hasExtra("clue_photon_test")) {
-            android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
-                    .putInt("clue_photon_test", getIntent().getIntExtra("clue_photon_test", 0)).apply();
-        }
-        // CLUE: and the presenter variant for A/B runs (--es clue_present <base|ready|ready-margin>);
-        // "default" forgets the choice, so the app's own default applies again
-        if (getIntent().hasExtra("clue_present")) {
-            String cluePresent = getIntent().getStringExtra("clue_present");
-            android.content.SharedPreferences.Editor cluePresentEditor =
-                    android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit();
-            if ("default".equals(cluePresent)) {
-                cluePresentEditor.remove("clue_present");
-            } else {
-                cluePresentEditor.putString("clue_present", cluePresent);
-            }
-            cluePresentEditor.apply();
-        }
-        // CLUE: and switch the async decode path for A/B runs (--ez clue_async_decode <bool>)
-        PreferenceConfiguration.applyClueAsyncDecodeExtra(this, getIntent());
-        // CLUE: and bitrate / codec / fps for sweeps (--ei clue_bitrate_kbps <kbps>, --es clue_video_format <value>, --es clue_fps <n>)
-        PreferenceConfiguration.applyClueStreamExtras(this, getIntent());
+        // CLUE: then the knobs measurement scripts pass at launch (am start extras: pacing, presenter,
+        // AAudio, async decode, bitrate, codec, fps, photon test, input drops)
+        com.clue.measure.MeasurementKnobs.storeFromIntent(this, getIntent());
 
         // Set default preferences if we've never been run
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
