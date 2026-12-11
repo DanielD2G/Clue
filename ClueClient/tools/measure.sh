@@ -58,13 +58,14 @@ cadence=$(for f in "$tmp"/ft_*.txt; do rows "$f" | awk '{print $2}' | sort -n -u
 q2p=$(for f in "$tmp"/ft_*.txt; do rows "$f"; done | awk '$1!="N/A" { print $2-$1 }' | sort -n |
   awk '{ v[n++]=$1 } END { printf "%.2f %.2f %.2f", v[int(n*.5)], v[int(n*.9)], v[int(n*.99)] }')
 
-# Stop the stream so the trace is written, then pull just that session
-"$ADB" logcat -c
-clue_disconnect || echo "WARNING: Disconnect not found in the Quick Menu" >&2
+# Quit, so the stream ends (the trace is written) and Desktop or the app stops on the PC; then pull
+# just that session
+mark=$(clue_log_mark)
+clue_quit || echo "WARNING: Quit not found in the Quick Menu" >&2
 session=""
 for t in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
-  session=$("$ADB" logcat -d -s ClueTrace | grep -oE 'traces/[0-9-]+' | tail -1 | cut -d/ -f2 || true)
+  session=$("$ADB" logcat -d -T "$mark" -s ClueTrace | grep -oE 'traces/[0-9-]+' | tail -1 | cut -d/ -f2 || true)
   [ -n "$session" ] && break
 done
 stages="?"; beat="?"; tracevsync="?"
