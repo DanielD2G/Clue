@@ -120,21 +120,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private final long[] cluePtsByOutputIndex = new long[64];
     // CLUE: overlay statistics over the newest 2 s at 120 fps (computed once per overlay update)
     private final com.clue.trace.TraceStats clueStats = new com.clue.trace.TraceStats(240);
-    // CLUE: H2 presenter, releases each frame at decode-out against Choreographer vsync timelines
-    // The variant is a measurement knob (am start --es clue_present <base|ready|ready-margin>)
-    private final com.clue.video.PresentPolicy cluePolicy;
-    private com.clue.video.ClueVsyncSource clueVsync;
-    // CLUE: Rubylight phase lock report (0x5530) from the frames the presenter releases; off
-    // unless the host lists it
-    private final com.clue.video.PhaseLockReporter cluePhaseLock =
-            new com.clue.video.PhaseLockReporter(MoonBridge::sendHostControlMessage);
+    // CLUE: the Clue presenter (com.clue.video), which releases each frame at decode-out against
+    // Choreographer vsync timelines and sends Rubylight's phase lock reports
+    private final com.clue.video.CluePresenter cluePresenter;
     private final long[] clueWireScratch = new long[1024]; // CLUE: overlay input-to-wire window
-    // CLUE: host capture time per codec PTS, written by the input thread and read at decode-out.
-    // Each slot is an independent long pair; a torn read only makes one lookup miss.
-    private static final int CLUE_HOST_SLOTS = 32;
-    private final long[] clueCodecPtsUs = new long[CLUE_HOST_SLOTS];
-    private final long[] clueHostTimeUs = new long[CLUE_HOST_SLOTS];
-    private volatile int clueHostHead;
     // CLUE: async MediaCodec mode (clue_async_decode, Clue presenter only). Codec callbacks run on
     // the Choreographer thread, which therefore also owns the output side of the codec; input
     // indices reach the submit thread through this ring.
@@ -142,32 +131,6 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private final com.clue.video.InputIndexRing clueInputRing = new com.clue.video.InputIndexRing(256);
     private static final long CLUE_INPUT_WAIT_NS = 10_000_000L; // same bound as dequeueInputBuffer(10000)
 
-    private void clueRememberHostTime(long codecPtsUs, long hostTimeUs) {
-        int slot = clueHostHead;
-        clueHostTimeUs[slot] = hostTimeUs;
-        clueCodecPtsUs[slot] = codecPtsUs;
-        clueHostHead = (slot + 1) % CLUE_HOST_SLOTS;
-    }
-
-    /** Records a decoded frame's host time and decode-out time for offline presenter replay. */
-    private void clueRecordPresenterInput(long codecPtsUs) {
-        com.clue.trace.PresenterTrace pt = com.clue.trace.TraceSession.activePresenter();
-        if (pt != null) {
-            pt.onFrame(clueHostTimeNs(codecPtsUs), System.nanoTime(), 0);
-        }
-    }
-
-    /** Host capture time in ns for a codec output PTS, or -1 if it is no longer remembered. */
-    private long clueHostTimeNs(long codecPtsUs) {
-        int slot = clueHostHead;
-        for (int i = 0; i < CLUE_HOST_SLOTS; i++) {
-            slot = (slot + CLUE_HOST_SLOTS - 1) % CLUE_HOST_SLOTS;
-            if (clueCodecPtsUs[slot] == codecPtsUs) {
-                return clueHostTimeUs[slot] * 1000L;
-            }
-        }
-        return -1;
-    }
     private static final int OUTPUT_BUFFER_QUEUE_LIMIT = 2;
     private long lastRenderedFrameTimeNanos;
     private HandlerThread choreographerHandlerThread;
@@ -336,8 +299,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.activity = activity;
         this.prefs = prefs;
         // CLUE: presenter variant; the default unless a measurement script chose another
-        this.cluePolicy = com.clue.video.PresentPolicy.forVariant(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(activity).getString("clue_present", com.clue.video.PresentPolicy.DEFAULT_VARIANT));
+        // (am start --es clue_present <base|ready|ready-margin>)
+        this.cluePresenter = new com.clue.video.CluePresenter(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(activity).getString("clue_present", com.clue.video.PresentPolicy.DEFAULT_VARIANT),
+                MoonBridge::sendHostControlMessage);
         this.crashListener = crashListener;
         this.consecutiveCrashCount = consecutiveCrashCount;
         this.glRenderer = glRenderer;
@@ -456,18 +421,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     // CLUE: Rubylight phase lock reports (0x5530); the stream turns them on when the host lists
     // the message. Only frames released by the Clue presenter are measured.
     public void setPhaseLockReports(boolean enabled) {
-        cluePhaseLock.setEnabled(enabled);
+        cluePresenter.setPhaseLockReports(enabled);
     }
 
     // CLUE: one line for the log at the end of a stream, or null when reports were off
     public String phaseLockSummary() {
-        if (!cluePhaseLock.enabled()) {
-            return null;
-        }
-        return "Phase lock reports: " + cluePhaseLock.reportsSent() + " sent, " +
-                cluePhaseLock.sendFailures() + " failed, last lead " +
-                cluePhaseLock.lastLeadNs() / 1000 + " us spread " +
-                cluePhaseLock.lastSpreadNs() / 1000 + " us";
+        return cluePresenter.phaseLockSummary();
     }
 
     public boolean isAv1Main10Supported() {
@@ -747,7 +706,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (clueTrace != null) {
             clueTrace.reset();
         }
-        cluePolicy.reset(); // CLUE: a new decoder starts without a buffer decision
+        cluePresenter.reset(); // CLUE: a new decoder starts without a buffer decision
 
         // CLUE: always register the render listener (upstream gated it behind USE_FRAME_RENDER_TIME)
         // to record when each frame actually reached the display. Upstream's stats keep their
@@ -1151,14 +1110,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             @Override
             public void run() {
                 if (clueMode()) { // CLUE
-                    clueVsync = new com.clue.video.ClueVsyncSource(cluePolicy, new Runnable() {
+                    cluePresenter.startVsync(new Runnable() {
                         @Override
                         public void run() {
                             // Same recovery handshake doFrame() does for the balanced pacer
                             doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER);
                         }
                     });
-                    clueVsync.start();
                     return;
                 }
                 Choreographer.getInstance().postFrameCallback(MediaCodecDecoderRenderer.this);
@@ -1192,26 +1150,17 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 long presentationTimeUs = info.presentationTimeUs;
 
                 com.clue.trace.FrameTrace clueFt = com.clue.trace.TraceSession.activeFrames();
-                if (clueFt != null) {
-                    clueFt.onDecodeOutput(presentationTimeUs, System.nanoTime());
-                    clueRecordPresenterInput(presentationTimeUs);
-                }
+                cluePresenter.onDecodeOutput(clueFt, presentationTimeUs);
                 if (index < cluePtsByOutputIndex.length) {
                     cluePtsByOutputIndex[index] = presentationTimeUs;
                 }
 
                 numFramesOut++;
 
-                // Same target as the sync Clue presenter branch. No draining here: each output
+                // Same release as the sync Clue presenter branch. No draining here: each output
                 // gets its own callback, and a newer buffer for the same vsync supersedes an older
                 // one in SurfaceFlinger.
-                long clueHostNs = clueHostTimeNs(presentationTimeUs);
-                long clueReadyNs = System.nanoTime();
-                long clueTargetNs = clueHostNs < 0 ? 0 :
-                        cluePolicy.targetFor(clueReadyNs, clueHostNs);
-                videoDecoder.releaseOutputBuffer(index,
-                        clueTargetNs != 0 ? clueTargetNs : System.nanoTime());
-                cluePhaseLock.onFrame(cluePolicy, clueReadyNs, SystemClock.uptimeMillis());
+                long clueTargetNs = cluePresenter.release(videoDecoder, index, presentationTimeUs);
 
                 if (clueFt != null) {
                     clueFt.onRelease(presentationTimeUs, System.nanoTime(), clueTargetNs);
@@ -1274,10 +1223,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                             // CLUE: decoder output for this frame
                             com.clue.trace.FrameTrace clueFt = com.clue.trace.TraceSession.activeFrames();
-                            if (clueFt != null) {
-                                clueFt.onDecodeOutput(presentationTimeUs, System.nanoTime());
-                                clueRecordPresenterInput(presentationTimeUs);
-                            }
+                            cluePresenter.onDecodeOutput(clueFt, presentationTimeUs);
                             if (outIndex < cluePtsByOutputIndex.length) {
                                 cluePtsByOutputIndex[outIndex] = presentationTimeUs;
                             }
@@ -1296,10 +1242,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                     presentationTimeUs = info.presentationTimeUs;
 
                                     // CLUE: newer output superseded the previous one
-                                    if (clueFt != null) {
-                                        clueFt.onDecodeOutput(presentationTimeUs, System.nanoTime());
-                                        clueRecordPresenterInput(presentationTimeUs);
-                                    }
+                                    cluePresenter.onDecodeOutput(clueFt, presentationTimeUs);
                                 }
 
                                 if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
@@ -1311,13 +1254,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                 else if (clueMode()) {
                                     // CLUE: target the vsync chosen by the presenter policy; until the
                                     // first vsync arrives or if the frame's host time is unknown, behave like the lowest latency mode
-                                    long clueHostNs = clueHostTimeNs(presentationTimeUs);
-                                    long clueReadyNs = System.nanoTime();
-                                    clueTargetNs = clueHostNs < 0 ? 0 :
-                                            cluePolicy.targetFor(clueReadyNs, clueHostNs);
-                                    videoDecoder.releaseOutputBuffer(lastIndex,
-                                            clueTargetNs != 0 ? clueTargetNs : System.nanoTime());
-                                    cluePhaseLock.onFrame(cluePolicy, clueReadyNs, SystemClock.uptimeMillis());
+                                    clueTargetNs = cluePresenter.release(videoDecoder, lastIndex, presentationTimeUs);
                                 }
                                 else {
                                     // Use a PTS that will cause this frame to be dropped if another comes in within
@@ -1499,9 +1436,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                     // Deregister the frame callback (if registered)
                     Choreographer.getInstance().removeFrameCallback(MediaCodecDecoderRenderer.this);
-                    if (clueVsync != null) { // CLUE
-                        clueVsync.stop();
-                    }
+                    cluePresenter.stopVsync(); // CLUE
                 }
             });
         }
@@ -1529,7 +1464,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         // Wait for the renderer thread to shut down
         try {
             if (rendererThread != null) // CLUE: absent in async mode
-            rendererThread.join();
+                rendererThread.join();
         } catch (InterruptedException e) {
             e.printStackTrace();
 
@@ -1729,7 +1664,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     if (clueMode()) {
                         sb.append(String.format(java.util.Locale.US,
                                 "\nClue presenter: margin %.2f ms · remaps %d",
-                                cluePolicy.marginNs() / 1e6, cluePolicy.remaps()));
+                                cluePresenter.marginNs() / 1e6, cluePresenter.remaps()));
                     }
                 }
 
@@ -2071,7 +2006,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (clueTrace != null) {
             clueTrace.onDecodeInput(frameNumber, timestampUs, System.nanoTime());
         }
-        clueRememberHostTime(timestampUs, hostPresentationTimeUs); // CLUE
+        cluePresenter.rememberHostTime(timestampUs, hostPresentationTimeUs); // CLUE
 
         if (!queueNextInputBuffer(timestampUs, codecFlags)) {
             return MoonBridge.DR_NEED_IDR;
