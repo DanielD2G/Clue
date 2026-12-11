@@ -33,7 +33,8 @@ public class DiskAssetLoader {
     }
 
     public boolean checkCacheExists(CachedAppAssetLoader.LoaderTuple tuple) {
-        return CacheHelper.cacheFileExists(cacheDir, "boxart", tuple.computer.uuid, tuple.app.getAppId() + ".png");
+        // CLUE: a native cover is cached under its own name (NativeCovers)
+        return CacheHelper.cacheFileExists(cacheDir, "boxart", tuple.computer.uuid, NativeCovers.cacheName(tuple) + ".png");
     }
 
     // https://developer.android.com/topic/performance/graphics/load-bitmap.html
@@ -59,7 +60,7 @@ public class DiskAssetLoader {
     }
 
     public ScaledBitmap loadBitmapFromCache(CachedAppAssetLoader.LoaderTuple tuple, int sampleSize) {
-        File file = getFile(tuple.computer.uuid, tuple.app.getAppId());
+        File file = CacheHelper.openPath(false, cacheDir, "boxart", tuple.computer.uuid, NativeCovers.cacheName(tuple) + ".png"); // CLUE
 
         // Don't bother with anything if it doesn't exist
         if (!file.exists()) {
@@ -150,7 +151,7 @@ public class DiskAssetLoader {
     public void populateCacheWithStream(CachedAppAssetLoader.LoaderTuple tuple, InputStream input) {
         boolean success = false;
         try (final OutputStream out = CacheHelper.openCacheFileForOutput(
-                cacheDir, "boxart", tuple.computer.uuid, tuple.app.getAppId() + ".png")
+                cacheDir, "boxart", tuple.computer.uuid, NativeCovers.cacheName(tuple) + ".png") // CLUE
         ) {
             CacheHelper.writeInputStreamToOutputStream(input, out, MAX_ASSET_SIZE);
             success = true;

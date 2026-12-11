@@ -759,12 +759,11 @@ public class NvHTTP {
     }
 
     /**
-     * CLUE: when each app was last played, from Rubylight's native API for paired clients
-     * (GET /api/native/v1/library, the same HTTPS port and paired certificate). Keyed by the
-     * app's UUID in lower case, in milliseconds since the epoch; only apps the host's stores
-     * say were played. Null when the host has no native API (ClueHost and stock hosts).
+     * CLUE: Rubylight's native library for paired clients (GET /api/native/v1/library, the same
+     * HTTPS port and paired certificate): each app's store, installed state, own cover and when
+     * it was last played. Null when the host has no native API (ClueHost and stock hosts).
      */
-    public java.util.Map<String, Long> getLastPlayed() throws IOException {
+    public NativeLibrary getNativeLibrary() throws IOException {
         HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("api/native/v1/library")
                 .addQueryParameter("uniqueid", uniqueId)
                 .addQueryParameter("uuid", UUID.randomUUID().toString())
@@ -779,40 +778,28 @@ public class NvHTTP {
             }
             json = body.string();
         }
-        return parseLastPlayed(json);
+        return NativeLibrary.parse(json);
     }
 
-    /** CLUE: the "last_played" times of a native library response, see {@link #getLastPlayed()}. */
-    static java.util.Map<String, Long> parseLastPlayed(String json) {
-        java.util.Map<String, Long> out = new java.util.HashMap<>();
-        try {
-            com.google.gson.JsonElement root = com.google.gson.JsonParser.parseString(json);
-            com.google.gson.JsonElement games = root.isJsonObject() ? root.getAsJsonObject().get("games") : null;
-            if (games == null || !games.isJsonArray()) {
-                return null;
-            }
-            for (com.google.gson.JsonElement g : games.getAsJsonArray()) {
-                if (!g.isJsonObject()) {
-                    continue;
-                }
-                com.google.gson.JsonObject game = g.getAsJsonObject();
-                com.google.gson.JsonElement id = game.get("install_id");
-                com.google.gson.JsonElement when = game.get("last_played");
-                // Seconds since the epoch; 0 means never played, absent or malformed means unknown
-                if (id == null || !id.isJsonPrimitive() || when == null || !when.isJsonPrimitive()
-                        || !when.getAsJsonPrimitive().isNumber()) {
-                    continue;
-                }
-                long seconds = when.getAsLong();
-                String uuid = id.getAsString();
-                if (seconds > 0 && !uuid.isEmpty()) {
-                    out.put(uuid.toLowerCase(java.util.Locale.ROOT), seconds * 1000L);
-                }
-            }
-        } catch (RuntimeException e) {
-            return null;
+    /**
+     * CLUE: an app's cover from the native library ({@link NativeLibrary.Game#coverPath}, a path on
+     * the same HTTPS origin, fetched with the paired certificate). The caller closes the stream.
+     */
+    public InputStream getNativeCover(String path) throws IOException {
+        HttpUrl url = getHttpsUrl(true).resolve(path);
+        if (url == null) {
+            throw new IOException("Bad cover path: " + path);
         }
-        return out;
+        url = url.newBuilder().addQueryParameter("uniqueid", uniqueId)
+                .addQueryParameter("uuid", UUID.randomUUID().toString()).build();
+        Response response = performAndroidTlsHack(httpClientLongConnectTimeout)
+                .newCall(new Request.Builder().url(url).get().build()).execute();
+        ResponseBody body = response.body();
+        if (!response.isSuccessful() || body == null) {
+            response.close();
+            throw new IOException("Cover: HTTP " + response.code());
+        }
+        return body.byteStream();
     }
 
     public String getAppListRaw() throws IOException {

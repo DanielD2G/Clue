@@ -59,6 +59,8 @@ public final class LauncherHome {
         /** From a host library API when there is one; null hides the badge / chip. */
         public String store;
         public Boolean installed;
+        /** The version of the cover a host library API names (null for /appasset): a new one is bound again. */
+        public String art;
         public boolean running;
         /** Hidden from the library; listed only while hidden games are shown. */
         public boolean hidden;
@@ -1168,7 +1170,8 @@ public final class LauncherHome {
         b.append(root.getWidth()).append('|').append(pcName).append('|').append(query).append('|').append(libFilter);
         for (Item it : library) {
             b.append('|').append(it.key()).append(':').append(it.name).append(':').append(it.store)
-                    .append(':').append(it.running).append(it.hidden).append(isFavourite(it));
+                    .append(':').append(it.running).append(it.hidden).append(isFavourite(it))
+                    .append(':').append(it.installed).append(':').append(it.art);
         }
         return b.toString();
     }
@@ -1273,6 +1276,9 @@ public final class LauncherHome {
             badges.setGravity(Gravity.END);
             if (it.store != null) {
                 badges.addView(badge(it.store));
+            }
+            if (Boolean.FALSE.equals(it.installed)) {
+                badges.addView(badge(c.getString(R.string.clue_chip_not_installed)));
             }
             if (isFavourite(it)) {
                 TextView star = (TextView) badge("");

@@ -238,7 +238,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     seenOnline = true; // CLUE
                     AppView.this.runOnUiThread(() -> {
                         setPcAsleep(false);
-                        refreshHostPlayed(); // the host is reachable now
+                        refreshHostLibrary(); // the host is reachable now
                     });
                 }
 
@@ -426,7 +426,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         inForeground = true;
         startComputerUpdates();
         refreshSleepAction(); // CLUE
-        refreshHostPlayed(); // CLUE
+        refreshHostLibrary(); // CLUE
     }
 
     @Override
@@ -745,41 +745,55 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }).start();
     }
 
-    // CLUE: when the host's own stores say each game was last played (Rubylight's native library),
-    // so Continue also lists games started on the PC or from another client
-    private java.util.Map<String, Long> hostPlayed = java.util.Collections.emptyMap();
-    private long hostPlayedAt;
+    // CLUE: what the host's own library says about each game (Rubylight's native API): its store,
+    // whether it is installed, its own cover, and when it was last played, so Continue also lists
+    // games started on the PC or from another client. Empty for hosts without the native API.
+    private com.limelight.nvstream.http.NativeLibrary hostLibrary = com.limelight.nvstream.http.NativeLibrary.EMPTY;
+    private long hostLibraryAt;
 
-    private void refreshHostPlayed() {
+    private void refreshHostLibrary() {
         if (computer == null || managerBinder == null || home == null) {
             return;
         }
         // The host caches its launcher scan for minutes; the app list arrives far more often
         long now = android.os.SystemClock.elapsedRealtime();
-        if (hostPlayedAt != 0 && now - hostPlayedAt < 30_000) {
+        if (hostLibraryAt != 0 && now - hostLibraryAt < 30_000) {
             return;
         }
-        hostPlayedAt = now;
+        hostLibraryAt = now;
         new Thread(() -> {
-            java.util.Map<String, Long> played = null;
+            com.limelight.nvstream.http.NativeLibrary library;
             try {
-                played = newHostConnection().getLastPlayed();
+                library = newHostConnection().getNativeLibrary();
             } catch (Exception e) {
                 // Not reachable yet: the next app list tries again
-                LimeLog.info("Host play history unavailable: " + e.getMessage());
-                runOnUiThread(() -> hostPlayedAt = 0);
+                LimeLog.info("Host library unavailable: " + e.getMessage());
+                runOnUiThread(() -> hostLibraryAt = 0);
                 return;
             }
-            if (played == null) {
+            if (library == null) {
                 return;
             }
-            LimeLog.info("Host play history: " + played.size() + " played games");
-            final java.util.Map<String, Long> result = played;
+            LimeLog.info("Host library: " + library.size() + " games");
             runOnUiThread(() -> {
-                if (!result.equals(hostPlayed)) {
-                    hostPlayed = result;
-                    refreshHome();
+                if (library.equals(hostLibrary)) {
+                    return;
                 }
+                hostLibrary = library;
+                java.util.List<String> uuids = new ArrayList<>();
+                if (appGridAdapter != null) {
+                    for (int i = 0; i < appGridAdapter.getCount(); i++) {
+                        NvApp app = ((AppObject) appGridAdapter.getItem(i)).app;
+                        uuids.add(app.getUuid());
+                        com.limelight.nvstream.http.NativeLibrary.Game g = library.get(app.getUuid());
+                        if (g != null && BuildConfig.DEBUG) {
+                            LimeLog.info("Host library: " + app.getAppName() + " store=" + g.storeSource
+                                    + " installed=" + g.installed + " cover=" + g.coverPath);
+                        }
+                    }
+                }
+                com.limelight.grid.assets.NativeCovers.update(computer.uuid, uuids, library);
+                refreshHome();
             });
         }).start();
     }
@@ -1138,10 +1152,16 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         app.app.getAppId(), app, app.app.getAppName());
                 it.running = app.isRunning;
                 it.hidden = app.isHidden;
+                com.limelight.nvstream.http.NativeLibrary.Game onHost = hostLibrary.get(app.app.getUuid());
+                if (onHost != null) {
+                    // The host names it "Microsoft Store and Xbox", too long for a cover's badge
+                    it.store = "microsoft".equals(onHost.storeSource) ? "Xbox" : onHost.storeName;
+                    it.installed = onHost.installed;
+                    it.art = onHost.coverVersion;
+                }
                 // The later of this client's history and the host's stores
                 Long when = played.get(it.key());
-                Long onHost = hostPlayed.get(app.app.getUuid().toLowerCase(java.util.Locale.ROOT));
-                it.lastPlayed = Math.max(when != null ? when : 0, onHost != null ? onHost : 0);
+                it.lastPlayed = Math.max(when != null ? when : 0, onHost != null ? onHost.lastPlayedMs : 0);
                 library.add(it);
             }
         }
