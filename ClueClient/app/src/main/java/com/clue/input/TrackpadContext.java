@@ -1,6 +1,6 @@
 // CLUE: ported verbatim from Artemis (ClassicOldSong/moonlight-android, GPL-3.0).
 // Backs the "Track pad (Natural/Double tap to drag)" touchscreen mode.
-package com.limelight.binding.input.touch;
+package com.clue.input;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -8,6 +8,7 @@ import android.os.Looper;
 import com.limelight.LimeLog;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.input.MouseButtonPacket;
+import com.limelight.binding.input.touch.TouchContext;
 
 public class TrackpadContext implements TouchContext {
     private double pendingDeltaX = 0;

@@ -1,5 +1,5 @@
 // CLUE: ported verbatim from Artemis (ClassicOldSong/moonlight-android, GPL-3.0).
-package com.limelight.utils;
+package com.clue.input;
 
 public class MouseModeOption {
     public final int index;
