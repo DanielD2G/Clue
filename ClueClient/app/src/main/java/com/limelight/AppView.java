@@ -317,6 +317,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         // between binding to CMS and onResume()
         inForeground = true;
 
+        // CLUE: the system back (gesture or button) never finishes the launcher, which would
+        // uncover PcView; pages and menus register their own callbacks above this one
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::launcherBack);
+        }
+
         shortcutHelper = new ShortcutHelper(this);
 
         UiHelper.setLocale(this);
@@ -1472,6 +1479,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        boolean back = event.getKeyCode() == KeyEvent.KEYCODE_BACK || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B;
+        if (back && event.getAction() == KeyEvent.ACTION_DOWN) {
+            backPressUnclaimed = false; // CLUE: a new press (see below)
+        }
         // CLUE: an open step-out (sleep confirm, PC menu, item menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(launcherRoot, event)) {
             return true;
@@ -1480,10 +1491,39 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (com.clue.launcher.GamePage.dispatchKey(launcherRoot, event)) {
             return true;
         }
+        // CLUE: on API 33+ only the Back key's press comes here; its release goes to the back
+        // callbacks (launcherBack, pages, menus). Acting on the press too would take two steps
+        // for one Back (Library -> Home on the press, then leave on the release).
+        if (Build.VERSION.SDK_INT >= 33 && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            return true;
+        }
         if (home != null && home.handleKey(event)) {
             return true;
         }
+        // CLUE: a Back or B press that the launcher left alone from its start (Home, from its own
+        // tab) leaves Clue; finishing would uncover PcView, which has no screen of its own. The
+        // release of a press whose start went from Library to Home is not a new Back.
+        if (back) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                backPressUnclaimed = true;
+            } else if (event.getAction() == KeyEvent.ACTION_UP && backPressUnclaimed && !event.isCanceled()) {
+                backPressUnclaimed = false;
+                launcherBack();
+            }
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    private boolean backPressUnclaimed; // CLUE: the current Back/B press began with nothing taking it
+
+    // CLUE: Back with no page or menu open: the Library tab goes to Home, Home leaves Clue
+    private void launcherBack() {
+        if (home != null && home.tab() != com.clue.launcher.TopBar.HOME) {
+            home.goTab(com.clue.launcher.TopBar.HOME, false);
+            return;
+        }
+        moveTaskToBack(true);
     }
 
     @Override
