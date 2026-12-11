@@ -1,4 +1,4 @@
-package com.limelight.ui;
+package com.clue.launcher;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

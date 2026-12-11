@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.launcher;
 
 import android.app.Activity;
 import android.os.SystemClock;
@@ -12,6 +12,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.clue.ui.ClueUi;
+import com.clue.ui.GlidePill;
 import com.limelight.R;
 
 import java.lang.ref.WeakReference;
@@ -398,7 +400,7 @@ public final class TopBar {
         tabsBelow = new WeakReference<>(tabs);
     }
 
-    static void whenLaidOut(final View view, final Runnable then) {
+    public static void whenLaidOut(final View view, final Runnable then) {
         if (view.isLaidOut() && view.getWidth() > 0) {
             then.run();
             return;

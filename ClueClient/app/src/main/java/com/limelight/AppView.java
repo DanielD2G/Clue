@@ -15,7 +15,7 @@ import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
-import com.limelight.ui.HostPicker;
+import com.clue.launcher.HostPicker;
 import com.limelight.ui.LaunchModes;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
@@ -65,7 +65,7 @@ import org.xmlpull.v1.XmlPullParserException;
 
 public class AppView extends Activity { // CLUE: the launcher carousel replaces the AdapterFragment grid
     // CLUE: the redesigned launcher (Home and Library tabs, top bar)
-    private com.clue.ui.LauncherHome home;
+    private com.clue.launcher.LauncherHome home;
     private FrameLayout launcherRoot;
     // CLUE: the PC is unreachable (asleep or off), and a wake was sent
     private boolean pcAsleep, pcWaking;
@@ -348,9 +348,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         // CLUE: full screen from the first frame, so the layout never shifts when the bars go; and
         // no first frame until the cached library is in (at most 700 ms), so a start never shows an
         // empty Home that then fills in
-        com.limelight.ui.ClueScreen.applyImmersive(this);
+        com.clue.launcher.ClueScreen.applyImmersive(this);
         home.setInstant(true);
-        com.limelight.ui.ClueScreen.holdFirstFrame(this, 700,
+        com.clue.launcher.ClueScreen.holdFirstFrame(this, 700,
                 () -> launcherReady, () -> home.setInstant(false));
 
         // CLUE: this is now the last host; the chip in the top bar switches to another one
@@ -723,7 +723,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (computer == null || managerBinder == null || home == null) {
             return;
         }
-        com.limelight.ui.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
+        com.clue.launcher.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
     }
 
     // CLUE: what the host's own library says about each game (Rubylight's native API): its store,
@@ -891,7 +891,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void doSleep(final boolean quitRunningApp) {
         // Quit first when an app is retained for Resume, and wait while the host tears it down
-        com.limelight.ui.PcPower.sleep(this, managerBinder, computer, quitRunningApp, true, (message, accepted) -> {
+        com.clue.launcher.PcPower.sleep(this, managerBinder, computer, quitRunningApp, true, (message, accepted) -> {
             Toast.makeText(AppView.this, message, Toast.LENGTH_LONG).show();
             if (accepted) {
                 // The PC is going away: the launcher shows it asleep, with Wake
@@ -909,36 +909,36 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private void setupLauncher(String computerName) {
         this.computerName = computerName;
         launcherPrefs = getSharedPreferences(LAUNCHER_PREFS, MODE_PRIVATE);
-        home = new com.clue.ui.LauncherHome(this, launcherRoot, new com.clue.ui.LauncherHome.Host() {
+        home = new com.clue.launcher.LauncherHome(this, launcherRoot, new com.clue.launcher.LauncherHome.Host() {
             @Override
-            public void bindArt(com.clue.ui.LauncherHome.Item it, ImageView art, TextView fallback) {
+            public void bindArt(com.clue.launcher.LauncherHome.Item it, ImageView art, TextView fallback) {
                 if (appGridAdapter != null && it.payload instanceof AppObject) {
                     appGridAdapter.loadArt(((AppObject) it.payload).app, art, fallback);
                 }
             }
 
             @Override
-            public void play(com.clue.ui.LauncherHome.Item it) {
+            public void play(com.clue.launcher.LauncherHome.Item it) {
                 playItem(it);
             }
 
             @Override
-            public void openPage(com.clue.ui.LauncherHome.Item it, View from) {
+            public void openPage(com.clue.launcher.LauncherHome.Item it, View from) {
                 openItemPage(it, from);
             }
 
             @Override
-            public void setFavourite(com.clue.ui.LauncherHome.Item it, boolean favourite) {
+            public void setFavourite(com.clue.launcher.LauncherHome.Item it, boolean favourite) {
                 AppView.this.setFavourite(it, favourite);
             }
 
             @Override
-            public void hide(com.clue.ui.LauncherHome.Item it) {
+            public void hide(com.clue.launcher.LauncherHome.Item it) {
                 hideItem(it);
             }
 
             @Override
-            public void quit(com.clue.ui.LauncherHome.Item it) {
+            public void quit(com.clue.launcher.LauncherHome.Item it) {
                 quitRunning(appOf(it));
             }
 
@@ -974,7 +974,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         home.setPc(computerName, false, false);
     }
 
-    private void setFavourite(com.clue.ui.LauncherHome.Item it, boolean favourite) {
+    private void setFavourite(com.clue.launcher.LauncherHome.Item it, boolean favourite) {
         java.util.Set<String> favs = new HashSet<>(favourites());
         if (favourite) {
             favs.add(it.key());
@@ -986,8 +986,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         refreshHome();
     }
 
-    private void hideItem(com.clue.ui.LauncherHome.Item it) {
-        if (appGridAdapter != null && it.kind == com.clue.ui.LauncherHome.KIND_APP) {
+    private void hideItem(com.clue.launcher.LauncherHome.Item it) {
+        if (appGridAdapter != null && it.kind == com.clue.launcher.LauncherHome.KIND_APP) {
             if (it.hidden) {
                 hiddenAppIds.remove(it.id);
             }
@@ -1018,7 +1018,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         return out;
     }
 
-    private void recordPlayed(com.clue.ui.LauncherHome.Item it) {
+    private void recordPlayed(com.clue.launcher.LauncherHome.Item it) {
         java.util.Map<String, Long> h = history();
         h.remove(it.key());
         StringBuilder sb = new StringBuilder(it.key()).append('=').append(System.currentTimeMillis());
@@ -1032,12 +1032,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         launcherPrefs.edit().putString("recent:" + uuidString, sb.toString()).apply();
     }
 
-    private static NvApp appOf(com.clue.ui.LauncherHome.Item it) {
+    private static NvApp appOf(com.clue.launcher.LauncherHome.Item it) {
         return it.payload instanceof AppObject ? ((AppObject) it.payload).app : (NvApp) it.payload;
     }
 
-    private com.clue.ui.LauncherHome.Item modeItem(NvApp mode, int name, int line, int style, int icon) {
-        com.clue.ui.LauncherHome.Item it = new com.clue.ui.LauncherHome.Item(com.clue.ui.LauncherHome.KIND_MODE,
+    private com.clue.launcher.LauncherHome.Item modeItem(NvApp mode, int name, int line, int style, int icon) {
+        com.clue.launcher.LauncherHome.Item it = new com.clue.launcher.LauncherHome.Item(com.clue.launcher.LauncherHome.KIND_MODE,
                 mode.getAppId(), mode, getString(name));
         it.line = getString(line);
         it.style = style;
@@ -1051,29 +1051,29 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (home == null || isFinishing()) {
             return;
         }
-        List<com.clue.ui.LauncherHome.Item> modes = new ArrayList<>();
+        List<com.clue.launcher.LauncherHome.Item> modes = new ArrayList<>();
         if (desktopMode != null) {
             modes.add(modeItem(desktopMode, R.string.clue_mode_desktop, R.string.clue_mode_desktop_line,
-                    com.clue.ui.LauncherHome.STYLE_DESKTOP, R.drawable.clue_ic_monitor));
+                    com.clue.launcher.LauncherHome.STYLE_DESKTOP, R.drawable.clue_ic_monitor));
         }
         if (xboxMode != null) {
             modes.add(modeItem(xboxMode, R.string.clue_mode_xbox, R.string.clue_mode_xbox_line,
-                    com.clue.ui.LauncherHome.STYLE_XBOX, R.drawable.clue_ic_xbox));
+                    com.clue.launcher.LauncherHome.STYLE_XBOX, R.drawable.clue_ic_xbox));
         }
         if (secondScreenMode != null) {
             modes.add(modeItem(secondScreenMode, R.string.clue_mode_second_screen, R.string.clue_mode_second_screen_line,
-                    com.clue.ui.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_second));
+                    com.clue.launcher.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_second));
         }
         if (mirrorMode != null) {
             modes.add(modeItem(mirrorMode, R.string.clue_mode_mirror, R.string.clue_mode_mirror_line,
-                    com.clue.ui.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_mirror));
+                    com.clue.launcher.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_mirror));
         }
         java.util.Map<String, Long> played = history();
-        List<com.clue.ui.LauncherHome.Item> library = new ArrayList<>();
+        List<com.clue.launcher.LauncherHome.Item> library = new ArrayList<>();
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
                 AppObject app = (AppObject) appGridAdapter.getItem(i);
-                com.clue.ui.LauncherHome.Item it = new com.clue.ui.LauncherHome.Item(com.clue.ui.LauncherHome.KIND_APP,
+                com.clue.launcher.LauncherHome.Item it = new com.clue.launcher.LauncherHome.Item(com.clue.launcher.LauncherHome.KIND_APP,
                         app.app.getAppId(), app, com.clue.ui.AppNames.display(app.app.getAppName()));
                 it.running = app.isRunning;
                 it.hidden = app.isHidden;
@@ -1091,8 +1091,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         }
         // Continue: the games played last, here or on the host, newest first (no modes, no hidden games)
-        List<com.clue.ui.LauncherHome.Item> recent = new ArrayList<>();
-        for (com.clue.ui.LauncherHome.Item it : library) {
+        List<com.clue.launcher.LauncherHome.Item> recent = new ArrayList<>();
+        for (com.clue.launcher.LauncherHome.Item it : library) {
             if (it.lastPlayed > 0 && !it.hidden) {
                 recent.add(it);
             }
@@ -1119,7 +1119,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private void updatePageState() {
-        com.clue.ui.GamePage page = com.clue.ui.GamePage.find(launcherRoot);
+        com.clue.launcher.GamePage page = com.clue.launcher.GamePage.find(launcherRoot);
         if (page != null) {
             page.setPcState(pcPageState());
         }
@@ -1140,7 +1140,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     // Starts (or resumes) an item; another running app is quit first, after asking
-    private void playItem(com.clue.ui.LauncherHome.Item it) {
+    private void playItem(com.clue.launcher.LauncherHome.Item it) {
         if (pcAsleep) {
             wakePc();
             return;
@@ -1150,7 +1150,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return;
         }
         Runnable start = () -> {
-            if (it.kind == com.clue.ui.LauncherHome.KIND_APP) {
+            if (it.kind == com.clue.launcher.LauncherHome.KIND_APP) {
                 recordPlayed(it);
             }
             ServerHelper.doStart(AppView.this, app, computer, managerBinder);
@@ -1180,16 +1180,16 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     // The item's own page (design/mockups/game.html), grown from its tile or the hero's cover
-    private void openItemPage(com.clue.ui.LauncherHome.Item it, View from) {
-        if (com.clue.ui.GamePage.find(launcherRoot) != null) {
+    private void openItemPage(com.clue.launcher.LauncherHome.Item it, View from) {
+        if (com.clue.launcher.GamePage.find(launcherRoot) != null) {
             return;
         }
         final NvApp app = appOf(it);
         if (app == null) {
             return;
         }
-        com.clue.ui.GamePage.Item page = new com.clue.ui.GamePage.Item();
-        page.kind = it.kind == com.clue.ui.LauncherHome.KIND_MODE ? com.clue.ui.GamePage.KIND_MODE : com.clue.ui.GamePage.KIND_GAME;
+        com.clue.launcher.GamePage.Item page = new com.clue.launcher.GamePage.Item();
+        page.kind = it.kind == com.clue.launcher.LauncherHome.KIND_MODE ? com.clue.launcher.GamePage.KIND_MODE : com.clue.launcher.GamePage.KIND_GAME;
         page.pcUuid = uuidString;
         page.appId = it.id;
         page.title = it.name;
@@ -1209,29 +1209,29 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (cover != null) {
             page.cover = new BitmapDrawable(getResources(), cover);
         }
-        com.clue.ui.GamePage.open(this, launcherRoot, from, page, new com.clue.ui.GamePage.Callbacks() {
+        com.clue.launcher.GamePage.open(this, launcherRoot, from, page, new com.clue.launcher.GamePage.Callbacks() {
             @Override
-            public void onPlay(com.clue.ui.GamePage.Item item) {
+            public void onPlay(com.clue.launcher.GamePage.Item item) {
                 playItem(it);
             }
 
             @Override
-            public void onWake(com.clue.ui.GamePage.Item item) {
+            public void onWake(com.clue.launcher.GamePage.Item item) {
                 wakePc();
             }
 
             @Override
-            public void onFavourite(com.clue.ui.GamePage.Item item, boolean favourite) {
+            public void onFavourite(com.clue.launcher.GamePage.Item item, boolean favourite) {
                 setFavourite(it, favourite);
             }
 
             @Override
-            public void onHide(com.clue.ui.GamePage.Item item) {
+            public void onHide(com.clue.launcher.GamePage.Item item) {
                 hideItem(it);
             }
 
             @Override
-            public void onCreateShortcut(com.clue.ui.GamePage.Item item) {
+            public void onCreateShortcut(com.clue.launcher.GamePage.Item item) {
                 if (computer == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O
                         || !shortcutHelper.createPinnedGameShortcut(computer, app, cover)) {
                     Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
@@ -1239,25 +1239,25 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
 
             @Override
-            public void onStorePage(com.clue.ui.GamePage.Item item) {
+            public void onStorePage(com.clue.launcher.GamePage.Item item) {
                 // Only offered with a host library API, which this client does not read yet
             }
 
             @Override
-            public void onControllerSettings(com.clue.ui.GamePage.Item item) {
+            public void onControllerSettings(com.clue.launcher.GamePage.Item item) {
                 com.clue.ui.ClueSettingsPage.startAt("controller");
                 startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
             }
 
             @Override
-            public void onClosed(com.clue.ui.GamePage.Item item) {
+            public void onClosed(com.clue.launcher.GamePage.Item item) {
             }
         });
     }
 
     private int pcPageState() {
-        return !pcAsleep ? com.clue.ui.GamePage.PC_ONLINE
-                : pcWaking ? com.clue.ui.GamePage.PC_WAKING : com.clue.ui.GamePage.PC_ASLEEP;
+        return !pcAsleep ? com.clue.launcher.GamePage.PC_ONLINE
+                : pcWaking ? com.clue.launcher.GamePage.PC_WAKING : com.clue.launcher.GamePage.PC_ASLEEP;
     }
 
     // The box art shown in a tile (or the hero's cover), when it has loaded
@@ -1280,7 +1280,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private void openSettings() {
-        home.topBar().leave(com.clue.ui.TopBar.SETTINGS, null, false,
+        home.topBar().leave(com.clue.launcher.TopBar.SETTINGS, null, false,
                 () -> startActivityForResult(new Intent(this, com.limelight.preferences.StreamSettings.class), SETTINGS_REQUEST));
     }
 
@@ -1292,17 +1292,17 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == SETTINGS_REQUEST && resultCode == RESULT_OK && data != null && home != null) {
-            home.showTab(data.getIntExtra(com.limelight.preferences.StreamSettings.EXTRA_TAB, com.clue.ui.TopBar.HOME));
+            home.showTab(data.getIntExtra(com.limelight.preferences.StreamSettings.EXTRA_TAB, com.clue.launcher.TopBar.HOME));
         }
     }
 
     // Search (X or the top bar's button): a step-out with Search and the recent searches
     private void openSearchMenu(View anchor) {
-        List<com.clue.ui.LauncherHome.MenuRow> rows = new ArrayList<>();
-        rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_search, getString(R.string.clue_search_row),
+        List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
+        rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_search, getString(R.string.clue_search_row),
                 getString(R.string.clue_search_row_sub), this::showSearch));
         for (String q : recentSearches()) {
-            rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_history, q,
+            rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_history, q,
                     getString(R.string.clue_search_recent), () -> home.setQuery(q)));
         }
         home.menu(anchor, rows, 330);
@@ -1390,8 +1390,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         finally {
             db.close();
         }
-        List<com.clue.ui.LauncherHome.MenuRow> rows = new ArrayList<>();
-        rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, computerName,
+        List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
+        rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, computerName,
                 getString(pcAsleep ? (pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake) : R.string.clue_pc_online_this,
                         computerName), true, () -> {
                     if (pcAsleep) {
@@ -1428,20 +1428,20 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 sub = paired ? R.string.clue_pc_offline : R.string.clue_pc_offline_unpaired;
                 action = () -> handToHome(pc, false);
             }
-            rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, pc.name, getString(sub), action));
+            rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, pc.name, getString(sub), action));
         }
         if (sleepPermitted && !pcAsleep) {
-            rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_sleep, getString(R.string.launcher_sleep_pc),
+            rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_sleep, getString(R.string.launcher_sleep_pc),
                     null, () -> launcherRoot.post(this::confirmSleep)));
         }
         // CLUE: the way back to hidden games (the old host menu's "View all apps")
         if (showHiddenApps || !hiddenAppIds.isEmpty()) {
-            rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_lock,
+            rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_lock,
                     getString(R.string.clue_show_hidden),
                     getResources().getQuantityString(R.plurals.clue_hidden_count, hiddenAppIds.size(), hiddenAppIds.size()),
                     showHiddenApps, () -> launcherRoot.post(this::toggleShowHidden)));
         }
-        rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_computer, getString(R.string.clue_manage_pcs), null,
+        rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_computer, getString(R.string.clue_manage_pcs), null,
                 this::openManagePcs));
         home.menu(chip, rows, 310);
     }
@@ -1477,7 +1477,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return true;
         }
         // CLUE: an open game page takes the controller until it closes
-        if (com.clue.ui.GamePage.dispatchKey(launcherRoot, event)) {
+        if (com.clue.launcher.GamePage.dispatchKey(launcherRoot, event)) {
             return true;
         }
         if (home != null && home.handleKey(event)) {
@@ -1491,7 +1491,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         super.onWindowFocusChanged(hasFocus);
         // CLUE: full-screen launcher
         if (hasFocus) {
-            com.limelight.ui.ClueScreen.applyImmersive(this);
+            com.clue.launcher.ClueScreen.applyImmersive(this);
         }
     }
 

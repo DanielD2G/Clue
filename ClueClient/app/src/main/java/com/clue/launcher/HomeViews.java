@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.launcher;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -13,6 +13,8 @@ import android.graphics.Shader;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
+
+import com.clue.ui.ClueUi;
 
 /**
  * CLUE: small views of the redesigned launcher (option-1-v2-topbar.html).

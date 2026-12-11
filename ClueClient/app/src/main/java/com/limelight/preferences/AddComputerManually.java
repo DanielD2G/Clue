@@ -275,8 +275,8 @@ public class AddComputerManually extends Activity {
         UiHelper.notifyNewRootView(this);
 
         // CLUE: console-style header
-        com.limelight.ui.ClueScreen.setupHeader(this, getString(R.string.launcher_add_pc));
-        com.limelight.ui.ClueScreen.applyImmersive(this);
+        com.clue.launcher.ClueScreen.setupHeader(this, getString(R.string.launcher_add_pc));
+        com.clue.launcher.ClueScreen.applyImmersive(this);
 
         this.hostText = findViewById(R.id.hostTextView);
         hostText.setImeOptions(EditorInfo.IME_ACTION_DONE);
@@ -327,7 +327,7 @@ public class AddComputerManually extends Activity {
         super.onWindowFocusChanged(hasFocus);
         // CLUE: full-screen like the launcher
         if (hasFocus) {
-            com.limelight.ui.ClueScreen.applyImmersive(this);
+            com.clue.launcher.ClueScreen.applyImmersive(this);
         }
     }
 

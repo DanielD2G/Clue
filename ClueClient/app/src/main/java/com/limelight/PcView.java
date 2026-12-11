@@ -20,10 +20,10 @@ import com.limelight.preferences.AddComputerManually;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
-import com.limelight.ui.CoverCarousel;
-import com.limelight.ui.ClueRail;
-import com.limelight.ui.HostPicker;
-import com.limelight.ui.LauncherUi;
+import com.clue.launcher.CoverCarousel;
+import com.clue.launcher.ClueRail;
+import com.clue.launcher.HostPicker;
+import com.clue.launcher.LauncherUi;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.ServerHelper;
@@ -85,7 +85,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     // it with openManagePcs(); B then goes back to the last host's library.
     public static final String EXTRA_MANAGE_PCS = "com.clue.ManagePcs";
     private boolean pendingManagePcs;
-    private com.clue.ui.PcsPage pcsPage;
+    private com.clue.launcher.PcsPage pcsPage;
     private boolean pcsExternal, pcsPicked;
     private final java.util.ArrayList<View> pcsHidden = new java.util.ArrayList<>();
     private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
@@ -151,7 +151,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         setContentView(R.layout.activity_launcher); // CLUE
 
         UiHelper.notifyNewRootView(this);
-        com.limelight.ui.ClueScreen.applyImmersive(this); // CLUE: full screen from the first frame
+        com.clue.launcher.ClueScreen.applyImmersive(this); // CLUE: full screen from the first frame
 
         // Allow floating expanded PiP overlays while browsing PCs
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -332,7 +332,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent != null && intent.getIntExtra(com.limelight.preferences.StreamSettings.EXTRA_LAUNCHER_TAB, -1)
-                == com.limelight.ui.LauncherUi.TAB_LIBRARY) {
+                == com.clue.launcher.LauncherUi.TAB_LIBRARY) {
             openSelectedLibrary();
         }
         // CLUE: a host action from the Library's picker
@@ -352,7 +352,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return true;
         }
         // CLUE: then the PCs page, while it is open (B, Y, and LB/RB stop there)
-        if (com.clue.ui.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
+        if (com.clue.launcher.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
         }
         // CLUE: shoulder buttons switch launcher tabs
@@ -399,7 +399,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         if (autoOpenLastHost && openLastLibraryNow()) {
             autoOpenLastHost = false;
             forwardingToLibrary = true;
-            com.limelight.ui.ClueScreen.holdFirstFrame(this, 1500,
+            com.clue.launcher.ClueScreen.holdFirstFrame(this, 1500,
                     () -> !forwardingToLibrary, null);
         }
 
@@ -515,7 +515,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     @Override
     protected void onResume() {
         super.onResume();
-        com.limelight.ui.ClueRail.onResume(this); // CLUE: the rail finishes its glide; a page opened from it fades in
+        com.clue.launcher.ClueRail.onResume(this); // CLUE: the rail finishes its glide; a page opened from it fades in
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
@@ -640,7 +640,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                         // CLUE: the PIN in the redesign's pairing dialog (PCs page), closed when pairing ends
                         runOnUiThread(() -> {
                             if (!isFinishing()) {
-                                pairDialog = com.clue.ui.PcsPage.showPairing(PcView.this, computer.name, pinStr);
+                                pairDialog = com.clue.launcher.PcsPage.showPairing(PcView.this, computer.name, pinStr);
                             }
                         });
 
@@ -845,7 +845,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 .apply();
 
         // CLUE: and its place in the PC order, its per-game settings, and its card on the PCs page
-        com.limelight.ui.PcPriority.forget(this, details.uuid);
+        com.clue.launcher.PcPriority.forget(this, details.uuid);
         com.clue.defaults.GameOverrides.forgetPc(this, details.uuid);
         if (pcsPage != null) {
             pcsPage.remove(details.uuid);
@@ -915,11 +915,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             final String focusUuid = details.uuid;
             // CLUE: the highest-priority PC that is online takes over with a short toast; the
             // picker only opens when no PC is online (a sleeping PC is never woken by itself)
-            ComputerDetails other = com.limelight.ui.PcPriority.pickOnline(this, knownComputers());
+            ComputerDetails other = com.clue.launcher.PcPriority.pickOnline(this, knownComputers());
             if (other != null && !other.uuid.equals(details.uuid)) {
                 ComputerDetails gone = new ComputerDetails(details);
                 gone.state = ComputerDetails.State.OFFLINE;
-                com.limelight.ui.PcPriority.toastOnNextScreen(this, com.limelight.ui.PcPriority.switchToast(this, other, gone));
+                com.clue.launcher.PcPriority.toastOnNextScreen(this, com.clue.launcher.PcPriority.switchToast(this, other, gone));
                 onHostPicked(other);
             } else {
                 findViewById(R.id.launcher_host).post(() -> showHostPicker(focusUuid));
@@ -1077,8 +1077,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         return null;
     }
 
-    private com.clue.ui.PcsPage.Pc toPcsModel(ComputerDetails d) {
-        com.clue.ui.PcsPage.Pc p = new com.clue.ui.PcsPage.Pc();
+    private com.clue.launcher.PcsPage.Pc toPcsModel(ComputerDetails d) {
+        com.clue.launcher.PcsPage.Pc p = new com.clue.launcher.PcsPage.Pc();
         p.id = d.uuid;
         p.name = d.name;
         ComputerDetails.AddressTuple a = d.activeAddress != null ? d.activeAddress : d.localAddress != null ? d.localAddress
@@ -1087,13 +1087,13 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         // Offline, pairing is only known from the last time: a PC with a pinned certificate was paired
         p.paired = d.pairState == PairState.PAIRED || (d.state != ComputerDetails.State.ONLINE && d.serverCert != null);
         if (HostPicker.isWaking(d)) {
-            p.state = com.clue.ui.PcsPage.WAKING;
+            p.state = com.clue.launcher.PcsPage.WAKING;
         } else if (d.state == ComputerDetails.State.ONLINE) {
-            p.state = com.clue.ui.PcsPage.ONLINE;
+            p.state = com.clue.launcher.PcsPage.ONLINE;
         } else if (d.state == ComputerDetails.State.OFFLINE) {
-            p.state = d.macAddress != null ? com.clue.ui.PcsPage.ASLEEP : com.clue.ui.PcsPage.OFFLINE;
+            p.state = d.macAddress != null ? com.clue.launcher.PcsPage.ASLEEP : com.clue.launcher.PcsPage.OFFLINE;
         } else {
-            p.state = com.clue.ui.PcsPage.CHECKING;
+            p.state = com.clue.launcher.PcsPage.CHECKING;
         }
         p.inGame = d.runningGameId != 0;
         p.canSleep = pcsCanSleep.contains(d.uuid);
@@ -1102,19 +1102,19 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
     private void openPcsPage(View from, boolean external) {
         android.widget.FrameLayout root = findViewById(R.id.launcher_root);
-        if (com.clue.ui.PcsPage.find(root) != null) {
+        if (com.clue.launcher.PcsPage.find(root) != null) {
             return;
         }
-        java.util.List<ComputerDetails> computers = com.limelight.ui.PcPriority.sort(this, managedComputers());
-        java.util.List<com.clue.ui.PcsPage.Pc> pcs = new java.util.ArrayList<>();
+        java.util.List<ComputerDetails> computers = com.clue.launcher.PcPriority.sort(this, managedComputers());
+        java.util.List<com.clue.launcher.PcsPage.Pc> pcs = new java.util.ArrayList<>();
         for (ComputerDetails d : computers) {
             pcs.add(toPcsModel(d));
         }
         pcsExternal = external;
         pcsPicked = false;
-        pcsPage = com.clue.ui.PcsPage.open(this, root, from, pcs, HostPicker.getLastHost(this), new com.clue.ui.PcsPage.Callbacks() {
+        pcsPage = com.clue.launcher.PcsPage.open(this, root, from, pcs, HostPicker.getLastHost(this), new com.clue.launcher.PcsPage.Callbacks() {
             @Override
-            public void onUse(com.clue.ui.PcsPage.Pc pc) {
+            public void onUse(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
                 if (d != null) {
                     pcsPicked = true;
@@ -1123,7 +1123,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
 
             @Override
-            public void onWake(com.clue.ui.PcsPage.Pc pc) {
+            public void onWake(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
                 if (d != null) {
                     doWakeOnLan(d);
@@ -1131,7 +1131,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
 
             @Override
-            public void onPair(com.clue.ui.PcsPage.Pc pc) {
+            public void onPair(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
                 if (d != null) {
                     doPair(d);
@@ -1139,10 +1139,10 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
 
             @Override
-            public void onSleep(com.clue.ui.PcsPage.Pc pc) {
+            public void onSleep(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
                 if (d != null) {
-                    com.limelight.ui.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
+                    com.clue.launcher.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
                         if (ok && managerBinder != null) {
                             managerBinder.invalidateStateForComputer(d.uuid);
                         }
@@ -1151,7 +1151,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             }
 
             @Override
-            public void onRemove(com.clue.ui.PcsPage.Pc pc) {
+            public void onRemove(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
                 if (d == null) {
                     return;
@@ -1172,7 +1172,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
             @Override
             public void onOrderChanged(java.util.List<String> ids) {
-                com.limelight.ui.PcPriority.setOrder(PcView.this, ids);
+                com.clue.launcher.PcPriority.setOrder(PcView.this, ids);
             }
 
             @Override
@@ -1200,8 +1200,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         }
         // Which online PCs accept "Put PC to sleep" from here
         for (final ComputerDetails d : computers) {
-            if (com.limelight.ui.PcPriority.isReady(d)) {
-                com.limelight.ui.PcPower.querySleep(this, managerBinder, d, ok -> {
+            if (com.clue.launcher.PcPriority.isReady(d)) {
+                com.clue.launcher.PcPower.querySleep(this, managerBinder, d, ok -> {
                     if (ok) {
                         pcsCanSleep.add(d.uuid);
                     } else {

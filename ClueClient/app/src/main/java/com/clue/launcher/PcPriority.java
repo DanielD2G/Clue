@@ -1,9 +1,10 @@
-package com.limelight.ui;
+package com.clue.launcher;
 
 import android.content.Context;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 
+import com.clue.ui.ClueToast;
 import com.limelight.R;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.PairingManager;

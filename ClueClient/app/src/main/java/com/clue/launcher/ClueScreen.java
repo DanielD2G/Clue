@@ -1,4 +1,4 @@
-package com.limelight.ui;
+package com.clue.launcher;
 
 import android.app.Activity;
 import android.os.Build;

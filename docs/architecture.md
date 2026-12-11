@@ -7,7 +7,7 @@ Clue is a fork of moonlight-android 12.2. Two kinds of code live side by side:
 - **Upstream code** in `java/com/limelight/`, edited where Clue needs a hook. Each edit carries a `// CLUE:` comment.
 - **Clue's own code** in `java/com/clue/` and in the `clue_*` files under `jni/moonlight-core/`.
 
-Some Clue-written classes still sit in `com.limelight` packages, mostly the launcher views in `com.limelight.ui`. The refactor in progress moves them to `com.clue`.
+Some Clue-written classes still sit in `com.limelight` packages, such as `LaunchModes` in `com.limelight.ui`. The refactor in progress moves them to `com.clue`.
 
 ## The stream path
 
@@ -33,7 +33,8 @@ One stream, from the tap on a tile to a frame on the panel:
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
 | `com.clue.input` | `TouchMode` (Artemis touchscreen modes, with the flags each sets and the touch context it uses), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
 | `com.clue.menu` | Game menu helpers from Artemis: `ControllerMenuCombo` (Start tap then hold), `CustomShortcuts` (shortcut files), `ClipboardResponse` (Apollo clipboard replies). |
-| `com.clue.ui` | Clue's views. The launcher: `LauncherHome` (Home and Library), `GamePage`, `PcsPage`, `ClueSettingsPage` with `ClueSettingsSpec`, `TopBar`, `PageKit` (shared overlay parts) and `ClueUi` (design tokens). In the stream: `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `FrameMeterHud` (the meter's level, corner and codec for one stream), `ConnectingScreen`. Shared: the `StepOut` popover, `ClueMenus` (context menus as step-outs), `ClueToast`. |
+| `com.clue.launcher` | The launcher's views and helpers. Pages: `LauncherHome` (Home and Library, with `HomeViews`), `GamePage`, `PcsPage`, `TopBar`, `PageKit` (shared overlay parts). PCs: `HostPicker`, `PcPriority` (the PC order and which PC to connect to), `PcPower` (runs `PcSleep` for the PCs page and the Library, off the UI thread). Views: `CoverCarousel`, `CoverImageView`, `ClueRail` and `ClueRailView`, `LauncherStatusView`, `BatteryIconView`, `ClueScreen`, `LauncherUi`. |
+| `com.clue.ui` | Clue's shared views and the stream's. Settings: `ClueSettingsPage` with `ClueSettingsSpec`. In the stream: `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `FrameMeterHud` (the meter's level, corner and codec for one stream), `ConnectingScreen`. Shared: `ClueUi` (design tokens), the `StepOut` popover, `ClueMenus` (context menus as step-outs), `ClueToast`, `GlidePill`. |
 | `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. `GameOverrides`: per-game resolution, frame rate, bitrate and "quit the game when I leave", kept per PC and app. |
 | `com.clue.measure` | `MeasurementKnobs`: the launch extras of the measurement scripts, the values each accepts, and the reads of the stored choices. See [Measurement knobs](#measurement-knobs). |
 
@@ -62,12 +63,12 @@ Native code in `jni/moonlight-core/`:
 | `com.limelight.nvstream.mdns`, `.wol` | Host discovery and Wake-on-LAN. | None of note. |
 | `com.limelight.computers` | `ComputerManagerService`: polls hosts, keeps their state and the database. | Shortest-path address choice (`LanPath`) and a probe of the local subnet for the PC. |
 | `com.limelight.preferences` | `PreferenceConfiguration` (reads and migrates settings), `StreamSettings` (the Settings screen). | Clue settings, tabs and cards, one-shot migrations. |
-| `com.limelight.ui` | Mostly Clue-written launcher code: `HostPicker`, `LaunchModes`, `PcPriority` (the PC order and which PC to connect to), `PcPower` (runs `PcSleep` for the PCs page and the Library, off the UI thread), `CoverCarousel`, `ClueRail`, `LauncherUi`. `StreamView` and `GameGestures` are upstream. | |
+| `com.limelight.ui` | `StreamView` and `GameGestures` (upstream), and `LaunchModes` (the fixed IDs of the host's launch modes). | `LaunchModes` is Clue's. |
 | `com.limelight.grid`, `.utils` | App grid adapters, box art loading, helpers. `KeyMapper` and `KeyConfigHelper` came from Artemis. | `NativeCovers`: the asset loaders fetch a Rubylight app's own cover instead of `/appasset`. |
 
 ## The launcher
 
-`AppView` is the launcher for one PC. It owns the data and the actions; the `com.clue.ui` classes only lay out, animate and move the focus.
+`AppView` is the launcher for one PC. It owns the data and the actions; the `com.clue.launcher` classes only lay out, animate and move the focus.
 
 - `LauncherHome` draws the Home tab (a hero for the focused item, the Modes shelf, the Continue shelf) and the Library tab (filter pills over a grid of covers). `TopBar` floats over every page.
 - `GamePage` opens for one game, app or launch mode. Its stream settings card writes `GameOverrides`, and `Game` applies them when the stream starts.

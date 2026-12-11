@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.launcher;
 
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
@@ -26,6 +26,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.clue.ui.ClueLegend;
+import com.clue.ui.ClueUi;
+import com.clue.ui.StepOut;
 import com.limelight.R;
 
 import java.util.ArrayList;
@@ -38,7 +41,7 @@ import java.util.List;
  * the vertical "scroll just enough" track ({@code data-vtrack}). UI only: nothing here runs while
  * a stream is up.
  */
-final class PageKit {
+public final class PageKit {
     private PageKit() {
     }
 
@@ -449,13 +452,13 @@ final class PageKit {
     // ---------- drawables and small views ----------
 
     /** gp-row / menu-row focus: 14% accent wash with a 2dp accent ring, fading 160 ms. */
-    static Drawable ringBackground(Context c, float radiusDp) {
+    public static Drawable ringBackground(Context c, float radiusDp) {
         return ClueUi.states(null, ClueUi.round(ClueUi.alpha(ClueUi.ACCENT, 0.14f), ClueUi.dpf(c, radiusDp), ClueUi.ACCENT, ClueUi.dp(c, 2)),
                 null, 160, 160);
     }
 
     /** M5 ring-host: 1.04 when focused (220 ms, Clue ease), back to 1.0 when pressed (90 ms). */
-    static StateListAnimator ringScale() {
+    public static StateListAnimator ringScale() {
         StateListAnimator s = new StateListAnimator();
         s.addState(new int[]{android.R.attr.state_pressed}, scaleTo(1f, 90));
         s.addState(new int[]{android.R.attr.state_focused}, scaleTo(1.04f, 220));
