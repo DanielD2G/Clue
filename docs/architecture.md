@@ -35,6 +35,7 @@ One stream, from the tap on a tile to a frame on the panel:
 | `com.clue.menu` | Game menu helpers from Artemis: `ControllerMenuCombo` (Start tap then hold), `CustomShortcuts` (shortcut files), `ClipboardResponse` (Apollo clipboard replies). |
 | `com.clue.ui` | Clue's views. The launcher: `LauncherHome` (Home and Library), `GamePage`, `PcsPage`, `ClueSettingsPage` with `ClueSettingsSpec`, `TopBar`, `PageKit` (shared overlay parts) and `ClueUi` (design tokens). In the stream: `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `ConnectingScreen`. Shared: the `StepOut` popover, `ClueMenus` (context menus as step-outs), `ClueToast`. |
 | `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. `GameOverrides`: per-game resolution, frame rate, bitrate and "quit the game when I leave", kept per PC and app. |
+| `com.clue.measure` | `MeasurementKnobs`: the launch extras of the measurement scripts, the values each accepts, and the reads of the stored choices. See [Measurement knobs](#measurement-knobs). |
 
 Native code in `jni/moonlight-core/`:
 
@@ -106,7 +107,7 @@ A host that sends neither (Sunshine, for example) gets every check false, and th
 
 ## Measurement knobs
 
-Measurement scripts in `ClueClient/tools/` change a few settings through `am start` extras that `PcView` stores as preferences: `clue_present` (presenter variant), `clue_pacing`, `clue_async_decode`, `clue_aaudio`, `clue_drop_every` and `clue_photon_test`. The Settings screen does not show them. `ClueClient/docs/measurements/README.md` describes the protocol.
+Measurement scripts in `ClueClient/tools/` change a few settings through `am start` extras on `PcView`: `clue_present` (presenter variant), `clue_pacing`, `clue_async_decode`, `clue_aaudio`, `clue_bitrate_kbps`, `clue_video_format`, `clue_fps`, `clue_drop_every` and `clue_photon_test`. `com.clue.measure.MeasurementKnobs` owns the extra names, the values each one accepts and the preferences they are stored in. `PcView.onCreate` calls `MeasurementKnobs.storeFromIntent` once, and `Game` and `MediaCodecDecoderRenderer` read the knobs through it. The Settings screen does not show them. `ClueClient/docs/measurements/README.md` describes the protocol.
 
 ## Tests
 

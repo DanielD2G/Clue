@@ -298,9 +298,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.activity = activity;
         this.prefs = prefs;
         // CLUE: presenter variant; the default unless a measurement script chose another
-        // (am start --es clue_present <base|ready|ready-margin>)
+        // (am start --es clue_present <base|ready|ready-margin>, see MeasurementKnobs)
         this.cluePresenter = new com.clue.video.CluePresenter(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(activity).getString("clue_present", com.clue.video.PresentPolicy.DEFAULT_VARIANT),
+                com.clue.measure.MeasurementKnobs.presentVariant(
+                        android.preference.PreferenceManager.getDefaultSharedPreferences(activity)),
                 MoonBridge::sendHostControlMessage);
         this.crashListener = crashListener;
         this.consecutiveCrashCount = consecutiveCrashCount;
