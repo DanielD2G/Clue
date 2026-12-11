@@ -35,7 +35,7 @@ One stream, from the tap on a tile to a frame on the panel:
 | `com.clue.menu` | Game menu helpers from Artemis: `ControllerMenuCombo` (Start tap then hold), `CustomShortcuts` (shortcut files), `ClipboardResponse` (Apollo clipboard replies). |
 | `com.clue.launcher` | The launcher's views and helpers. Pages: `LauncherHome` (Home and Library, with `HomeViews`), `GamePage`, `PcsPage`, `TopBar`, `PageKit` (shared overlay parts). PCs: `HostPicker`, `PcPriority` (the PC order and which PC to connect to), `PcPower` (runs `PcSleep` for the PCs page and the Library, off the UI thread). Views: `CoverCarousel`, `CoverImageView`, `ClueRail` and `ClueRailView`, `LauncherStatusView`, `BatteryIconView`, `ClueScreen`, `LauncherUi`. |
 | `com.clue.ui` | Clue's shared views and the stream's. Settings: `ClueSettingsPage` with `ClueSettingsSpec`. In the stream: `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `FrameMeterHud` (the meter's level, corner and codec for one stream), `ConnectingScreen`. Shared: `ClueUi` (design tokens), the `StepOut` popover, `ClueMenus` (context menus as step-outs), `ClueToast`, `GlidePill`. |
-| `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. `GameOverrides`: per-game resolution, frame rate, bitrate and "quit the game when I leave", kept per PC and app. |
+| `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. `PreferenceMigrations`: the first-run defaults (native resolution, bitrate) and the one-shot moves of stored settings (Clue presenter, native frame rate, touchscreen mode), run at startup before the XML defaults. Its rules are JUnit-tested through small `Prefs`, `Editor` and `Display` interfaces. `GameOverrides`: per-game resolution, frame rate, bitrate and "quit the game when I leave", kept per PC and app. |
 | `com.clue.measure` | `MeasurementKnobs`: the launch extras of the measurement scripts, the values each accepts, and the reads of the stored choices. See [Measurement knobs](#measurement-knobs). |
 
 Native code in `jni/moonlight-core/`:
@@ -62,7 +62,7 @@ Native code in `jni/moonlight-core/`:
 | `com.limelight.nvstream.jni` | `MoonBridge`, the JNI boundary. | Host control messages, FEC reports, server commands. |
 | `com.limelight.nvstream.mdns`, `.wol` | Host discovery and Wake-on-LAN. | None of note. |
 | `com.limelight.computers` | `ComputerManagerService`: polls hosts, keeps their state and the database. | Shortest-path address choice (`LanPath`) and a probe of the local subnet for the PC. |
-| `com.limelight.preferences` | `PreferenceConfiguration` (reads and migrates settings), `StreamSettings` (the Settings screen). | Clue settings, tabs and cards, one-shot migrations. |
+| `com.limelight.preferences` | `PreferenceConfiguration` (reads settings; its first-run hook calls `com.clue.defaults.PreferenceMigrations`), `StreamSettings` (the Settings screen). | Clue settings, tabs and cards, the first-run hook. |
 | `com.limelight.ui` | `StreamView` and `GameGestures` (upstream), and `LaunchModes` (the fixed IDs of the host's launch modes). | `LaunchModes` is Clue's. |
 | `com.limelight.grid`, `.utils` | App grid adapters, box art loading, helpers. `KeyMapper` and `KeyConfigHelper` came from Artemis. | `NativeCovers`: the asset loaders fetch a Rubylight app's own cover instead of `/appasset`. |
 
