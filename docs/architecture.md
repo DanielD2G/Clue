@@ -51,7 +51,7 @@ Native code in `jni/moonlight-core/`:
 
 | Package | Responsibility | Clue changes |
 |---|---|---|
-| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, applying the touchscreen mode, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
+| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
 | `com.limelight.binding.video` | `MediaCodecDecoderRenderer`, `MediaCodecHelper`. | Presenter calls, async decode, trace hooks, stats card lines. |
 | `com.limelight.binding.input` | `ControllerHandler`, `KeyboardTranslator`, USB drivers, pointer capture, touch contexts, the on-screen controller. | Input trace, the Start tap-then-hold combo and device options for the game menu, `ClueOscStyle`. |
 | `com.limelight.binding.audio` | `AndroidAudioRenderer`. | Opens the AAudio path first and keeps AudioTrack as the fallback; audio counters for the trace. |
