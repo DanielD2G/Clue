@@ -18,9 +18,6 @@
     <string name="slow_connection_msg">Wolne połączenie z komputerem
 \nZmniejsz szybkość transmisji</string>
     <string name="poor_connection_msg">Słabe połączenie z komputerem</string>
-    <string name="perf_overlay_streamdetails">Strumień wideo: %1$s %2$.2f FPS</string>
-    <string name="perf_overlay_decoder">Dekoder: %1$s</string>
-    <string name="perf_overlay_incomingfps">Przychodząca liczba klatek na sekundę z sieci: %1$.2f FPS</string>
     <string name="applist_menu_quit_and_start">Zakończ bieżącą grę i uruchom</string>
     <string name="applist_menu_scut">Utwórz skrót</string>
     <string name="applist_refresh_title">Lista aplikacji</string>
@@ -143,7 +140,6 @@
 \nUpewnij się, że na komputerze hosta nie masz otwartej żadnej zawartości zabezpieczonej DRM. Możesz także spróbować ponownie uruchomić komputer hosta.</string>
     <string name="conn_error_msg">Nie udało się uruchomić</string>
     <string name="conn_terminated_msg">Połączenie zostało przerwane.</string>
-    <string name="perf_overlay_renderingfps">Liczba klatek na sekundę renderowania: %1$.2f FPS</string>
     <string name="applist_refresh_msg">Odświeżanie aplikacji…</string>
     <string name="addpc_enter_ip">Należy wprowadzić adres IP</string>
     <string name="category_audio_settings">Ustawienia audio</string>
@@ -165,12 +161,8 @@
     <string name="audioconf_51surround">5.1 Surround Sound</string>
     <string name="audioconf_71surround">7.1 Surround Sound</string>
     <string name="videoformat_hevcalways">Preferowany HEVC</string>
-    <string name="perf_overlay_hostprocessinglatency">Opóźnienie przetwarzania hosta min/max/średnia: %1$.1f/%2$.1f/%3$.1f ms</string>
-    <string name="perf_overlay_netlatency">Średnie opóźnienie sieci: %1$d ms (wariancja: %2$d ms)</string>
     <string name="applist_connect_msg">Podłączanie do komputera…</string>
     <string name="applist_menu_resume">Wznowienie sesji</string>
-    <string name="perf_overlay_netdrops">Ramki porzucone przez połączenie sieciowe: %1$.2f%%</string>
-    <string name="perf_overlay_dectime">Średni czas dekodowania: %1$.2f ms</string>
     <string name="addpc_success">Dodano komputer z powodzeniem</string>
     <string name="resolution_prefix_native_landscape">(Panoramiczny)</string>
     <string name="resolution_prefix_native_fullscreen">Natywny pełny ekran</string>

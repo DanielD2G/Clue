@@ -118,8 +118,6 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     // CLUE: PTS of each dequeued output buffer, indexed by MediaCodec output index, so the
     // balanced pacer can attribute its release to the right traced frame without allocating.
     private final long[] cluePtsByOutputIndex = new long[64];
-    // CLUE: the stats card lines from Clue's own per-frame trace (com.clue.trace)
-    private final com.clue.trace.TraceOverlayText clueTraceOverlay = new com.clue.trace.TraceOverlayText();
     // CLUE: the Clue presenter (com.clue.video), which releases each frame at decode-out against
     // Choreographer vsync timelines and sends Rubylight's phase lock reports
     private final com.clue.video.CluePresenter cluePresenter;
@@ -1571,9 +1569,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
     }
 
-    // CLUE: moved out of submitDecodeUnit() (unchanged) and run after the frame is queued. Once a
-    // second it builds the overlay text (string formatting, trace percentiles, a synchronized JNI
-    // drain), which used to delay that frame's queueInputBuffer() by its whole cost.
+    // CLUE: moved out of submitDecodeUnit() and run after the frame is queued. Upstream built its
+    // performance overlay text here; Clue's frame meter replaced that card, so only the meter's
+    // numbers are handed over, as primitives, once a second.
     private void clueFlipStatsWindowIfDue() {
         // Flip stats windows roughly every second
         if (SystemClock.uptimeMillis() >= activeWindowVideoStats.measurementStartTimestamp + 1000) {
@@ -1582,60 +1580,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 lastTwo.add(lastWindowVideoStats);
                 lastTwo.add(activeWindowVideoStats);
                 VideoStatsFps fps = lastTwo.getFps();
-                String decoder;
-
-                if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
-                    decoder = avcDecoder.getName();
-                } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0) {
-                    decoder = hevcDecoder.getName();
-                } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
-                    decoder = av1Decoder.getName();
-                } else {
-                    decoder = "(unknown)";
-                }
-
                 float decodeTimeMs = (float)lastTwo.decoderTimeMs / lastTwo.totalFramesReceived;
 
-                // CLUE: the frame meter only needs these numbers; the text below is built only
-                // while the detailed card is visible
                 perfListener.onPerfNumbers(
                         lastTwo.totalFrames > 0 ? (float) lastTwo.framesLost / lastTwo.totalFrames * 100 : 0,
                         fps.renderedFps, decodeTimeMs,
                         lastTwo.framesWithHostProcessingLatency > 0
                                 ? (float) lastTwo.totalHostProcessingLatency / 10 / lastTwo.framesWithHostProcessingLatency : 0,
                         videoFormat);
-                if (!perfListener.wantsPerfText()) {
-                    globalVideoStats.add(activeWindowVideoStats);
-                    lastWindowVideoStats.copy(activeWindowVideoStats);
-                    activeWindowVideoStats.clear();
-                    activeWindowVideoStats.measurementStartTimestamp = SystemClock.uptimeMillis();
-                    return;
-                }
-
-                long rttInfo = MoonBridge.getEstimatedRttInfo();
-                StringBuilder sb = new StringBuilder();
-                sb.append(context.getString(R.string.perf_overlay_streamdetails, initialWidth + "x" + initialHeight, fps.totalFps)).append('\n');
-                sb.append(context.getString(R.string.perf_overlay_decoder, decoder)).append('\n');
-                sb.append(context.getString(R.string.perf_overlay_incomingfps, fps.receivedFps)).append('\n');
-                sb.append(context.getString(R.string.perf_overlay_renderingfps, fps.renderedFps)).append('\n');
-                sb.append(context.getString(R.string.perf_overlay_netdrops,
-                        (float)lastTwo.framesLost / lastTwo.totalFrames * 100)).append('\n');
-                sb.append(context.getString(R.string.perf_overlay_netlatency,
-                        (int)(rttInfo >> 32), (int)rttInfo)).append('\n');
-                if (lastTwo.framesWithHostProcessingLatency > 0) {
-                    sb.append(context.getString(R.string.perf_overlay_hostprocessinglatency,
-                            (float)lastTwo.minHostProcessingLatency / 10,
-                            (float)lastTwo.maxHostProcessingLatency / 10,
-                            (float)lastTwo.totalHostProcessingLatency / 10 / lastTwo.framesWithHostProcessingLatency)).append('\n');
-                }
-                sb.append(context.getString(R.string.perf_overlay_dectime, decodeTimeMs));
-
-                // CLUE: latency and cadence from Clue's own per-frame trace
-                if (clueTraceOverlay.append(sb, refreshRate) && clueMode()) {
-                    cluePresenter.appendOverlayLine(sb);
-                }
-
-                perfListener.onPerfUpdate(sb.toString());
             }
 
             globalVideoStats.add(activeWindowVideoStats);

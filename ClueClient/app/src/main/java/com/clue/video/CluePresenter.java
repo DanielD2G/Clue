@@ -116,14 +116,4 @@ public final class CluePresenter {
                 phaseLock.lastLeadNs() / 1000 + " us spread " +
                 phaseLock.lastSpreadNs() / 1000 + " us";
     }
-
-    /**
-     * Appends the presenter's line to the detailed stats card: the policy's lateness margin and
-     * how many times the frame-to-vsync mapping moved (each move costs a repeat or a drop).
-     */
-    public void appendOverlayLine(StringBuilder sb) {
-        sb.append(String.format(java.util.Locale.US,
-                "\nClue presenter: margin %.2f ms · remaps %d",
-                policy.marginNs() / 1e6, policy.remaps()));
-    }
 }

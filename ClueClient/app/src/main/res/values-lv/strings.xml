@@ -22,8 +22,6 @@
     <string name="lost_connection">Zaudēts savienojums ar datoru</string>
     <string name="help">Palīdzība</string>
     <string name="poor_connection_msg">Slikts savienojums ar datoru</string>
-    <string name="perf_overlay_streamdetails">Video plūsma: %1$s %2$.2f kadri/s</string>
-    <string name="perf_overlay_decoder">Dekodētājs: %1$s</string>
     <string name="unable_to_pin_shortcut">Jūsu pašreizējais palaidējs neļauj izveidot piespraustas saīsnes.</string>
     <string name="check_ports_msg">Pārbaudiet savus ugunsmūra un portu pārsūtīšanas noteikumus portam(-iem):</string>
     <string name="error_usb_prohibited">Jūsu ierīces administrators aizliedzis piekļuvi USB. Pārbaudiet savus Knox vai MDM iestatījumus.</string>
@@ -32,9 +30,7 @@
     <string name="yes">Jā</string>
     <string name="analogscroll_right">Labā analogā kursorsvira</string>
     <string name="delete_pc_msg">Vai tiešām vēlaties dzēst šo datoru?</string>
-    <string name="perf_overlay_netlatency">Vidējā tīkla aizkave: %1$d ms (novirze, izkliede, dispersija: %2$d ms)</string>
     <string name="analogscroll_none">Nav (abas kursorsviras pārvieto peli)</string>
     <string name="analogscroll_left">Kreisā analogā kursorsvira</string>
-    <string name="perf_overlay_hostprocessinglatency">Datora apstrādes aizkave min./mak./vidējā: %1$.1f/%2$.1f/%3$.1f ms</string>
     <string name="title_checkbox_vibrate_fallback">Atdarināt dārdoņa atbalstu ar vibrāciju (vibrācijas emulāciju)</string>
 </resources>

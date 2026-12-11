@@ -22,7 +22,7 @@
         <requestFocus />
     </com.limelight.ui.StreamView>
 
-    <!-- CLUE: frame meter (DroidDeck-style) with the detailed text card underneath -->
+    <!-- CLUE: frame meter (DroidDeck-style); it replaced upstream's performance overlay text -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -35,26 +35,6 @@
             android:id="@+id/frameMeter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:preferKeepClear="true"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/performanceOverlay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_marginTop="2dp"
-            android:maxWidth="560dp"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:textColor="#E6FFFFFF"
-            android:textSize="12sp"
-            android:lineSpacingMultiplier="1.15"
-            android:fontFamily="sans-serif"
-            android:gravity="left"
-            android:background="@drawable/clue_meter_detail_bg"
             android:preferKeepClear="true"
             android:visibility="gone" />
     </LinearLayout>

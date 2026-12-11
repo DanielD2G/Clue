@@ -57,9 +57,6 @@
     <string name="slow_connection_msg">Koneksi terhadap komputer lambat
 \nKurangi bitrate anda</string>
     <string name="poor_connection_msg">Koneksi dengan komputer buruk</string>
-    <string name="perf_overlay_streamdetails">Stream video: %1$s %2$.2f FPS</string>
-    <string name="perf_overlay_decoder">Dekoder: %1$s</string>
-    <string name="perf_overlay_incomingfps">Kecepatan bingkai masuk dari jaringan: %1$.2f FPS</string>
     <string name="scut_deleted_pc">Komputer dihapus</string>
     <string name="scut_invalid_app_id">Aplikasi yang diberikan tidak valid</string>
     <string name="pcview_menu_test_network">Uji koneksi jaringan</string>
@@ -106,7 +103,6 @@
     <string name="title_checkbox_disable_warnings">Nonaktifkan pesan peringatan</string>
     <string name="summary_checkbox_disable_warnings">Nonaktifkan pesan peringatan koneksi di layar saat streaming</string>
     <string name="error_unknown_host">Gagal menyelesaikan host</string>
-    <string name="perf_overlay_dectime">Waktu decoding rata-rata: %1$.2f ms</string>
     <string name="category_host_settings">Pengaturan tuan rumah</string>
     <string name="frame_conversion_error">PC host melaporkan kesalahan penyandian video yang fatal.
 \n
@@ -155,9 +151,6 @@
     <string name="category_advanced_settings">Pengaturan lanjutan</string>
     <string name="pair_pairing_help">Jika PC host Anda menjalankan Sunshine, buka UI web Sunshine untuk memasukkan PIN.</string>
     <string name="applist_quit_app">Berhenti</string>
-    <string name="perf_overlay_renderingfps">Frekuensi gambar rendering: %1$.2f FPS</string>
-    <string name="perf_overlay_netlatency">Rata-rata latensi jaringan: %1$d ms (variasi: %2$d ms)</string>
-    <string name="perf_overlay_netdrops">Bingkai hilang oleh koneksi jaringan Anda: %1$.2f%%</string>
     <string name="applist_connect_msg">Menghubungkan ke PC…</string>
     <string name="applist_quit_success">Berhasil keluar</string>
     <string name="addpc_unknown_host">Tidak dapat menyelesaikan alamat PC. Pastikan Anda tidak salah ketik di alamat.</string>
@@ -179,7 +172,6 @@
     <string name="title_video_format">Ganti setelan codec</string>
     <string name="title_enable_hdr">Aktifkan HDR (Experimental)</string>
     <string name="title_full_range">Paksa full range video (Experimental)</string>
-    <string name="perf_overlay_hostprocessinglatency">Pengolahan host latency min / maks / rata-rata: %1$.1f / %2$.1f / %3$.1f ms</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">Peringatan FPS Asli</string>
     <string name="title_seekbar_vibrate_fallback_strength">Atur kekuatan getaran emulasi</string>

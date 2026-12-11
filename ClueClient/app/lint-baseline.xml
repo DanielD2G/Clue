@@ -353,16 +353,6 @@
             column="13"/>
     </issue>
 
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `preferKeepClear` is only used in API level 33 and higher (current min is 26)"
-        errorLine1="            android:preferKeepClear=&quot;true&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_game.xml"
-            line="58"
-            column="13"/>
-    </issue>
 
     <issue
         id="UnusedAttribute"
@@ -2201,16 +2191,6 @@
             column="33"/>
     </issue>
 
-    <issue
-        id="RtlHardcoded"
-        message="Use &quot;`start`&quot; instead of &quot;`left`&quot; to ensure correct behavior in right-to-left locales"
-        errorLine1="            android:gravity=&quot;left&quot;"
-        errorLine2="                             ~~~~">
-        <location
-            file="src/main/res/layout/activity_game.xml"
-            line="56"
-            column="30"/>
-    </issue>
 
     <issue
         id="RtlHardcoded"
