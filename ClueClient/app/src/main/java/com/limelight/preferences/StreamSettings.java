@@ -621,54 +621,18 @@ public class StreamSettings extends Activity {
                 addNativeResolutionEntries(width, height, false);
             }
 
-            // CLUE: frame rates above the panel's are always hidden; upstream's "unlock all
-            // possible frame rates" option is gone, since Clue already lists 120/144/165 per panel
-            {
-                // We give some extra room in case the FPS is rounded down
-                // CLUE: same rule for the 165/144 entries; a hidden selection falls to the next one down
-                final String fallbackFrom165 = maxSupportedFps >= 142 ? "144" : "120";
-                if (maxSupportedFps < 163) {
-                    removeValue(PreferenceConfiguration.FPS_PREF_STRING, "165", new Runnable() {
-                        @Override
-                        public void run() {
-                            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(SettingsFragment.this.getActivity());
-                            setValue(PreferenceConfiguration.FPS_PREF_STRING, fallbackFrom165);
-                            resetBitrateToDefault(prefs, null, null);
-                        }
-                    });
-                }
-                if (maxSupportedFps < 142) {
-                    removeValue(PreferenceConfiguration.FPS_PREF_STRING, "144", new Runnable() {
-                        @Override
-                        public void run() {
-                            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(SettingsFragment.this.getActivity());
-                            setValue(PreferenceConfiguration.FPS_PREF_STRING, "120");
-                            resetBitrateToDefault(prefs, null, null);
-                        }
-                    });
-                }
-                if (maxSupportedFps < 118) {
-                    removeValue(PreferenceConfiguration.FPS_PREF_STRING, "120", new Runnable() {
-                        @Override
-                        public void run() {
-                            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(SettingsFragment.this.getActivity());
-                            setValue(PreferenceConfiguration.FPS_PREF_STRING, "90");
-                            resetBitrateToDefault(prefs, null, null);
-                        }
-                    });
-                }
-                if (maxSupportedFps < 88) {
-                    // 1080p is unsupported
-                    removeValue(PreferenceConfiguration.FPS_PREF_STRING, "90", new Runnable() {
-                        @Override
-                        public void run() {
-                            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(SettingsFragment.this.getActivity());
-                            setValue(PreferenceConfiguration.FPS_PREF_STRING, "60");
-                            resetBitrateToDefault(prefs, null, null);
-                        }
-                    });
-                }
-                // Never remove 30 FPS or 60 FPS
+            // CLUE: frame rates above the panel's are always hidden (com.clue.defaults.FrameRateChoices);
+            // upstream's "unlock all possible frame rates" option is gone, since Clue already lists
+            // 120/144/165 per panel. A hidden selection falls to the next one down.
+            for (final com.clue.defaults.FrameRateChoices.Hidden hidden : com.clue.defaults.FrameRateChoices.hidden(maxSupportedFps)) {
+                removeValue(PreferenceConfiguration.FPS_PREF_STRING, hidden.value, new Runnable() {
+                    @Override
+                    public void run() {
+                        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(SettingsFragment.this.getActivity());
+                        setValue(PreferenceConfiguration.FPS_PREF_STRING, hidden.fallback);
+                        resetBitrateToDefault(prefs, null, null);
+                    }
+                });
             }
             addNativeFrameRateEntry(maxSupportedFps);
 
