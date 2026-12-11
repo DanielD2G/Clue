@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: the redesigned Settings screen (design/mockups/option-1-v2-topbar.html, Settings tab).
+     Rows that the mockup names differently from the old preference titles get their own strings
+     here; rows the mockup does not have keep the old (translated) preference titles. -->
+<resources>
+    <!-- Sections -->
+    <string name="clue_settings_stream">Stream</string>
+    <string name="clue_settings_stream_line">Picture quality for every game. A game can change these on its own page.</string>
+    <string name="clue_settings_audio">Audio</string>
+    <string name="clue_settings_audio_line">Sound from the PC.</string>
+    <string name="clue_settings_controller">Controller</string>
+    <string name="clue_settings_controller_line">The gamepad in your hands and how the PC sees it.</string>
+    <string name="clue_settings_touch">Touch and mouse</string>
+    <string name="clue_settings_touch_line">Touching the screen and using a mouse.</string>
+    <string name="clue_settings_osc">On-screen controls</string>
+    <string name="clue_settings_osc_line">Buttons drawn over the stream when no controller is connected.</string>
+    <string name="clue_settings_connection">Connection</string>
+    <string name="clue_settings_connection_line">How Clue talks to the PC.</string>
+    <string name="clue_settings_interface">Interface</string>
+    <string name="clue_settings_interface_line">Clue itself.</string>
+    <string name="clue_settings_keys">Clipboard and keys</string>
+    <string name="clue_settings_keys_line">Copy and paste with the PC, and keyboard shortcuts.</string>
+    <string name="clue_settings_about">About</string>
+    <string name="clue_settings_about_line">Clue for Android.</string>
+
+    <!-- Stream summary card -->
+    <string name="clue_settings_summary_label">Every game uses</string>
+    <string name="clue_settings_summary_note">Press Y on a game to give it its own settings.</string>
+    <string name="clue_settings_summary_line">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="clue_settings_fps_value">%1$s FPS</string>
+
+    <!-- Groups -->
+    <string name="clue_settings_group_picture">Picture</string>
+    <string name="clue_settings_group_colour">Colour</string>
+    <string name="clue_settings_group_sound">Sound</string>
+    <string name="clue_settings_group_sticks">Sticks and buttons</string>
+    <string name="clue_settings_group_rumble">Rumble and motion</string>
+    <string name="clue_settings_group_detection">Detection</string>
+    <string name="clue_settings_group_touch">Touch</string>
+    <string name="clue_settings_group_mouse">Mouse</string>
+    <string name="clue_settings_group_controls">Controls</string>
+    <string name="clue_settings_group_streaming">While streaming</string>
+    <string name="clue_settings_group_clue">Clue</string>
+    <string name="clue_settings_group_clipboard">Clipboard</string>
+    <string name="clue_settings_group_special_keys">Special keys</string>
+
+    <!-- Stream -->
+    <string name="clue_settings_resolution">Resolution</string>
+    <string name="clue_settings_resolution_value">%1$d x %2$d</string>
+    <string name="clue_settings_resolution_this_screen">%1$s (this screen)</string>
+    <string name="clue_settings_resolution_safe_area">%1$s (clear of the cutout)</string>
+    <string name="clue_settings_fps">Frame rate</string>
+    <string name="clue_settings_bitrate">Bitrate</string>
+    <string name="clue_settings_bitrate_sub">Higher looks sharper and needs a faster network</string>
+    <string name="clue_settings_codec">Video codec</string>
+    <string name="clue_settings_codec_auto">Automatic</string>
+    <string name="clue_settings_codec_h264" translatable="false">H.264</string>
+    <string name="clue_settings_codec_hevc" translatable="false">HEVC</string>
+    <string name="clue_settings_codec_av1" translatable="false">AV1</string>
+    <string name="clue_settings_stretch">Stretch to fill the screen</string>
+    <string name="clue_settings_stretch_sub">Ignores the PC\'s aspect ratio</string>
+    <string name="clue_settings_hdr" translatable="false">HDR</string>
+    <string name="clue_settings_hdr_sub">Experimental. The PC needs HDR turned on</string>
+    <string name="clue_settings_full_range">Full range colour</string>
+    <string name="clue_settings_full_range_sub">Experimental. Fixes washed-out blacks on some PCs</string>
+
+    <!-- Audio -->
+    <string name="clue_settings_speakers">Speakers</string>
+    <string name="clue_settings_speakers_stereo">Stereo</string>
+    <string name="clue_settings_speakers_51">5.1 surround</string>
+    <string name="clue_settings_speakers_71">7.1 surround</string>
+    <string name="clue_settings_host_audio">Also play sound on the PC</string>
+
+    <!-- Controller -->
+    <string name="clue_settings_deadzone">Stick deadzone</string>
+    <string name="clue_settings_deadzone_sub">How far a stick moves before it counts</string>
+    <string name="clue_settings_flip">Swap A/B and X/Y</string>
+    <string name="clue_settings_flip_sub">For Nintendo-style controllers</string>
+    <string name="clue_settings_scroll">Scroll with a stick</string>
+    <string name="clue_settings_scroll_sub">While the controller moves the mouse</string>
+    <string name="clue_settings_scroll_right">Right stick</string>
+    <string name="clue_settings_scroll_left">Left stick</string>
+    <string name="clue_settings_scroll_none">Neither</string>
+    <string name="clue_settings_rumble">Rumble through vibration</string>
+    <string name="clue_settings_rumble_sub">For controllers without rumble motors</string>
+    <string name="clue_settings_rumble_strength">Rumble strength</string>
+    <string name="clue_settings_motion">Motion sensors</string>
+    <string name="clue_settings_motion_sub">Gyro aiming in games that support it</string>
+    <string name="clue_settings_motion_fallback">Use the tablet\'s sensors when the controller has none</string>
+    <string name="clue_settings_autodetect">Detect controllers automatically</string>
+    <string name="clue_settings_usb_driver">Xbox USB driver</string>
+    <string name="clue_settings_usb_driver_sub">For Xbox controllers that Android does not support</string>
+    <string name="clue_settings_xbox_override">Ignore Android\'s Xbox controller support</string>
+    <string name="clue_settings_xbox_override_sub">Try this if buttons are mapped wrong</string>
+    <string name="clue_settings_mouse_emulation">Mouse with the controller</string>
+    <string name="clue_settings_mouse_emulation_sub">Hold Start to switch</string>
+    <string name="clue_settings_touchpad">Touchpad always moves the mouse</string>
+
+    <!-- Touch and mouse -->
+    <string name="clue_settings_touchscreen">Touchscreen</string>
+    <string name="clue_settings_touch_multi">Multi-touch</string>
+    <string name="clue_settings_touch_direct">Direct touch</string>
+    <string name="clue_settings_touch_trackpad">Trackpad, double tap to drag</string>
+    <string name="clue_settings_touch_trackpad_gaming">Trackpad, long press to drag</string>
+    <string name="clue_settings_touch_off">Off</string>
+    <string name="clue_settings_touch_direct_swapped">Direct touch, buttons swapped</string>
+    <string name="clue_settings_gestures">Multi-touch gestures</string>
+    <string name="clue_settings_remember_mouse">Remember the mouse mode</string>
+    <string name="clue_settings_mouse_buttons">Back and forward buttons</string>
+    <string name="clue_settings_rdp_mouse">Remote desktop mouse</string>
+    <string name="clue_settings_rdp_mouse_sub">For desktop apps, not games</string>
+
+    <!-- On-screen controls -->
+    <string name="clue_settings_osc_show">Show on-screen controls</string>
+    <string name="clue_settings_osc_vibrate">Vibrate on press</string>
+    <string name="clue_settings_osc_l3r3">Only L3 and R3</string>
+    <string name="clue_settings_osc_l3r3_sub">Hides every other button</string>
+    <string name="clue_settings_osc_guide">Show the Guide button</string>
+    <string name="clue_settings_osc_opacity">Opacity</string>
+    <string name="clue_settings_osc_reset">Reset the layout</string>
+    <string name="clue_settings_osc_reset_sub">Puts every button back where it started</string>
+    <string name="clue_settings_osc_reset_title">Reset the on-screen layout?</string>
+    <string name="clue_settings_osc_reset_text">Every on-screen button goes back to where it started. This can\'t be undone.</string>
+    <string name="clue_settings_osc_reset_action">Reset</string>
+
+    <!-- Connection -->
+    <string name="clue_settings_stats">Show performance stats</string>
+    <string name="clue_settings_warnings">Connection warnings</string>
+    <string name="clue_settings_warnings_sub">Shows a note when the network is slow</string>
+
+    <!-- Interface -->
+    <string name="clue_settings_language">Language</string>
+    <string name="clue_settings_language_system">System</string>
+    <string name="clue_settings_hidden">Hidden games</string>
+    <plurals name="clue_settings_hidden_count">
+        <item quantity="one">%1$d hidden</item>
+        <item quantity="other">%1$d hidden</item>
+    </plurals>
+    <string name="clue_settings_hidden_none">None</string>
+    <string name="clue_settings_hidden_unhide">Press A to show it again</string>
+    <string name="clue_settings_hidden_unknown">App %1$d</string>
+    <string name="clue_settings_hidden_empty">Nothing is hidden. Hide a game from its page to keep it off Home and the Library.</string>
+    <string name="clue_settings_pip">Keep watching in picture-in-picture</string>
+    <string name="clue_settings_pip_sub">When you leave Clue during a stream</string>
+    <string name="clue_settings_back_menu">Back button opens the stream menu</string>
+
+    <!-- Clipboard and keys -->
+    <string name="clue_settings_clipboard">Share the clipboard with the PC</string>
+    <string name="clue_settings_clipboard_sub">Experimental</string>
+    <string name="clue_settings_clipboard_toast">Say when something was copied</string>
+    <string name="clue_settings_clipboard_hide">Hide what was copied</string>
+    <string name="clue_settings_default_keys">Default special keys</string>
+    <string name="clue_settings_default_keys_sub">Alt+Tab, Win, Esc and others in the stream menu</string>
+    <string name="clue_settings_import_keys">Import custom keys</string>
+    <string name="clue_settings_import_keys_sub">From a file on this tablet</string>
+    <string name="clue_settings_keys_help">Custom keys help</string>
+    <string name="clue_settings_keys_help_sub">How to write a key file</string>
+
+    <!-- About -->
+    <string name="clue_settings_version">Version</string>
+    <string name="clue_settings_version_value">%1$s (12.2 base)</string>
+    <string name="clue_settings_about_clue">About Clue</string>
+    <string name="clue_settings_traces">Performance traces</string>
+    <string name="clue_settings_traces_sub">Records timing for bug reports</string>
+    <string name="clue_settings_help">Controls and help</string>
+    <string name="clue_settings_privacy">Privacy policy</string>
+
+    <!-- Legend and dialogs -->
+    <string name="clue_settings_legend_back">Back</string>
+    <string name="clue_settings_legend_turn_on">Turn on</string>
+    <string name="clue_settings_legend_turn_off">Turn off</string>
+    <string name="clue_settings_legend_change">Change</string>
+    <string name="clue_settings_legend_open">Open</string>
+    <string name="clue_settings_legend_adjust">Adjust</string>
+    <string name="clue_settings_legend_tabs">Tabs</string>
+    <string name="clue_settings_legend_home">Home</string>
+    <string name="clue_settings_legend_select">Select</string>
+    <string name="clue_settings_cancel">Cancel</string>
+    <string name="clue_settings_ok">OK</string>
+</resources>

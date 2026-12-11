@@ -1,106 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: DroidDeck settings: icon rail on the left; on the right the "Settings" title with a row
-     of pill tabs and a search button, and the grouped setting cards of the current tab below -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- CLUE: the redesign's Settings tab. com.clue.ui.ClueSettingsPage builds the page, the shared top
+     bar and the legend into this frame; the preference fragment's container stays hidden (it only
+     holds the preference tree the page reads and writes) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/clue_settings_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
     tools:context=".preferences.StreamSettings">
 
-    <include layout="@layout/clue_rail" />
-
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/stream_settings"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/launcher_bg_default"
-        android:orientation="vertical">
-
-        <!-- Title, pill tabs (or the search field) and the search / close button on one row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingStart="24dp"
-            android:paddingEnd="20dp"
-            android:paddingTop="18dp"
-            android:paddingBottom="10dp">
-
-            <TextView
-                android:id="@+id/screen_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
-                android:singleLine="true"
-                android:text="@string/launcher_tab_settings"
-                android:textColor="@color/clue_launcher_text"
-                android:textSize="32sp"
-                android:fontFamily="sans-serif"
-                android:textStyle="bold" />
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_weight="1">
-
-                <HorizontalScrollView
-                    android:id="@+id/clue_set_tabs_scroll"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scrollbars="none"
-                    android:overScrollMode="never"
-                    android:clipToPadding="false"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp">
-
-                    <LinearLayout
-                        android:id="@+id/clue_set_tabs"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical" />
-                </HorizontalScrollView>
-
-                <EditText
-                    android:id="@+id/clue_set_search_field"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_gravity="center_vertical|end"
-                    android:layout_marginStart="24dp"
-                    android:background="@drawable/clue_set_search_bg"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:hint="@string/clue_set_search_hint"
-                    android:textColorHint="#80F2F4F7"
-                    android:textColor="@color/clue_launcher_text"
-                    android:textSize="16sp"
-                    android:singleLine="true"
-                    android:inputType="text"
-                    android:imeOptions="actionSearch|flagNoExtractUi"
-                    android:nextFocusDown="@android:id/list"
-                    android:visibility="gone" />
-            </FrameLayout>
-
-            <ImageButton
-                android:id="@+id/clue_set_search_button"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:layout_marginStart="8dp"
-                android:padding="14dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_launcher_search"
-                android:tint="@color/clue_set_icon"
-                android:background="@drawable/clue_set_icon_button_bg"
-                android:nextFocusDown="@android:id/list"
-                android:contentDescription="@string/clue_set_search_hint" />
-        </LinearLayout>
-
-        <FrameLayout
-            android:id="@+id/stream_settings"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-    </LinearLayout>
-</LinearLayout>
+        android:layout_height="0dp"
+        android:visibility="gone" />
+</FrameLayout>

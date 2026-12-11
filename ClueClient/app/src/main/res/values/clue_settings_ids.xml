@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: ids of the redesigned Settings screen's code-built views -->
+<resources>
+    <item name="clue_settings_page" type="id" />
+    <item name="clue_settings_nav" type="id" />
+    <item name="clue_settings_panel" type="id" />
+</resources>
