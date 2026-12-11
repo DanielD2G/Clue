@@ -179,6 +179,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // notification line, with their picture-in-picture hiding
     private com.clue.ui.StreamOverlays clueOverlays;
     private int clueMouseMode = -1; // CLUE: current touchscreen mode, for the quick menu
+    private com.clue.menu.QuickMenuBridge clueQuickMenu; // CLUE: what the quick menu reads and changes
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
@@ -601,7 +602,30 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
 
-        gameMenuCallbacks = new com.clue.menu.GameMenu(this); // CLUE: game menu (Artemis)
+        // CLUE: the quick menu's state and actions; the touch mode and the cursor stay here
+        clueQuickMenu = new com.clue.menu.QuickMenuBridge(this, prefConfig, clueOverlays, streamView, pcName, appName, app,
+                new com.clue.menu.QuickMenuBridge.Input() {
+                    @Override
+                    public int mouseMode() {
+                        return clueMouseMode;
+                    }
+
+                    @Override
+                    public void applyMouseMode(int mode) {
+                        Game.this.applyMouseMode(mode);
+                    }
+
+                    @Override
+                    public boolean localCursorShown() {
+                        return cursorVisible;
+                    }
+
+                    @Override
+                    public void toggleLocalCursor() {
+                        toggleMouseLocalCursor();
+                    }
+                });
+        gameMenuCallbacks = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
 
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);
@@ -2706,7 +2730,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         getIntent().getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID)).quitOnLeave) {
                     quitOnStop = true;
                 }
-                clueStreamStartMs = android.os.SystemClock.elapsedRealtime(); // CLUE: the quick menu's session clock
+                clueQuickMenu.onStreamStarted(); // CLUE: the quick menu's session clock
                 updatePipAutoEnter();
 
                 // CLUE: automatic reconnect bookkeeping
@@ -3231,20 +3255,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: cycles the frame meter through compact, full and off
     public void toggleHUD() {
-        clueSetHudLevel(com.clue.ui.FrameMeterHud.next(clueHudLevel()));
-    }
-
-    // CLUE: state lines of the quick menu cards (read once when the menu opens)
-    public int clueHudLevel() {
-        return clueOverlays.hud().level();
-    }
-
-    public int clueMouseMode() {
-        return clueMouseMode;
-    }
-
-    public boolean clueOnscreenControllerShown() {
-        return prefConfig.onscreenController;
+        clueQuickMenu.setHudLevel(com.clue.ui.FrameMeterHud.next(clueQuickMenu.hudLevel()));
     }
 
     @Override
@@ -3265,85 +3276,5 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
         prefConfig.onscreenController = virtualController.switchShowHide() != 0;
-    }
-
-    // ---------- CLUE: hooks for the redesigned quick menu and frame meter (design/mockups/stream.html) ----------
-
-    private long clueStreamStartMs; // when the stream started, for the menu's session clock
-
-    /** Frame meter: FrameMeterHud.OFF, COMPACT or FULL. */
-    public void clueSetHudLevel(int level) {
-        clueOverlays.setMeterLevel(level);
-    }
-
-    /** Frame meter corner: FrameMeterView.TOP_LEFT, TOP_RIGHT or BOTTOM_LEFT. */
-    public int clueMeterPosition() {
-        return clueOverlays.hud().position();
-    }
-
-    public void clueSetMeterPosition(int position) {
-        clueOverlays.hud().setPosition(position);
-    }
-
-    /** Sets the touchscreen mode from the quick menu's choice list (remembered when the user asked). */
-    public void clueSetMouseMode(int mode) {
-        applyMouseMode(mode);
-        if (prefConfig.rememberMouseMode) {
-            android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
-                    .putString(com.clue.input.TouchMode.PREF, String.valueOf(mode)).apply();
-        }
-    }
-
-    public boolean clueLocalCursorShown() {
-        return cursorVisible;
-    }
-
-    public void clueToggleLocalCursor() {
-        toggleMouseLocalCursor();
-    }
-
-    public boolean clueFaceButtonsSwapped() {
-        return prefConfig.flipFaceButtons;
-    }
-
-    /** Swaps A/B and X/Y now and for the next streams (the same setting as in Settings). */
-    public void clueSetFaceButtonsSwapped(boolean swapped) {
-        prefConfig.flipFaceButtons = swapped;
-        PreferenceConfiguration.saveFlipFaceButtons(this, swapped);
-    }
-
-    /** Whether the soft keyboard is up (Android 11+; false when it can't be told). */
-    public boolean clueKeyboardShown() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && streamView != null) {
-            android.view.WindowInsets insets = streamView.getRootWindowInsets();
-            return insets != null && insets.isVisible(android.view.WindowInsets.Type.ime());
-        }
-        return false;
-    }
-
-    public String cluePcName() {
-        return pcName;
-    }
-
-    public String clueAppName() {
-        // CLUE: the title as displayed (the quit dialog), without the padding some hosts sort by
-        return com.clue.ui.AppNames.display(app != null ? app.getAppName() : appName);
-    }
-
-    public int clueAppId() {
-        return app != null ? app.getAppId() : StreamConfiguration.INVALID_APP_ID;
-    }
-
-    /** The launch mode being streamed (LaunchModes.*_ID), or 0 for a game. */
-    public int clueModeId() {
-        int mode = getIntent().getIntExtra(EXTRA_APP_MODE, 0);
-        return mode != 0 ? mode : com.clue.net.LaunchModes.isModeId(clueAppId()) ? clueAppId() : 0;
-    }
-
-    /** The quick menu header's live line: "PC · 1904p · 165 FPS · AV1 · 1:24:07". */
-    public String clueSessionLine() {
-        long elapsedMs = clueStreamStartMs > 0 ? android.os.SystemClock.elapsedRealtime() - clueStreamStartMs : -1;
-        return com.clue.menu.SessionLine.format(pcName, prefConfig.height, prefConfig.fps,
-                clueOverlays.hud().codecLabel(), elapsedMs);
     }
 }
