@@ -1100,7 +1100,7 @@
         errorLine1="    public boolean onTouchEvent(MotionEvent e) {"
         errorLine2="                   ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/SettingsSlider.java"
+            file="src/main/java/com/clue/settings/SettingsSlider.java"
             line="109"
             column="20"/>
     </issue>

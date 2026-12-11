@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.settings;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -12,6 +12,8 @@ import android.graphics.Shader;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.ScrollView;
+
+import com.clue.ui.ClueUi;
 
 /**
  * CLUE: the settings panel's clip (option-1-v2-topbar.html, {@code .set-view} with a

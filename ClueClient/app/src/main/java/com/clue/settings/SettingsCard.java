@@ -1,10 +1,12 @@
-package com.clue.ui;
+package com.clue.settings;
 
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
 import android.widget.LinearLayout;
+
+import com.clue.ui.ClueUi;
 
 /**
  * CLUE: a settings card (option-1-v2-topbar.html, {@code .set-card}): radius 14, the surface at 92%

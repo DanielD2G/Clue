@@ -1296,7 +1296,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void onControllerSettings(com.clue.launcher.GamePage.Item item) {
-                com.clue.ui.ClueSettingsPage.startAt("controller");
+                com.clue.settings.ClueSettingsPage.startAt("controller");
                 startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
             }
 

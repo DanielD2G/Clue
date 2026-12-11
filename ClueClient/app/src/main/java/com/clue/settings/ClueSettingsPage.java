@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.settings;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -33,6 +33,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.clue.launcher.TopBar;
+import com.clue.ui.ClueLegend;
+import com.clue.ui.ClueSwitchView;
+import com.clue.ui.ClueUi;
+import com.clue.ui.GlidePill;
+import com.clue.ui.StepOut;
 import com.limelight.AppView;
 import com.limelight.R;
 import com.limelight.computers.ComputerDatabaseManager;
