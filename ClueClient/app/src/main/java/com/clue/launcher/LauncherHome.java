@@ -190,6 +190,7 @@ public final class LauncherHome {
     private Set<String> favourites = new HashSet<>();
     private String pcName = "";
     private boolean asleep, waking;
+    private boolean canWake = true; // asleep with no wake address: offline, and Home says why
     private int tab = TopBar.HOME;
     private boolean instant = true;
 
@@ -339,14 +340,37 @@ public final class LauncherHome {
     // ---------- data ----------
 
     public void setPc(String name, boolean isAsleep, boolean isWaking) {
-        boolean changed = !name.equals(pcName) || isAsleep != asleep || isWaking != waking;
+        setPc(name, isAsleep, isWaking, true);
+    }
+
+    /**
+     * {@code wakeable}: the PC can be woken from here (it has a wake address). Asleep without one,
+     * Home shows it offline and says why, with no Wake button.
+     */
+    public void setPc(String name, boolean isAsleep, boolean isWaking, boolean wakeable) {
+        boolean changed = !name.equals(pcName) || isAsleep != asleep || isWaking != waking || wakeable != canWake;
         pcName = name;
         asleep = isAsleep;
         waking = isWaking;
-        bar.setHost(name, isAsleep ? TopBar.HOST_ASLEEP : TopBar.HOST_ONLINE);
+        canWake = wakeable;
+        bar.setHost(name, !isAsleep ? TopBar.HOST_ONLINE : wakeable ? TopBar.HOST_ASLEEP : TopBar.HOST_OFFLINE);
         if (changed) {
             rerender();
         }
+    }
+
+    private boolean cantWake() {
+        return asleep && !canWake;
+    }
+
+    // The chip for an unreachable PC: asleep, or offline with no wake address
+    private View asleepChip() {
+        return chip(c.getString(cantWake() ? R.string.clue_pc_offline_no_wake : R.string.clue_pc_asleep), true, true, 0);
+    }
+
+    // The legend's A on an item while the PC is unreachable
+    private int asleepLegend() {
+        return cantWake() ? R.string.clue_legend_select : R.string.clue_legend_wake;
     }
 
     /** Replaces the content; focus stays on the same item when it is still there. */
@@ -728,7 +752,7 @@ public final class LauncherHome {
         if (it == null) {
             return;
         }
-        String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + isFavourite(it) + "|" + it.running + "|" + pcName;
+        String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + canWake + "|" + isFavourite(it) + "|" + it.running + "|" + pcName;
         if (sig.equals(heroSig) && !force) {
             return;
         }
@@ -766,14 +790,14 @@ public final class LauncherHome {
         List<Button> buttons = new ArrayList<>();
         if (it.kind == KIND_MODE) {
             if (asleep) {
-                chips.addView(chip(c.getString(R.string.clue_pc_asleep), true, true, 0));
+                chips.addView(asleepChip());
             } else {
                 chips.addView(chip(it.running ? c.getString(R.string.clue_chip_running, pcName)
                         : c.getString(R.string.clue_chip_online, pcName), false, true, 0));
             }
             line = it.line;
             if (asleep) {
-                buttons.add(wakeButton());
+                buttons.add(cantWake() ? offlineButton() : wakeButton());
                 Button launch = heroButton(it.style == STYLE_DESKTOP ? 1 : it.style == STYLE_XBOX ? 2 : 3, it.icon,
                         c.getString(R.string.clue_legend_launch), "launch");
                 launch.setEnabled(false);
@@ -794,7 +818,7 @@ public final class LauncherHome {
                         : chip(c.getString(R.string.clue_chip_not_installed), true, false, 0));
             }
             if (asleep) {
-                chips.addView(chip(c.getString(R.string.clue_pc_asleep), true, true, 0));
+                chips.addView(asleepChip());
             } else if (it.running) {
                 chips.addView(chip(c.getString(R.string.clue_chip_running, pcName), false, true, 0));
             } else {
@@ -802,7 +826,7 @@ public final class LauncherHome {
             }
             line = it.lastPlayed > 0 ? c.getString(R.string.clue_last_played, relative(it.lastPlayed))
                     : c.getString(R.string.clue_not_played);
-            buttons.add(asleep ? wakeButton() : heroButton(0, R.drawable.clue_ic_play,
+            buttons.add(asleep ? (cantWake() ? offlineButton() : wakeButton()) : heroButton(0, R.drawable.clue_ic_play,
                     c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), "play"));
             buttons.add(heroButton(3, isFavourite(it) ? R.drawable.clue_ic_star : R.drawable.clue_ic_star_outline,
                     c.getString(R.string.clue_legend_favourite), "fav"));
@@ -917,6 +941,16 @@ public final class LauncherHome {
         return heroButton(0, R.drawable.clue_ic_power, c.getString(waking ? R.string.clue_waking_pc : R.string.clue_wake_pc, pcName), "play");
     }
 
+    // In place of Wake when the PC can't be woken from here: shown, never focused or pressed
+    private Button offlineButton() {
+        Button b = heroButton(0, R.drawable.clue_ic_power, c.getString(R.string.clue_gp_offline), "offline");
+        b.setEnabled(false);
+        b.setFocusable(false);
+        b.setAlpha(0.4f);
+        b.setElevation(0);
+        return b;
+    }
+
     private void heroAction(String act) {
         Item it = heroItem;
         if (it == null) {
@@ -946,7 +980,7 @@ public final class LauncherHome {
                 : ClueUi.round(ClueUi.alpha(ClueUi.ACCENT, 0.16f), r, 0, 0));
         if (dot) {
             View d = new View(c);
-            d.setBackground(ClueUi.round(asleep ? ClueUi.TEXT_DIM : ClueUi.ONLINE, ClueUi.dpf(c, 4), 0, 0));
+            d.setBackground(ClueUi.round(cantWake() ? ClueUi.DANGER : asleep ? ClueUi.TEXT_DIM : ClueUi.ONLINE, ClueUi.dpf(c, 4), 0, 0));
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(8), dp(8));
             dl.rightMargin = dp(6);
             ch.addView(d, dl);
@@ -1826,18 +1860,18 @@ public final class LauncherHome {
                 }
             }), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         } else if (f != null && libCovers.contains(f)) {
-            legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(asleep ? R.string.clue_legend_wake
+            legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(asleep ? asleepLegend()
                     : it != null && it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), click));
         } else if (f != null && libPills.contains(f)) {
             legend.set(lb, rb, x, new ClueLegend.Hint("A", c.getString(R.string.clue_legend_filter), click));
         } else if (f != null && shelfOf(f) != null && it != null) {
-            int a = asleep ? R.string.clue_legend_wake : it.running ? R.string.clue_legend_resume
+            int a = asleep ? asleepLegend() : it.running ? R.string.clue_legend_resume
                     : it.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (f != null && isInside(f, heroBody) && heroItem != null) {
             Object act = f.getTag();
             int a = "fav".equals(act) ? R.string.clue_legend_favourite
-                    : asleep ? R.string.clue_legend_wake : heroItem.running ? R.string.clue_legend_resume
+                    : asleep ? asleepLegend() : heroItem.running ? R.string.clue_legend_resume
                     : heroItem.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (tab != TopBar.HOME) {
@@ -1922,16 +1956,18 @@ public final class LauncherHome {
     /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings). */
     private void itemMenu(Item it, View anchor) {
         List<MenuRow> rows = new ArrayList<>();
-        rows.add(new MenuRow(asleep ? R.drawable.clue_ic_power : R.drawable.clue_ic_play_circle,
-                asleep ? c.getString(R.string.clue_wake_pc, pcName) : c.getString(it.kind == KIND_MODE
-                        ? R.string.clue_legend_launch : it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), null,
-                () -> {
-                    if (asleep) {
-                        host.wake();
-                    } else {
-                        host.play(it);
-                    }
-                }));
+        if (!cantWake()) { // nothing to start or wake while the PC can't be woken from here
+            rows.add(new MenuRow(asleep ? R.drawable.clue_ic_power : R.drawable.clue_ic_play_circle,
+                    asleep ? c.getString(R.string.clue_wake_pc, pcName) : c.getString(it.kind == KIND_MODE
+                            ? R.string.clue_legend_launch : it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), null,
+                    () -> {
+                        if (asleep) {
+                            host.wake();
+                        } else {
+                            host.play(it);
+                        }
+                    }));
+        }
         if (it.kind == KIND_MODE) {
             rows.add(new MenuRow(R.drawable.clue_ic_tune, c.getString(R.string.clue_menu_stream_settings),
                     c.getString(R.string.clue_menu_for_this_mode), () -> host.openPage(it, anchor)));
