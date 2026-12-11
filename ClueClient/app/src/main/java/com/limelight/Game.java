@@ -236,6 +236,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public static final String EXTRA_HTTPS_PORT = "HttpsPort";
     public static final String EXTRA_APP_NAME = "AppName";
     public static final String EXTRA_APP_ID = "AppId";
+    // CLUE: the launch mode being streamed (LaunchModes.*_ID), 0 for a game
+    public static final String EXTRA_APP_MODE = "com.clue.APP_MODE";
     public static final String EXTRA_UNIQUEID = "UniqueId";
     public static final String EXTRA_PC_UUID = "UUID";
     public static final String EXTRA_PC_NAME = "PcName";
@@ -3597,6 +3599,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     public int clueAppId() {
         return app != null ? app.getAppId() : StreamConfiguration.INVALID_APP_ID;
+    }
+
+    /** The launch mode being streamed (LaunchModes.*_ID), or 0 for a game. */
+    public int clueModeId() {
+        int mode = getIntent().getIntExtra(EXTRA_APP_MODE, 0);
+        return mode != 0 ? mode : com.limelight.ui.LaunchModes.isModeId(clueAppId()) ? clueAppId() : 0;
     }
 
     /** The quick menu header's live line: "PC · 1904p · 165 FPS · AV1 · 1:24:07". */

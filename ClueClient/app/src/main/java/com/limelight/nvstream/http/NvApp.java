@@ -7,6 +7,8 @@ public class NvApp {
     private int appId;
     private boolean initialized;
     private boolean hdrSupported;
+    // CLUE: the host's UUID for the app (empty when the host sends none); see LaunchModes.modeOf
+    private String uuid = "";
     
     public NvApp() {}
     
@@ -36,6 +38,14 @@ public class NvApp {
     
     public void setHdrSupported(boolean hdrSupported) {
         this.hdrSupported = hdrSupported;
+    }
+
+    public void setUuid(String uuid) {
+        this.uuid = uuid != null ? uuid.trim() : "";
+    }
+
+    public String getUuid() {
+        return this.uuid;
     }
     
     public String getAppName() {

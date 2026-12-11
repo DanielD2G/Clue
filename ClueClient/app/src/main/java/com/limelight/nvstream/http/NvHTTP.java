@@ -661,6 +661,9 @@ public class NvHTTP {
                     app.setAppId(xpp.getText());
                 } else if (currentTag.peek().equals("IsHdrSupported")) {
                     app.setHdrSupported(xpp.getText().equals("1"));
+                } else if (currentTag.peek().equals("UUID")) {
+                    // CLUE: hosts that cannot fix an app's ID mark launch modes by UUID (LaunchModes)
+                    app.setUuid(xpp.getText());
                 }
                 break;
             }

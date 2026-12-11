@@ -246,10 +246,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
         final String app = game.clueAppName();
 
         // Header: what is streaming
-        int appId = game.clueAppId();
-        if (appId == com.limelight.ui.LaunchModes.XBOX_ID) {
+        int launchMode = game.clueModeId();
+        if (launchMode == com.limelight.ui.LaunchModes.XBOX_ID) {
             panel.setHeader(panel.artGradient(0xFF1D9A1D, 0xFF0B4F0B), R.drawable.clue_home_ic_xbox, app, game::clueSessionLine);
-        } else if (com.limelight.ui.LaunchModes.isModeId(appId)) {
+        } else if (launchMode != 0) {
             panel.setHeader(panel.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, app, game::clueSessionLine);
         } else {
             panel.setHeader(panel.artGradient(0xFF2A3038, 0xFF15181D), R.drawable.clue_ic_play, app, game::clueSessionLine);

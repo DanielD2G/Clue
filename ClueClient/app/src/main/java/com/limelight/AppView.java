@@ -605,16 +605,17 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 NvApp desktop = null, secondScreen = null, mirror = null, xbox = null;
                 List<NvApp> appList = new ArrayList<>();
                 for (NvApp app : fullAppList) {
-                    if (app.getAppId() == LaunchModes.DESKTOP_ID) {
+                    int mode = LaunchModes.modeOf(app);
+                    if (mode == LaunchModes.DESKTOP_ID) {
                         desktop = app;
                     }
-                    else if (app.getAppId() == LaunchModes.SECOND_SCREEN_ID) {
+                    else if (mode == LaunchModes.SECOND_SCREEN_ID) {
                         secondScreen = app;
                     }
-                    else if (app.getAppId() == LaunchModes.MIRROR_ID) {
+                    else if (mode == LaunchModes.MIRROR_ID) {
                         mirror = app;
                     }
-                    else if (app.getAppId() == LaunchModes.XBOX_ID) {
+                    else if (mode == LaunchModes.XBOX_ID) {
                         xbox = app;
                     }
                     else {
@@ -740,11 +741,25 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }).start();
     }
 
-    private String runningAppName(int appId) {
+    // CLUE: the launch mode a host app ID is: a ClueHost mode ID, or the app this host marked as one by UUID
+    private int modeOfAppId(int appId) {
         if (LaunchModes.isModeId(appId)) {
-            return getString(appId == LaunchModes.DESKTOP_ID ? R.string.clue_mode_desktop :
-                    appId == LaunchModes.SECOND_SCREEN_ID ? R.string.clue_mode_second_screen :
-                    appId == LaunchModes.XBOX_ID ? R.string.clue_mode_xbox : R.string.clue_mode_mirror);
+            return appId;
+        }
+        for (NvApp m : new NvApp[]{desktopMode, secondScreenMode, mirrorMode, xboxMode}) {
+            if (m != null && m.getAppId() == appId) {
+                return LaunchModes.modeOf(m);
+            }
+        }
+        return 0;
+    }
+
+    private String runningAppName(int appId) {
+        int mode = modeOfAppId(appId);
+        if (mode != 0) {
+            return getString(mode == LaunchModes.DESKTOP_ID ? R.string.clue_mode_desktop :
+                    mode == LaunchModes.SECOND_SCREEN_ID ? R.string.clue_mode_second_screen :
+                    mode == LaunchModes.XBOX_ID ? R.string.clue_mode_xbox : R.string.clue_mode_mirror);
         }
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
