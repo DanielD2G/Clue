@@ -29,7 +29,6 @@ import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
@@ -70,7 +69,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // CLUE: the PC is unreachable (asleep or off), and a wake was sent
     private boolean pcAsleep, pcWaking;
     private boolean sleepPermitted;
-    private SharedPreferences launcherPrefs;
+    private com.clue.launcher.LauncherStore store; // CLUE: what the launcher keeps for this PC
     private AppGridAdapter appGridAdapter;
     private String uuidString;
     private ShortcutHelper shortcutHelper;
@@ -345,10 +344,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         showHiddenApps = getIntent().getBooleanExtra(SHOW_HIDDEN_APPS_EXTRA, false);
         uuidString = getIntent().getStringExtra(UUID_EXTRA);
 
-        SharedPreferences hiddenAppsPrefs = getSharedPreferences(HIDDEN_APPS_PREF_FILENAME, MODE_PRIVATE);
-        for (String hiddenAppIdStr : hiddenAppsPrefs.getStringSet(uuidString, new HashSet<String>())) {
-            hiddenAppIds.add(Integer.parseInt(hiddenAppIdStr));
-        }
+        // CLUE: favourites, play history, searches and hidden apps, in the same files as before
+        store = new com.clue.launcher.LauncherStore(getSharedPreferences(LAUNCHER_PREFS, MODE_PRIVATE),
+                getSharedPreferences(HIDDEN_APPS_PREF_FILENAME, MODE_PRIVATE), uuidString);
+        hiddenAppIds.addAll(store.hiddenAppIds());
 
         String computerName = getIntent().getStringExtra(NAME_EXTRA);
 
@@ -371,16 +370,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private void updateHiddenApps(boolean hideImmediately) {
-        HashSet<String> hiddenAppIdStringSet = new HashSet<>();
-
-        for (Integer hiddenAppId : hiddenAppIds) {
-            hiddenAppIdStringSet.add(hiddenAppId.toString());
-        }
-
-        getSharedPreferences(HIDDEN_APPS_PREF_FILENAME, MODE_PRIVATE)
-                .edit()
-                .putStringSet(uuidString, hiddenAppIdStringSet)
-                .apply();
+        store.saveHiddenAppIds(hiddenAppIds); // CLUE: LauncherStore writes the HiddenApps file
 
         appGridAdapter.updateHiddenApps(hiddenAppIds, hideImmediately);
     }
@@ -933,14 +923,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     // CLUE: the redesigned launcher (design/mockups/option-1-v2-topbar.html). LauncherHome lays out
-    // and animates Home and Library; this activity feeds it the host's modes and apps, keeps the
-    // local favourites and history, and runs the actions.
+    // and animates Home and Library; this activity feeds it the host's modes and apps and runs the
+    // actions. LauncherStore keeps the local favourites, history and searches (in ClueLauncher).
     private static final String LAUNCHER_PREFS = "ClueLauncher";
-    private static final int RECENT_MAX = 10;
 
     private void setupLauncher(String computerName) {
         this.computerName = computerName;
-        launcherPrefs = getSharedPreferences(LAUNCHER_PREFS, MODE_PRIVATE);
         home = new com.clue.launcher.LauncherHome(this, launcherRoot, new com.clue.launcher.LauncherHome.Host() {
             @Override
             public void bindArt(com.clue.launcher.LauncherHome.Item it, ImageView art, TextView fallback) {
@@ -1016,14 +1004,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private void setFavourite(com.clue.launcher.LauncherHome.Item it, boolean favourite) {
-        java.util.Set<String> favs = new HashSet<>(favourites());
-        if (favourite) {
-            favs.add(it.key());
-        }
-        else {
-            favs.remove(it.key());
-        }
-        launcherPrefs.edit().putStringSet("fav:" + uuidString, favs).apply();
+        store.setFavourite(it.key(), favourite);
         refreshHome();
     }
 
@@ -1037,40 +1018,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
             updateHiddenApps(true);
         }
-    }
-
-    private java.util.Set<String> favourites() {
-        return launcherPrefs.getStringSet("fav:" + uuidString, new HashSet<String>());
-    }
-
-    // Local play history: "key=when" entries, newest first
-    private java.util.Map<String, Long> history() {
-        java.util.Map<String, Long> out = new java.util.LinkedHashMap<>();
-        String raw = launcherPrefs.getString("recent:" + uuidString, "");
-        for (String entry : raw.split(",")) {
-            int eq = entry.indexOf('=');
-            if (eq > 0) {
-                try {
-                    out.put(entry.substring(0, eq), Long.parseLong(entry.substring(eq + 1)));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        return out;
-    }
-
-    private void recordPlayed(com.clue.launcher.LauncherHome.Item it) {
-        java.util.Map<String, Long> h = history();
-        h.remove(it.key());
-        StringBuilder sb = new StringBuilder(it.key()).append('=').append(System.currentTimeMillis());
-        int n = 1;
-        for (java.util.Map.Entry<String, Long> e : h.entrySet()) {
-            if (n++ >= RECENT_MAX * 2) {
-                break;
-            }
-            sb.append(',').append(e.getKey()).append('=').append(e.getValue());
-        }
-        launcherPrefs.edit().putString("recent:" + uuidString, sb.toString()).apply();
     }
 
     private static NvApp appOf(com.clue.launcher.LauncherHome.Item it) {
@@ -1109,7 +1056,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             modes.add(modeItem(mirrorMode, R.string.clue_mode_mirror, R.string.clue_mode_mirror_line,
                     com.clue.launcher.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_mirror));
         }
-        java.util.Map<String, Long> played = history();
+        java.util.Map<String, Long> played = store.history();
         List<com.clue.launcher.LauncherHome.Item> library = new ArrayList<>();
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
@@ -1139,10 +1086,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         }
         java.util.Collections.sort(recent, (a, b) -> Long.compare(b.lastPlayed, a.lastPlayed));
-        if (recent.size() > RECENT_MAX) {
-            recent = new ArrayList<>(recent.subList(0, RECENT_MAX));
+        if (recent.size() > com.clue.launcher.LauncherStore.RECENT_MAX) {
+            recent = new ArrayList<>(recent.subList(0, com.clue.launcher.LauncherStore.RECENT_MAX));
         }
-        home.setItems(modes, recent, library, favourites());
+        home.setItems(modes, recent, library, store.favourites());
     }
 
     private void setPcAsleep(boolean asleep) {
@@ -1203,7 +1150,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         Runnable start = () -> {
             if (it.kind == com.clue.launcher.LauncherHome.KIND_APP) {
-                recordPlayed(it);
+                store.recordPlayed(it.key());
             }
             ServerHelper.doStart(AppView.this, app, computer, managerBinder);
         };
@@ -1353,36 +1300,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
         rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_search, getString(R.string.clue_search_row),
                 getString(R.string.clue_search_row_sub), this::showSearch));
-        for (String q : recentSearches()) {
+        for (String q : store.recentSearches()) {
             rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_history, q,
                     getString(R.string.clue_search_recent), () -> home.setQuery(q)));
         }
         home.menu(anchor, rows, 330);
-    }
-
-    private List<String> recentSearches() {
-        List<String> out = new ArrayList<>();
-        for (String q : launcherPrefs.getString("searches", "").split("\n")) {
-            if (!q.isEmpty()) {
-                out.add(q);
-            }
-        }
-        return out;
-    }
-
-    private void rememberSearch(String q) {
-        q = q.trim();
-        if (q.isEmpty()) {
-            return;
-        }
-        List<String> list = recentSearches();
-        list.remove(q);
-        list.add(0, q);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < list.size() && i < 3; i++) {
-            sb.append(i > 0 ? "\n" : "").append(list.get(i));
-        }
-        launcherPrefs.edit().putString("searches", sb.toString()).apply();
     }
 
     private void showSearch() {
@@ -1423,7 +1345,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return true;
         });
         dialog.setOnDismissListener(d -> {
-            rememberSearch(home.query());
+            store.rememberSearch(home.query());
             home.focusContent();
         });
 
