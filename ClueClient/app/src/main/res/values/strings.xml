@@ -12,8 +12,9 @@
     <string name="help_loading_msg">Loading help page…</string>
 
     <!-- Network test strings -->
-    <!-- CLUE: no screen offers these two since PcView's old PC menu went; the PCs page is to offer
-         them again (ServerHelper.doNetworkTest, and the PC's details dialog) -->
+    <!-- CLUE: no screen offers these two since PcView's old PC menu went: the PCs page's Details
+         shows only the state and address, not the full details (ComputerDetails.toString), and
+         nothing runs ServerHelper.doNetworkTest. The PCs page is to offer them again. -->
     <string name="pcview_menu_test_network" tools:ignore="UnusedResources">Test Network Connection</string>
     <string name="pcview_menu_details" tools:ignore="UnusedResources">View Details</string>
     <string name="nettest_title_waiting">Testing Network Connection</string>
