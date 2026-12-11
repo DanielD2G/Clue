@@ -140,6 +140,8 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: then the knobs measurement scripts pass at launch (am start extras: pacing, presenter,
         // AAudio, async decode, bitrate, codec, fps, photon test, input drops)
         com.clue.measure.MeasurementKnobs.storeFromIntent(this, getIntent());
+        // CLUE: debug builds only, in memory: show the streaming-app update UI with a simulated answer
+        com.clue.net.HostUpdateSimulation.readFrom(getIntent());
 
         // Set default preferences if we've never been run
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
@@ -764,6 +766,10 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         }
         p.inGame = d.runningGameId != 0;
         p.canSleep = pcsCanSleep.contains(d.uuid);
+        // CLUE: the PC's streaming-app update, when the host offers this device one
+        com.clue.net.HostUpdate update = com.clue.net.HostUpdate.known(d.uuid);
+        p.updateLine = com.clue.launcher.HostUpdateDialogs.line(this, update);
+        p.updateSub = update != null ? com.clue.launcher.HostUpdateDialogs.menuSub(this, update) : null;
         return p;
     }
 
@@ -814,6 +820,16 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                             managerBinder.invalidateStateForComputer(d.uuid);
                         }
                     });
+                }
+            }
+
+            @Override
+            public void onUpdate(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    com.clue.launcher.HostUpdateDialogs.open(PcView.this, managerBinder, d, d.runningGameId != 0,
+                            com.clue.launcher.HostUpdateDialogs.runningName(PcView.this, d),
+                            PcView.this::refreshPcsCard);
                 }
             }
 
@@ -872,13 +888,20 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                     } else {
                         pcsCanSleep.remove(d.uuid);
                     }
-                    if (pcsPage != null) {
-                        ComputerDetails now = findComputer(d.uuid);
-                        if (now != null) {
-                            pcsPage.update(toPcsModel(now));
-                        }
-                    }
+                    refreshPcsCard(d.uuid);
                 });
+                // CLUE: and whether its host offers this device an update (asked again each time the page opens)
+                com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, d, true, this::refreshPcsCard);
+            }
+        }
+    }
+
+    // CLUE: repaints one PC's card on the PCs page, when it is open
+    private void refreshPcsCard(String uuid) {
+        if (pcsPage != null) {
+            ComputerDetails now = findComputer(uuid);
+            if (now != null) {
+                pcsPage.update(toPcsModel(now));
             }
         }
     }

@@ -239,6 +239,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     AppView.this.runOnUiThread(() -> {
                         setPcAsleep(false);
                         refreshHostLibrary(); // the host is reachable now
+                        refreshHostUpdate(); // CLUE
                     });
                 }
 
@@ -434,6 +435,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         startComputerUpdates();
         refreshSleepAction(); // CLUE
         refreshHostLibrary(); // CLUE
+        refreshHostUpdate(); // CLUE
     }
 
     @Override
@@ -739,6 +741,25 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         com.clue.launcher.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
     }
 
+    // CLUE: whether the PC's streaming app has an update this device may install (Rubylight's native
+    // API, with Host control): asked off the UI thread once per launch, after the library shows.
+    // Nothing shows for hosts without it, or when the answer is missing.
+    private void refreshHostUpdate() {
+        if (computer == null || managerBinder == null || home == null) {
+            return;
+        }
+        showHostUpdate();
+        com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, computer, false, uuid -> showHostUpdate());
+    }
+
+    private void showHostUpdate() {
+        if (computer == null || home == null) {
+            return;
+        }
+        com.clue.net.HostUpdate u = com.clue.net.HostUpdate.known(computer.uuid);
+        home.setHostUpdate(com.clue.launcher.HostUpdateDialogs.button(this, u), com.clue.launcher.HostUpdateDialogs.line(this, u));
+    }
+
     // CLUE: what the host's own library says about each game (Rubylight's native API): its store,
     // whether it is installed, its own cover, and when it was last played, so Continue also lists
     // games started on the PC or from another client. Empty for hosts without the native API.
@@ -982,6 +1003,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void wake() {
                 wakePc();
+            }
+
+            @Override
+            public void updateHost() {
+                if (computer != null) {
+                    int running = computer.runningGameId;
+                    com.clue.launcher.HostUpdateDialogs.open(AppView.this, managerBinder, computer, running != 0,
+                            running != 0 ? runningAppName(running) : null, uuid -> showHostUpdate());
+                }
             }
         });
         home.setPc(computerName, false, false);

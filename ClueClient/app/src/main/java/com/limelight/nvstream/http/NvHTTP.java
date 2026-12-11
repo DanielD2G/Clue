@@ -783,6 +783,37 @@ public class NvHTTP {
         return body.byteStream();
     }
 
+    /**
+     * CLUE: one request to Rubylight's native API ({@code /api/native/v1/<path>}, the same HTTPS
+     * port and paired certificate as {@link #getNativeLibrary}): GET, or POST with an empty body.
+     * Returns the status and the raw body, at most 64 KiB; parsing is the caller's
+     * ({@code com.clue.net.HostUpdate}). Throws only when the host could not be asked.
+     */
+    public com.clue.net.HostUpdateFollower.Answer nativeApi(boolean post, String path) throws IOException {
+        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("api/native/v1/" + path)
+                .addQueryParameter("uniqueid", uniqueId)
+                .addQueryParameter("uuid", UUID.randomUUID().toString())
+                .build();
+        Request.Builder request = new Request.Builder().url(url);
+        if (post) {
+            request.post(okhttp3.RequestBody.create(new byte[0], null));
+        } else {
+            request.get();
+        }
+        try (Response response = performAndroidTlsHack(httpClientShortConnectTimeout)
+                .newCall(request.build()).execute()) {
+            ResponseBody body = response.body();
+            String text = null;
+            if (body != null) {
+                okio.BufferedSource source = body.source();
+                source.request(64 * 1024);
+                long n = Math.min(source.getBuffer().size(), 64 * 1024);
+                text = source.getBuffer().readString(n, java.nio.charset.StandardCharsets.UTF_8);
+            }
+            return new com.clue.net.HostUpdateFollower.Answer(response.code(), text);
+        }
+    }
+
     public String getAppListRaw() throws IOException {
         return openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), "applist");
     }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: updating the PC's streaming app from Clue (com.clue.net.HostUpdate). Offered only where
+     the host lists "update" in its native capabilities and gives this device Host control. The UI
+     never names the host software: it is "the PC's streaming app". -->
+<resources>
+    <!-- The PC card's line and the Home button or chip -->
+    <string name="clue_update_line_available">Update %1$s available</string>
+    <string name="clue_update_line_progress">Updating to %1$s…</string>
+    <string name="clue_update_line_failed">Update failed</string>
+    <string name="clue_update_button">Update to %1$s</string>
+
+    <!-- The PC card's menu entry -->
+    <string name="clue_update_menu">Update streaming app</string>
+    <string name="clue_update_menu_version">Version %1$s</string>
+
+    <!-- The confirm -->
+    <string name="clue_update_title">Update the streaming app on %1$s to %2$s?</string>
+    <string name="clue_update_text">The PC’s streaming app restarts to install it. A stream from this device ends, and the update waits for streams from other devices.</string>
+    <string name="clue_update_text_game">%1$s is running on %2$s. Updating closes it, and unsaved progress may be lost.</string>
+    <string name="clue_update_text_game_unknown">A game is running on %1$s. Updating closes it, and unsaved progress may be lost.</string>
+    <string name="clue_update_action">Update</string>
+
+    <!-- Progress and results -->
+    <string name="clue_update_asking">Asking the PC…</string>
+    <string name="clue_update_hide">Hide</string>
+    <string name="clue_update_started_title">Updating %1$s</string>
+    <string name="clue_update_started">Installing version %1$s. The PC’s streaming app comes back on its own.</string>
+    <string name="clue_update_waiting">%1$s The update starts once that stream ends.</string>
+    <string name="clue_update_back_title">%1$s is back</string>
+    <string name="clue_update_back">The streaming app now runs version %1$s.</string>
+    <string name="clue_update_failed_title">Couldn’t update %1$s</string>
+    <string name="clue_update_failed">The update failed on the PC.</string>
+    <string name="clue_update_old">The PC came back on version %1$s; the update didn’t install.</string>
+    <string name="clue_update_timeout">The PC didn’t come back with version %1$s in time.</string>
+    <string name="clue_update_nothing">The PC has no update to install.</string>
+    <string name="clue_update_unreachable">The PC didn’t answer.</string>
+    <string name="clue_update_refused">The PC refused the update.</string>
+
+    <!-- The debug-build simulation (HostUpdateSimulation) -->
+    <string name="clue_update_simulated_title">Simulated: %1$s</string>
+    <string name="clue_update_simulated_done">Simulated: nothing was sent to the PC.</string>
+</resources>
