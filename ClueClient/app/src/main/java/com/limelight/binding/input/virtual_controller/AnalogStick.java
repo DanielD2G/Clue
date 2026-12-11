@@ -10,6 +10,8 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.MotionEvent;
 
+import com.clue.ui.ClueOscStyle;
+
 import java.util.ArrayList;
 import java.util.List;
 

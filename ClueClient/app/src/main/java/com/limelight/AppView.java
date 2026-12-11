@@ -16,7 +16,7 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.clue.launcher.HostPicker;
-import com.limelight.ui.LaunchModes;
+import com.clue.net.LaunchModes;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -761,7 +761,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // CLUE: what the host's own library says about each game (Rubylight's native API): its store,
     // whether it is installed, its own cover, and when it was last played, so Continue also lists
     // games started on the PC or from another client. Empty for hosts without the native API.
-    private com.limelight.nvstream.http.NativeLibrary hostLibrary = com.limelight.nvstream.http.NativeLibrary.EMPTY;
+    private com.clue.net.NativeLibrary hostLibrary = com.clue.net.NativeLibrary.EMPTY;
     private long hostLibraryAt;
 
     private void refreshHostLibrary() {
@@ -775,7 +775,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         hostLibraryAt = now;
         new Thread(() -> {
-            com.limelight.nvstream.http.NativeLibrary library;
+            com.clue.net.NativeLibrary library;
             try {
                 library = newHostConnection().getNativeLibrary();
             } catch (Exception e) {
@@ -798,14 +798,14 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     for (int i = 0; i < appGridAdapter.getCount(); i++) {
                         NvApp app = ((AppObject) appGridAdapter.getItem(i)).app;
                         uuids.add(app.getUuid());
-                        com.limelight.nvstream.http.NativeLibrary.Game g = library.get(app.getUuid());
+                        com.clue.net.NativeLibrary.Game g = library.get(app.getUuid());
                         if (g != null && BuildConfig.DEBUG) {
                             LimeLog.info("Host library: " + app.getAppName() + " store=" + g.storeSource
                                     + " installed=" + g.installed + " cover=" + g.coverPath);
                         }
                     }
                 }
-                com.limelight.grid.assets.NativeCovers.update(computer.uuid, uuids, library);
+                com.clue.net.NativeCovers.update(computer.uuid, uuids, library);
                 refreshHome();
             });
         }).start();
@@ -1118,7 +1118,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         app.app.getAppId(), app, com.clue.ui.AppNames.display(app.app.getAppName()));
                 it.running = app.isRunning;
                 it.hidden = app.isHidden;
-                com.limelight.nvstream.http.NativeLibrary.Game onHost = hostLibrary.get(app.app.getUuid());
+                com.clue.net.NativeLibrary.Game onHost = hostLibrary.get(app.app.getUuid());
                 if (onHost != null) {
                     // The host names it "Microsoft Store and Xbox", too long for a cover's badge
                     it.store = "microsoft".equals(onHost.storeSource) ? "Xbox" : onHost.storeName;

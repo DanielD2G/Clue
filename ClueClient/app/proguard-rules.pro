@@ -3,10 +3,10 @@
 
 # Our code
 # CLUE: game menu custom shortcuts (Gson + VK_* lookup by reflection), as in Artemis
--keep class com.limelight.utils.KeyMapper {*;}
--keep class com.limelight.utils.KeyConfigHelper {*;}
--keep class com.limelight.utils.KeyConfigHelper$ShortcutFile {*;}
--keep class com.limelight.utils.KeyConfigHelper$Shortcut {*;}
+-keep class com.clue.menu.KeyMapper {*;}
+-keep class com.clue.menu.KeyConfigHelper {*;}
+-keep class com.clue.menu.KeyConfigHelper$ShortcutFile {*;}
+-keep class com.clue.menu.KeyConfigHelper$Shortcut {*;}
 
 # Moonlight common
 -keep class com.limelight.nvstream.jni.* {*;}

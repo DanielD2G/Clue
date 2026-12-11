@@ -1,4 +1,4 @@
-package com.limelight.utils;
+package com.clue.menu;
 
 // CLUE: copied from Artemis (ClassicOldSong/moonlight-android, GPL-3.0); its unused write helpers are removed
 

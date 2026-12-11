@@ -46,6 +46,7 @@ import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
 import com.limelight.utils.Vector2d;
+import com.clue.menu.GameInputDevice;
 
 
 import java.lang.reflect.InvocationTargetException;

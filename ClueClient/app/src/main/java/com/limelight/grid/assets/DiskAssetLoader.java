@@ -9,6 +9,7 @@ import android.os.Build;
 
 import com.limelight.LimeLog;
 import com.limelight.utils.CacheHelper;
+import com.clue.net.NativeCovers;
 
 import java.io.File;
 import java.io.IOException;

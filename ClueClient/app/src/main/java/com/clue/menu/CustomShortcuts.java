@@ -7,9 +7,9 @@ import android.text.TextUtils;
 import android.widget.Toast;
 
 import com.limelight.R;
-import com.limelight.utils.FileUriUtils;
-import com.limelight.utils.KeyConfigHelper;
-import com.limelight.utils.KeyMapper;
+import com.clue.menu.FileUriUtils;
+import com.clue.menu.KeyConfigHelper;
+import com.clue.menu.KeyMapper;
 
 import java.lang.reflect.Field;
 import java.util.List;

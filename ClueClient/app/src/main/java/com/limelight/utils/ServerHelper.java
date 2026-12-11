@@ -61,7 +61,7 @@ public class ServerHelper {
         intent.putExtra(Game.EXTRA_APP_NAME, app.getAppName());
         intent.putExtra(Game.EXTRA_APP_ID, app.getAppId());
         // CLUE: the launch mode this app is (0 for a game), however the host marks it
-        intent.putExtra(Game.EXTRA_APP_MODE, com.limelight.ui.LaunchModes.modeOf(app));
+        intent.putExtra(Game.EXTRA_APP_MODE, com.clue.net.LaunchModes.modeOf(app));
         intent.putExtra(Game.EXTRA_APP_HDR, app.isHdrSupported());
         intent.putExtra(Game.EXTRA_UNIQUEID, managerBinder.getUniqueId());
         intent.putExtra(Game.EXTRA_PC_UUID, computer.uuid);
