@@ -107,6 +107,11 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         setLayoutId(getLayoutIdForPreferences(prefs));
     }
 
+    // CLUE: loads an app's box art for the redesigned launcher (the name shows when there is none)
+    public void loadArt(com.limelight.nvstream.http.NvApp app, ImageView imgView, TextView txtView) {
+        loader.populateImageView(app, imgView, txtView);
+    }
+
     // CLUE: launcher search. Rebuilds the visible list from all apps; empty shows everything.
     public void setFilter(String newFilter) {
         filter = newFilter == null ? "" : newFilter.trim().toLowerCase();
