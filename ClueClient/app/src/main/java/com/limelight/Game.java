@@ -11,8 +11,8 @@ import com.limelight.binding.input.touch.AbsoluteTouchContext;
 import com.limelight.binding.input.touch.RelativeTouchContext;
 import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.touch.TouchContext;
-import com.limelight.binding.input.touch.TrackpadContext; // CLUE
-import com.limelight.utils.MouseModeOption; // CLUE
+import com.clue.input.TrackpadContext; // CLUE
+import com.clue.input.MouseModeOption; // CLUE
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
