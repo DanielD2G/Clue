@@ -30,11 +30,11 @@ public final class AppNames {
 
     private static boolean isPadding(char ch) {
         switch (ch) {
-            case '​': // zero-width space
-            case '‌': // zero-width non-joiner
-            case '‍': // zero-width joiner
-            case '⁠': // word joiner
-            case '﻿': // zero-width no-break space
+            case '\u200B': // zero-width space
+            case '\u200C': // zero-width non-joiner
+            case '\u200D': // zero-width joiner
+            case '\u2060': // word joiner
+            case '\uFEFF': // zero-width no-break space
                 return true;
             default:
                 return Character.isWhitespace(ch) || Character.isSpaceChar(ch);
