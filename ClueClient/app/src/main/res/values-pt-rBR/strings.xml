@@ -2,8 +2,6 @@
 <resources>
     <string name="summary_enable_hdr">Transmita HDR quando o jogo e a GPU do PC suportarem. O HDR requer uma GPU da série GTX 1000 ou posterior.</string>
     <string name="summary_checkbox_vibrate_osc">Vibra seu dispositivo para emular rumble nos controles de tela</string>
-    <string name="pcview_menu_header_offline">Indisponível</string>
-    <string name="pcview_menu_header_unknown">Atualizando</string>
     <string name="title_checkbox_disable_warnings">Desabilitar mensagens de alerta</string>
     <string name="title_checkbox_enable_pip">Habilitar modo Picture-in-Picture</string>
     <string name="dialog_text_reset_osc">Tem certeza de que deseja excluir o layout salvo dos controles de tela\?</string>
@@ -47,15 +45,10 @@
     <string name="scut_pc_not_found">PC não encontrado</string>
     <string name="scut_invalid_uuid">O PC informado não é válido</string>
     <string name="scut_invalid_app_id">O aplicativo informado não é válido</string>
-    <string name="pcview_menu_header_online">Disponível</string>
-    <string name="pcview_menu_app_list">Ver Todos os Jogos</string>
-    <string name="pcview_menu_delete_pc">Deletar PC</string>
     <string name="pcview_menu_test_network">Testar Conexão com a Internet</string>
     <string name="pcview_menu_details">Ver Detalhes</string>
     <string name="nettest_title_waiting">Testando a Conexão com a Internet</string>
     <string name="nettest_title_done">Teste de Internet Completo</string>
-    <string name="pcview_menu_pair_pc">Parear com o PC</string>
-    <string name="pcview_menu_send_wol">Enviar Wake-On-LAN</string>
     <string name="nettest_text_waiting">O Clue está testando a sua conexão de internet para determinar se alguma das portas requeridas estão bloqueadas.\n\nIsso pode levar alguns segundos…</string>
     <string name="nettest_text_inconclusive">O teste de rede não pôde ser executado porque nenhum dos servidores de teste de conexão do Moonlight estava acessível. Verifique sua conexão com a Internet ou tente novamente mais tarde.</string>
     <string name="nettest_text_failure">A conexão de rede atual do seu dispositivo parece estar bloqueando o Clue. A transmissão pela Internet pode não funcionar enquanto estiver conectado a esta rede.
@@ -82,7 +75,6 @@
     <string name="lost_connection">Conexão perdida com o PC</string>
     <string name="title_details">Detalhes</string>
     <string name="help">Ajuda</string>
-    <string name="delete_pc_msg">Tem certeza de que deseja excluir este PC\?</string>
     <string name="slow_connection_msg">Conexão lenta com o PC
 \nReduza sua taxa de bits</string>
     <string name="poor_connection_msg">Conexão ruim com o PC</string>
@@ -193,5 +185,4 @@
     <string name="summary_analog_scrolling">Selecciona um stick analógico para fazer scroll quando a emulação de rato está ativada</string>
     <string name="error_code_prefix">Código de erro:</string>
     <string name="fps_suffix_fps">FPS</string>
-    <string name="pcview_menu_eol">Fim do serviço NVIDIA GameStream</string>
 </resources>

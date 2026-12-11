@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">Подивитися перелік застосунків</string>
-    <string name="pcview_menu_pair_pc">Створити пару з пристроєм</string>
-    <string name="pcview_menu_send_wol">Надіслати запит Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Видалити пристрій</string>
     <!-- Pair messages -->
     <string name="pairing">Створення пари…</string>
     <string name="pair_pc_offline">Пристрій вимкнений або знаходиться поза мережею</string>
@@ -118,8 +113,6 @@
     <string name="applist_menu_details">Переглянути деталі</string>
     <string name="applist_menu_scut">Створити ярлик</string>
     <string name="category_input_settings">Налаштування введення</string>
-    <string name="delete_pc_msg">Ви впевнені що хочете видалити цей пристрій\?</string>
-    <string name="pcview_menu_details">Переглянути деталі</string>
     <string name="poor_connection_msg">Слабке з\'єднання з пристроєм</string>
     <string name="title_details">Деталі</string>
     <string name="title_enable_perf_overlay">Увімкнути відображення статистики</string>
@@ -171,11 +164,9 @@
     <string name="nettest_text_waiting">Clue перевіряє ваше мережеве з’єднання, щоб визначити, чи заблоковані необхідні порти.
 \n
 \nЦе може зайняти кілька секунд…</string>
-    <string name="nettest_title_waiting">Перевіряємо з\'єднання</string>
+    <string name="pcview_menu_details">Переглянути деталі</string>
     <string name="pcview_menu_test_network">Перевірити мережеве з\'єднання</string>
-    <string name="pcview_menu_header_unknown">Оновлення</string>
-    <string name="pcview_menu_header_offline">Поза мережею</string>
-    <string name="pcview_menu_header_online">В мережі</string>
+    <string name="nettest_title_waiting">Перевіряємо з\'єднання</string>
     <!-- Array strings -->
     <string name="videoformat_auto">Автоматичний (рекомендовано)</string>
     <string name="videoformat_hevcalways">Використовувати HEVC</string>
@@ -224,5 +215,4 @@
     <string name="summary_checkbox_gamepad_motion_fallback">Використовує вбудовані датчики руху вашого пристрою, якщо датчики геймпада не підтримуються підключеним геймпадом або вашою версією Android.
 \nПримітка. Якщо ввімкнути цей параметр, ваш геймпад може відображатися як контролер PlayStation на хості.</string>
     <string name="toast_controller_type_changed">Тип геймпада може бути змінений через емуляцію датчика руху</string>
-    <string name="pcview_menu_eol">Закриття сервісів NVIDIA GameStream</string>
 </resources>

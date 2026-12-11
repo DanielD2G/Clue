@@ -70,7 +70,6 @@
     <string name="poor_connection_msg">Dårlig tilknytning til PC</string>
     <string name="slow_connection_msg">Vis tilkobling til PC
 \nReduser bitraten din</string>
-    <string name="delete_pc_msg">Er du sikker på at du vil slette denne PC-en\?</string>
     <string name="help">Hjelp</string>
     <string name="title_details">Detaljer</string>
     <string name="no">Nei</string>
@@ -87,15 +86,9 @@
     <string name="wol_pc_online">Datamaskinen er tilkoblet</string>
     <string name="pair_incorrect_pin">Feil PIN</string>
     <string name="pair_pc_offline">Datamaskinen er frakoblet</string>
-    <string name="nettest_title_waiting">Testing av nettverkstilkobling</string>
     <string name="pcview_menu_details">Vis detaljer</string>
     <string name="pcview_menu_test_network">Test nettverkstilkobling</string>
-    <string name="pcview_menu_delete_pc">Slett PC</string>
-    <string name="pcview_menu_send_wol">Send Wake-On-LAN-forespørsel</string>
-    <string name="pcview_menu_app_list">Vis alle programmer</string>
-    <string name="pcview_menu_header_unknown">Oppdaterer</string>
-    <string name="pcview_menu_header_offline">Frakoblet</string>
-    <string name="pcview_menu_header_online">Tilkoblet</string>
+    <string name="nettest_title_waiting">Testing av nettverkstilkobling</string>
     <string name="help_loading_msg">Laster inn hjelpeside …</string>
     <string name="help_loading_title">Hjelpeviser</string>
     <string name="scut_invalid_app_id">Angitt program er ikke gyldig</string>
@@ -153,7 +146,6 @@
     <string name="nettest_text_waiting">Clue tester din nettverksforbindelse for å fastsette hvorvidt NVIDIA GameStream er blokkert.
 \n
 \nDette kan ta noen sekunder …</string>
-    <string name="pcview_menu_pair_pc">Parr med PC</string>
     <string name="scut_not_paired">PC ikke parret</string>
     <string name="summary_checkbox_flip_face_buttons">Veksler A/B og X/Y-knapper for spillkontrollere, og innstillingskontroller som vises på skjermen</string>
     <string name="text_native_res_dialog">Innebygd oppløsningsmodus støttes ikke offisielt av GeForce Experience, så det vil ikke sette skjermoppløsning for verten på egenhånd. Du vil måtte sette det manuelt inne i spillet.

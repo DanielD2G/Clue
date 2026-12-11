@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pcview_menu_details">விவரங்களைக் காண்க</string>
     <string name="msg_add_pc">கணினியுடன் இணைக்கிறது…</string>
     <string name="title_add_pc">பிசி கைமுறையாக சேர்க்கவும்</string>
     <string name="addpc_fail">குறிப்பிட்ட கணினியுடன் இணைக்க முடியவில்லை. தேவையான துறைமுகங்கள் ஃபயர்வால் மூலம் அனுமதிக்கப்படுவதை உறுதிசெய்க.</string>
@@ -16,15 +15,8 @@
     <string name="scut_invalid_app_id">வழங்கப்பட்ட பயன்பாடு செல்லுபடியாகாது</string>
     <string name="help_loading_title">பார்வையாளருக்கு உதவுங்கள்</string>
     <string name="help_loading_msg">உதவி பக்கத்தை ஏற்றுகிறது…</string>
-    <string name="pcview_menu_header_online">ஆன்லைனில்</string>
-    <string name="pcview_menu_header_offline">இணையமில்லாமல்</string>
-    <string name="pcview_menu_header_unknown">புத்துணர்ச்சி</string>
-    <string name="pcview_menu_app_list">எல்லா பயன்பாடுகளையும் காண்க</string>
-    <string name="pcview_menu_pair_pc">பிசியுடன் இணை</string>
-    <string name="pcview_menu_send_wol">வேக்-ஆன்-லான் கோரிக்கையை அனுப்பவும்</string>
-    <string name="pcview_menu_delete_pc">பிசி நீக்கு</string>
+    <string name="pcview_menu_details">விவரங்களைக் காண்க</string>
     <string name="pcview_menu_test_network">பிணைய இணைப்பை சோதிக்கவும்</string>
-    <string name="pcview_menu_eol">என்விடியா கேம்ச்ட்ரீம் சேவையின் இறுதி</string>
     <string name="nettest_title_waiting">பிணைய இணைப்பை சோதித்தல்</string>
     <string name="nettest_text_waiting">தேவையான துறைமுகங்கள் தடுக்கப்பட்டுள்ளதா என்பதை தீர்மானிக்க மூன்லைட் உங்கள் பிணைய இணைப்பை சோதிக்கிறது.\n\n இதற்கு சில வினாடிகள் ஆகலாம்…</string>
     <string name="nettest_text_success">உங்கள் பிணையம் Clue-ஐத் தடுப்பதாகத் தெரியவில்லை. இணைப்பதில் உங்களுக்கு இன்னும் சிக்கல் இருந்தால், உங்கள் கணினியின் ஃபயர்வால் அமைப்புகளை சரிபார்க்கவும்.\n\n நீங்கள் இணையத்தில் ச்ட்ரீம் செய்ய முயற்சிக்கிறீர்கள் என்றால், உங்கள் கணினியில் மூன்லைட் இணைய ஓச்டிங் கருவியை நிறுவி, உங்கள் கணினியின் இணைய இணைப்பை சரிபார்க்க சேர்க்கப்பட்ட இணைய ச்ட்ரீமிங் சோதனையாளரை இயக்கவும்.</string>
@@ -75,7 +67,6 @@
     <string name="lost_connection">பிசி உடனான இணைப்பு இழந்தது</string>
     <string name="title_details">விவரங்கள்</string>
     <string name="help">உதவி</string>
-    <string name="delete_pc_msg">இந்த கணினியை நீக்க விரும்புகிறீர்களா?</string>
     <string name="slow_connection_msg">பிசிக்கு மெதுவான இணைப்பு\n உங்கள் பிட்ரேட்டைக் குறைக்கவும்</string>
     <string name="poor_connection_msg">பிசிக்கு மோசமான இணைப்பு</string>
     <string name="applist_connect_msg">பிசியுடன் இணைக்கிறது…</string>

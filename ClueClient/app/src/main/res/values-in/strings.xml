@@ -5,13 +5,8 @@
     <string name="scut_invalid_uuid">Komputer yang diberikan tidak valid</string>
     <string name="help_loading_title">Lihat bantuan</string>
     <string name="help_loading_msg">Memuat laman bantuan…</string>
-    <string name="pcview_menu_header_online">Tersedia</string>
-    <string name="pcview_menu_header_offline">Tidak tersedia</string>
-    <string name="pcview_menu_header_unknown">Memuat ulang</string>
-    <string name="pcview_menu_app_list">Lihat semua aplikasi</string>
-    <string name="pcview_menu_pair_pc">Pasangkan dengan komputer</string>
-    <string name="pcview_menu_send_wol">Kirim permintaan Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Hapus komputer</string>
+    <string name="pcview_menu_test_network">Uji koneksi jaringan</string>
+    <string name="pcview_menu_details">Lihat rincian</string>
     <string name="nettest_title_waiting">Menguji koneksi jaringan</string>
     <string name="nettest_text_waiting">Clue sedang menguji koneksi jaringan untuk mencari tahu apakah jalur diblokir.
 \n
@@ -53,14 +48,11 @@
     <string name="no">Tidak</string>
     <string name="lost_connection">Koneksi dengan komputer hilang</string>
     <string name="title_details">Rincian</string>
-    <string name="delete_pc_msg">Apakah Anda yakin ingin menghapus komputer ini\?</string>
     <string name="slow_connection_msg">Koneksi terhadap komputer lambat
 \nKurangi bitrate anda</string>
     <string name="poor_connection_msg">Koneksi dengan komputer buruk</string>
     <string name="scut_deleted_pc">Komputer dihapus</string>
     <string name="scut_invalid_app_id">Aplikasi yang diberikan tidak valid</string>
-    <string name="pcview_menu_test_network">Uji koneksi jaringan</string>
-    <string name="pcview_menu_details">Lihat rincian</string>
     <string name="nettest_title_done">Uji jaringan selesai</string>
     <string name="pairing">Memasang…</string>
     <string name="nettest_text_success">Jaringan Anda sepertinya tidak memblokir Clue. Jika Anda masih mengalami masalah menghubungkan, cek pengaturan firewall komputer Anda.</string>
@@ -74,7 +66,6 @@
 \n
 \nPastikan tidak ada konten yang dilindungi DRM yang terbuka di komputer host Anda. Coba mulai ulang komputer host.</string>
     <string name="help">Bantuan</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream End-of-Service</string>
     <string name="applist_menu_resume">Lanjutkan Sesi</string>
     <string name="applist_menu_quit_and_start">Keluar dari Game Saat Ini dan Mulai</string>
     <string name="applist_menu_quit">Keluar dari Sesi</string>

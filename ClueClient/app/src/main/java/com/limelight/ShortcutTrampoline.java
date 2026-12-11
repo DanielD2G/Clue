@@ -88,8 +88,8 @@ public class ShortcutTrampoline extends Activity {
                                 return;
                             }
 
-                            // CLUE: never wake a PC automatically. A sleeping PC opens the host picker
-                            // instead, where one tap on it sends Wake-on-LAN.
+                            // CLUE: never wake a PC automatically. A sleeping PC opens its own library,
+                            // where one tap on Wake sends Wake-on-LAN.
 
                             if (details.state != ComputerDetails.State.UNKNOWN) {
                                 runOnUiThread(new Runnable() {

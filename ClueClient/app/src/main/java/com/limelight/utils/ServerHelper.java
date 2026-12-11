@@ -89,6 +89,7 @@ public class ServerHelper {
         parent.startActivity(createStartIntent(parent, app, computer, managerBinder));
     }
 
+    // CLUE: no caller since PcView's old PC menu went; the PCs page is to offer it again
     public static void doNetworkTest(final Activity parent) {
         new Thread(new Runnable() {
             @Override

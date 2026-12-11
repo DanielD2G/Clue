@@ -86,7 +86,6 @@
     <string name="applist_connect_msg">Csatlakozás a számítógéphez…</string>
     <string name="poor_connection_msg">Gyenge a kapcsolat a számítógéppel</string>
     <string name="slow_connection_msg">Lassú a kapcsolat a számítógéppel\nCsökkentsd a bitrátát</string>
-    <string name="delete_pc_msg">Biztosan törlöd ezt a számítógépet?</string>
     <string name="help">Súgó</string>
     <string name="title_details">Részletek</string>
     <string name="lost_connection">Megszakadt a kapcsolat a számítógéppel</string>
@@ -135,15 +134,8 @@
     <string name="nettest_title_done">Hálózati kapcsolat tesztelése befejeződött</string>
     <string name="nettest_text_waiting">A Clue teszteli a hálózati kapcsolatot, hogy megállapítsa, nem blokkoltak-e szükséges portokat.\n\nEz eltarthat néhány másodpercig…</string>
     <string name="pcview_menu_test_network">Hálózati kapcsolat tesztelése</string>
-    <string name="nettest_title_waiting">Hálózati kapcsolat tesztelése</string>
     <string name="pcview_menu_details">Részletek megtekintése</string>
-    <string name="pcview_menu_delete_pc">Számítógép törlése</string>
-    <string name="pcview_menu_send_wol">Wake-On-LAN kérés küldése</string>
-    <string name="pcview_menu_pair_pc">Számítógép párosítása</string>
-    <string name="pcview_menu_app_list">Összes alkalmazás megjelenítése</string>
-    <string name="pcview_menu_header_unknown">Újratöltés</string>
-    <string name="pcview_menu_header_offline">Nem elérhető</string>
-    <string name="pcview_menu_header_online">Elérhető</string>
+    <string name="nettest_title_waiting">Hálózati kapcsolat tesztelése</string>
     <string name="help_loading_msg">Súgó betöltés alatt…</string>
     <string name="help_loading_title">Súgó megtekintő</string>
     <string name="scut_invalid_app_id">A kiválasztott alkalmazás nem érvényes</string>
@@ -158,7 +150,6 @@
     <string name="fps_120">120 FPS</string>
     <string name="videoformat_av1always">AV1 előnyben részesítése (Kísérleti)</string>
     <string name="audioconf_71surround">7.1 Térhatású hangzás</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream szolgáltatás vége</string>
     <string name="title_checkbox_gamepad_motion_sensors">Gamepad mozgásérzékelők használatának engedélyezése</string>
     <string name="resolution_720p">720p</string>
     <string name="videoformat_auto">Automatikus (Ajánlott)</string>

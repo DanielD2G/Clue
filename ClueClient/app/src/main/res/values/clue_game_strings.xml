@@ -108,7 +108,6 @@
     <string name="clue_pcs_pair_title">Pair with %1$s</string>
     <string name="clue_pcs_pair_text">Enter this PIN on %1$s.</string>
     <string name="clue_pcs_details_offline">Check that it\'s on and on the same network.</string>
-    <string name="clue_pcs_manage">Manage PCs</string>
     <!-- The short toast when Clue switches to another PC by itself -->
     <string name="clue_pcs_switched_offline">Connected to %1$s: %2$s is offline</string>
     <string name="clue_pcs_switched_asleep">Connected to %1$s: %2$s is asleep</string>

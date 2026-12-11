@@ -7,16 +7,8 @@
     <string name="scut_invalid_app_id">Angiven App är inte giltlig</string>
     <string name="help_loading_title">Hjälpvisare</string>
     <string name="help_loading_msg">Laddar hjälpsida…</string>
-    <string name="pcview_menu_header_online">Online</string>
-    <string name="pcview_menu_header_offline">Offline</string>
-    <string name="pcview_menu_header_unknown">Uppdaterar</string>
-    <string name="pcview_menu_app_list">Visa alla appar</string>
-    <string name="pcview_menu_pair_pc">Para ihop med PC</string>
-    <string name="pcview_menu_send_wol">Skicka begäran om Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Radera PC</string>
     <string name="pcview_menu_test_network">Testa nätverksanslutning</string>
     <string name="pcview_menu_details">Visa detaljer</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream upphör att fungera</string>
     <string name="nettest_title_waiting">Testning av nätverksanslutning</string>
     <string name="nettest_text_waiting">Clue testar din nätverksanslutning för att avgöra om några nödvändiga portar är blockerade.
 \n
@@ -56,7 +48,6 @@
     <string name="lost_connection">Tappade fogning till dator</string>
     <string name="title_details">Detaljer</string>
     <string name="help">Hjälp</string>
-    <string name="delete_pc_msg">Är du säker på att du vill ta bort den här datorn\?</string>
     <string name="slow_connection_msg">Långsam anslutning till datorn
 \nMinska din bithastighet</string>
     <string name="poor_connection_msg">Dålig anslutning till datorn</string>

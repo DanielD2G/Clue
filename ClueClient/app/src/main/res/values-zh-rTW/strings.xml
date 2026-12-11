@@ -9,12 +9,6 @@
     <!-- Help strings -->
     <string name="help_loading_title">說明檢視器</string>
     <string name="help_loading_msg">正在載入說明頁面…</string>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">檢視遊戲清單</string>
-    <string name="pcview_menu_pair_pc"> 和電腦配對 </string>
-    <string name="pcview_menu_send_wol">傳送 Wake-On-LAN 要求</string>
-    <string name="pcview_menu_delete_pc"> 刪除電腦 </string>
-    <string name="pcview_menu_details">檢視詳細資料</string>
     <!-- Pair messages -->
     <string name="pairing">正在配對…</string>
     <string name="pair_pc_offline">電腦已離線</string>
@@ -57,7 +51,6 @@
     <string name="lost_connection">與電腦失去連線</string>
     <string name="title_details">詳細資料</string>
     <string name="help">說明</string>
-    <string name="delete_pc_msg"> 你確定要刪除這台電腦？ </string>
     <string name="slow_connection_msg">與電腦連線過慢
 \n 請降低位元速率</string>
     <string name="poor_connection_msg">與電腦連線不良</string>
@@ -172,11 +165,9 @@
     <string name="nettest_text_waiting">Clue 正在測試您的網路連線以確認必要連接埠是否被封鎖。
 \n
 \n可能需要等待一些時間…</string>
-    <string name="nettest_title_waiting">正在測試網路連線</string>
+    <string name="pcview_menu_details">檢視詳細資料</string>
     <string name="pcview_menu_test_network">測試網路連線</string>
-    <string name="pcview_menu_header_unknown">正在重新整理</string>
-    <string name="pcview_menu_header_offline">離線</string>
-    <string name="pcview_menu_header_online">線上</string>
+    <string name="nettest_title_waiting">正在測試網路連線</string>
     <string name="resolution_prefix_native_fullscreen">原生全螢幕</string>
     <!-- Array strings -->
     <string name="audioconf_stereo">立體聲</string>
@@ -204,7 +195,6 @@
     <string name="title_full_range">強制全範圍視訊 (實驗性)</string>
     <string name="summary_full_range">若您的裝置無法正確地顯示全範圍視訊內容，將會導致淺色區域和深色區域的細節遺失。</string>
     <string name="pair_pairing_help">若您的主機電腦正在執行 Sunshine，請導覽至 Sunshine 網頁 UI 並輸入 PIN 碼。</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream 終止服務</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">原生 FPS 警告</string>
     <string name="category_gamepad_settings">手把設定</string>

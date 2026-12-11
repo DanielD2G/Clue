@@ -52,8 +52,6 @@ public class StreamSettings extends Activity {
     private SettingsFragment fragment;
     private Object backCallback;
 
-    // CLUE: PcView still reads this from the old rail's Library entry
-    public static final String EXTRA_LAUNCHER_TAB = "com.clue.LAUNCHER_TAB";
     /**
      * CLUE: the launcher contract. Settings finishes with RESULT_OK and this extra set to the tab
      * the launcher should show, {@code com.clue.launcher.TopBar.HOME} or {@code TopBar.LIBRARY} (Home or

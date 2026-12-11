@@ -6,7 +6,6 @@
     <color name="clue_launcher_text_dim">#FF9AA3AF</color>
 
     <dimen name="clue_launcher_bar_height">72dp</dimen>
-    <dimen name="clue_launcher_card_radius">14dp</dimen>
 
     <style name="ClueLauncherAction">
         <item name="android:stateListAnimator">@animator/clue_press</item>

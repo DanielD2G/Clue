@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: app tile for the launcher row (DroidDeck home tile): box art cropped into the art area,
-     a status badge on it, then the name and a subtitle. CoverCarousel sets its size and rounded clip;
-     the name, subtitle and badge are filled through LauncherUi.bindTile(). -->
+     a status badge on it, then the name and a subtitle. AppView's AppGridAdapter names it as its tile. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="@dimen/clue_home_tile_width"
     android:layout_height="@dimen/clue_home_tile_height"

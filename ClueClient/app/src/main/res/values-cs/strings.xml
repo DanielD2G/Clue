@@ -15,6 +15,8 @@
     <string name="nettest_text_waiting">Clue testuje vaše síťové připojení, aby zjistil, jestli je NVIDIA GameStream zablokován.
 \n
 \nTo může chvilku zabrat…</string>
+    <string name="pcview_menu_test_network">Otestovat připojení k síti</string>
+    <string name="pcview_menu_details">Zobrazit detaily</string>
     <string name="nettest_title_waiting">Testování připojení k síti</string>
     <string name="pairing">Párování…</string>
     <string name="pair_pc_offline">Počítač je offline</string>
@@ -87,15 +89,6 @@
     <string name="audioconf_stereo">Stereo</string>
     <string name="audioconf_51surround">5.1 prostorový zvuk</string>
     <string name="help_loading_msg">Načítání stránky s nápovědou…</string>
-    <string name="pcview_menu_header_online">Online</string>
-    <string name="pcview_menu_header_offline">Offline</string>
-    <string name="pcview_menu_header_unknown">Obnovování</string>
-    <string name="pcview_menu_app_list">Zobrazit všechny aplikace</string>
-    <string name="pcview_menu_pair_pc">Spárovat s PC</string>
-    <string name="pcview_menu_send_wol">Poslat Wake-On-LAN požadavek</string>
-    <string name="pcview_menu_delete_pc">Smazat PC</string>
-    <string name="pcview_menu_test_network">Otestovat připojení k síti</string>
-    <string name="pcview_menu_details">Zobrazit detaily</string>
     <string name="nettest_title_done">Test sítě dokončen</string>
     <string name="nettest_text_inconclusive">Test sítě nemohl být proveden, protože se nezdařilo připoojení k žádným z testovacíh serverů Moonlight. Zkontrolujte své připojení k Internetu, nebo to zkuste znovu později.</string>
     <string name="nettest_text_failure">Současná síť vašeho počítače nejspíš blokuje Clue. Streamování přes Internet nemusí během připojení k této síti fungovat.
@@ -157,7 +150,6 @@
     <string name="wol_waking_msg">Může trvat pár sekund, než se váš počítač probudí. Pokud se tak nestane, ujistěte se, že máte správně nastaveno Wake-On-LAN.</string>
     <string name="wol_fail">Nezdařilo se odeslat Wake-On-LAN pakety</string>
     <string name="help">Nápověda</string>
-    <string name="delete_pc_msg">Určitě chcete smazat tento PC\?</string>
     <string name="slow_connection_msg">Pomalé připojení k PC
 \nSnižte datový tok</string>
     <string name="poor_connection_msg">Špatné připojení k PC</string>

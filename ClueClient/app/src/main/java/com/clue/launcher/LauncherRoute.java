@@ -3,9 +3,9 @@ package com.clue.launcher;
 import java.util.List;
 
 /**
- * Where PcView sends the user. PcView has no screen of its own any more (its old LauncherUi stays
- * hidden): a start opens a paired PC's library (AppView), and with no paired PC the PCs page is the
- * screen. PC tasks handed to PcView (pair, wake, a host's options, Manage PCs) run over the PCs page.
+ * Where PcView sends the user. PcView has no screen of its own: a start opens a paired PC's library
+ * (AppView), and with no paired PC the PCs page is the screen. Manage PCs, and pairing a PC there,
+ * run over the PCs page.
  */
 public final class LauncherRoute {
     /** Open {@link #libraryHost}'s library now. */
@@ -59,10 +59,10 @@ public final class LauncherRoute {
 
     /**
      * What a PcView start does. The intent's action does not matter: launcher shortcuts, recreated
-     * tasks and the language restart come without ACTION_MAIN and must not land on the old screen.
+     * tasks and the language restart come without ACTION_MAIN and must still open a library.
      *
      * @param restored     the activity is being recreated from saved state
-     * @param pcTask       the intent asks for a PC task (Manage PCs, a host action, the host picker)
+     * @param pcTask       the intent asks for a PC task (Manage PCs)
      * @param libraryHost  {@link #libraryHost}'s answer
      */
     public static int start(boolean restored, boolean pcTask, String libraryHost) {
