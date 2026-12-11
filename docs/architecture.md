@@ -1,0 +1,102 @@
+# Clue architecture
+
+This page maps Clue's source to what each part does. It is for contributors. Paths are relative to `ClueClient/app/src/main/`.
+
+Clue is a fork of moonlight-android 12.2. Two kinds of code live side by side:
+
+- **Upstream code** in `java/com/limelight/`, edited where Clue needs a hook. Each edit carries a `// CLUE:` comment.
+- **Clue's own code** in `java/com/clue/` and in the `clue_*` files under `jni/moonlight-core/`.
+
+Some Clue-written classes still sit in `com.limelight` packages, mostly the launcher views in `com.limelight.ui`. The refactor in progress moves them to `com.clue`.
+
+## The stream path
+
+One stream, from the tap on a tile to a frame on the panel:
+
+1. **Launcher.** `PcView` shows the hosts and `AppView` shows one host's Library. `ServerHelper` builds the intent that starts `Game`.
+2. **Connection.** `Game` builds a `StreamConfiguration` and starts an `NvConnection`. `NvConnection` asks the host over HTTPS to launch or resume the app (`NvHTTP`), then calls `MoonBridge.startConnection()`.
+3. **Protocol.** `MoonBridge` is the JNI boundary to moonlight-common-c, the C protocol library in `jni/moonlight-core/moonlight-common-c` (a submodule, fork `DanielD2G/moonlight-common-c`, branch `clue/main`). It runs RTSP, the control stream, video and audio reassembly, FEC and input sending. `callbacks.c` turns its callbacks into calls to the Java renderers.
+4. **Video.** `MediaCodecDecoderRenderer.submitDecodeUnit()` queues each frame into a hardware MediaCodec decoder. `MediaCodecHelper` holds the per-decoder quirks and the low-latency keys. Decoded frames leave through the renderer thread, or through the async codec callback when the `clue_async_decode` knob is on.
+5. **Presentation.** In Clue's pacing mode the Clue presenter releases each decoded frame. `PresentPolicy` picks the vsync from the frame's host capture time and the Choreographer frame timelines, which `ClueVsyncSource` feeds in. Upstream's Balanced pacer is the fallback below Android 13.
+6. **Audio.** `clue_aaudio.c` decodes Opus straight into a lock-free ring (`clue_audio_ring.c`) that an AAudio stream plays, with no JVM call per packet. `ClueAudio` opens the stream and reads its counters. Upstream's `AndroidAudioRenderer` (AudioTrack) is the fallback.
+7. **Input.** `Game` receives touch, mouse and keyboard events; `ControllerHandler` receives gamepads. Both send through `NvConnection` to `MoonBridge`. In moonlight-common-c, `ClueRedundancy.c` repeats each controller state packet so one lost datagram does not wait for a resend.
+
+## Packages
+
+### Clue's own code, `com.clue`
+
+| Package | Responsibility |
+|---|---|
+| `com.clue.video` | The Clue presenter: `PresentPolicy` (which vsync a frame targets), `ClueVsyncSource` (Choreographer timelines), `InputIndexRing` (async decode). Rubylight phase lock: `SlackWindow` and `PhaseLockReporter` (control message 0x5530). |
+| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `LinkNotice` (0x5538), `ReconnectPolicy` (automatic reconnect budget), `LanPath` (shortest-path host address for multi-homed PCs). |
+| `com.clue.trace` | Per-frame and per-input timing in preallocated rings. `TraceSession` owns one session's buffers, upstream hooks reach them through its static accessors, and `TraceWriter` writes the CSV files when the session ends. `TraceStats` feeds the detailed stats card. |
+| `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
+| `com.clue.input` | `TouchMode` (Artemis touchscreen modes), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
+| `com.clue.menu` | Game menu helpers from Artemis: `ControllerMenuCombo` (Start tap then hold), `CustomShortcuts` (shortcut files), `ClipboardResponse` (Apollo clipboard replies). |
+| `com.clue.ui` | Clue's views: the in-stream `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `ConnectingScreen`, the `StepOut` popover, `ClueMenus` (context menus as step-outs), `GroupedSettingsAdapter` (settings cards). |
+| `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. |
+
+Native code in `jni/moonlight-core/`:
+
+| File | Responsibility |
+|---|---|
+| `clue_aaudio.c`, `clue_audio_ring.c` | AAudio output and its ring. |
+| `clue_input_trace.c` | Input-to-wire timing for the trace. |
+| `callbacks.c`, `simplejni.c` | Upstream JNI glue, with Clue hooks (AAudio, host control messages). |
+| `moonlight-common-c/src/ClueRedundancy.c` | Controller state redundancy. |
+| `moonlight-common-c/src/RlFecReport.c` | Rubylight FEC loss report (0x5539), translated from Nightjar (see `ClueClient/NOTICE`). |
+| `test/` | Native unit tests, run on a device by `tools/native-test.sh`. |
+
+### Upstream code, `com.limelight`
+
+| Package | Responsibility | Clue changes |
+|---|---|---|
+| `com.limelight` | Activities: `PcView` (hosts), `AppView` (Library), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, touchscreen modes, quick menu, frame meter, tracing. |
+| `com.limelight.binding.video` | `MediaCodecDecoderRenderer`, `MediaCodecHelper`. | Presenter calls, async decode, trace hooks, stats card lines. |
+| `com.limelight.binding.input` | `ControllerHandler`, `KeyboardTranslator`, USB drivers, pointer capture, touch contexts, the on-screen controller. | Input trace, the Start tap-then-hold combo and device options for the game menu, `TrackpadContext` (Artemis), `ClueOscStyle`. |
+| `com.limelight.binding.audio` | `AndroidAudioRenderer`. | Opens the AAudio path first and keeps AudioTrack as the fallback; audio counters for the trace. |
+| `com.limelight.nvstream` | `NvConnection`, `StreamConfiguration`, `ConnectionContext`. | Reconnect, `readHostCapabilities()`, input trace hooks, Apollo server commands. |
+| `com.limelight.nvstream.http` | `NvHTTP` (serverinfo, app list, launch, pairing), `PairingManager`, `ComputerDetails`. | Power actions, Apollo extras, `FecControlVersion`. |
+| `com.limelight.nvstream.jni` | `MoonBridge`, the JNI boundary. | Host control messages, FEC reports, server commands. |
+| `com.limelight.nvstream.mdns`, `.wol` | Host discovery and Wake-on-LAN. | None of note. |
+| `com.limelight.computers` | `ComputerManagerService`: polls hosts, keeps their state and the database. | Shortest-path address choice (`LanPath`) and a probe of the local subnet for the PC. |
+| `com.limelight.preferences` | `PreferenceConfiguration` (reads and migrates settings), `StreamSettings` (the Settings screen). | Clue settings, tabs and cards, one-shot migrations. |
+| `com.limelight.ui` | Mostly Clue-written launcher views: `CoverCarousel`, `HostPicker`, `LaunchModes`, `ClueRail`, `LauncherUi`. `StreamView` and `GameGestures` are upstream. | |
+| `com.limelight.grid`, `.utils` | App grid adapters, box art loading, helpers. `KeyMapper` and `KeyConfigHelper` came from Artemis. | |
+
+## Host protocol extensions and how they are gated
+
+Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol, and each adds extensions. Clue turns an extension on only when the host advertises it, never because of the host's name.
+
+**Stream extensions** are gated in one class, `com.clue.net.HostCapabilities`. `NvConnection.readHostCapabilities()` builds it when the stream starts, from:
+
+- the `a=x-rl-control:` ids in the RTSP DESCRIBE answer, which moonlight-common-c parses;
+- `FecControlVersion` from serverinfo;
+- `x-ss-video.captureTiming` in the DESCRIBE answer.
+
+| Extension | Host | Gate | Clue code |
+|---|---|---|---|
+| Phase lock report, 0x5530 | Rubylight | id listed | `PhaseLockReporter`, `SlackWindow` |
+| Link notice, 0x5538 | Rubylight | id listed | `LinkNotice`, `Game` |
+| FEC loss report, 0x5539 | Rubylight | id listed and `FecControlVersion >= 1` | `RlFecReport.c`, `MoonBridge` |
+| Capture timing | ClueHost | `captureTiming` advertised | moonlight-common-c `ControlStream.c`, `FrameTrace` |
+
+A host that sends neither (Sunshine, for example) gets every check false, and the stream runs as upstream Moonlight.
+
+**HTTP extensions** are found by asking each endpoint, in `NvHTTP`:
+
+| Extension | Host | How Clue finds it |
+|---|---|---|
+| Power actions (sleep the PC) | ClueHost | `GET /power-actions/v1`. `getPowerActions()` returns null or fails on a host without it, and `AppView` then leaves the sleep action out. |
+| Server commands, clipboard | Apollo family (ClueHost) | `ServerCommand` entries in serverinfo; the clipboard endpoint, where a 404 or a status document means unsupported (`ClipboardResponse`). |
+| Launch modes | both | Apps with the fixed ids in `LaunchModes` (2147483620 to 2147483623). ClueHost publishes them itself. Rubylight lists them when its `apps.json` has entries with those ids. |
+
+## Measurement knobs
+
+Measurement scripts in `ClueClient/tools/` change a few settings through `am start` extras that `PcView` stores as preferences: `clue_present` (presenter variant), `clue_pacing`, `clue_async_decode`, `clue_aaudio`, `clue_drop_every` and `clue_photon_test`. The Settings screen does not show them. `ClueClient/docs/measurements/README.md` describes the protocol.
+
+## Tests
+
+- JVM unit tests: `ClueClient/app/src/test/`, run with `./gradlew :app:testNonRootDebugUnitTest` from `ClueClient/`. Most cover `com.clue` classes.
+- Native unit tests: `jni/moonlight-core/test/`, run on a device with `tools/native-test.sh`.
+- `tools/PresenterSim.java` replays a recorded presenter trace against a model of SurfaceFlinger, to compare presenter policies on the PC.
