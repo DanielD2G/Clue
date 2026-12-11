@@ -494,11 +494,11 @@ public final class LauncherHome {
         card.setAlpha(off ? (card.isFocused() ? 0.7f : 0.42f) : 1f);
     }
 
-    /** Continue: compact square tiles, name and when over the art. */
+    /** Continue: compact tiles a bit taller than wide, name and when over the art. */
     private HomeViews.RingFrame continueTile(Item it) {
         HomeViews.RingFrame tile = new HomeViews.RingFrame(c, ClueUi.dpf(c, 14), ClueUi.ACCENT,
                 ClueUi.alpha(ClueUi.ACCENT, 0.14f), 1.04f);
-        tile.setLayoutParams(new LinearLayout.LayoutParams(dp(150), dp(150)));
+        tile.setLayoutParams(new LinearLayout.LayoutParams(dp(150), dp(190)));
         tile.setBackground(ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(c, 14), 0, 0));
         addArt(tile, it, false);
         View shade = new View(c);
