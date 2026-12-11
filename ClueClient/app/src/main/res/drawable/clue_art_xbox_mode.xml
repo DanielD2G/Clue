@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: Xbox mode's cover art, drawn for Clue (not the Xbox logo): a controller over a soft glow,
+     2:3 like a game cover, laid over the Xbox green gradient. The stick rings, d-pad and buttons are
+     holes (evenOdd), so the green shows through. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="180dp"
+    android:viewportWidth="120"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M6,96a54,54 0,1 0,108 0a54,54 0,1 0,-108 0z" />
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M22,96a38,38 0,1 0,76 0a38,38 0,1 0,-76 0z" />
+    <path
+        android:fillColor="#F2FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M36,66C44,64 76,64 84,66C96,68 104,74 107,88C110,102 112,118 108,126C104,133 95,132 90,124C86,117 82,112 76,112L44,112C38,112 34,117 30,124C25,132 16,133 12,126C8,118 10,102 13,88C16,74 24,68 36,66Z
+            M27,84a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z
+            M31,84a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z
+            M65,100a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z
+            M69,100a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z
+            M45.5,93L50.5,93L50.5,97.5L55,97.5L55,102.5L50.5,102.5L50.5,107L45.5,107L45.5,102.5L41,102.5L41,97.5L45.5,97.5Z
+            M82.5,77a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z
+            M82.5,91a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z
+            M75.5,84a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z
+            M89.5,84a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z
+            M55.5,75a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0z" />
+</vector>

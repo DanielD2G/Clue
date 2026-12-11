@@ -181,11 +181,11 @@ public final class LauncherHome {
         root.setClipChildren(false);
 
         // M6 backdrop: the focused item's art, small, blurred, desaturated and darkened, two layers
-        // crossfading in 280ms under the scrim (more contrast than before: saturate .55, brightness .38)
+        // crossfading in 280ms under the scrim (vivid enough to follow the game: saturate 1.1, brightness .62)
         ColorMatrix m = new ColorMatrix();
-        m.setSaturation(0.55f);
+        m.setSaturation(1.1f);
         ColorMatrix dark = new ColorMatrix();
-        dark.setScale(0.38f, 0.38f, 0.38f, 1f);
+        dark.setScale(0.62f, 0.62f, 0.62f, 1f);
         m.postConcat(dark);
         for (int i = 0; i < 2; i++) {
             ImageView v = new ImageView(c);
@@ -533,6 +533,14 @@ public final class LauncherHome {
             View g = new View(c);
             g.setBackground(modeArt(it.style));
             into.addView(g, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (it.style == STYLE_XBOX) {
+                // Xbox mode gets a cover of its own (a controller drawn for Clue), not just its glyph
+                ImageView cover = new ImageView(c);
+                cover.setImageResource(R.drawable.clue_art_xbox_mode);
+                cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                into.addView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                return null;
+            }
             ImageView icon = ClueUi.icon(c, it.icon, it.style == STYLE_DESKTOP ? ClueUi.DESKTOP_INK
                     : it.style == STYLE_XBOX ? 0xFFFFFFFF : ClueUi.ACCENT, small ? 36 : 44);
             into.addView(icon, new FrameLayout.LayoutParams(dp(small ? 36 : 44), dp(small ? 36 : 44), Gravity.CENTER));
