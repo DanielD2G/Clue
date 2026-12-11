@@ -172,13 +172,21 @@ public class ShortcutTrampoline extends Activity {
                                             
                                         }
                                         else if (details.state == ComputerDetails.State.OFFLINE) {
-                                            // CLUE: open the host picker on it so the user can wake it with one tap
+                                            // CLUE: a paired PC opens its own library in its asleep state (Wake
+                                            // there, or why it can't be woken), stacked like an online one; an
+                                            // unpaired one opens the PCs page
                                             finish();
-                                            Intent pcList = new Intent(ShortcutTrampoline.this, PcView.class);
-                                            pcList.setAction(Intent.ACTION_MAIN);
-                                            pcList.putExtra(PcView.EXTRA_SHOW_HOST_PICKER, details.uuid);
-                                            pcList.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-                                            startActivity(pcList);
+                                            Intent pcView = new Intent(ShortcutTrampoline.this, PcView.class);
+                                            pcView.setAction(Intent.ACTION_MAIN);
+                                            pcView.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                            if (details.serverCert != null) {
+                                                Intent library = new Intent(getIntent());
+                                                library.setClass(ShortcutTrampoline.this, AppView.class);
+                                                startActivities(new Intent[]{pcView, library});
+                                            } else {
+                                                pcView.putExtra(PcView.EXTRA_MANAGE_PCS, true);
+                                                startActivity(pcView);
+                                            }
                                         } else if (details.pairState != PairingManager.PairState.PAIRED) {
                                             // Computer not paired - display an error dialog
                                             Dialog.displayDialog(ShortcutTrampoline.this,

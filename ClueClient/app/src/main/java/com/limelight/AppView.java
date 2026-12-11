@@ -125,7 +125,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     // Get the computer object
                     computer = localBinder.getComputer(uuidString);
                     if (computer == null) {
-                        finish();
+                        // CLUE: the PC was removed: the PCs page, not PcView's old screen
+                        runOnUiThread(() -> toPcsPage(uuidString));
                         return;
                     }
 
@@ -140,7 +141,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                                 showHiddenApps);
                     } catch (Exception e) {
                         e.printStackTrace();
-                        finish();
+                        runOnUiThread(() -> toPcsPage(uuidString)); // CLUE: as above
                         return;
                     }
 
@@ -252,7 +253,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                             // Display a toast to the user and quit the activity
                             Toast.makeText(AppView.this, getResources().getText(R.string.scut_not_paired), Toast.LENGTH_SHORT).show();
-                            finish();
+                            toPcsPage(uuidString); // CLUE: where it can be paired again
                         }
                     });
 
@@ -708,15 +709,20 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         });
     }
 
-    // CLUE: PcView runs the host actions (pair, wake, options); it opens what is needed for this host
-    private void handToHome(ComputerDetails picked, boolean options) {
-        Intent i = new Intent(this, PcView.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        i.putExtra(PcView.EXTRA_HOST_UUID, picked.uuid);
-        i.putExtra(PcView.EXTRA_HOST_OPTIONS, options);
-        startActivity(i);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    // CLUE: this library can't go on (its PC was removed, or is no longer paired): the PCs page
+    // takes over, and leaving it opens another PC's library, never this one again
+    private void toPcsPage(String failedUuid) {
+        if (isFinishing()) {
+            return;
+        }
+        PcView.openManagePcs(this, null, failedUuid);
         finish();
+    }
+
+    // CLUE: whether this PC can be woken from here (it has a wake address); when it can't, its
+    // offline Home says so instead of offering Wake
+    private boolean pcCanWake() {
+        return computer == null || computer.macAddress != null;
     }
 
     private NvHTTP newHostConnection() throws IOException {
@@ -1118,9 +1124,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (!asleep) {
             pcWaking = false;
         }
+        else if (blockingLoadSpinner != null) {
+            // CLUE: no cached library and the PC doesn't answer: the list can't arrive, so show
+            // its unreachable Home (Wake, or why it can't be woken) instead of waiting on it
+            blockingLoadSpinner.dismiss();
+            blockingLoadSpinner = null;
+        }
         if (asleep != pcAsleep || !asleep) {
             pcAsleep = asleep;
-            home.setPc(computerName, pcAsleep, pcWaking);
+            home.setPc(computerName, pcAsleep, pcWaking, pcCanWake());
         }
         updatePageState();
     }
@@ -1136,8 +1148,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (computer == null || pcWaking) {
             return;
         }
+        if (!pcCanWake()) {
+            // CLUE: say why instead of sending a wake that can't arrive
+            Toast.makeText(this, getString(R.string.clue_pc_cant_wake, computerName), Toast.LENGTH_LONG).show();
+            return;
+        }
         pcWaking = true;
-        home.setPc(computerName, pcAsleep, true);
+        home.setPc(computerName, pcAsleep, true, true);
         updatePageState();
         HostPicker.wake(this, computer, () -> {
             if (managerBinder != null) {
@@ -1264,7 +1281,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private int pcPageState() {
         return !pcAsleep ? com.clue.launcher.GamePage.PC_ONLINE
-                : pcWaking ? com.clue.launcher.GamePage.PC_WAKING : com.clue.launcher.GamePage.PC_ASLEEP;
+                : pcWaking ? com.clue.launcher.GamePage.PC_WAKING
+                : pcCanWake() ? com.clue.launcher.GamePage.PC_ASLEEP : com.clue.launcher.GamePage.PC_OFFLINE;
     }
 
     // The box art shown in a tile (or the hero's cover), when it has loaded
@@ -1399,7 +1417,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
         rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, computerName,
-                getString(pcAsleep ? (pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake) : R.string.clue_pc_online_this,
+                getString(pcAsleep ? (!pcCanWake() ? R.string.clue_pc_offline_no_wake
+                        : pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake) : R.string.clue_pc_online_this,
                         computerName), true, () -> {
                     if (pcAsleep) {
                         wakePc();
@@ -1412,7 +1431,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             ComputerDetails live = managerBinder != null ? managerBinder.getComputer(saved.uuid) : null;
             final ComputerDetails pc = live != null ? live : saved;
             boolean online = pc.state == ComputerDetails.State.ONLINE;
-            boolean paired = pc.pairState == PairingManager.PairState.PAIRED;
+            // CLUE: an offline PC can't say; its stored certificate means this client paired with it
+            boolean paired = online ? pc.pairState == PairingManager.PairState.PAIRED : pc.serverCert != null;
             int sub;
             Runnable action;
             if (online && paired) {
@@ -1420,8 +1440,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 action = () -> switchTo(pc);
             }
             else if (online) {
+                // CLUE: paired on the PCs page (its PIN dialog)
                 sub = R.string.clue_pc_not_paired;
-                action = () -> handToHome(pc, false);
+                action = () -> PcView.openManagePcs(AppView.this, pc.uuid, null);
             }
             else if (pc.macAddress != null && paired) {
                 sub = R.string.clue_pc_asleep_wake;
@@ -1431,9 +1452,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     }
                 });
             }
+            else if (paired) {
+                // CLUE: no wake address: its own Home, offline, says why it can't be woken
+                sub = R.string.clue_pc_offline;
+                action = () -> switchTo(pc);
+            }
             else {
-                sub = paired ? R.string.clue_pc_offline : R.string.clue_pc_offline_unpaired;
-                action = () -> handToHome(pc, false);
+                // CLUE: it can't be paired until it answers; the PCs page lists it
+                sub = R.string.clue_pc_offline_unpaired;
+                action = this::openManagePcs;
             }
             rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, pc.name, getString(sub), action));
         }

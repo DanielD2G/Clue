@@ -45,4 +45,29 @@ public class LauncherRouteTest {
         assertEquals(LauncherRoute.TASK, LauncherRoute.start(true, false, "a"));
         assertEquals(LauncherRoute.TASK, LauncherRoute.start(true, false, null));
     }
+
+    @Test
+    public void leavingAPageOpenedForAFailingPcSkipsThatPc() {
+        // AppView found "b" no longer paired: B on the PCs page goes to another PC, not back to "b"
+        assertEquals("a", LauncherRoute.libraryHost("b", Arrays.asList("a", "b"), "b"));
+        assertEquals("c", LauncherRoute.libraryHost("b", Arrays.asList("b", "c"), "b"));
+        // The failing PC was the only one: no library, the page stays as the screen
+        assertNull(LauncherRoute.libraryHost("b", Collections.singletonList("b"), "b"));
+        // Nothing to avoid: the plain choice
+        assertEquals("b", LauncherRoute.libraryHost("b", Arrays.asList("a", "b"), null));
+    }
+
+    @Test
+    public void aPairedPcOpensItsOwnLibraryWhateverItsState() {
+        assertEquals(LauncherRoute.LIBRARY, LauncherRoute.pick(true, true));
+        // Asleep, or offline with no wake address: its Home in that state
+        assertEquals(LauncherRoute.LIBRARY, LauncherRoute.pick(false, true));
+    }
+
+    @Test
+    public void anUnpairedPcGoesToThePcsPage() {
+        assertEquals(LauncherRoute.PAIR, LauncherRoute.pick(true, false));
+        // It cannot be paired while it does not answer
+        assertEquals(LauncherRoute.PCS_PAGE, LauncherRoute.pick(false, false));
+    }
 }

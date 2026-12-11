@@ -63,6 +63,7 @@ public final class GamePage extends PageKit.Overlay {
     public static final int KIND_GAME = 0, KIND_APP = 1, KIND_MODE = 2;
     /** A launch mode's colours: Desktop blue, Xbox green, or the dark secondary style. */
     public static final int STYLE_DESKTOP = 0, STYLE_XBOX = 1, STYLE_SECONDARY = 2;
+    /** The PC's state. {@code PC_OFFLINE}: unreachable and can't be woken from here (no wake address). */
     public static final int PC_ONLINE = 0, PC_ASLEEP = 1, PC_WAKING = 2, PC_OFFLINE = 3;
 
     /** What the page shows. Only {@code title} is required. */
@@ -716,7 +717,16 @@ public final class GamePage extends PageKit.Overlay {
         boolean online = pcState == PC_ONLINE;
         play.setAlpha(pcState == PC_WAKING ? 0.75f : 1f);
         int ink = ClueUi.INK;
-        if (!online) {
+        if (pcState == PC_OFFLINE) {
+            // The PC can't be woken from here (no wake address): say so, nothing to press
+            play.setBackground(ClueUi.secondaryButton(c));
+            ClueUi.press(play);
+            play.setAlpha(0.5f);
+            ink = ClueUi.TEXT_DIM;
+            playIcon.setImageResource(R.drawable.clue_ic_power);
+            playText.setText(R.string.clue_pc_offline_no_wake);
+            play.setTag(c.getString(R.string.clue_legend_select));
+        } else if (!online) {
             play.setBackground(ClueUi.gradientButton(c, ClueUi.ACCENT, ClueUi.ACCENT_DARK, ClueUi.ACCENT_FOCUS_A, ClueUi.ACCENT_FOCUS_B, 12));
             ClueUi.pressPrimary(play);
             playIcon.setImageResource(R.drawable.clue_ic_power);
@@ -877,7 +887,7 @@ public final class GamePage extends PageKit.Overlay {
     // ---------- actions ----------
 
     private void onPlayClicked() {
-        if (pcState == PC_ASLEEP || pcState == PC_OFFLINE) {
+        if (pcState == PC_ASLEEP) {
             pcState = PC_WAKING;
             item.pcState = PC_WAKING;
             paintPrimary();

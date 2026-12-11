@@ -55,6 +55,10 @@
     <string name="clue_pc_asleep_wake">Asleep · press A to wake</string>
     <string name="clue_pc_offline">Offline</string>
     <string name="clue_pc_offline_unpaired">Offline · not paired</string>
+    <!-- An offline PC this client has no wake address (MAC) for: it can't be woken from here -->
+    <string name="clue_pc_offline_no_wake">Offline · no wake address</string>
+    <string name="clue_pc_cant_wake">%1$s has no wake address, so it can\'t be woken from here. Turn it on, and its games come back.</string>
+    <string name="clue_pc_wake_for_games">Wake it, and its games show up here.</string>
     <string name="clue_pc_online_other">Online · press A to switch</string>
     <string name="clue_pc_not_paired">Not paired · press A to pair</string>
     <string name="clue_manage_pcs">Manage PCs</string>

@@ -84,7 +84,13 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     // CLUE: the PCs page ("Manage PCs"); it lives here, with the PC actions. Another screen opens
     // it with openManagePcs(); B then goes back to the last host's library.
     public static final String EXTRA_MANAGE_PCS = "com.clue.ManagePcs";
+    // With EXTRA_MANAGE_PCS: pair this PC on the page; leaving the page never opens this PC's
+    // library (it failed: removed, or no longer paired)
+    public static final String EXTRA_PAIR_PC = "com.clue.PairPc";
+    public static final String EXTRA_AVOID_PC = "com.clue.AvoidPc";
     private boolean pendingManagePcs;
+    private String pendingPairUuid, pendingAvoidUuid;
+    private String pcsAvoid; // CLUE: see EXTRA_AVOID_PC
     private com.clue.launcher.PcsPage pcsPage;
     private boolean pcsExternal, pcsPicked;
     private boolean pcsRoot; // CLUE: the PCs page is the screen itself (LauncherRoute)
@@ -300,20 +306,29 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         if (position < 0) {
             return;
         }
-        ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(position);
-        if (computer.details.state == ComputerDetails.State.OFFLINE &&
-            computer.details.macAddress != null && !HostPicker.isWaking(computer.details)) {
-            // CLUE: one tap wakes a sleeping PC; it stays here until it answers
-            doWakeOnLan(computer.details);
-        } else if (computer.details.state == ComputerDetails.State.UNKNOWN ||
-            computer.details.state == ComputerDetails.State.OFFLINE) {
-            // Open the context menu if a PC is offline or refreshing
-            openHostMenu(carousel.getSelection());
-        } else if (computer.details.pairState != PairState.PAIRED) {
-            // Pair an unpaired machine by default
-            doPair(computer.details);
-        } else {
-            doAppList(computer.details, false, false);
+        openPc(((ComputerObject) pcGridAdapter.getItem(position)).details);
+    }
+
+    // CLUE: what picking a PC opens (LauncherRoute.pick): a paired PC's own library whatever its
+    // state (asleep or offline, it shows that state over its cached games), else the PCs page,
+    // pairing it there when it answers. True when a library opened.
+    private boolean openPc(ComputerDetails d) {
+        boolean online = d.state == ComputerDetails.State.ONLINE;
+        boolean paired = online ? d.pairState == PairState.PAIRED : d.serverCert != null;
+        switch (com.clue.launcher.LauncherRoute.pick(online, paired)) {
+            case com.clue.launcher.LauncherRoute.LIBRARY:
+                if (online) {
+                    doAppList(d, false, false);
+                    return managerBinder != null;
+                }
+                return openLibraryNow(d.uuid);
+            case com.clue.launcher.LauncherRoute.PAIR:
+                openPcsPage(findViewById(R.id.launcher_host), true);
+                doPair(d);
+                return false;
+            default:
+                openPcsPage(findViewById(R.id.launcher_host), true);
+                return false;
         }
     }
 
@@ -324,25 +339,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     }
 
     private void openSelectedLibrary() {
-        // CLUE: the Library tab is the last host's library when it's reachable
-        String last = HostPicker.getLastHost(this);
-        for (int i = 0; last != null && i < pcGridAdapter.getCount(); i++) {
-            ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(i)).details;
-            if (last.equals(details.uuid) && details.state == ComputerDetails.State.ONLINE
-                    && details.pairState == PairState.PAIRED) {
-                doAppList(details, false, false);
-                return;
-            }
+        // CLUE: the Library tab is the last paired host's library, asleep or offline too (it shows
+        // that state); with no paired PC, the PCs page is the screen
+        if (!openLibraryNow(com.clue.launcher.LauncherRoute.libraryHost(HostPicker.getLastHost(this), pairedPcIds()))) {
+            showPcsPageIfEmpty();
         }
-        int position = carousel.getSelection();
-        if (position >= 0) {
-            ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(position)).details;
-            if (details.state == ComputerDetails.State.ONLINE && details.pairState == PairState.PAIRED) {
-                doAppList(details, false, false);
-                return;
-            }
-        }
-        Toast.makeText(this, getResources().getString(R.string.launcher_select_paired_pc), Toast.LENGTH_SHORT).show();
     }
 
     // CLUE: the Settings rail's Library entry comes back here asking for the Library tab
@@ -972,11 +973,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         }
     }
 
-    // CLUE: opens the last host's library at once, if that host is known and paired
-    private boolean openLastLibraryNow() {
-        return openLibraryNow(HostPicker.getLastHost(this));
-    }
-
     // CLUE: the stored PCs this client is paired with (it has their certificate), in priority order
     private java.util.List<String> pairedPcIds() {
         java.util.List<ComputerDetails> paired = new java.util.ArrayList<>();
@@ -1100,9 +1096,20 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
      * PC actions; B on it goes back to the last host's library, picking a PC opens that PC's.
      */
     public static void openManagePcs(Activity from) {
+        openManagePcs(from, null, null);
+    }
+
+    /**
+     * {@link #openManagePcs(Activity)}, pairing {@code pairUuid} there (an online PC that is not
+     * paired); leaving the page never opens {@code avoidUuid}'s library (the PC whose library just
+     * failed). Either may be null.
+     */
+    public static void openManagePcs(Activity from, String pairUuid, String avoidUuid) {
         Intent i = new Intent(from, PcView.class);
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         i.putExtra(EXTRA_MANAGE_PCS, true);
+        i.putExtra(EXTRA_PAIR_PC, pairUuid);
+        i.putExtra(EXTRA_AVOID_PC, avoidUuid);
         from.startActivity(i);
         from.overridePendingTransition(0, 0);
     }
@@ -1112,7 +1119,28 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return;
         }
         pendingManagePcs = false;
-        openPcsPage(findViewById(R.id.launcher_host), true);
+        if (pcsPage != null && pcsRoot) {
+            // CLUE: the page came up as the screen itself first (this activity was recreated under
+            // the library that sent this): it becomes the regular page, so leaving it opens a library
+            pcsRoot = false;
+            pcsPage.setOnBack(null);
+        } else {
+            openPcsPage(findViewById(R.id.launcher_host), true);
+        }
+        pcsAvoid = pendingAvoidUuid;
+        pendingAvoidUuid = null;
+        String pair = pendingPairUuid;
+        pendingPairUuid = null;
+        if (pair != null) {
+            // The live state (the launcher just saw it online), else the stored entry
+            ComputerDetails d = managerBinder != null ? managerBinder.getComputer(pair) : null;
+            if (d == null) {
+                d = findComputer(pair);
+            }
+            if (d != null) {
+                doPair(d);
+            }
+        }
     }
 
     // Every PC this screen knows, plus the stored ones it has not heard from yet
@@ -1189,10 +1217,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             @Override
             public void onUse(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
-                if (d != null) {
-                    pcsPicked = true;
-                    onHostPicked(d);
-                }
+                // CLUE: when the pick opened no library, closing goes to the last host's (onClosed)
+                pcsPicked = d != null && openPc(d);
             }
 
             @Override
@@ -1255,13 +1281,19 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                     v.setVisibility(View.VISIBLE);
                 }
                 pcsHidden.clear();
-                // Opened from the library: B goes back there
-                if (pcsExternal && !pcsPicked && !pcsRoot) {
-                    openLastLibraryNow();
+                // CLUE: closing always goes to a library: the picked PC's, else the last paired
+                // host's (never the one whose library just failed); with none, the page comes back
+                // as the screen itself
+                boolean toLibrary = pcsPicked;
+                if (!pcsPicked && !pcsRoot) {
+                    toLibrary = openLibraryNow(com.clue.launcher.LauncherRoute.libraryHost(
+                            HostPicker.getLastHost(PcView.this), pairedPcIds(), pcsAvoid));
                 }
                 pcsRoot = false;
-                // CLUE: whatever happens next, this screen never shows empty
-                findViewById(R.id.launcher_root).post(PcView.this::showPcsPageIfEmpty);
+                pcsAvoid = null;
+                if (!toLibrary) {
+                    findViewById(R.id.launcher_root).post(PcView.this::showPcsPageIfEmpty);
+                }
             }
         });
         if (asScreen) {
@@ -1350,6 +1382,10 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         if (intent != null && intent.getBooleanExtra(EXTRA_MANAGE_PCS, false)) {
             intent.removeExtra(EXTRA_MANAGE_PCS);
             pendingManagePcs = true;
+            pendingPairUuid = intent.getStringExtra(EXTRA_PAIR_PC);
+            pendingAvoidUuid = intent.getStringExtra(EXTRA_AVOID_PC);
+            intent.removeExtra(EXTRA_PAIR_PC);
+            intent.removeExtra(EXTRA_AVOID_PC);
             autoOpenLastHost = false;
         }
     }

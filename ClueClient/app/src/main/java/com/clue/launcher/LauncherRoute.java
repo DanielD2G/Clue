@@ -14,6 +14,8 @@ public final class LauncherRoute {
     public static final int PCS_PAGE = 1;
     /** Do the PC task the intent asked for, or keep what was there (a recreated activity). */
     public static final int TASK = 2;
+    /** Show the PCs page and pair this PC there (its PIN dialog). */
+    public static final int PAIR = 3;
 
     private LauncherRoute() {
     }
@@ -23,10 +25,36 @@ public final class LauncherRoute {
      * paired PC in priority order; null when no PC is paired.
      */
     public static String libraryHost(String lastHost, List<String> pairedInPriorityOrder) {
-        if (lastHost != null && pairedInPriorityOrder.contains(lastHost)) {
+        return libraryHost(lastHost, pairedInPriorityOrder, null);
+    }
+
+    /**
+     * {@link #libraryHost(String, List)}, never {@code avoid}: the PC a PCs page was opened for
+     * because its library failed (removed, or no longer paired), so leaving the page does not
+     * bounce back to it.
+     */
+    public static String libraryHost(String lastHost, List<String> pairedInPriorityOrder, String avoid) {
+        if (lastHost != null && !lastHost.equals(avoid) && pairedInPriorityOrder.contains(lastHost)) {
             return lastHost;
         }
-        return pairedInPriorityOrder.isEmpty() ? null : pairedInPriorityOrder.get(0);
+        for (String id : pairedInPriorityOrder) {
+            if (!id.equals(avoid)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What picking a PC opens, from any screen. A paired PC opens its own library whatever its
+     * state: asleep it offers Wake, offline with no wake address it says so, and its cached games
+     * stay listed. An unpaired PC goes to the PCs page, and is paired there when it answers.
+     */
+    public static int pick(boolean online, boolean paired) {
+        if (paired) {
+            return LIBRARY;
+        }
+        return online ? PAIR : PCS_PAGE;
     }
 
     /**
