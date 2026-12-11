@@ -351,6 +351,7 @@ public final class LauncherHome {
         final List<Item> items = new ArrayList<>();
     }
 
+    // Home holds only the modes and Continue; the games themselves live in the Library tab
     private void renderShelves() {
         shelvesTrack.removeAllViews();
         shelves.clear();
@@ -359,20 +360,6 @@ public final class LauncherHome {
         }
         if (!recent.isEmpty()) {
             addShelf("continue", c.getString(R.string.clue_shelf_continue), true, recent);
-        } else if (!library.isEmpty()) {
-            // Nothing played from this client yet: the library's first games (favourites first)
-            List<Item> first = new ArrayList<>();
-            for (Item it : library) {
-                if (isFavourite(it)) {
-                    first.add(it);
-                }
-            }
-            for (Item it : library) {
-                if (!isFavourite(it)) {
-                    first.add(it);
-                }
-            }
-            addShelf("library", c.getString(R.string.clue_tab_library), false, first.subList(0, Math.min(12, first.size())));
         }
     }
 
