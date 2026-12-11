@@ -257,8 +257,16 @@ public final class LauncherHome {
         libView = new HomeViews.FadeFrame(c, dp(10), dp(56));
         FrameLayout.LayoutParams lvp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         lvp.topMargin = dp(140);
+        lvp.bottomMargin = dp(60); // the grid fades out above the button legend, like Home's shelves
         libraryPage.addView(libView, lvp);
-        libGrid = new FrameLayout(c);
+        libGrid = new FrameLayout(c) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                // Its full height, not the screen's: the grid slides up as focus moves down, and rows past
+                // the screen's height were cut off
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            }
+        };
         libGrid.setClipChildren(false);
         libView.addView(libGrid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

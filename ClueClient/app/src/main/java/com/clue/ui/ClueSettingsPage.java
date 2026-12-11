@@ -138,6 +138,7 @@ public final class ClueSettingsPage {
         page = new FrameLayout(c);
         page.setId(R.id.clue_settings_page);
         page.setBackground(new Backdrop());
+        page.setClipChildren(false); // a focused section grows past the nav column's left edge
         root.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         FrameLayout nav = new FrameLayout(c);
