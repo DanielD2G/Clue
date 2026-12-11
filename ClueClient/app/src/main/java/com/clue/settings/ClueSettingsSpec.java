@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.settings;
 
 import com.limelight.R;
 

@@ -45,10 +45,10 @@ public class StreamSettings extends Activity {
     // HACK for Android 9
     static DisplayCutout displayCutoutP;
 
-    // CLUE: the redesigned page (com.clue.ui.ClueSettingsPage) draws every row; the fragment only
+    // CLUE: the redesigned page (com.clue.settings.ClueSettingsPage) draws every row; the fragment only
     // builds the preference tree it reads from and writes to, so the display-dependent lists, codec
     // and HDR checks, change listeners and dependencies all stay in SettingsFragment below.
-    private com.clue.ui.ClueSettingsPage page;
+    private com.clue.settings.ClueSettingsPage page;
     private SettingsFragment fragment;
     private Object backCallback;
 
@@ -93,7 +93,7 @@ public class StreamSettings extends Activity {
         UiHelper.notifyNewRootView(this);
 
         // CLUE: the redesign's Settings tab under the shared top bar
-        page = new com.clue.ui.ClueSettingsPage(this, findViewById(R.id.clue_settings_root), new com.clue.ui.ClueSettingsPage.Host() {
+        page = new com.clue.settings.ClueSettingsPage(this, findViewById(R.id.clue_settings_root), new com.clue.settings.ClueSettingsPage.Host() {
             @Override
             public Preference find(String key) {
                 return fragment != null ? fragment.findPreference(key) : null;
@@ -358,7 +358,7 @@ public class StreamSettings extends Activity {
 
         @Override
         public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-            // CLUE: the page draws the rows (com.clue.ui.ClueSettingsPage). PreferenceFragment
+            // CLUE: the page draws the rows (com.clue.settings.ClueSettingsPage). PreferenceFragment
             // still wants a list to bind its tree to; it stays hidden, so no row is ever inflated.
             FrameLayout view = new FrameLayout(getActivity());
             ListView list = new ListView(getActivity());

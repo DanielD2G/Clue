@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: the redesign's Settings tab. com.clue.ui.ClueSettingsPage builds the page, the shared top
+<!-- CLUE: the redesign's Settings tab. com.clue.settings.ClueSettingsPage builds the page, the shared top
      bar and the legend into this frame; the preference fragment's container stays hidden (it only
      holds the preference tree the page reads and writes) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
