@@ -198,13 +198,22 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private boolean clueRendererMetered, clueRendererHdr;
     private String clueGlRenderer;
 
-    // CLUE: automatic reconnect into the running game. UI thread state, except the volatiles.
-    private final com.clue.net.ReconnectPolicy clueReconnect = new com.clue.net.ReconnectPolicy();
-    private volatile boolean clueReconnecting;  // from a drop until a stream starts again or we give up
-    private volatile boolean clueVideoShown;    // a connection of this activity showed video
-    private long clueConnectedAtMs = -1;        // elapsedRealtime when the current stream started
+    // CLUE: automatic reconnect into the running game (ClueReconnectHost below)
     private final Handler clueReconnectHandler = new Handler(android.os.Looper.getMainLooper());
-    private final Runnable clueReconnectAttempt = this::clueStartReconnectAttempt;
+    private final com.clue.net.Reconnector clueReconnector = new com.clue.net.Reconnector(
+            new ClueReconnectHost(),
+            new com.clue.net.Reconnector.Scheduler() {
+                @Override
+                public void postDelayed(Runnable r, long delayMs) {
+                    clueReconnectHandler.postDelayed(r, delayMs);
+                }
+
+                @Override
+                public void cancel(Runnable r) {
+                    clueReconnectHandler.removeCallbacks(r);
+                }
+            },
+            android.os.SystemClock::elapsedRealtime);
     // CLUE: what the host advertised for the current stream (Rubylight and ClueHost extensions)
     private volatile com.clue.net.HostCapabilities clueHostCaps = com.clue.net.HostCapabilities.NONE;
     // CLUE: link notice (0x5538) and connection warning shown on the notification line; UI thread only
@@ -2449,11 +2458,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     private void stopConnection() {
-        if (connecting || connected || clueReconnecting) {
+        if (connecting || connected || clueReconnector.isReconnecting()) {
             // CLUE: between reconnect attempts the stream is already stopped; don't stop it twice
             final boolean stopNative = connecting || connected;
-            clueReconnectHandler.removeCallbacks(clueReconnectAttempt);
-            clueReconnecting = false;
+            clueReconnector.stop();
             connecting = connected = false;
             updatePipAutoEnter();
 
@@ -2512,7 +2520,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     public void stageFailed(final String stage, final int portFlags, final int errorCode) {
         // CLUE: a reconnect attempt that failed tries again, or gives up with this error
-        if (clueReconnecting) {
+        if (clueReconnector.isReconnecting()) {
             runOnUiThread(() -> clueReconnectAttemptFailed(stage, portFlags, errorCode));
             return;
         }
@@ -2559,7 +2567,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void connectionTerminated(final int errorCode) {
         // CLUE: a dropped stream that showed video reconnects into the running game. The port
         // test below needs the network and is pointless for a link that just went away.
-        final boolean mayReconnect = clueMayReconnect(errorCode);
+        final boolean mayReconnect = clueReconnector.mayReconnect(errorCode);
 
         // Perform a connection test if the failure could be due to a blocked port
         // This does network I/O, so don't do it on the main thread.
@@ -2570,7 +2578,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (mayReconnect && clueBeginReconnect(errorCode)) {
+                if (mayReconnect && clueReconnector.begin(errorCode)) {
                     return;
                 }
 
@@ -2636,7 +2644,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                                     MoonBridge.stringifyPortFlags(portFlags, "\n");
                         }
 
-                        if (clueReconnect.attempts() > 0) { // CLUE: the reconnect budget ran out
+                        if (clueReconnector.attempts() > 0) { // CLUE: the reconnect budget ran out
                             message += "\n\n" + getResources().getString(R.string.clue_reconnect_gave_up);
                         }
 
@@ -2651,98 +2659,93 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         });
     }
 
-    // ---------------------------------------------------------------------------------------
-    // CLUE: automatic reconnect. The host keeps the game and its display when the link drops, so
-    // a stream that showed video and ended with a transport failure is resumed in place: same
-    // activity and surface, same NvConnection with a fresh RI key, a fresh decoder renderer (one
-    // that was stopped cannot start again). Attempts follow com.clue.net.ReconnectPolicy and only
-    // resume the app that was streaming. Input is not sent while the stream is down (the native
-    // send calls refuse it without a connection), so nothing queued replays late on the PC.
-    // ---------------------------------------------------------------------------------------
-
-    /** Any thread: whether this drop is the kind that may reconnect (the budget is checked later). */
-    private boolean clueMayReconnect(int errorCode) {
-        if (prefConfig == null || !prefConfig.autoReconnect || displayedFailureDialog || isFinishing()) {
-            return false;
+    // CLUE: automatic reconnect. com.clue.net.Reconnector owns the state and the timing; this
+    // activity shows the screens, stops the dead stream and starts each attempt.
+    private final class ClueReconnectHost implements com.clue.net.Reconnector.Host {
+        @Override
+        public boolean autoReconnectEnabled() {
+            return prefConfig != null && prefConfig.autoReconnect;
         }
-        boolean video = clueVideoShown || (decoderRenderer != null && decoderRenderer.hasReceivedVideo());
-        return com.clue.net.ReconnectPolicy.isRetryable(errorCode, video);
-    }
 
-    /** UI thread: starts reconnecting after a drop; false when the budget is spent. */
-    private boolean clueBeginReconnect(int errorCode) {
-        if (displayedFailureDialog || isFinishing() || conn == null) {
-            return false;
+        @Override
+        public boolean failureDialogShown() {
+            return displayedFailureDialog;
         }
-        long delayMs = clueReconnect.nextDelayMs(android.os.SystemClock.elapsedRealtime(), clueConnectedAtMs);
-        if (delayMs < 0) {
-            LimeLog.warning("Reconnect: budget spent, giving up on error " + errorCode);
-            return false;
+
+        @Override
+        public boolean isFinishing() {
+            return Game.this.isFinishing();
         }
-        LimeLog.warning("Reconnect: connection lost (error " + errorCode + "), attempt " +
-                clueReconnect.attempts() + " of " + com.clue.net.ReconnectPolicy.MAX_ATTEMPTS + " in " + delayMs + " ms");
-        clueVideoShown = true;
-        clueReconnecting = true;
-        clueConnectedAtMs = -1;
-        connected = false;
-        connecting = false;
-        updatePipAutoEnter();
 
-        clueShowReconnecting();
+        @Override
+        public boolean rendererReceivedVideo() {
+            return decoderRenderer != null && decoderRenderer.hasReceivedVideo();
+        }
 
-        // Stop the dead stream off the UI thread, then wait out the delay
-        new Thread(() -> {
+        @Override
+        public boolean hasConnection() {
+            return conn != null;
+        }
+
+        @Override
+        public boolean surfaceReady() {
+            return surfaceCreated;
+        }
+
+        @Override
+        public void onStreamDown() {
+            connected = false;
+            connecting = false;
+            updatePipAutoEnter();
+        }
+
+        @Override
+        public void showReconnecting(int attempt, int maxAttempts) {
+            if (spinner == null) {
+                spinner = new com.clue.ui.ConnectingScreen(Game.this, Game.this::finish);
+                spinner.setBoxArt(getIntent().getStringExtra(EXTRA_PC_UUID), app != null ? app.getAppId() : 0);
+            }
+            spinner.setTitle(getResources().getString(R.string.clue_reconnect_title, pcName));
+            spinner.setMessage(getResources().getString(R.string.clue_reconnect_attempt, attempt, maxAttempts));
+        }
+
+        @Override
+        public void stopDeadStream() {
             conn.stop();
-            runOnUiThread(() -> {
-                if (clueReconnecting) {
-                    clueReconnectHandler.postDelayed(clueReconnectAttempt, delayMs);
-                }
-            });
-        }, "clue reconnect stop").start();
-        return true;
-    }
-
-    private void clueShowReconnecting() {
-        if (spinner == null) {
-            spinner = new com.clue.ui.ConnectingScreen(this, this::finish);
-            spinner.setBoxArt(getIntent().getStringExtra(EXTRA_PC_UUID), app != null ? app.getAppId() : 0);
         }
-        spinner.setTitle(getResources().getString(R.string.clue_reconnect_title, pcName));
-        spinner.setMessage(getResources().getString(R.string.clue_reconnect_attempt,
-                clueReconnect.attempts(), com.clue.net.ReconnectPolicy.MAX_ATTEMPTS));
-    }
 
-    /** UI thread: one reconnect attempt, after the delay. */
-    private void clueStartReconnectAttempt() {
-        if (!clueReconnecting || displayedFailureDialog || isFinishing() || !surfaceCreated) {
-            return;
+        @Override
+        public void startAttempt() {
+            decoderRenderer = clueNewDecoderRenderer();
+            decoderRenderer.setRenderTarget(streamView.getHolder());
+            conn.prepareForReconnect();
+            connecting = true;
+            conn.start(new AndroidAudioRenderer(Game.this), decoderRenderer, Game.this);
         }
-        LimeLog.info("Reconnect: attempt " + clueReconnect.attempts() + " starting");
-        decoderRenderer = clueNewDecoderRenderer();
-        decoderRenderer.setRenderTarget(streamView.getHolder());
-        conn.prepareForReconnect();
-        connecting = true;
-        conn.start(new AndroidAudioRenderer(Game.this), decoderRenderer, Game.this);
+
+        @Override
+        public boolean lastStartNotResumable() {
+            return conn.wasNotResumable();
+        }
+
+        @Override
+        public void runOnUiThread(Runnable r) {
+            Game.this.runOnUiThread(r);
+        }
     }
 
     /** UI thread: a reconnect attempt failed before its stream started. */
     private void clueReconnectAttemptFailed(String stage, int portFlags, int errorCode) {
-        if (!clueReconnecting || displayedFailureDialog) {
+        com.clue.net.Reconnector.AttemptResult result = clueReconnector.attemptFailed(stage, errorCode);
+        if (result == com.clue.net.Reconnector.AttemptResult.IGNORED) {
             return;
         }
         // Nothing to stop: a start that fails cleans up after itself (NvConnection.start)
         connecting = false;
-        boolean notResumable = conn.wasNotResumable();
-        LimeLog.warning("Reconnect: attempt " + clueReconnect.attempts() + " failed at " + stage +
-                " (error " + errorCode + (notResumable ? ", nothing to resume" : "") + ")");
-        if (!notResumable) {
-            long delayMs = clueReconnect.nextDelayMs(android.os.SystemClock.elapsedRealtime(), -1);
-            if (delayMs >= 0) {
-                clueShowReconnecting();
-                clueReconnectHandler.postDelayed(clueReconnectAttempt, delayMs);
-                return;
-            }
+        if (result == com.clue.net.Reconnector.AttemptResult.RETRYING) {
+            return;
         }
+        boolean notResumable = result == com.clue.net.Reconnector.AttemptResult.GAVE_UP_NOT_RESUMABLE;
 
         // Give up with the error the attempt failed with. stopConnection() ends the reconnect,
         // input and tracing; the stream itself is already down.
@@ -2849,11 +2852,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 updatePipAutoEnter();
 
                 // CLUE: automatic reconnect bookkeeping
-                clueConnectedAtMs = android.os.SystemClock.elapsedRealtime();
-                if (clueReconnecting) {
-                    clueReconnecting = false;
-                    LimeLog.info("Reconnect: stream resumed after " + clueReconnect.attempts() + " attempt(s)");
-                }
+                clueReconnector.onStreamStarted();
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
@@ -2897,7 +2896,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void displayMessage(final String message) {
-        if (clueReconnecting) { // CLUE: the reconnect screen says what is happening
+        if (clueReconnector.isReconnecting()) { // CLUE: the reconnect screen says what is happening
             LimeLog.info("Reconnect: " + message);
             return;
         }
@@ -2911,7 +2910,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void displayTransientMessage(final String message) {
-        if (!prefConfig.disableWarnings && !clueReconnecting) { // CLUE: quiet while reconnecting
+        if (!prefConfig.disableWarnings && !clueReconnector.isReconnecting()) { // CLUE: quiet while reconnecting
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
