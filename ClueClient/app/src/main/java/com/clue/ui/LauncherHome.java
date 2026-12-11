@@ -548,7 +548,7 @@ public final class LauncherHome {
             g.setBackground(modeArt(it.style));
             into.addView(g, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             if (it.style == STYLE_XBOX) {
-                // Xbox mode gets a cover of its own (a controller drawn for Clue), not just its glyph
+                // Xbox mode gets a cover of its own (the Xbox logo), not just its glyph
                 ImageView cover = new ImageView(c);
                 cover.setImageResource(R.drawable.clue_art_xbox_mode);
                 cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
