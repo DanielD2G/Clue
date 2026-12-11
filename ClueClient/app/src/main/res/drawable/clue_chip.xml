@@ -2,5 +2,5 @@
 <!-- CLUE: small accent chip ("14 keys"), DroidDeck cap shape (7dp) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="7dp" />
-    <solid android:color="#291A9FFF" />
+    <solid android:color="#293DDC97" />
 </shape>

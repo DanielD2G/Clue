@@ -18,7 +18,7 @@ public class SegmentedProgressView extends View {
     private static final int SEGMENTS = 4;
     private static final float SEG_W = 44, SEG_H = 3, GAP = 6;
     private static final int TRACK = 0x1FF2F4F7;   // onBackground at 12%
-    private static final int FILL = 0xFF1A9FFF;
+    private static final int FILL = 0xFF3DDC97; // CLUE green, the accent
 
     private final float dp;
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);

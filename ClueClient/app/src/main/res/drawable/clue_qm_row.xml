@@ -4,7 +4,7 @@
     android:enterFadeDuration="120" android:exitFadeDuration="120">
     <item android:state_focused="true">
         <shape android:shape="rectangle"><corners android:radius="8dp" />
-            <solid android:color="#1F1A9FFF" />
+            <solid android:color="#1F3DDC97" />
             <stroke android:width="2dp" android:color="@color/clue_accent" /></shape>
     </item>
     <item android:state_pressed="true">

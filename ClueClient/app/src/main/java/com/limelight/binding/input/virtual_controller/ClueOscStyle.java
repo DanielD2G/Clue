@@ -22,7 +22,7 @@ final class ClueOscStyle {
     static final int BORDER_HI = 0x4E5661;
     static final int BORDER_LO = 0x30353D;
     static final int TEXT = 0xF2F4F7;
-    static final int ACCENT = 0x1A9FFF;
+    static final int ACCENT = 0x3DDC97; // CLUE green (was 0x1A9FFF)
 
     static final int LETTER_Y = 0xF2C94C;
     static final int LETTER_X = 0x4C9AFF;

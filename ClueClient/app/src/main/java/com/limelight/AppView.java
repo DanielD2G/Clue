@@ -1071,7 +1071,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         final Button mirror = findViewById(R.id.clue_mode_mirror);
         final Button xbox = findViewById(R.id.clue_mode_xbox);
         desktop.setNextFocusLeftId(com.limelight.ui.ClueRail.tabId(LauncherUi.TAB_LIBRARY));
-        desktop.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_monitor, 0xFF03111F), null, null, null);
+        desktop.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_monitor, getResources().getColor(R.color.clue_desktop_ink)), null, null, null);
         secondScreen.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_second_screen, getResources().getColor(R.color.clue_accent)), null, null, null);
         mirror.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_mirror, getResources().getColor(R.color.clue_accent)), null, null, null);
         xbox.setCompoundDrawablesRelative(modeIcon(R.drawable.clue_home_ic_xbox, 0xFFFFFFFF), null, null, null);
