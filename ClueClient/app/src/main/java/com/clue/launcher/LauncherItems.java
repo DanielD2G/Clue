@@ -1,0 +1,126 @@
+package com.clue.launcher;
+
+import com.clue.net.LaunchModes;
+import com.clue.net.NativeLibrary;
+import com.limelight.R;
+import com.limelight.nvstream.http.NvApp;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Builds the lists the launcher's Home and Library show from the host's app list: which entries are
+ * launch modes, the mode cards in their fixed order, one library item per app with what the host's
+ * native library adds, and the Continue shelf. AppView calls these and hands the lists to LauncherHome.
+ */
+public final class LauncherItems {
+    private LauncherItems() {
+    }
+
+    /** The host's app list split into the four launch modes (null when the host has none) and the apps. */
+    public static final class Modes {
+        public NvApp desktop, secondScreen, mirror, xbox;
+        public final List<NvApp> apps = new ArrayList<>();
+    }
+
+    /** Resolves a string resource; AppView passes its getString. */
+    public interface Strings {
+        String get(int res);
+    }
+
+    // The launch modes go to the buttons at the top; only apps go to the tiles
+    public static Modes split(List<NvApp> fullAppList) {
+        Modes out = new Modes();
+        for (NvApp app : fullAppList) {
+            int mode = LaunchModes.modeOf(app);
+            if (mode == LaunchModes.DESKTOP_ID) {
+                out.desktop = app;
+            }
+            else if (mode == LaunchModes.SECOND_SCREEN_ID) {
+                out.secondScreen = app;
+            }
+            else if (mode == LaunchModes.MIRROR_ID) {
+                out.mirror = app;
+            }
+            else if (mode == LaunchModes.XBOX_ID) {
+                out.xbox = app;
+            }
+            else {
+                out.apps.add(app);
+            }
+        }
+        return out;
+    }
+
+    /** The mode cards: Desktop, Xbox mode, Second screen, Mirror, each only when the host has it. */
+    public static List<LauncherHome.Item> modes(NvApp desktopMode, NvApp xboxMode, NvApp secondScreenMode,
+                                                NvApp mirrorMode, int lastRunningAppId, Strings strings) {
+        List<LauncherHome.Item> modes = new ArrayList<>();
+        if (desktopMode != null) {
+            modes.add(modeItem(desktopMode, R.string.clue_mode_desktop, R.string.clue_mode_desktop_line,
+                    LauncherHome.STYLE_DESKTOP, R.drawable.clue_ic_monitor, lastRunningAppId, strings));
+        }
+        if (xboxMode != null) {
+            modes.add(modeItem(xboxMode, R.string.clue_mode_xbox, R.string.clue_mode_xbox_line,
+                    LauncherHome.STYLE_XBOX, R.drawable.clue_ic_xbox, lastRunningAppId, strings));
+        }
+        if (secondScreenMode != null) {
+            modes.add(modeItem(secondScreenMode, R.string.clue_mode_second_screen, R.string.clue_mode_second_screen_line,
+                    LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_second, lastRunningAppId, strings));
+        }
+        if (mirrorMode != null) {
+            modes.add(modeItem(mirrorMode, R.string.clue_mode_mirror, R.string.clue_mode_mirror_line,
+                    LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_mirror, lastRunningAppId, strings));
+        }
+        return modes;
+    }
+
+    private static LauncherHome.Item modeItem(NvApp mode, int name, int line, int style, int icon,
+                                              int lastRunningAppId, Strings strings) {
+        LauncherHome.Item it = new LauncherHome.Item(LauncherHome.KIND_MODE,
+                mode.getAppId(), mode, strings.get(name));
+        it.line = strings.get(line);
+        it.style = style;
+        it.icon = icon;
+        it.running = lastRunningAppId == mode.getAppId();
+        return it;
+    }
+
+    /**
+     * One library item for a host app. {@code onHost} is the app in the host's native library, or
+     * null; {@code played} is this client's play history from LauncherStore.
+     */
+    public static LauncherHome.Item libraryItem(NvApp app, Object payload, boolean running, boolean hidden,
+                                                NativeLibrary.Game onHost, Map<String, Long> played) {
+        LauncherHome.Item it = new LauncherHome.Item(LauncherHome.KIND_APP,
+                app.getAppId(), payload, com.clue.ui.AppNames.display(app.getAppName()));
+        it.running = running;
+        it.hidden = hidden;
+        if (onHost != null) {
+            // The host names it "Microsoft Store and Xbox", too long for a cover's badge
+            it.store = "microsoft".equals(onHost.storeSource) ? "Xbox" : onHost.storeName;
+            it.installed = onHost.installed;
+            it.art = onHost.coverVersion;
+        }
+        // The later of this client's history and the host's stores
+        Long when = played.get(it.key());
+        it.lastPlayed = Math.max(when != null ? when : 0, onHost != null ? onHost.lastPlayedMs : 0);
+        return it;
+    }
+
+    // Continue: the games played last, here or on the host, newest first (no modes, no hidden games)
+    public static List<LauncherHome.Item> continueShelf(List<LauncherHome.Item> library) {
+        List<LauncherHome.Item> recent = new ArrayList<>();
+        for (LauncherHome.Item it : library) {
+            if (it.lastPlayed > 0 && !it.hidden) {
+                recent.add(it);
+            }
+        }
+        java.util.Collections.sort(recent, (a, b) -> Long.compare(b.lastPlayed, a.lastPlayed));
+        if (recent.size() > LauncherStore.RECENT_MAX) {
+            recent = new ArrayList<>(recent.subList(0, LauncherStore.RECENT_MAX));
+        }
+        return recent;
+    }
+}
