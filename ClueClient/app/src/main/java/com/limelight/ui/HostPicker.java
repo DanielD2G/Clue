@@ -31,6 +31,12 @@ public final class HostPicker {
         // A tap on a sleeping host (offline with a known MAC): send it Wake-on-LAN. The picker stays
         // open and the row shows "Waking…".
         void onWakeHost(ComputerDetails computer);
+        // "Manage PCs" (the PCs page); the row only shows when the screen can open it
+        default boolean canManagePcs() {
+            return false;
+        }
+        default void onManagePcs() {
+        }
     }
 
     private static final String PREF_LAST_HOST = "clue_last_host_uuid";
@@ -163,7 +169,8 @@ public final class HostPicker {
         List<View> items = new ArrayList<>();
         items.add(title);
         View focus = null;
-        for (final ComputerDetails details : computers) {
+        // The user's priority order (PCs page: Move up / Move down)
+        for (final ComputerDetails details : PcPriority.sort(activity, computers)) {
             View row = inflater.inflate(R.layout.clue_host_row, panel, false);
             TextView name = row.findViewById(R.id.clue_host_row_name);
             TextView state = row.findViewById(R.id.clue_host_row_state);
@@ -220,6 +227,20 @@ public final class HostPicker {
         items.add(add);
         if (focus == null) {
             focus = add;
+        }
+
+        // Manage PCs: the PCs page, grown from the chip once the picker has folded back
+        if (listener.canManagePcs()) {
+            View manage = inflater.inflate(R.layout.clue_host_row, panel, false);
+            android.widget.ImageView manageIcon = manage.findViewById(R.id.clue_host_row_icon);
+            manageIcon.setImageResource(R.drawable.clue_ic_computer);
+            ((TextView) manage.findViewById(R.id.clue_host_row_name)).setText(R.string.clue_pcs_manage);
+            manage.setOnClickListener(v -> {
+                after[0] = listener::onManagePcs;
+                open[0].close();
+            });
+            panel.addView(manage);
+            items.add(manage);
         }
 
         open[0] = StepOut.open(host, anchor, activity.getColor(R.color.clue_accent), 10 * density,
