@@ -1119,7 +1119,14 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return;
         }
         pendingManagePcs = false;
-        openPcsPage(findViewById(R.id.launcher_host), true);
+        if (pcsPage != null && pcsRoot) {
+            // CLUE: the page came up as the screen itself first (this activity was recreated under
+            // the library that sent this): it becomes the regular page, so leaving it opens a library
+            pcsRoot = false;
+            pcsPage.setOnBack(null);
+        } else {
+            openPcsPage(findViewById(R.id.launcher_host), true);
+        }
         pcsAvoid = pendingAvoidUuid;
         pendingAvoidUuid = null;
         String pair = pendingPairUuid;

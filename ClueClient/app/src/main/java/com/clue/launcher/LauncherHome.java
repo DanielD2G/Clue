@@ -758,34 +758,9 @@ public final class LauncherHome {
         }
         heroSig = sig;
         heroItem = it;
-        View focus = activity.getCurrentFocus();
-        Object focusedAct = focus != null && isInside(focus, heroBody) ? focus.getTag() : null;
-        heroBody.removeAllViews();
-
-        FrameLayout thumb = new FrameLayout(c);
-        thumb.setClipToOutline(true);
-        thumb.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), ClueUi.dpf(c, 14));
-            }
-        });
+        FrameLayout thumb = heroThumb();
         heroArt = addArt(thumb, it, true);
-        // 2:3, from the top of the chips to the bottom of the buttons (26 + 8 + 52 + 22 + 14 + 58)
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(120), dp(180));
-        heroBody.addView(thumb, tlp);
-
-        LinearLayout text = new LinearLayout(c);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setClipChildren(false);
-        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        xlp.leftMargin = dp(22);
-        heroBody.addView(text, xlp);
-
-        LinearLayout chips = new LinearLayout(c);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        chips.setGravity(Gravity.CENTER_VERTICAL);
-        text.addView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26)));
+        LinearLayout chips = heroChips();
         String line;
         List<Button> buttons = new ArrayList<>();
         if (it.kind == KIND_MODE) {
@@ -831,16 +806,76 @@ public final class LauncherHome {
             buttons.add(heroButton(3, isFavourite(it) ? R.drawable.clue_ic_star : R.drawable.clue_ic_star_outline,
                     c.getString(R.string.clue_legend_favourite), "fav"));
         }
+        layoutHero(thumb, chips, it.name, line, buttons);
+    }
+
+    // Nothing is known about this unreachable PC yet (no library saved): the hero describes the PC
+    // itself, with Wake, or why it can't be woken
+    private void showPcHero() {
+        String sig = "pc|" + pcName + "|" + waking + "|" + canWake;
+        if (sig.equals(heroSig)) {
+            return;
+        }
+        heroSig = sig;
+        heroItem = null;
+        heroArt = null;
+        FrameLayout thumb = heroThumb();
+        thumb.setBackground(ClueUi.round(ClueUi.SURFACE_RAISED, ClueUi.dpf(c, 14), ClueUi.LINE2, dp(1)));
+        thumb.addView(ClueUi.icon(c, R.drawable.clue_ic_computer, ClueUi.TEXT_DIM, 56),
+                new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
+        LinearLayout chips = heroChips();
+        chips.addView(asleepChip());
+        List<Button> buttons = new ArrayList<>();
+        buttons.add(cantWake() ? offlineButton() : wakeButton());
+        layoutHero(thumb, chips, pcName, cantWake() ? c.getString(R.string.clue_pc_cant_wake, pcName)
+                : c.getString(R.string.clue_pc_wake_for_games), buttons);
+    }
+
+    private FrameLayout heroThumb() {
+        FrameLayout thumb = new FrameLayout(c);
+        thumb.setClipToOutline(true);
+        thumb.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), ClueUi.dpf(c, 14));
+            }
+        });
+        return thumb;
+    }
+
+    private LinearLayout heroChips() {
+        LinearLayout chips = new LinearLayout(c);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        return chips;
+    }
+
+    // Lays the hero out: the thumb, then the chips, title, line and buttons; focus stays on the
+    // button it was on when that button is still there
+    private void layoutHero(View thumb, LinearLayout chips, String name, String line, List<Button> buttons) {
+        View focus = activity.getCurrentFocus();
+        Object focusedAct = focus != null && isInside(focus, heroBody) ? focus.getTag() : null;
+        heroBody.removeAllViews();
+        // 2:3, from the top of the chips to the bottom of the buttons (26 + 8 + 52 + 22 + 14 + 58)
+        heroBody.addView(thumb, new LinearLayout.LayoutParams(dp(120), dp(180)));
+
+        LinearLayout text = new LinearLayout(c);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setClipChildren(false);
+        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        xlp.leftMargin = dp(22);
+        heroBody.addView(text, xlp);
+        text.addView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26)));
         for (int i = 1; i < chips.getChildCount(); i++) {
             ((LinearLayout.LayoutParams) chips.getChildAt(i).getLayoutParams()).leftMargin = dp(8);
         }
 
-        TextView title = ClueUi.text(c, it.name.length() > 22 ? 34 : 46, ClueUi.TEXT, 700);
+        TextView title = ClueUi.text(c, name.length() > 22 ? 34 : 46, ClueUi.TEXT, 700);
         title.setLetterSpacing(-0.02f);
         title.setShadowLayer(ClueUi.dpf(c, 12), 0, 0, 0x99000000);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setMaxWidth(dp(860));
-        title.setText(it.name);
+        title.setText(name);
         LinearLayout.LayoutParams ttl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52));
         ttl.topMargin = dp(8);
         text.addView(title, ttl);
@@ -953,17 +988,15 @@ public final class LauncherHome {
 
     private void heroAction(String act) {
         Item it = heroItem;
-        if (it == null) {
-            return;
-        }
-        if ("play".equals(act)) {
-            if (asleep) {
-                if (!waking) {
-                    host.wake();
-                }
-            } else {
-                host.play(it);
+        if ("play".equals(act) && asleep) {
+            // Wake needs no item: the PC hero has none
+            if (!waking) {
+                host.wake();
             }
+        } else if (it == null) {
+            return;
+        } else if ("play".equals(act)) {
+            host.play(it);
         } else if ("fav".equals(act)) {
             host.setFavourite(it, !isFavourite(it));
         }
@@ -1128,9 +1161,13 @@ public final class LauncherHome {
             target = shelves.get(0).tiles.get(0);
         }
         if (target == null) {
-            heroBody.removeAllViews();
-            heroItem = null;
-            heroSig = "";
+            if (asleep) {
+                showPcHero();
+            } else {
+                heroBody.removeAllViews();
+                heroItem = null;
+                heroSig = "";
+            }
             return;
         }
         updateLegend(activity.getCurrentFocus());

@@ -1124,6 +1124,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (!asleep) {
             pcWaking = false;
         }
+        else if (blockingLoadSpinner != null) {
+            // CLUE: no cached library and the PC doesn't answer: the list can't arrive, so show
+            // its unreachable Home (Wake, or why it can't be woken) instead of waiting on it
+            blockingLoadSpinner.dismiss();
+            blockingLoadSpinner = null;
+        }
         if (asleep != pcAsleep || !asleep) {
             pcAsleep = asleep;
             home.setPc(computerName, pcAsleep, pcWaking, pcCanWake());
