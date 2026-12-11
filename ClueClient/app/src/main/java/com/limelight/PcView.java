@@ -87,6 +87,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     private boolean pendingManagePcs;
     private com.clue.launcher.PcsPage pcsPage;
     private boolean pcsExternal, pcsPicked;
+    private boolean pcsRoot; // CLUE: the PCs page is the screen itself (LauncherRoute)
     private final java.util.ArrayList<View> pcsHidden = new java.util.ArrayList<>();
     private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
     // CLUE: the pairing PIN dialog, while pairing runs
@@ -132,8 +133,17 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         // This is not prone to races because both callbacks are invoked
         // in the main thread.
         if (completeOnCreateCalled) {
+            // CLUE: the new content view drops the PCs page; it opens again the same way
+            boolean hadPage = pcsPage != null, external = pcsExternal, asScreen = pcsRoot;
+            pcsPage = null;
+            pcsHidden.clear();
+
             // Reinitialize views just in case orientation changed
             initializeViews();
+
+            if (hadPage) {
+                openPcsPage(findViewById(R.id.launcher_host), external, asScreen);
+            }
         }
     }
 
@@ -264,6 +274,14 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
         updateEmptyState();
         pcGridAdapter.notifyDataSetChanged();
+
+        // CLUE: this old screen never shows; PcView opens a library or the PCs page instead
+        // (LauncherRoute). Its views stay laid out, invisible: the host picker and the host menus
+        // still anchor to the chip.
+        android.view.ViewGroup root = findViewById(R.id.launcher_root);
+        for (int i = 0; i < root.getChildCount(); i++) {
+            root.getChildAt(i).setVisibility(View.INVISIBLE);
+        }
     }
 
     // CLUE: launcher helpers
@@ -385,18 +403,16 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         // between binding to CMS and onResume()
         inForeground = true;
 
-        // CLUE: a fresh start from the home screen tries the last host first: its library opens
-        // as soon as it shows up online and paired
-        autoOpenLastHost = savedInstanceState == null && getIntent() != null
-                && Intent.ACTION_MAIN.equals(getIntent().getAction())
-                && HostPicker.getLastHost(this) != null;
+        // CLUE: this screen is a router (LauncherRoute). A start that asks for no PC task goes
+        // straight to a paired PC's library, whatever the intent's action: launcher shortcuts and
+        // recreated tasks come without ACTION_MAIN. The library fills from its cached app list, so
+        // nothing shows first; with no paired PC, onResume shows the PCs page.
+        String libraryHost = com.clue.launcher.LauncherRoute.libraryHost(HostPicker.getLastHost(this), pairedPcIds());
+        int route = com.clue.launcher.LauncherRoute.start(savedInstanceState != null, hasPcTask(getIntent()), libraryHost);
+        autoOpenLastHost = route == com.clue.launcher.LauncherRoute.LIBRARY;
         takeHostAction(getIntent());
 
-        // CLUE: a fresh start goes straight to the last host's library when that host is paired;
-        // the library fills from its cached app list, so this screen (nothing chosen yet) never
-        // shows first. If the host turns out to be asleep, the library sends us back here with
-        // the host picker open on it.
-        if (autoOpenLastHost && openLastLibraryNow()) {
+        if (autoOpenLastHost && openLibraryNow(libraryHost)) {
             autoOpenLastHost = false;
             forwardingToLibrary = true;
             com.clue.launcher.ClueScreen.holdFirstFrame(this, 1500,
@@ -456,6 +472,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         pcGridAdapter = new PcGridAdapter(this, PreferenceConfiguration.readPreferences(this));
 
         initializeViews();
+        showPcsPageIfEmpty(); // CLUE: when there is no library to forward to
     }
 
     private void startComputerUpdates() {
@@ -523,6 +540,22 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         inForeground = true;
         startComputerUpdates();
         runPendingManagePcs(); // CLUE
+        showPcsPageIfEmpty(); // CLUE
+    }
+
+    // CLUE: this screen in front with nothing on it (no PC paired yet, or the library closed
+    // under it) shows the PCs page as the screen itself; B there leaves Clue
+    private void showPcsPageIfEmpty() {
+        if (!completeOnCreateCalled || !inForeground || forwardingToLibrary || pendingManagePcs || isFinishing()
+                || com.clue.launcher.PcsPage.find(findViewById(R.id.launcher_root)) != null) {
+            return;
+        }
+        openPcsPage(findViewById(R.id.launcher_host), true, true);
+    }
+
+    // CLUE: Back where nothing is left to close leaves Clue, like the home screen's apps
+    private void leaveClue() {
+        moveTaskToBack(true);
     }
 
     @Override
@@ -941,7 +974,41 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
     // CLUE: opens the last host's library at once, if that host is known and paired
     private boolean openLastLibraryNow() {
-        String uuid = HostPicker.getLastHost(this);
+        return openLibraryNow(HostPicker.getLastHost(this));
+    }
+
+    // CLUE: the stored PCs this client is paired with (it has their certificate), in priority order
+    private java.util.List<String> pairedPcIds() {
+        java.util.List<ComputerDetails> paired = new java.util.ArrayList<>();
+        com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
+        try {
+            for (ComputerDetails d : db.getAllComputers()) {
+                if (d.uuid != null && d.serverCert != null) {
+                    paired.add(d);
+                }
+            }
+        } finally {
+            db.close();
+        }
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (ComputerDetails d : com.clue.launcher.PcPriority.sort(this, paired)) {
+            ids.add(d.uuid);
+        }
+        return ids;
+    }
+
+    // CLUE: whether another screen sent a PC task here (see takeHostAction)
+    private static boolean hasPcTask(Intent intent) {
+        return intent != null && (intent.getStringExtra(EXTRA_HOST_UUID) != null
+                || intent.getStringExtra(EXTRA_SHOW_HOST_PICKER) != null
+                || intent.getBooleanExtra(EXTRA_MANAGE_PCS, false));
+    }
+
+    // CLUE: opens a PC's library at once, if that PC is known and paired
+    private boolean openLibraryNow(String uuid) {
+        if (uuid == null) {
+            return false;
+        }
         ComputerDetails last;
         com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
         try {
@@ -1101,6 +1168,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     }
 
     private void openPcsPage(View from, boolean external) {
+        openPcsPage(from, external, false);
+    }
+
+    // CLUE: {@code asScreen}: the page is this screen itself (nothing to go back to), so B leaves Clue
+    private void openPcsPage(View from, boolean external, boolean asScreen) {
         android.widget.FrameLayout root = findViewById(R.id.launcher_root);
         if (com.clue.launcher.PcsPage.find(root) != null) {
             return;
@@ -1111,6 +1183,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             pcs.add(toPcsModel(d));
         }
         pcsExternal = external;
+        pcsRoot = asScreen;
         pcsPicked = false;
         pcsPage = com.clue.launcher.PcsPage.open(this, root, from, pcs, HostPicker.getLastHost(this), new com.clue.launcher.PcsPage.Callbacks() {
             @Override
@@ -1183,11 +1256,17 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 }
                 pcsHidden.clear();
                 // Opened from the library: B goes back there
-                if (pcsExternal && !pcsPicked) {
+                if (pcsExternal && !pcsPicked && !pcsRoot) {
                     openLastLibraryNow();
                 }
+                pcsRoot = false;
+                // CLUE: whatever happens next, this screen never shows empty
+                findViewById(R.id.launcher_root).post(PcView.this::showPcsPageIfEmpty);
             }
         });
+        if (asScreen) {
+            pcsPage.setOnBack(this::leaveClue);
+        }
         // Opened from another screen, this screen's own home stays out of sight under the page
         if (external) {
             for (int i = 0; i < root.getChildCount(); i++) {

@@ -97,6 +97,7 @@ public final class PcsPage extends PageKit.Overlay {
     private final View add;
     private final View back;
     private final PageKit.VTrack vtrack;
+    private Runnable backAction;
 
     /**
      * Opens the page over {@code root}, from {@code from} (the PC chip; focus goes back there).
@@ -238,6 +239,23 @@ public final class PcsPage extends PageKit.Overlay {
     /** Closes the page with its motion. */
     public void close() {
         close(null);
+    }
+
+    /**
+     * What B, Back and the back button do instead of closing: when the page is the screen itself
+     * (no PC paired yet), there is nothing under it to go back to.
+     */
+    public void setOnBack(Runnable action) {
+        backAction = action;
+    }
+
+    @Override
+    protected void onBack() {
+        if (backAction != null) {
+            backAction.run();
+        } else {
+            super.onBack();
+        }
     }
 
     // ---------- cards ----------

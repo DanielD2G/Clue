@@ -317,6 +317,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         // between binding to CMS and onResume()
         inForeground = true;
 
+        // CLUE: the system back (gesture or button) never finishes the launcher, which would
+        // uncover PcView; pages and menus register their own callbacks above this one
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::launcherBack);
+        }
+
         shortcutHelper = new ShortcutHelper(this);
 
         UiHelper.setLocale(this);
@@ -1483,7 +1490,24 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (home != null && home.handleKey(event)) {
             return true;
         }
+        // CLUE: Back or B that the launcher left alone (Home, from its own tab) leaves Clue;
+        // finishing would uncover PcView, which has no screen of its own
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                launcherBack();
+            }
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    // CLUE: Back with no page or menu open: the Library tab goes to Home, Home leaves Clue
+    private void launcherBack() {
+        if (home != null && home.tab() != com.clue.launcher.TopBar.HOME) {
+            home.goTab(com.clue.launcher.TopBar.HOME, false);
+            return;
+        }
+        moveTaskToBack(true);
     }
 
     @Override
