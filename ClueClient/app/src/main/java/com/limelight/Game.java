@@ -184,11 +184,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private boolean isHidingOverlays;
     private TextView notificationOverlayView;
     private int requestedNotificationOverlayVisibility = View.GONE;
-    private TextView performanceOverlayView;
-    // CLUE: DroidDeck-style frame meter; the old text is the optional detail card under it
+    // CLUE: DroidDeck-style frame meter; it replaced upstream's performance overlay text
     private com.clue.ui.FrameMeterHud clueHud;
     private int clueMouseMode = -1; // CLUE: current touchscreen mode, for the quick menu
-    private volatile boolean cluePerfTextVisible;
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
@@ -363,7 +361,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         notificationOverlayView = findViewById(R.id.notificationOverlay);
 
-        performanceOverlayView = findViewById(R.id.performanceOverlay);
         // CLUE: the frame meter, in the corner picked in the quick menu
         clueHud = new com.clue.ui.FrameMeterHud(this, findViewById(R.id.frameMeter), prefConfig);
 
@@ -3090,16 +3087,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     @Override
-    public void onPerfUpdate(final String text) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                performanceOverlayView.setText(text);
-            }
-        });
-    }
-
-    @Override
     public void onUsbPermissionPromptStarting() {
         // Disable PiP auto-enter while the USB permission prompt is on-screen. This prevents
         // us from entering PiP while the user is interacting with the OS permission dialog.
@@ -3415,24 +3402,15 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return prefConfig.onscreenController;
     }
 
-    // CLUE: shows or hides the frame meter and the detail card for the current HUD state
+    // CLUE: shows or hides the frame meter for the current HUD state
     private void clueApplyPerfOverlay() {
         clueHud.apply(isHidingOverlays);
-        // The Full meter card replaced the detailed text card (stream.html), which stays hidden
-        boolean detail = false;
-        performanceOverlayView.setVisibility(detail ? View.VISIBLE : View.GONE);
-        cluePerfTextVisible = detail;
     }
 
     @Override
     public void onPerfNumbers(float lossPct, float fps, float decodeMs, float hostLatencyMs,
                               int videoFormat) {
         clueHud.onDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs, videoFormat);
-    }
-
-    @Override
-    public boolean wantsPerfText() {
-        return cluePerfTextVisible;
     }
 
     // Show/hide the on-screen virtual controller

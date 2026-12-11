@@ -151,10 +151,7 @@
     <string name="delete_pc_msg">Bent u zeker dat u deze PC wilt verwijderen\?</string>
     <string name="resolution_prefix_native_fullscreen">Oorspronkelijk Volledig Scherm</string>
     <string name="help">Hulp</string>
-    <string name="perf_overlay_streamdetails">Video stream: %1$s %2$.2f FPS</string>
-    <string name="perf_overlay_incomingfps">Binnenkomende frame rate van het netwerk: %1$.2f FPS</string>
     <string name="early_termination_error">Er is iets misgegaan op uw host-PC bij het starten van de stream.\n\nZorg ervoor dat er geen DRM-beveiligde content openstaat op uw host-PC. U kunt ook proberen uw host-PC opnieuw op te starten.</string>
-    <string name="perf_overlay_netlatency">Gemiddelde netwerkvertraging: %1$d ms (variantie: %2$d ms)</string>
     <string name="addpc_wrong_sitelocal">Dat adres lijkt niet te kloppen. U moet het publieke IP-adres van uw router gebruiken om te kunnen streamen over het Internet.</string>
     <string name="title_native_res_dialog">Oorspronkelijke Resolutie Waarschuwing</string>
     <string name="text_native_res_dialog">De standaardresolutie en/of FPS worden mogelijk niet ondersteund door de streamingserver. U moet waarschijnlijk handmatig een aangepaste weergavemodus configureren voor de host-PC.\n\nAls u ervoor kiest om een aangepaste resolutie in te stellen in het NVIDIA-configuratiescherm die overeenkomt met uw scherminstellingen, zorg er dan voor dat u de waarschuwing van NVIDIA over mogelijke monitorschade, PC-instabiliteit en andere potentiële problemen hebt gelezen en begrepen.\n\nWij zijn niet verantwoordelijk voor problemen die voortvloeien uit het instellen van een aangepaste resolutie op uw PC.\n\nHet kan zijn dat uw monitor een vereiste weergaveconfiguratie niet ondersteunt. Als dat het geval is kunt u proberen een virtuele monitor in te stellen. Tot slot, als uw apparaat of host-PC streaming met een specifieke resolutie of vernieuwingsfrequentie niet ondersteunt, heeft u helaas pech.</string>
@@ -173,10 +170,6 @@
     <string name="summary_checkbox_enable_pip">Laat toe de stream te bekijken (maar niet bedienen) bij het multitasken</string>
     <string name="title_checkbox_flip_face_buttons">Face-knoppen omdraaien</string>
     <string name="help_loading_title">Hulpwijzer</string>
-    <string name="perf_overlay_decoder">Decoder: %1$s</string>
-    <string name="perf_overlay_renderingfps">Rendering framesnelheid: %1$.2f FPS</string>
-    <string name="perf_overlay_netdrops">Frames overgeslagen door uw netwerkverbinding: %1$.2f%%</string>
-    <string name="perf_overlay_dectime">Gemiddelde decodeertijd: %1$.2f ms</string>
     <!-- Array strings -->
     <string name="videoformat_hevcalways">Voorkeur geven aan HEVC</string>
     <string name="pair_pairing_help">Als uw host-PC Sunshine draait, navigeert u naar de Sunshine-webinterface om de PIN in te voeren.</string>
@@ -207,7 +200,6 @@
     <string name="pcview_menu_eol">NVIDIA GameStream - Beëindiging van service</string>
     <string name="title_native_fps_dialog">Oorspronkelijke FPS-waarschuwing</string>
     <string name="frame_conversion_error">De host-PC meldde een fatale videocoderingsfout.\n\nProbeer de HDR-modus uit te schakelen, de streamingresolutie te wijzigen of de schermresolutie van uw host-PC te wijzigen.</string>
-    <string name="perf_overlay_hostprocessinglatency">Hostverwerkingsvertraging min/max/gemiddeld: %1$.1f/%2$.1f/%3$.1f ms</string>
     <string name="title_seekbar_vibrate_fallback_strength">Intensiteit van geëmuleerde rumble aanpassen</string>
     <string name="summary_seekbar_vibrate_fallback_strength">Versterk of verminder de trillingsintensiteit op uw apparaat</string>
     <string name="summary_seekbar_deadzone">Let op: Sommige spellen kunnen een grotere dode zone afdwingen dan waar Clue voor is geconfigureerd.</string>
