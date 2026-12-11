@@ -3342,15 +3342,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     /** The quick menu header's live line: "PC · 1904p · 165 FPS · AV1 · 1:24:07". */
     public String clueSessionLine() {
-        StringBuilder sb = new StringBuilder();
-        if (pcName != null) sb.append(pcName).append(" · ");
-        sb.append(prefConfig.height).append("p · ").append(prefConfig.fps).append(" FPS");
-        String codec = clueOverlays.hud().codecLabel();
-        if (codec != null) sb.append(" · ").append(codec);
-        if (clueStreamStartMs > 0) {
-            long s = (android.os.SystemClock.elapsedRealtime() - clueStreamStartMs) / 1000;
-            sb.append(" · ").append(String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60));
-        }
-        return sb.toString();
+        long elapsedMs = clueStreamStartMs > 0 ? android.os.SystemClock.elapsedRealtime() - clueStreamStartMs : -1;
+        return com.clue.menu.SessionLine.format(pcName, prefConfig.height, prefConfig.fps,
+                clueOverlays.hud().codecLabel(), elapsedMs);
     }
 }
