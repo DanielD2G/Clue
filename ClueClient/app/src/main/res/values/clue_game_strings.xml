@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: strings of the game page and the PCs page (design/mockups/shared/game-page.js, pcs-page.js) -->
+<resources>
+    <!-- Legend and shared -->
+    <string name="clue_gp_back">Back</string>
+    <string name="clue_gp_options">Options</string>
+    <string name="clue_gp_select">Select</string>
+    <string name="clue_gp_cancel">Cancel</string>
+
+    <!-- Game page: header -->
+    <string name="clue_gp_play">Play</string>
+    <string name="clue_gp_launch">Launch</string>
+    <string name="clue_gp_wake">Wake</string>
+    <string name="clue_gp_wake_pc">Wake %1$s</string>
+    <string name="clue_gp_waking">Waking…</string>
+    <string name="clue_gp_online">Online</string>
+    <string name="clue_gp_asleep">Asleep</string>
+    <string name="clue_gp_offline">Offline</string>
+    <string name="clue_gp_on_pc">On %1$s</string>
+    <string name="clue_gp_favourite">Favourite</string>
+    <string name="clue_gp_in_favourites">In favourites</string>
+    <string name="clue_gp_add_favourite">Add to favourites</string>
+    <string name="clue_gp_remove_favourite">Remove from favourites</string>
+    <string name="clue_gp_installed">Installed</string>
+    <string name="clue_gp_not_installed">Not installed</string>
+
+    <!-- Game page: stream settings card -->
+    <string name="clue_gp_settings_game">Stream settings for this game</string>
+    <string name="clue_gp_settings_app">Stream settings for this app</string>
+    <string name="clue_gp_settings_mode">Stream settings for this mode</string>
+    <string name="clue_gp_custom_game">Custom for this game</string>
+    <string name="clue_gp_custom_app">Custom for this app</string>
+    <string name="clue_gp_custom_mode">Custom for this mode</string>
+    <string name="clue_gp_main_settings">Main settings</string>
+    <string name="clue_gp_customise">Customise</string>
+    <string name="clue_gp_customise_game">Change resolution and bitrate for this game only</string>
+    <string name="clue_gp_customise_app">Change resolution and bitrate for this app only</string>
+    <string name="clue_gp_customise_mode">Change resolution and bitrate for this mode only</string>
+    <string name="clue_gp_close">Close</string>
+    <string name="clue_gp_resolution">Resolution and FPS</string>
+    <string name="clue_gp_bitrate">Bitrate</string>
+    <string name="clue_gp_change">Change</string>
+    <string name="clue_gp_reset">Reset to main settings</string>
+    <string name="clue_gp_reset_sub">Use the settings every game shares</string>
+    <string name="clue_gp_reset_action">Reset</string>
+    <string name="clue_gp_quit_game">Quit the game when I leave the stream</string>
+    <string name="clue_gp_quit_app">Quit the app when I leave the stream</string>
+    <string name="clue_gp_quit_mode">End the mode when I leave the stream</string>
+    <string name="clue_gp_quit_on">On: leaving the stream quits it</string>
+    <string name="clue_gp_quit_off">Off: it keeps running on %1$s</string>
+    <string name="clue_gp_turn_on">Turn on</string>
+    <string name="clue_gp_turn_off">Turn off</string>
+    <string name="clue_gp_controller">Controller</string>
+    <string name="clue_gp_controller_sub">Sticks, triggers, vibration and buttons</string>
+    <string name="clue_gp_controller_text">Controller settings are the same for every game. This opens them in Settings.</string>
+    <string name="clue_gp_open">Open</string>
+    <string name="clue_gp_open_settings">Open settings</string>
+    <string name="clue_gp_play_time">Play time %1$s</string>
+    <string name="clue_gp_play_time_last">Play time %1$s · Last played %2$s</string>
+    <string name="clue_gp_last_played">Last played %1$s</string>
+    <string name="clue_gp_resolution_value">%1$d x %2$d · %3$d FPS</string>
+    <string name="clue_gp_resolution_only">%1$d x %2$d</string>
+    <string name="clue_gp_fps_value">%1$d FPS</string>
+    <string name="clue_gp_mbps">%1$d Mbps</string>
+    <string name="clue_gp_codec_auto">Auto</string>
+
+    <!-- Game page: options -->
+    <string name="clue_gp_hide_game">Hide game</string>
+    <string name="clue_gp_hide_app">Hide app</string>
+    <string name="clue_gp_hide_title">Hide %1$s?</string>
+    <string name="clue_gp_hide_text_game">It stays on %1$s. You can show hidden games again in Settings.</string>
+    <string name="clue_gp_hide_text_app">It stays on %1$s. You can show hidden apps again in Settings.</string>
+    <string name="clue_gp_hide">Hide</string>
+    <string name="clue_gp_shortcut">Create shortcut</string>
+    <string name="clue_gp_shortcut_sub">On your Android home screen</string>
+    <string name="clue_gp_store">View store page</string>
+    <string name="clue_gp_store_sub">Opens %1$s on %2$s</string>
+
+    <!-- PCs page -->
+    <string name="clue_pcs_title">PCs</string>
+    <string name="clue_pcs_line">On your network</string>
+    <string name="clue_pcs_current">Current</string>
+    <string name="clue_pcs_idle">Idle</string>
+    <string name="clue_pcs_in_game">In game</string>
+    <string name="clue_pcs_online">Online</string>
+    <string name="clue_pcs_asleep">Asleep</string>
+    <string name="clue_pcs_offline">Offline</string>
+    <string name="clue_pcs_waking">Waking…</string>
+    <string name="clue_pcs_checking">Checking…</string>
+    <string name="clue_pcs_unpaired">Not paired</string>
+    <string name="clue_pcs_wake">Wake</string>
+    <string name="clue_pcs_pair">Pair</string>
+    <string name="clue_pcs_pair_sub">With a PIN</string>
+    <string name="clue_pcs_open">Open</string>
+    <string name="clue_pcs_use">Use this PC</string>
+    <string name="clue_pcs_details">Details</string>
+    <string name="clue_pcs_add">Add PC</string>
+    <string name="clue_pcs_add_sub">By address or name</string>
+    <string name="clue_pcs_sleep">Put PC to sleep</string>
+    <string name="clue_pcs_remove">Remove</string>
+    <string name="clue_pcs_move_up">Move up</string>
+    <string name="clue_pcs_move_down">Move down</string>
+    <string name="clue_pcs_priority">Priority %1$d of %2$d</string>
+    <string name="clue_pcs_remove_title">Remove %1$s?</string>
+    <string name="clue_pcs_remove_text">Clue forgets it. You can add it again later.</string>
+    <string name="clue_pcs_add_text">Enter the PC\'s IP address or name.</string>
+    <string name="clue_pcs_add_button">Add</string>
+    <string name="clue_pcs_pair_title">Pair with %1$s</string>
+    <string name="clue_pcs_pair_text">Enter this PIN on %1$s.</string>
+    <string name="clue_pcs_details_offline">Check that it\'s on and on the same network.</string>
+    <string name="clue_pcs_manage">Manage PCs</string>
+    <!-- The short toast when Clue switches to another PC by itself -->
+    <string name="clue_pcs_switched_offline">Connected to %1$s: %2$s is offline</string>
+    <string name="clue_pcs_switched_asleep">Connected to %1$s: %2$s is asleep</string>
+</resources>

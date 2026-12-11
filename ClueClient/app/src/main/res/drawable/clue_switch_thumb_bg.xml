@@ -11,7 +11,7 @@
     <item android:state_checked="true">
         <layer-list><item android:top="4dp" android:bottom="4dp">
             <shape android:shape="oval"><size android:width="22dp" android:height="22dp" />
-                <solid android:color="#FF03111F" /></shape>
+                <solid android:color="#FF04170E" /></shape>
         </item></layer-list>
     </item>
     <item>

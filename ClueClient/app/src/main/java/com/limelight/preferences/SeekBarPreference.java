@@ -169,6 +169,37 @@ public class SeekBarPreference extends DialogPreference
         return suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix);
     }
 
+    // CLUE: the settings screen draws its own slider: it reads the range and the value, and writes
+    // through here so the change listener and the persisted value stay as the dialog left them
+    public int getMin() {
+        return minValue;
+    }
+
+    public int getMax() {
+        return maxValue;
+    }
+
+    public int getDivisor() {
+        return divisor;
+    }
+
+    public String getSuffix() {
+        return suffix;
+    }
+
+    public int getValue() {
+        return shouldPersist() ? getPersistedInt(defaultValue) : currentValue;
+    }
+
+    public void setValueFromUi(int value) {
+        if (!callChangeListener(value)) {
+            return;
+        }
+        currentValue = value;
+        persistInt(value);
+        notifyChanged();
+    }
+
     @Override
     public void showDialog(Bundle state) {
         super.showDialog(state);

@@ -25,7 +25,18 @@ public class NetworkAssetLoader {
             NvHTTP http = new NvHTTP(ServerHelper.getCurrentAddressFromComputer(tuple.computer),
                     tuple.computer.httpsPort, uniqueId, tuple.computer.serverCert,
                     PlatformBinding.getCryptoProvider(context));
-            in = http.getBoxArt(tuple.app);
+            // CLUE: the cover the host's native library names, else the classic box art
+            String cover = NativeCovers.path(tuple);
+            if (cover != null) {
+                try {
+                    in = http.getNativeCover(cover);
+                } catch (IOException e) {
+                    LimeLog.info("Native cover failed for " + tuple + ": " + e.getMessage());
+                }
+            }
+            if (in == null) {
+                in = http.getBoxArt(tuple.app);
+            }
         } catch (IOException ignored) {}
 
         if (in != null) {

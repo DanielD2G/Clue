@@ -1,6 +1,5 @@
 package com.limelight.ui;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.os.SystemClock;
 import android.view.View;
@@ -135,7 +134,7 @@ public final class ClueRail {
             final View fromView = activity.findViewById(idFor(from));
             final View toView = activity.findViewById(idFor(rail.activeTab));
             whenLaidOut(rail, () -> rail.glide(fromView, toView,
-                    (SystemClock.uptimeMillis() - at) / Math.max(0.01f, durationScale())));
+                    (SystemClock.uptimeMillis() - at) / Math.max(0.01f, com.clue.ui.ClueUi.durationScale(activity))));
         }
         if (rail.entering) {
             rail.entering = false;
@@ -174,10 +173,6 @@ public final class ClueRail {
                 action.run(page);
             }
         }
-    }
-
-    private static float durationScale() {
-        return android.os.Build.VERSION.SDK_INT >= 26 ? ValueAnimator.getDurationScale() : 1f;
     }
 
     private static void whenLaidOut(final View view, final Runnable then) {

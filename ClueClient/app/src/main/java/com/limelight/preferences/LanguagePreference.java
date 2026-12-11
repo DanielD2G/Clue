@@ -29,6 +29,18 @@ public class LanguagePreference extends ListPreference {
 
     @Override
     protected void onClick() {
+        // CLUE: moved into openAppLocaleSettings(), which the settings screen calls too
+        if (openAppLocaleSettings()) {
+            return;
+        }
+
+        // If we don't have native app locale settings, launch the normal dialog
+        super.onClick();
+    }
+
+    // CLUE: Android 13+ picks the app's language in its own settings page; false when there is
+    // none (older Android), so the caller offers the list instead
+    public boolean openAppLocaleSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 // Launch the Android native app locale settings page
@@ -36,14 +48,12 @@ public class LanguagePreference extends ListPreference {
                 intent.addCategory(Intent.CATEGORY_DEFAULT);
                 intent.setData(Uri.parse("package:" + getContext().getPackageName()));
                 getContext().startActivity(intent, null);
-                return;
+                return true;
             } catch (ActivityNotFoundException e) {
                 // App locale settings should be present on all Android 13 devices,
                 // but if not, we'll launch the old language chooser.
             }
         }
-
-        // If we don't have native app locale settings, launch the normal dialog
-        super.onClick();
+        return false;
     }
 }

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: the launcher's status cluster (controller, clock, Wi-Fi, battery), for the redesign's top bar -->
+<com.limelight.ui.LauncherStatusView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/launcher_status"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <ImageView
+        android:id="@+id/status_gamepad"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:src="@drawable/ic_launcher_gamepad"
+        android:tint="@color/clue_launcher_text_dim"
+        android:contentDescription="@string/launcher_controller" />
+
+    <View
+        android:layout_width="1dp"
+        android:layout_height="16dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:background="@color/clue_stroke" />
+
+    <TextClock
+        android:id="@+id/status_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:textColor="@color/clue_launcher_text"
+        android:textSize="15sp"
+        android:fontFamily="sans-serif-medium" />
+
+    <ImageView
+        android:id="@+id/status_wifi"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="12dp"
+        android:src="@drawable/ic_launcher_wifi"
+        android:tint="@color/clue_launcher_text"
+        android:importantForAccessibility="no" />
+
+    <com.limelight.ui.BatteryIconView
+        android:id="@+id/status_battery"
+        android:layout_width="24dp"
+        android:layout_height="12dp"
+        android:layout_marginStart="12dp" />
+
+    <TextView
+        android:id="@+id/status_battery_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:textColor="@color/clue_launcher_text"
+        android:textSize="14sp"
+        android:fontFamily="sans-serif-medium" />
+</com.limelight.ui.LauncherStatusView>

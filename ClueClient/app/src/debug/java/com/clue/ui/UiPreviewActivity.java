@@ -8,14 +8,12 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.TextView;
 
 import com.clue.trace.FrameTrace;
 import com.clue.trace.TraceSession;
 import com.limelight.R;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -25,13 +23,16 @@ import java.util.Random;
  * with jitter and an occasional repeated frame, through the real TraceSession/FrameMeterStats path.
  *
  * adb shell am start -n com.clue.client.debug/com.clue.ui.UiPreviewActivity --es screen meter
- * screens: meter (default), detail, menu, connecting
+ * screens: meter (default, compact), detail (full meter), menu, connecting, game, pcs
+ * game extras: --es kind game|app|mode (default game), --ez asleep true, --ez library false (no
+ * store, installed, play time or hero art), --es mode desktop|xbox|second|mirror
  */
 public class UiPreviewActivity extends Activity {
     private static final long VSYNC_NS = 8_333_333L;
 
     private HandlerThread feeder;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private android.widget.FrameLayout pageRoot; // game / pcs screens
 
     @Override
     protected void onCreate(Bundle state) {
@@ -39,6 +40,11 @@ public class UiPreviewActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
+        String first = getIntent().getStringExtra("screen");
+        if ("game".equals(first) || "pcs".equals(first)) {
+            PagePreviews.show(this, first, ui, root -> pageRoot = root);
+            return;
+        }
         setContentView(R.layout.activity_game);
 
         // A stand-in for game video behind the overlays
@@ -82,17 +88,17 @@ public class UiPreviewActivity extends Activity {
     private void startMeter(boolean detail) {
         FrameMeterView meter = findViewById(R.id.frameMeter);
         meter.setStreamInfo(2560, 1600, 120, "HEVC 10");
+        // The glass 16dp from the corner, as Game places it
+        View box = (View) meter.getParent();
+        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) box.getLayoutParams();
+        int edge = Math.round(16 * getResources().getDisplayMetrics().density);
+        lp.leftMargin = edge - meter.shadowPadLeft();
+        lp.topMargin = edge - meter.shadowPadTop();
+        box.setLayoutParams(lp);
         meter.setDecoderNumbers(0.1f, 119.8f, 2.1f, 3.4f);
         meter.setHdr(false);
+        meter.setStyle(detail ? FrameMeterView.FULL : FrameMeterView.COMPACT);
         meter.show();
-        if (detail) {
-            TextView t = findViewById(R.id.performanceOverlay);
-            t.setText("Video stream: 2560x1600 119.80 FPS\nDecoder: c2.qti.hevc.decoder.low_latency\n"
-                    + "Incoming frame rate from network: 119.90 FPS\nRendering frame rate: 119.80 FPS\n"
-                    + "Frames dropped by your network connection: 0.10%\nAverage network latency: 3 ms (variance: 1 ms)\n"
-                    + "Host processing latency min/max/average: 2.9/4.1/3.4 ms\nAverage decoding time: 2.10 ms");
-            t.setVisibility(View.VISIBLE);
-        }
 
         // Synthetic per-frame trace through the real TraceSession path
         TraceSession session = TraceSession.start(this, new java.util.HashMap<>());
@@ -120,51 +126,112 @@ public class UiPreviewActivity extends Activity {
         });
     }
 
+    // The quick menu with stream.html's sample content; actions only update the menu itself
     private void showMenu() {
-        QuickMenuPanel p = new QuickMenuPanel(this, getString(R.string.quick_menu_title));
-        p.addHeaderButton(R.drawable.ic_clue_meter, getString(R.string.game_menu_toggle_hud), () -> { });
-        p.addHeaderButton(R.drawable.ic_clue_keyboard, getString(R.string.game_menu_toggle_keyboard), () -> { });
-        int[] more = {-1};
-        p.addHeaderButton(R.drawable.ic_clue_qm_more, getString(R.string.clue_qm_more), () -> p.selectTab(more[0]));
-        p.setPower(getString(R.string.clue_qm_end_session), getString(R.string.clue_qm_stop_title),
-                getString(R.string.game_menu_cancel),
-                new QuickMenuPanel.Item(getString(R.string.game_menu_disconnect), this::finish),
-                new QuickMenuPanel.Item(getString(R.string.game_menu_quit_session), this::finish));
+        QuickMenuPanel p = new QuickMenuPanel(this);
+        long start = System.currentTimeMillis() - 5047_000L;
+        p.setHeader(p.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, "Desktop", () -> {
+            long s = (System.currentTimeMillis() - start) / 1000;
+            return String.format(java.util.Locale.ROOT, "DanielsPC · 1904p · 165 FPS · AV1 · %d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        });
+        int quick = p.addTab("Quick"), input = p.addTab("Input"), keys = p.addTab("Keys"), pc = p.addTab("PC");
+        String[] meter = {"Off", "Compact", "Full"};
+        int[] level = {1};
+        QuickMenuPanel.Tile[] overlay = new QuickMenuPanel.Tile[1];
+        QuickMenuPanel.Row[] meterRow = new QuickMenuPanel.Row[1];
+        boolean[] kb = {false}, osc = {false};
+        QuickMenuPanel.Tile[] kbTile = new QuickMenuPanel.Tile[1], oscTile = new QuickMenuPanel.Tile[1];
+        kbTile[0] = p.addTile(quick, R.drawable.clue_ic_keyboard, "Keyboard", "Off", false, false, v -> {
+            kb[0] = !kb[0];
+            kbTile[0].set(kb[0] ? "On" : "Off", kb[0]);
+        });
+        p.addTile(quick, R.drawable.clue_ic_command, "Send keys", "", false, true, v -> {
+            p.selectTab(keys, true);
+            p.focusFirst();
+        });
+        overlay[0] = p.addTile(quick, R.drawable.clue_ic_speed, "Overlay", "Compact", true, false, v -> {
+            level[0] = level[0] == 1 ? 2 : level[0] == 2 ? 0 : 1;
+            overlay[0].set(meter[level[0]], level[0] > 0);
+            meterRow[0].setValue(meter[level[0]]);
+            FrameMeterView m = findViewById(R.id.frameMeter);
+            if (level[0] == 0) m.hide();
+            else {
+                m.setStyle(level[0] == 2 ? FrameMeterView.FULL : FrameMeterView.COMPACT);
+                m.show();
+            }
+        });
+        p.addTile(quick, R.drawable.clue_ic_mouse, "Mouse mode", "Trackpad", false, true, v -> {
+            p.selectTab(input, true);
+            p.focusFirst();
+        });
+        oscTile[0] = p.addTile(quick, R.drawable.clue_ic_dpad, "On-screen controls", "Off", false, false, v -> {
+            osc[0] = !osc[0];
+            oscTile[0].set(osc[0] ? "On" : "Off", osc[0]);
+        });
+        p.addTile(quick, R.drawable.clue_ic_task, "Task Manager", "", false, false, v -> p.toast("Sent Ctrl+Shift+Esc to DanielsPC"));
+        p.addTile(quick, R.drawable.clue_ic_upload, "Send clipboard", "", false, false, v -> p.toast("Clipboard sent to DanielsPC"));
+        p.addTile(quick, R.drawable.clue_ic_download, "Get clipboard", "", false, false, v -> p.toast("Copied DanielsPC's clipboard"));
 
-        int input = p.addTab(R.drawable.ic_clue_qm_gamepad, getString(R.string.clue_qm_tab_input));
-        p.addCard(input, getString(R.string.clue_qm_card_touch),
-                getString(R.string.clue_qm_state, getString(R.string.clue_qm_mouse_mode), getString(R.string.mouse_mode_multi_touch)),
-                null, () -> list(getString(R.string.game_menu_select_mouse_mode)));
-        p.addCard(input, getString(R.string.clue_qm_card_controller), getString(R.string.clue_qm_controller_none),
-                getString(R.string.clue_qm_chip_no_controller), null);
-        p.addCard(input, getString(R.string.clue_qm_card_onscreen),
-                getString(R.string.clue_qm_state, getString(R.string.clue_qm_onscreen_controller), getString(R.string.clue_qm_off)),
-                null, () -> list(getString(R.string.game_menu_toggle_virtual_model)));
-        int perf = p.addTab(R.drawable.ic_clue_meter, getString(R.string.clue_qm_tab_performance));
-        p.addCard(perf, getString(R.string.clue_qm_card_overlay), getString(R.string.clue_qm_overlay_meter), null,
-                () -> list(getString(R.string.game_menu_toggle_hud)), true);
-        int keys = p.addTab(R.drawable.ic_clue_keyboard, getString(R.string.clue_qm_tab_keys));
-        p.addCard(keys, getString(R.string.clue_qm_card_keyboard), getString(R.string.clue_qm_keyboard_summary), null,
-                () -> list(getString(R.string.game_menu_toggle_keyboard), getString(R.string.game_menu_task_manager)));
-        p.addCard(keys, getString(R.string.game_menu_send_keys), getString(R.string.clue_qm_keys_summary),
-                getResources().getQuantityString(R.plurals.clue_qm_keys_count, 14, 14),
-                () -> list("ESC", "F11", "ALT + F4", "WIN + D"));
-        int clip = p.addTab(R.drawable.ic_clue_qm_clipboard, getString(R.string.clue_qm_tab_clipboard));
-        p.addCard(clip, getString(R.string.clue_qm_card_clipboard), getString(R.string.clue_qm_clipboard_summary), null,
-                () -> list(getString(R.string.game_menu_upload_clipboard), getString(R.string.game_menu_fetch_clipboard)), true);
-        more[0] = p.addTab(R.drawable.ic_clue_qm_more, getString(R.string.clue_qm_more));
-        p.addCard(more[0], getString(R.string.game_menu_server_cmd), getString(R.string.clue_qm_server_summary), null,
-                () -> list("Restart Steam Big Picture"), true);
-        p.addBottomButton(getString(R.string.clue_qm_pc_keyboard), () -> { });
-        p.addBottomButton(getString(R.string.clue_qm_mouse_mode), () -> { });
-        p.setOnCancel(this::finish);
-        p.show();
+        p.addSection(input, "Touch and mouse");
+        String[] modes = getResources().getStringArray(R.array.mouse_mode_names);
+        String[] modeShort = getResources().getStringArray(R.array.clue_touch_mode_short);
+        int[] mode = {2};
+        QuickMenuPanel.Row[] touch = new QuickMenuPanel.Row[1];
+        touch[0] = p.addValueRow(input, "Touchscreen", null, modeShort[2], v -> p.choose(touch[0].anchor(), modeShort, mode[0], i -> {
+            mode[0] = i;
+            touch[0].setValue(modeShort[i]);
+        }));
+        QuickMenuPanel.Row[] cursor = new QuickMenuPanel.Row[1];
+        boolean[] cur = {false};
+        cursor[0] = p.addSwitchRow(input, "Show the PC's cursor", "Needs a physical mouse", false, v -> {
+            cur[0] = !cur[0];
+            cursor[0].setSwitch(cur[0]);
+        });
+        p.addSection(input, "Controller");
+        p.addChipRow(input, "Xbox Wireless Controller", null, "Connected", null);
+        QuickMenuPanel.Row[] swap = new QuickMenuPanel.Row[1];
+        boolean[] sw = {false};
+        swap[0] = p.addSwitchRow(input, "Swap A/B and X/Y", null, false, v -> {
+            sw[0] = !sw[0];
+            swap[0].setSwitch(sw[0]);
+        });
+
+        List<QuickMenuPanel.Key> chips = new ArrayList<>();
+        String[][] k = {{"Esc"}, {"F11"}, {"Alt", "F4"}, {"Alt", "Enter"}, {"Ctrl", "V"}, {"Win"}, {"Ctrl", "Alt", "Tab"},
+                {"Win", "D"}, {"Win", "Shift", "←"}, {"Win", "G"}, {"Ctrl", "Shift", "Esc"}, {"Shift", "Tab"}};
+        for (String[] parts : k) {
+            chips.add(new QuickMenuPanel.Key(parts, v -> p.toast("Sent " + android.text.TextUtils.join("+", parts) + " to DanielsPC")));
+        }
+        p.addKeys(keys, chips);
+
+        p.addSection(pc, "Commands on DanielsPC");
+        p.addActionRow(pc, R.drawable.clue_ic_terminal, "Restart Steam Big Picture", null, v -> p.toast("Ran “Restart Steam Big Picture”"));
+        p.addSection(pc, "Overlay");
+        meterRow[0] = p.addValueRow(pc, "Frame meter", null, "Compact", v -> p.choose(meterRow[0].anchor(), meter, level[0], i -> {
+            level[0] = i;
+            meterRow[0].setValue(meter[i]);
+            overlay[0].set(meter[i], i > 0);
+        }));
+        String[] pos = {"Top left", "Top right", "Bottom left"};
+        int[] at = {0};
+        QuickMenuPanel.Row[] posRow = new QuickMenuPanel.Row[1];
+        posRow[0] = p.addValueRow(pc, "Position", null, pos[0], v -> p.choose(posRow[0].anchor(), pos, at[0], i -> {
+            at[0] = i;
+            posRow[0].setValue(pos[i]);
+        }));
+
+        p.setFooter("Return to stream", null, "Disconnect", () -> p.toast("Disconnect"), "Quit", () -> p.toast("Quit"));
+        p.setOnClosed(() -> ui.postDelayed(this::showMenu, 1500));
+        p.show(true);
     }
 
-    private List<QuickMenuPanel.Item> list(String... labels) {
-        List<QuickMenuPanel.Item> items = new ArrayList<>();
-        for (String l : labels) items.add(new QuickMenuPanel.Item(l, () -> { }));
-        return items;
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        // The game / PCs pages, as the launcher routes keys to them
+        if (pageRoot != null && (StepOut.dispatchKey(pageRoot, event) || GamePage.dispatchKey(pageRoot, event))) {
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

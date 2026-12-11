@@ -661,6 +661,9 @@ public class NvHTTP {
                     app.setAppId(xpp.getText());
                 } else if (currentTag.peek().equals("IsHdrSupported")) {
                     app.setHdrSupported(xpp.getText().equals("1"));
+                } else if (currentTag.peek().equals("UUID")) {
+                    // CLUE: hosts that cannot fix an app's ID mark launch modes by UUID (LaunchModes)
+                    app.setUuid(xpp.getText());
                 }
                 break;
             }
@@ -753,6 +756,50 @@ public class NvHTTP {
         String xml = powerActionRequest(new Request.Builder().url(url)
                 .post(okhttp3.RequestBody.create(new byte[0], null)).build());
         return xmlFlag(xml, "SleepAccepted");
+    }
+
+    /**
+     * CLUE: Rubylight's native library for paired clients (GET /api/native/v1/library, the same
+     * HTTPS port and paired certificate): each app's store, installed state, own cover and when
+     * it was last played. Null when the host has no native API (ClueHost and stock hosts).
+     */
+    public NativeLibrary getNativeLibrary() throws IOException {
+        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("api/native/v1/library")
+                .addQueryParameter("uniqueid", uniqueId)
+                .addQueryParameter("uuid", UUID.randomUUID().toString())
+                .build();
+        String json;
+        try (Response response = performAndroidTlsHack(httpClientLongConnectTimeout)
+                .newCall(new Request.Builder().url(url).get().build()).execute()) {
+            ResponseBody body = response.body();
+            if (!response.isSuccessful() || body == null) {
+                LimeLog.info("Native library: HTTP " + response.code());
+                return null;
+            }
+            json = body.string();
+        }
+        return NativeLibrary.parse(json);
+    }
+
+    /**
+     * CLUE: an app's cover from the native library ({@link NativeLibrary.Game#coverPath}, a path on
+     * the same HTTPS origin, fetched with the paired certificate). The caller closes the stream.
+     */
+    public InputStream getNativeCover(String path) throws IOException {
+        HttpUrl url = getHttpsUrl(true).resolve(path);
+        if (url == null) {
+            throw new IOException("Bad cover path: " + path);
+        }
+        url = url.newBuilder().addQueryParameter("uniqueid", uniqueId)
+                .addQueryParameter("uuid", UUID.randomUUID().toString()).build();
+        Response response = performAndroidTlsHack(httpClientLongConnectTimeout)
+                .newCall(new Request.Builder().url(url).get().build()).execute();
+        ResponseBody body = response.body();
+        if (!response.isSuccessful() || body == null) {
+            response.close();
+            throw new IOException("Cover: HTTP " + response.code());
+        }
+        return body.byteStream();
     }
 
     public String getAppListRaw() throws IOException {

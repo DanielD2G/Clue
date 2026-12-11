@@ -2921,6 +2921,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     class InputDeviceContext extends GenericControllerContext {
         public String name;
+
+        @Override
+        public String getClueName() { // CLUE: shown in the quick menu
+            return name;
+        }
         public VibratorManager vibratorManager;
         public Vibrator vibrator;
         public boolean quadVibrators;

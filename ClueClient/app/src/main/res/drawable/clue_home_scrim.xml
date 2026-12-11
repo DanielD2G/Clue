@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: the redesigned launcher's scrim over the blurred art (more contrast than launcher_scrim):
+     a dark glow rising from the bottom centre, a top-to-bottom fade (15% / 40% / 92%) and a left-to-right
+     fade (70% / 25% / 5%) of the background colour -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="radial"
+                android:gradientRadius="90%p"
+                android:centerX="0.5"
+                android:centerY="1.2"
+                android:startColor="#EB0A0B0D"
+                android:centerColor="#750A0B0D"
+                android:endColor="#000A0B0D" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:type="linear"
+                android:startColor="#260A0B0D"
+                android:centerY="0.45"
+                android:centerColor="#660A0B0D"
+                android:endColor="#EB0A0B0D" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="0" android:type="linear"
+                android:startColor="#B30A0B0D"
+                android:centerX="0.45"
+                android:centerColor="#400A0B0D"
+                android:endColor="#0D0A0B0D" />
+        </shape>
+    </item>
+</layer-list>

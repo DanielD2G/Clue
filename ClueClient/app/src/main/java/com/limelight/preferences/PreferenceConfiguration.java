@@ -590,6 +590,11 @@ public class PreferenceConfiguration {
     }
 
 
+    // CLUE: the quick menu's "Swap A/B and X/Y" switch writes the same setting as Settings
+    public static void saveFlipFaceButtons(Context context, boolean flip) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putBoolean(FLIP_FACE_BUTTONS_PREF_STRING, flip).apply();
+    }
+
     public static PreferenceConfiguration readPreferences(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         PreferenceConfiguration config = new PreferenceConfiguration();

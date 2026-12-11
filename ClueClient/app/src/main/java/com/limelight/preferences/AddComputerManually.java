@@ -310,7 +310,17 @@ public class AddComputerManually extends Activity {
         // Bind to the ComputerManager service
         bindService(new Intent(AddComputerManually.this,
                     ComputerManagerService.class), serviceConnection, Service.BIND_AUTO_CREATE);
+
+        // CLUE: the PCs page's Add PC dialog already has the address: add it right away
+        String address = getIntent().getStringExtra(EXTRA_ADDRESS);
+        if (address != null && !address.isEmpty() && savedInstanceState == null) {
+            hostText.setText(address);
+            handleDoneEvent();
+        }
     }
+
+    // CLUE: an address to add at once (from the PCs page)
+    public static final String EXTRA_ADDRESS = "com.clue.AddAddress";
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {

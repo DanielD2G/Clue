@@ -81,6 +81,16 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     // CLUE: a shortcut to a sleeping PC opens the host picker on it (one tap there wakes it)
     public static final String EXTRA_SHOW_HOST_PICKER = "com.clue.ShowHostPicker";
     private String pickerForUuid;
+    // CLUE: the PCs page ("Manage PCs"); it lives here, with the PC actions. Another screen opens
+    // it with openManagePcs(); B then goes back to the last host's library.
+    public static final String EXTRA_MANAGE_PCS = "com.clue.ManagePcs";
+    private boolean pendingManagePcs;
+    private com.clue.ui.PcsPage pcsPage;
+    private boolean pcsExternal, pcsPicked;
+    private final java.util.ArrayList<View> pcsHidden = new java.util.ArrayList<>();
+    private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
+    // CLUE: the pairing PIN dialog, while pairing runs
+    private android.app.AlertDialog pairDialog;
     // The PC that shortcut found offline: shown as such until this list hears its state
     private String shortcutOfflineUuid;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -358,6 +368,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         if (pendingHostUuid != null && completeOnCreateCalled) {
             runPendingHostAction();
         }
+        runPendingManagePcs(); // CLUE
     }
 
     @Override
@@ -366,6 +377,10 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         autoOpenLastHost = false;
         // CLUE: an open step-out (host picker, menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
+            return true;
+        }
+        // CLUE: then the PCs page, while it is open (B, Y, and LB/RB stop there)
+        if (com.clue.ui.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
         }
         // CLUE: shoulder buttons switch launcher tabs
@@ -535,6 +550,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
         inForeground = true;
         startComputerUpdates();
+        runPendingManagePcs(); // CLUE
     }
 
     @Override
@@ -649,10 +665,12 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                     else {
                         final String pinStr = PairingManager.generatePinString();
 
-                        // Spin the dialog off in a thread because it blocks
-                        Dialog.displayDialog(PcView.this, getResources().getString(R.string.pair_pairing_title),
-                                getResources().getString(R.string.pair_pairing_msg)+" "+pinStr+"\n\n"+
-                                getResources().getString(R.string.pair_pairing_help), false);
+                        // CLUE: the PIN in the redesign's pairing dialog (PCs page), closed when pairing ends
+                        runOnUiThread(() -> {
+                            if (!isFinishing()) {
+                                pairDialog = com.clue.ui.PcsPage.showPairing(PcView.this, computer.name, pinStr);
+                            }
+                        });
 
                         PairingManager pm = httpConn.getPairingManager();
 
@@ -704,6 +722,13 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        // CLUE: pairing ended, so the PIN is no longer needed
+                        if (pairDialog != null) {
+                            if (pairDialog.isShowing()) {
+                                pairDialog.dismiss();
+                            }
+                            pairDialog = null;
+                        }
                         if (toastMessage != null) {
                             Toast.makeText(PcView.this, toastMessage, Toast.LENGTH_LONG).show();
                         }
@@ -847,6 +872,13 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 .remove(details.uuid)
                 .apply();
 
+        // CLUE: and its place in the PC order, its per-game settings, and its card on the PCs page
+        com.limelight.ui.PcPriority.forget(this, details.uuid);
+        com.clue.defaults.GameOverrides.forgetPc(this, details.uuid);
+        if (pcsPage != null) {
+            pcsPage.remove(details.uuid);
+        }
+
         for (int i = 0; i < pcGridAdapter.getCount(); i++) {
             ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(i);
 
@@ -898,13 +930,28 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             runPendingHostAction();
         }
 
+        // CLUE: the PCs page follows every PC's state
+        if (pcsPage != null) {
+            pcsPage.update(toPcsModel(details));
+        }
+
         // CLUE: the picker a shortcut asked for, once its PC has been checked
         if (details.uuid.equals(pickerForUuid) && inForeground) {
             // The shortcut has just found it offline; the first poll here can take a while to say so
             pickerForUuid = null;
             shortcutOfflineUuid = details.uuid;
             final String focusUuid = details.uuid;
-            findViewById(R.id.launcher_host).post(() -> showHostPicker(focusUuid));
+            // CLUE: the highest-priority PC that is online takes over with a short toast; the
+            // picker only opens when no PC is online (a sleeping PC is never woken by itself)
+            ComputerDetails other = com.limelight.ui.PcPriority.pickOnline(this, knownComputers());
+            if (other != null && !other.uuid.equals(details.uuid)) {
+                ComputerDetails gone = new ComputerDetails(details);
+                gone.state = ComputerDetails.State.OFFLINE;
+                com.limelight.ui.PcPriority.toastOnNextScreen(this, com.limelight.ui.PcPriority.switchToast(this, other, gone));
+                onHostPicked(other);
+            } else {
+                findViewById(R.id.launcher_host).post(() -> showHostPicker(focusUuid));
+            }
         }
 
         // CLUE: host picker label, and the start-up jump to the last host
@@ -994,7 +1041,209 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             public void onAddHost() {
                 startActivity(new Intent(PcView.this, AddComputerManually.class));
             }
+
+            @Override
+            public boolean canManagePcs() {
+                return true;
+            }
+
+            @Override
+            public void onManagePcs() {
+                openPcsPage(findViewById(R.id.launcher_host), false);
+            }
         });
+    }
+
+    // ---------- CLUE: the PCs page ("Manage PCs") ----------
+
+    /**
+     * Opens the PCs page from another screen (the launcher's PC chip menu). It lives here, with the
+     * PC actions; B on it goes back to the last host's library, picking a PC opens that PC's.
+     */
+    public static void openManagePcs(Activity from) {
+        Intent i = new Intent(from, PcView.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(EXTRA_MANAGE_PCS, true);
+        from.startActivity(i);
+        from.overridePendingTransition(0, 0);
+    }
+
+    private void runPendingManagePcs() {
+        if (!pendingManagePcs || !completeOnCreateCalled || !inForeground) {
+            return;
+        }
+        pendingManagePcs = false;
+        openPcsPage(findViewById(R.id.launcher_host), true);
+    }
+
+    // Every PC this screen knows, plus the stored ones it has not heard from yet
+    private java.util.List<ComputerDetails> managedComputers() {
+        java.util.List<ComputerDetails> list = knownComputers();
+        com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
+        try {
+            for (ComputerDetails stored : db.getAllComputers()) {
+                boolean listed = false;
+                for (ComputerDetails d : list) {
+                    listed |= d.uuid.equals(stored.uuid);
+                }
+                if (!listed) {
+                    list.add(stored);
+                }
+            }
+        } finally {
+            db.close();
+        }
+        return list;
+    }
+
+    private ComputerDetails findComputer(String uuid) {
+        for (ComputerDetails d : managedComputers()) {
+            if (d.uuid.equals(uuid)) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    private com.clue.ui.PcsPage.Pc toPcsModel(ComputerDetails d) {
+        com.clue.ui.PcsPage.Pc p = new com.clue.ui.PcsPage.Pc();
+        p.id = d.uuid;
+        p.name = d.name;
+        ComputerDetails.AddressTuple a = d.activeAddress != null ? d.activeAddress : d.localAddress != null ? d.localAddress
+                : d.manualAddress != null ? d.manualAddress : d.remoteAddress != null ? d.remoteAddress : d.ipv6Address;
+        p.address = a != null ? a.address : null;
+        // Offline, pairing is only known from the last time: a PC with a pinned certificate was paired
+        p.paired = d.pairState == PairState.PAIRED || (d.state != ComputerDetails.State.ONLINE && d.serverCert != null);
+        if (HostPicker.isWaking(d)) {
+            p.state = com.clue.ui.PcsPage.WAKING;
+        } else if (d.state == ComputerDetails.State.ONLINE) {
+            p.state = com.clue.ui.PcsPage.ONLINE;
+        } else if (d.state == ComputerDetails.State.OFFLINE) {
+            p.state = d.macAddress != null ? com.clue.ui.PcsPage.ASLEEP : com.clue.ui.PcsPage.OFFLINE;
+        } else {
+            p.state = com.clue.ui.PcsPage.CHECKING;
+        }
+        p.inGame = d.runningGameId != 0;
+        p.canSleep = pcsCanSleep.contains(d.uuid);
+        return p;
+    }
+
+    private void openPcsPage(View from, boolean external) {
+        android.widget.FrameLayout root = findViewById(R.id.launcher_root);
+        if (com.clue.ui.PcsPage.find(root) != null) {
+            return;
+        }
+        java.util.List<ComputerDetails> computers = com.limelight.ui.PcPriority.sort(this, managedComputers());
+        java.util.List<com.clue.ui.PcsPage.Pc> pcs = new java.util.ArrayList<>();
+        for (ComputerDetails d : computers) {
+            pcs.add(toPcsModel(d));
+        }
+        pcsExternal = external;
+        pcsPicked = false;
+        pcsPage = com.clue.ui.PcsPage.open(this, root, from, pcs, HostPicker.getLastHost(this), new com.clue.ui.PcsPage.Callbacks() {
+            @Override
+            public void onUse(com.clue.ui.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcsPicked = true;
+                    onHostPicked(d);
+                }
+            }
+
+            @Override
+            public void onWake(com.clue.ui.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    doWakeOnLan(d);
+                }
+            }
+
+            @Override
+            public void onPair(com.clue.ui.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    doPair(d);
+                }
+            }
+
+            @Override
+            public void onSleep(com.clue.ui.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    com.limelight.ui.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
+                        if (ok && managerBinder != null) {
+                            managerBinder.invalidateStateForComputer(d.uuid);
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onRemove(com.clue.ui.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d == null) {
+                    return;
+                }
+                if (managerBinder == null) {
+                    Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                removeComputer(d);
+            }
+
+            @Override
+            public void onAdd(String address) {
+                Intent i = new Intent(PcView.this, AddComputerManually.class);
+                i.putExtra(AddComputerManually.EXTRA_ADDRESS, address);
+                startActivity(i);
+            }
+
+            @Override
+            public void onOrderChanged(java.util.List<String> ids) {
+                com.limelight.ui.PcPriority.setOrder(PcView.this, ids);
+            }
+
+            @Override
+            public void onClosed() {
+                pcsPage = null;
+                for (View v : pcsHidden) {
+                    v.setVisibility(View.VISIBLE);
+                }
+                pcsHidden.clear();
+                // Opened from the library: B goes back there
+                if (pcsExternal && !pcsPicked) {
+                    openLastLibraryNow();
+                }
+            }
+        });
+        // Opened from another screen, this screen's own home stays out of sight under the page
+        if (external) {
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                if (v != pcsPage && v.getVisibility() == View.VISIBLE) {
+                    v.setVisibility(View.INVISIBLE);
+                    pcsHidden.add(v);
+                }
+            }
+        }
+        // Which online PCs accept "Put PC to sleep" from here
+        for (final ComputerDetails d : computers) {
+            if (com.limelight.ui.PcPriority.isReady(d)) {
+                com.limelight.ui.PcPower.querySleep(this, managerBinder, d, ok -> {
+                    if (ok) {
+                        pcsCanSleep.add(d.uuid);
+                    } else {
+                        pcsCanSleep.remove(d.uuid);
+                    }
+                    if (pcsPage != null) {
+                        ComputerDetails now = findComputer(d.uuid);
+                        if (now != null) {
+                            pcsPage.update(toPcsModel(now));
+                        }
+                    }
+                });
+            }
+        }
     }
 
     private int indexOf(String uuid) {
@@ -1044,6 +1293,12 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             pickerForUuid = intent.getStringExtra(EXTRA_SHOW_HOST_PICKER);
             intent.removeExtra(EXTRA_SHOW_HOST_PICKER);
             // The picker is what was asked for, not the last host's library
+            autoOpenLastHost = false;
+        }
+        // CLUE: the PCs page, asked for by another screen
+        if (intent != null && intent.getBooleanExtra(EXTRA_MANAGE_PCS, false)) {
+            intent.removeExtra(EXTRA_MANAGE_PCS);
+            pendingManagePcs = true;
             autoOpenLastHost = false;
         }
     }

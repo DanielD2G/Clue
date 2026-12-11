@@ -281,7 +281,7 @@
 
                         <Button
                             android:id="@+id/clue_mode_desktop"
-                            style="@style/CluePrimaryButton"
+                            style="@style/ClueDesktopButton"
                             android:layout_width="wrap_content"
                             android:layout_height="@dimen/clue_home_hero_button"
                             android:minWidth="200dp"

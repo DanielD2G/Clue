@@ -1,9 +1,18 @@
 package com.clue.ui;
 
+import android.animation.AnimatorInflater;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
-import android.os.Build;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -14,9 +23,9 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
-import android.view.animation.OvershootInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -29,545 +38,1083 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * In-stream quick menu in DroidDeck's layout: a sheet that slides in from the right with
+ * In-stream quick menu, as design/mockups/stream.html draws it: a card that floats over the stream
+ * 16dp from the top, right and bottom edges (not a sheet glued to the edge), with
  * <ul>
- *   <li>a header row: round close button on the left, round buttons on the right and the power
- *   button with a coral ring, which opens a "Stop session?" popover anchored under it;</li>
- *   <li>a tab row of icon tabs between LB and RB key caps (L1/R1 or a tap on the caps switch
- *   tabs);</li>
- *   <li>the selected tab's collapsible cards: uppercase title, optional chip, a summary line and a
- *   rotating chevron;</li>
- *   <li>up to two big bordered buttons at the bottom.</li>
+ *   <li>a header saying what is streaming (art tile, title, a live line) and a round close button;</li>
+ *   <li>text tabs in a capsule between LB and RB key caps, with the gliding pill ({@link GlidePill});
+ *   the tab follows the controller focus, and LB/RB step through them;</li>
+ *   <li>the tab's content: a 2-column grid of tiles (on = accent tint, opens something = chevron),
+ *   rows grouped in cards (value, switch, chip or action), or key chips;</li>
+ *   <li>a footer: Return to stream (primary), Disconnect and Quit (coral).</li>
  * </ul>
- * Only the presentation lives here; the actions are the Artemis menu entries built by GameMenu.
- * Views are built once when the panel is created; nothing runs while streaming unless it is open.
+ * Motion (mockup timings): the stream dims in 240 ms; the card fades in 160 ms while it comes in
+ * from 28dp to the right and scales from 0.985 on an overshooting curve (0.2, 1.25, 0.35, 1) over
+ * 420 ms, and leaves the same way in 380 ms; tab pages slide 12dp and fade in 220 ms; tiles, rows
+ * and buttons fade their focus ring in 160 ms and lift (clue_press animators).
+ *
+ * Only the presentation lives here; GameMenu decides the entries. Views are built when the menu
+ * opens; nothing runs while streaming unless it is open.
  */
 public final class QuickMenuPanel {
-    public static final class Item {
-        final String label;
-        final Runnable action;
-
-        public Item(String label, Runnable action) {
-            this.label = label;
-            this.action = action;
-        }
+    /** The header's second line, read when the menu opens and then once a second. */
+    public interface Ticker {
+        String line();
     }
 
-    /** Builds the items of a card the first time it is expanded. */
-    public interface ItemSource {
-        List<Item> items();
+    /** Called with the index of the chosen entry of a step-out choice list. */
+    public interface OnChoice {
+        void chosen(int index);
     }
 
-    private static final int TEXT = 0xFFF2F4F7;
-    private static final int DIM = 0xFF9AA3AF;
-    private static final int ACCENT = 0xFF1A9FFF;
-    private static final int CORAL = 0xFFFF8A80;
-    private static final int LINE = 0xFF262A31;
+    private static final long OPEN_MS = 420, CLOSE_MS = 380, CARD_FADE_IN_MS = 160, CARD_FADE_OUT_MS = 180, DIM_MS = 240;
 
-    private static final class Tab {
-        final ImageButton button;
-        final LinearLayout page;
-
-        Tab(ImageButton button, LinearLayout page) {
-            this.button = button;
-            this.page = page;
-        }
-    }
-
-    private final Context ctx;
+    private final Activity activity;
     private final float dp;
-    private final Interpolator ease;
+    private final Interpolator ease, overshoot = new PathInterpolator(0.2f, 1.25f, 0.35f, 1f);
+    private final int accent, accentDark, focusA, focusB, ink, danger, text, dim, icon;
+
     private final Dialog dialog;
     private final FrameLayout root;
-    private final LinearLayout column;
+    private final View dimView;
+    private final LinearLayout card;
     private final LinearLayout header;
+    private final ImageView art;
+    private final TextView title, subtitle;
+    private final View close;
     private final LinearLayout tabRow;
-    private final LinearLayout tabStrip;
+    private final FrameLayout strip;
+    private final LinearLayout tabLine;
+    private final GlidePill pill;
     private final ScrollView scroll;
     private final FrameLayout pageHolder;
-    private final LinearLayout bottomBar;
-    private final List<Tab> tabs = new ArrayList<>();
-    private int selected = -1;
-    private StepOut popover;
-    private View powerButton;
-    private Runnable onCancel;
+    private final LinearLayout footer;
 
-    public QuickMenuPanel(Context context, String title) {
-        ctx = context;
-        dp = context.getResources().getDisplayMetrics().density;
+    private final List<TextView> tabViews = new ArrayList<>();
+    private final List<LinearLayout> pages = new ArrayList<>();
+    private final List<Page> pageState = new ArrayList<>();
+    private int selected = -1;
+    private Ticker ticker;
+    private Runnable onClosed;
+    private boolean closing;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (ticker != null) {
+                setSubtitle(ticker.line());
+            }
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    // What is being added to a page: the open tile row (2 per row) and the open card of rows
+    private static final class Page {
+        LinearLayout tileRow;
+        RowCard rowCard;
+        boolean afterSection;
+        final List<View> firstLine = new ArrayList<>();
+        int itemCount;
+    }
+
+    public QuickMenuPanel(Activity activity) {
+        this.activity = activity;
+        Context ctx = activity;
+        dp = ctx.getResources().getDisplayMetrics().density;
         ease = AnimationUtils.loadInterpolator(ctx, R.interpolator.clue_ease);
+        accent = ctx.getColor(R.color.clue_accent);
+        accentDark = ctx.getColor(R.color.clue_accent_dark);
+        focusA = ctx.getColor(R.color.clue_accent_focus_a);
+        focusB = ctx.getColor(R.color.clue_accent_focus_b);
+        ink = ctx.getColor(R.color.clue_ink);
+        danger = ctx.getColor(R.color.clue_danger);
+        text = ctx.getColor(R.color.clue_launcher_text);
+        dim = ctx.getColor(R.color.clue_launcher_text_dim);
+        icon = 0xFFC9CED6;
 
         root = new FrameLayout(ctx);
-        column = new LinearLayout(ctx);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(px(16), px(16), px(16), 0);
-        root.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        // The stream dims behind the card (rgba(4,5,7,.42)); a tap there closes the menu
+        dimView = new View(ctx);
+        dimView.setBackgroundColor(0x6B040507);
+        dimView.setOnClickListener(v -> close(null));
+        root.addView(dimView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Header: round close on the left, round buttons on the right (DroidDeck shows no title)
+        card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(px(16), px(16), px(16), px(14));
+        card.setClickable(true); // taps inside the card don't reach the dim
+        GradientDrawable cardBg = shape(0xF2101215, 22, 1, 0x14FFFFFF);
+        card.setBackground(cardBg);
+        card.setElevation(px(20));
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(px(404), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+        cl.topMargin = px(16);
+        cl.bottomMargin = px(16);
+        cl.rightMargin = px(16);
+        root.addView(card, cl);
+
+        // Header: art tile, title and live line, round close
         header = new LinearLayout(ctx);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        column.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52)));
+        header.setPadding(px(2), 0, px(2), 0);
+        card.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        art = new ImageView(ctx);
+        art.setScaleType(ImageView.ScaleType.CENTER);
+        art.setClipToOutline(true);
+        header.addView(art, new LinearLayout.LayoutParams(px(52), px(52)));
+        LinearLayout titles = new LinearLayout(ctx);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        tl.setMarginStart(px(12));
+        tl.setMarginEnd(px(12));
+        header.addView(titles, tl);
+        title = label("", 20, text, true);
+        titles.addView(title);
+        subtitle = label("", 13, dim, false);
+        subtitle.setFontFeatureSettings("tnum");
+        subtitle.setPadding(0, px(3), 0, 0);
+        subtitle.setGravity(Gravity.CENTER_VERTICAL);
+        titles.addView(subtitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(21)));
+        close = roundClose();
+        header.addView(close, new LinearLayout.LayoutParams(px(40), px(40)));
 
-        View close = roundButton(R.drawable.ic_clue_close, ctx.getString(android.R.string.cancel), false);
-        close.setOnClickListener(v -> dialog().cancel());
-        header.addView(close);
-        header.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1));
-
-        // Tab row: LB, the icon tabs, RB. Hidden until a tab is added.
+        // Tabs: LB cap, the capsule with the pill and the tabs, RB cap
         tabRow = new LinearLayout(ctx);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
-        tabRow.setVisibility(View.GONE);
         LinearLayout.LayoutParams trl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44));
         trl.topMargin = px(14);
-        column.addView(tabRow, trl);
+        card.addView(tabRow, trl);
+        tabRow.addView(keyCap("LB", ctx.getString(R.string.clue_qm_prev_tab), -1), new LinearLayout.LayoutParams(px(34), px(26)));
+        strip = new FrameLayout(ctx);
+        strip.setPadding(px(4), px(4), px(4), px(4));
+        strip.setBackground(shape(0x0AFFFFFF, 22, 1, 0x0FFFFFFF));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, px(44), 1);
+        sl.setMarginStart(px(6));
+        sl.setMarginEnd(px(6));
+        tabRow.addView(strip, sl);
+        tabLine = new LinearLayout(ctx);
+        tabLine.setOrientation(LinearLayout.HORIZONTAL);
+        pill = new GlidePill(ctx, GlidePill.X, withAlpha(accent, 0.14f), withAlpha(accent, 0.35f), Math.max(1, dp), px(18));
+        // The pill and the tabs share the padded frame, so tab lefts are in the pill's coordinates
+        FrameLayout inner = new FrameLayout(ctx);
+        inner.addView(pill, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        inner.addView(tabLine, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        strip.addView(inner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        tabRow.addView(keyCap("RB", ctx.getString(R.string.clue_qm_next_tab), 1), new LinearLayout.LayoutParams(px(34), px(26)));
 
-        tabRow.addView(keyCap("LB", ctx.getString(R.string.clue_qm_prev_tab), -1));
-        tabStrip = new LinearLayout(ctx);
-        tabStrip.setOrientation(LinearLayout.HORIZONTAL);
-        tabStrip.setGravity(Gravity.CENTER);
-        tabRow.addView(tabStrip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        tabRow.addView(keyCap("RB", ctx.getString(R.string.clue_qm_next_tab), 1));
-
-        scroll = new ScrollView(ctx);
+        // Body: the selected page, scrolling when it is taller, fading out at the bottom
+        scroll = new BottomFadeScrollView(ctx);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(px(18));
         scroll.setClipToPadding(false);
-        scroll.setPadding(0, px(14), 0, px(16));
+        scroll.setPadding(px(2), px(2), px(2), px(12));
         pageHolder = new FrameLayout(ctx);
-        scroll.addView(pageHolder, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        column.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        scroll.addView(pageHolder, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        bl.topMargin = px(12);
+        card.addView(scroll, bl);
 
-        bottomBar = new LinearLayout(ctx);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setPadding(0, px(4), 0, px(16));
-        bottomBar.setVisibility(View.GONE);
-        column.addView(bottomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        footer = new LinearLayout(ctx);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fl.topMargin = px(12);
+        card.addView(footer, fl);
 
-        dialog = new Dialog(ctx, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
-        dialog.setTitle(title);
+        dialog = new Dialog(ctx, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen);
         dialog.setContentView(root);
-        dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnCancelListener(d -> {
-            if (onCancel != null) onCancel.run();
-        });
-        dialog.setOnKeyListener((d, keyCode, event) -> {
-            boolean back = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B;
-            if (popover != null) {
-                // B / Back closes the popover first
-                if (back && event.getAction() == KeyEvent.ACTION_UP) {
-                    closePopover();
-                }
-                return back;
-            }
-            // L1 / R1 switch tabs
-            if (keyCode == KeyEvent.KEYCODE_BUTTON_L1 || keyCode == KeyEvent.KEYCODE_BUTTON_R1) {
-                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                    stepTab(keyCode == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1);
-                }
-                return !tabs.isEmpty();
-            }
-            return false;
+        dialog.setCancelable(true);
+        dialog.setOnKeyListener((d, keyCode, event) -> onKey(keyCode, event));
+        dialog.setOnDismissListener(d -> {
+            handler.removeCallbacks(tick);
+            if (onClosed != null) onClosed.run();
         });
 
         Window w = dialog.getWindow();
         if (w != null) {
-            w.setBackgroundDrawableResource(R.drawable.clue_qm_panel);
-            w.setWindowAnimations(R.style.CluePanel_Animation);
-            w.setGravity(Gravity.END | Gravity.FILL_VERTICAL);
-            int screenW = ctx.getResources().getDisplayMetrics().widthPixels;
-            w.setLayout(Math.min(px(460), (int) (screenW * 0.46f)), ViewGroup.LayoutParams.MATCH_PARENT);
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(0.35f);
-            // Keep the stream immersive while the panel is up
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            w.setWindowAnimations(0); // the card animates itself
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            // Keep the stream immersive while the menu is up
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            }
         }
     }
 
-    public void setOnCancel(Runnable r) {
-        onCancel = r;
-    }
+    // ---------- header and footer ----------
 
-    /** A round header button (right side, before the power button). */
-    public void addHeaderButton(int iconRes, String description, Runnable action) {
-        View b = roundButton(iconRes, description, false);
-        b.setOnClickListener(v -> action.run());
-        ((LinearLayout.LayoutParams) b.getLayoutParams()).setMarginStart(px(8));
-        header.addView(b);
-    }
-
-    /**
-     * The power button with its confirm popover: a title, a cancel entry and {@code actions}
-     * (the last one is drawn as the destructive, coral action).
-     */
-    public void setPower(String description, String confirmTitle, String cancelLabel, Item... actions) {
-        View b = roundButton(R.drawable.ic_clue_power, description, true);
-        ((LinearLayout.LayoutParams) b.getLayoutParams()).setMarginStart(px(8));
-        b.setOnClickListener(v -> openPopover(confirmTitle, cancelLabel, actions));
-        header.addView(b);
-        powerButton = b;
-    }
-
-    /** Adds an icon tab and returns its index. The first tab added is selected. */
-    public int addTab(int iconRes, String label) {
-        ImageButton b = new ImageButton(ctx);
-        b.setImageResource(iconRes);
-        b.setColorFilter(DIM);
-        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        b.setPadding(px(10), px(8), px(10), px(8));
-        b.setBackgroundResource(R.drawable.clue_qm_tab);
-        b.setContentDescription(label);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            b.setTooltipText(label);
+    /** Art tile background and icon, title, and the live second line. */
+    public void setHeader(Drawable artBackground, int iconRes, String titleText, Ticker line) {
+        art.setBackground(artBackground);
+        if (iconRes != 0) {
+            art.setImageResource(iconRes);
+            art.setColorFilter(0xFFFFFFFF);
         }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(44), px(40));
-        lp.setMarginStart(px(2));
-        lp.setMarginEnd(px(2));
-        tabStrip.addView(b, lp);
+        title.setText(titleText);
+        ticker = line;
+        if (line != null) setSubtitle(line.line());
+    }
 
-        LinearLayout page = new LinearLayout(ctx);
+    // Roboto runs wider than the mockups' font: the line shrinks (down to 11sp) rather than lose
+    // the session clock at its end
+    private void setSubtitle(String s) {
+        subtitle.setText(s);
+        int avail = subtitle.getWidth() - subtitle.getPaddingLeft() - subtitle.getPaddingRight();
+        if (avail <= 0) {
+            subtitle.post(() -> {
+                if (subtitle.getWidth() > 0) setSubtitle(s);
+            });
+            return;
+        }
+        float sp = activity.getResources().getDisplayMetrics().scaledDensity;
+        Paint p = new Paint(subtitle.getPaint());
+        p.setTextSize(13 * sp);
+        float w = p.measureText(s);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, w > avail ? Math.max(11f, 13f * avail / w) : 13f);
+    }
+
+    /** The art tile's gradient (135 degrees, 13dp corners, a light hairline), for the caller. */
+    public Drawable artGradient(int from, int to) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{from, to});
+        g.setCornerRadius(px(13));
+        g.setStroke(Math.max(1, Math.round(dp)), 0x1FFFFFFF);
+        return g;
+    }
+
+    public void setFooter(String returnLabel, Runnable onReturn, String disconnectLabel, Runnable onDisconnect,
+                          String quitLabel, Runnable onQuit) {
+        footer.removeAllViews();
+        LinearLayout ret = footerButton(returnLabel, R.drawable.clue_ic_play, 0);
+        ret.setOnClickListener(v -> close(onReturn));
+        footer.addView(ret, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(60)));
+        LinearLayout pair = new LinearLayout(activity);
+        pair.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(48));
+        pl.topMargin = px(7); // 10dp gap minus the primary button's 3dp ring inset
+        footer.addView(pair, pl);
+        LinearLayout disc = footerButton(disconnectLabel, R.drawable.clue_ic_logout, 1);
+        disc.setOnClickListener(v -> onDisconnect.run());
+        pair.addView(disc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        LinearLayout quit = footerButton(quitLabel, R.drawable.clue_ic_power, 2);
+        quit.setOnClickListener(v -> onQuit.run());
+        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        ql.setMarginStart(px(10));
+        pair.addView(quit, ql);
+        disc.setNextFocusDownId(disc.getId());
+        quit.setNextFocusDownId(quit.getId());
+    }
+
+    // ---------- tabs ----------
+
+    /** Adds a text tab and returns its index. The first tab is selected. */
+    public int addTab(String label) {
+        final int index = tabViews.size();
+        TextView t = label(label, 14, dim, false);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        t.setId(View.generateViewId());
+        t.setFocusable(true);
+        t.setClickable(true);
+        StateListDrawable ring = new StateListDrawable();
+        ring.setEnterFadeDuration(160);
+        ring.setExitFadeDuration(160);
+        ring.addState(new int[]{android.R.attr.state_focused}, shape(0, 18, 2, accent));
+        ring.addState(new int[0], shape(0, 18, 0, 0));
+        t.setBackground(ring);
+        t.setOnClickListener(v -> {
+            selectTab(index, true);
+            focusFirst();
+        });
+        t.setOnFocusChangeListener((v, has) -> {
+            if (has) selectTab(index, true);
+            tint(t, index == selected, has);
+        });
+        t.setNextFocusUpId(close.getId());
+        tabLine.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        tabViews.add(t);
+
+        LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
-        int index = tabs.size();
-        tabs.add(new Tab(b, page));
-        b.setOnClickListener(v -> selectTab(index, true));
-        tabRow.setVisibility(View.VISIBLE);
+        pages.add(page);
+        pageState.add(new Page());
         if (selected < 0) {
             selectTab(index, false);
         }
         return index;
     }
 
-    /** Selects a tab, moving the controller focus to its icon. */
-    public void selectTab(int index) {
-        selectTab(index, true);
-        if (index >= 0 && index < tabs.size()) {
-            tabs.get(index).button.requestFocus();
+    public void selectTab(int index, boolean animate) {
+        if (index < 0 || index >= pages.size() || index == selected) {
+            return;
+        }
+        int dir = index > selected ? 1 : -1;
+        TextView from = selected >= 0 ? tabViews.get(selected) : null;
+        if (selected >= 0) {
+            LinearLayout old = pages.get(selected);
+            old.animate().cancel();
+            pageHolder.removeView(old);
+        }
+        selected = index;
+        for (int i = 0; i < tabViews.size(); i++) {
+            tint(tabViews.get(i), i == selected, tabViews.get(i).isFocused());
+        }
+        TextView to = tabViews.get(index);
+        if (animate && from != null) pill.glideTo(from, to);
+        else pill.snapTo(to);
+        close.setNextFocusDownId(to.getId());
+        LinearLayout page = pages.get(index);
+        page.setAlpha(1f);
+        page.setTranslationX(0f);
+        pageHolder.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.scrollTo(0, 0);
+        updateDefaultFocus();
+        // The page's first line goes up to the current tab
+        for (View v : pageState.get(index).firstLine) {
+            v.setNextFocusUpId(to.getId());
+        }
+        if (animate) {
+            page.setAlpha(0f);
+            page.setTranslationX(dir * 12 * dp);
+            page.animate().alpha(1f).translationX(0f).setDuration(220).setInterpolator(ease).start();
+        }
+    }
+
+    private void tint(TextView t, boolean current, boolean focused) {
+        int to = current ? accent : focused ? text : dim;
+        Object running = t.getTag(R.id.clue_qm_tint);
+        if (running instanceof android.animation.ValueAnimator) ((android.animation.ValueAnimator) running).cancel();
+        int fromColor = t.getCurrentTextColor();
+        if (fromColor == to) return;
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofArgb(fromColor, to);
+        a.setDuration(200);
+        a.addUpdateListener(v -> t.setTextColor((int) v.getAnimatedValue()));
+        t.setTag(R.id.clue_qm_tint, a);
+        a.start();
+    }
+
+    private void stepTab(int d, boolean fromKeys) {
+        int n = tabViews.size();
+        if (n == 0) return;
+        int next = ((selected + d) % n + n) % n;
+        selectTab(next, true);
+        if (fromKeys) tabViews.get(next).requestFocusFromTouch();
+        else tabViews.get(next).requestFocus();
+    }
+
+    /** Focuses the first entry of the selected page (or the tab when the page is empty). */
+    // Leaving touch mode with the D-pad focuses the window's default view: make that the selected
+    // page's first entry, not the header's close button
+    private View defaultFocus;
+
+    private void updateDefaultFocus() {
+        if (selected < 0 || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return;
+        View first = firstFocusable(pages.get(selected));
+        if (first == null) first = tabViews.get(selected);
+        if (defaultFocus != null && defaultFocus != first) defaultFocus.setFocusedByDefault(false);
+        first.setFocusedByDefault(true);
+        defaultFocus = first;
+    }
+
+    /** Like {@link #focusFirst} for controller and keyboard input: it leaves touch mode, so the focus ring shows. */
+    private void focusFirstFromKeys() {
+        if (selected < 0) return;
+        View first = firstFocusable(pages.get(selected));
+        (first != null ? first : tabViews.get(selected)).requestFocusFromTouch();
+    }
+
+    public void focusFirst() {
+        if (selected < 0) return;
+        View first = firstFocusable(pages.get(selected));
+        if (first != null) first.requestFocus();
+        else tabViews.get(selected).requestFocus();
+    }
+
+    private static View firstFocusable(ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE) continue;
+            if (c.isFocusable()) return c;
+            if (c instanceof ViewGroup) {
+                View f = firstFocusable((ViewGroup) c);
+                if (f != null) return f;
+            }
+        }
+        return null;
+    }
+
+    // ---------- tiles ----------
+
+    /** A Quick tile. Update it later with {@link Tile#set}. */
+    public final class Tile {
+        final LinearLayout view;
+        final ImageView ic;
+        final TextView state;
+        boolean on;
+
+        Tile(LinearLayout view, ImageView ic, TextView state) {
+            this.view = view;
+            this.ic = ic;
+            this.state = state;
+        }
+
+        public View view() {
+            return view;
+        }
+
+        public void set(String stateText, boolean isOn) {
+            on = isOn;
+            state.setText(stateText);
+            state.setVisibility(TextUtils.isEmpty(stateText) ? View.GONE : View.VISIBLE);
+            state.setTextColor(isOn ? accent : dim);
+            ic.setColorFilter(isOn ? accent : icon);
+            view.setBackground(tileBackground(isOn));
+        }
+    }
+
+    public Tile addTile(int tab, int iconRes, String labelText, String stateText, boolean on, boolean chevron, View.OnClickListener click) {
+        Page p = pageState.get(tab);
+        LinearLayout page = pages.get(tab);
+        p.rowCard = null;
+        if (p.tileRow == null || p.tileRow.getChildCount() >= 2) {
+            p.tileRow = new LinearLayout(activity);
+            p.tileRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(68));
+            rl.topMargin = page.getChildCount() == 0 ? 0 : px(10);
+            page.addView(p.tileRow, rl);
+        }
+        LinearLayout t = new LinearLayout(activity);
+        t.setOrientation(LinearLayout.HORIZONTAL);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(px(14), 0, px(12), 0);
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setId(View.generateViewId());
+        t.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press));
+        ImageView ic = new ImageView(activity);
+        ic.setImageResource(iconRes);
+        t.addView(ic, new LinearLayout.LayoutParams(px(22), px(22)));
+        LinearLayout tx = new LinearLayout(activity);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams txl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        txl.setMarginStart(px(12));
+        t.addView(tx, txl);
+        TextView l = label(labelText, 15, text, false);
+        l.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tx.addView(l);
+        TextView st = label("", 12, dim, false);
+        st.setPadding(0, px(2), 0, 0);
+        tx.addView(st);
+        if (chevron) {
+            ImageView ch = new ImageView(activity);
+            ch.setImageResource(R.drawable.clue_ic_chevron_right);
+            ch.setColorFilter(dim);
+            LinearLayout.LayoutParams chl = new LinearLayout.LayoutParams(px(18), px(18));
+            chl.setMarginStart(px(6));
+            t.addView(ch, chl);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        if (p.tileRow.getChildCount() == 1) lp.setMarginStart(px(10));
+        p.tileRow.addView(t, lp);
+        Tile tile = new Tile(t, ic, st);
+        tile.set(stateText, on);
+        t.setOnClickListener(click);
+        noteItem(p, t, p.tileRow.getChildCount() == 1 ? p.itemCount < 1 : p.itemCount < 2);
+        return tile;
+    }
+
+    private Drawable tileBackground(boolean on) {
+        StateListDrawable s = new StateListDrawable();
+        s.setEnterFadeDuration(160);
+        s.setExitFadeDuration(160);
+        int fill = on ? withAlpha(accent, 0.13f) : 0x0AFFFFFF;
+        int fillFocused = on ? withAlpha(accent, 0.18f) : 0x12FFFFFF;
+        int line = on ? withAlpha(accent, 0.45f) : 0x12FFFFFF;
+        s.addState(new int[]{android.R.attr.state_focused}, shape(fillFocused, 14, 2, accent));
+        s.addState(new int[0], shape(fill, 14, 1, line));
+        return s;
+    }
+
+    // ---------- rows ----------
+
+    /** A row in a card. Update its control with {@link #setValue} or {@link #setSwitch}. */
+    public final class Row {
+        final LinearLayout view;
+        TextView value;
+        ClueSwitchView sw;
+
+        Row(LinearLayout view) {
+            this.view = view;
+        }
+
+        public View view() {
+            return view;
+        }
+
+        /** The value pill (a choice row): the anchor a choice list steps out of. */
+        public View anchor() {
+            return value != null ? value : view;
+        }
+
+        public void setValue(String v) {
+            if (value != null) value.setText(v);
+        }
+
+        public void setSwitch(boolean on) {
+            if (sw != null) sw.setOn(on, true);
+        }
+    }
+
+    /** Starts a new group of rows under an uppercase label. */
+    public void addSection(int tab, String labelText) {
+        Page p = pageState.get(tab);
+        LinearLayout page = pages.get(tab);
+        p.tileRow = null;
+        p.rowCard = null;
+        TextView l = label(labelText.toUpperCase(Locale.ROOT), 12, dim, true);
+        l.setLetterSpacing(0.18f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = page.getChildCount() == 0 ? px(2) : px(16);
+        lp.bottomMargin = px(8);
+        lp.setMarginStart(px(6));
+        page.addView(l, lp);
+    }
+
+    public Row addValueRow(int tab, String titleText, String sub, String value, View.OnClickListener click) {
+        Row r = row(tab, titleText, sub, click);
+        TextView v = label(value, 14, dim, false);
+        v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(px(12), 0, px(6), 0);
+        v.setCompoundDrawablePadding(px(2));
+        Drawable chev = activity.getDrawable(R.drawable.clue_ic_chevron_right).mutate();
+        chev.setBounds(0, 0, px(18), px(18));
+        v.setCompoundDrawablesRelative(null, null, chev, null);
+        v.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(dim));
+        v.setDuplicateParentStateEnabled(true);
+        v.setMaxWidth(px(200));
+        // The pill lights up with the row's focus (mockups' .set-val): text to white, a faint fill
+        StateListDrawable pillBg = new StateListDrawable();
+        pillBg.setEnterFadeDuration(160);
+        pillBg.setExitFadeDuration(160);
+        pillBg.addState(new int[]{android.R.attr.state_focused}, shape(0x0FFFFFFF, 10, 0, 0));
+        pillBg.addState(new int[0], shape(0, 10, 0, 0));
+        v.setBackground(pillBg);
+        android.content.res.ColorStateList tc = new android.content.res.ColorStateList(
+                new int[][]{{android.R.attr.state_focused}, {}}, new int[]{text, dim});
+        v.setTextColor(tc);
+        v.setCompoundDrawableTintList(tc);
+        r.view.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32)));
+        r.value = v;
+        return r;
+    }
+
+    public Row addSwitchRow(int tab, String titleText, String sub, boolean on, View.OnClickListener click) {
+        Row r = row(tab, titleText, sub, click);
+        ClueSwitchView s = new ClueSwitchView(activity);
+        s.setOn(on, false);
+        s.setScaleX(0.9f);
+        s.setScaleY(0.9f);
+        s.setPivotX(px(52));
+        s.setPivotY(px(15));
+        r.view.addView(s);
+        r.sw = s;
+        return r;
+    }
+
+    public Row addChipRow(int tab, String titleText, String sub, String chip, View.OnClickListener click) {
+        Row r = row(tab, titleText, sub, click);
+        TextView c = label(chip, 11, text, false);
+        c.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(px(8), 0, px(8), 0);
+        c.setBackground(shape(withAlpha(accent, 0.16f), 7, 0, 0));
+        r.view.addView(c, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(22)));
+        return r;
+    }
+
+    public Row addActionRow(int tab, int iconRes, String titleText, String sub, View.OnClickListener click) {
+        Row r = row(tab, titleText, sub, click);
+        if (iconRes != 0) {
+            ImageView ic = new ImageView(activity);
+            ic.setImageResource(iconRes);
+            ic.setColorFilter(dim);
+            r.view.addView(ic, new LinearLayout.LayoutParams(px(20), px(20)));
+        }
+        return r;
+    }
+
+    private Row row(int tab, String titleText, String sub, View.OnClickListener click) {
+        Page p = pageState.get(tab);
+        LinearLayout page = pages.get(tab);
+        p.tileRow = null;
+        if (p.rowCard == null) {
+            p.rowCard = new RowCard(activity);
+            p.rowCard.setOrientation(LinearLayout.VERTICAL);
+            p.rowCard.setPadding(px(3), px(3), px(3), px(3));
+            p.rowCard.setBackground(shape(0x09FFFFFF, 14, 1, 0x12FFFFFF));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (page.getChildCount() > 0 && !(page.getChildAt(page.getChildCount() - 1) instanceof TextView)) {
+                cl.topMargin = px(10);
+            }
+            page.addView(p.rowCard, cl);
+        }
+        LinearLayout r = new LinearLayout(activity);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(px(52));
+        r.setPadding(px(14), px(7), px(12), px(7));
+        r.setId(View.generateViewId());
+        StateListDrawable bg = new StateListDrawable();
+        bg.setEnterFadeDuration(160);
+        bg.setExitFadeDuration(160);
+        bg.addState(new int[]{android.R.attr.state_focused}, shape(withAlpha(accent, 0.08f), 10, 2, accent));
+        bg.addState(new int[0], shape(0, 10, 0, 0));
+        r.setBackground(bg);
+        if (click != null) {
+            r.setFocusable(true);
+            r.setClickable(true);
+            r.setOnClickListener(click);
+            r.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press_subtle));
+        }
+        LinearLayout tx = new LinearLayout(activity);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams txl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        txl.setMarginEnd(px(12));
+        r.addView(tx, txl);
+        TextView t = label(titleText, 15, text, false);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tx.addView(t);
+        if (!TextUtils.isEmpty(sub)) {
+            TextView s = label(sub, 12, dim, false);
+            s.setPadding(0, px(2), 0, 0);
+            tx.addView(s);
+        }
+        p.rowCard.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        r.setOnFocusChangeListener((v, has) -> p.rowCard.invalidate());
+        if (click != null) noteItem(p, r, p.itemCount == 0);
+        return new Row(r);
+    }
+
+    /** A card of rows that draws its hairlines between rows, hiding the two next to the focused row. */
+    private final class RowCard extends LinearLayout {
+        private final Paint line = new Paint();
+
+        RowCard(Context c) {
+            super(c);
+            setWillNotDraw(false);
+            line.setColor(0x12FFFFFF);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            float h = Math.max(1f, dp);
+            for (int i = 1; i < getChildCount(); i++) {
+                View above = getChildAt(i - 1), below = getChildAt(i);
+                if (above.isFocused() || below.isFocused()) continue;
+                float y = below.getTop();
+                canvas.drawRect(below.getLeft() + 14 * dp, y, below.getRight() - 14 * dp, y + h, line);
+            }
+        }
+    }
+
+    // ---------- key chips ----------
+
+    /** One key chip: the key caps to draw and what it sends. */
+    public static final class Key {
+        final String[] parts;
+        final View.OnClickListener click;
+
+        public Key(String[] parts, View.OnClickListener click) {
+            this.parts = parts;
+            this.click = click;
+        }
+
+        int span() {
+            if (parts.length >= 4) return 3;
+            if (parts.length == 3) return 2;
+            return parts.length == 1 && parts[0].length() > 10 ? 2 : 1;
         }
     }
 
     /**
-     * A collapsible card in {@code tab}. Its rows are built on first expand. A null
-     * {@code source} makes a static card: just the title, chip and summary.
+     * Key chips, three columns. A three-key chip spans two columns and a longer one the row; rows
+     * are filled first-fit so a wide chip shares its row with a short one instead of leaving a gap.
      */
-    public void addCard(int tab, String title, String summary, String chip, ItemSource source) {
-        addCard(tab, title, summary, chip, source, false);
+    public void addKeys(int tab, List<Key> keys) {
+        Page p = pageState.get(tab);
+        LinearLayout page = pages.get(tab);
+        p.tileRow = null;
+        p.rowCard = null;
+        List<Key> left = new ArrayList<>(keys);
+        boolean firstRow = true;
+        while (!left.isEmpty()) {
+            LinearLayout rowView = new LinearLayout(activity);
+            rowView.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(50));
+            rl.topMargin = page.getChildCount() == 0 ? 0 : px(8);
+            page.addView(rowView, rl);
+            int used = 0;
+            for (int i = 0; i < left.size() && used < 3; ) {
+                Key k = left.get(i);
+                if (used + k.span() > 3) {
+                    i++;
+                    continue;
+                }
+                left.remove(i);
+                View chip = keyChip(k);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, k.span());
+                if (used > 0) lp.setMarginStart(px(8));
+                rowView.addView(chip, lp);
+                if (firstRow) noteItem(p, chip, true);
+                used += k.span();
+            }
+            if (used < 3) {
+                // keep the columns aligned on a short last row
+                View pad = new View(activity);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3 - used);
+                lp.setMarginStart(px(8));
+                rowView.addView(pad, lp);
+            }
+            firstRow = false;
+        }
     }
 
-    public void addCard(int tab, String title, String summary, String chip, ItemSource source, boolean expanded) {
-        LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.clue_qm_section);
-
-        LinearLayout head = new LinearLayout(ctx);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(px(18), px(16), px(16), px(16));
-        head.setMinimumHeight(px(60));
-
-        LinearLayout texts = new LinearLayout(ctx);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout titleRow = new LinearLayout(ctx);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView tt = text(title.toUpperCase(Locale.ROOT), 15, DIM, "sans-serif-medium", 0);
-        tt.setLetterSpacing(0.15f);
-        tt.setSingleLine(true);
-        tt.setEllipsize(TextUtils.TruncateAt.END);
-        titleRow.addView(tt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 0));
-        if (chip != null) {
-            TextView c = text(chip, 13, ACCENT, "sans-serif-medium", R.drawable.clue_chip);
-            c.setSingleLine(true);
-            c.setPadding(px(8), px(4), px(8), px(4));
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            cl.setMarginStart(px(10));
-            titleRow.addView(c, cl);
-        }
-        texts.addView(titleRow);
-        if (summary != null) {
-            TextView s = text(summary, 15, DIM, "sans-serif", 0);
-            s.setAlpha(0.85f);
-            s.setPadding(0, px(8), 0, 0);
-            s.setSingleLine(true);
-            s.setEllipsize(TextUtils.TruncateAt.END);
-            texts.addView(s);
-        }
-        head.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        card.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        if (source != null) {
-            head.setBackgroundResource(R.drawable.clue_qm_card_head);
-            head.setFocusable(true);
-            head.setClickable(true);
-
-            ImageView chevron = new ImageView(ctx);
-            chevron.setImageResource(R.drawable.ic_clue_chevron_down);
-            chevron.setColorFilter(DIM);
-            LinearLayout.LayoutParams chl = new LinearLayout.LayoutParams(px(24), px(24));
-            chl.setMarginStart(px(8));
-            head.addView(chevron, chl);
-
-            LinearLayout body = new LinearLayout(ctx);
-            body.setOrientation(LinearLayout.VERTICAL);
-            body.setPadding(px(4), 0, px(4), px(6));
-            body.setVisibility(View.GONE);
-            card.addView(body);
-
-            if (expanded) {
-                fill(body, source);
-                body.setVisibility(View.VISIBLE);
-                chevron.setRotation(180f);
+    private View keyChip(Key k) {
+        LinearLayout c = new LinearLayout(activity);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER);
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setId(View.generateViewId());
+        StateListDrawable bg = new StateListDrawable();
+        bg.setEnterFadeDuration(160);
+        bg.setExitFadeDuration(160);
+        bg.addState(new int[]{android.R.attr.state_pressed}, shape(withAlpha(accent, 0.18f), 12, 2, accent));
+        bg.addState(new int[]{android.R.attr.state_focused}, shape(0x12FFFFFF, 12, 2, accent));
+        bg.addState(new int[0], shape(0x0AFFFFFF, 12, 1, 0x12FFFFFF));
+        c.setBackground(bg);
+        c.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press_key));
+        for (int i = 0; i < k.parts.length; i++) {
+            if (i > 0) {
+                TextView plus = label("+", 11, dim, false);
+                plus.setPadding(px(4), 0, px(4), 0);
+                c.addView(plus);
             }
+            TextView kbd = label(k.parts[i], 13, text, false);
+            kbd.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            kbd.setPadding(px(6), px(3), px(6), px(3));
+            kbd.setBackground(shape(0x14FFFFFF, 6, 0, 0));
+            c.addView(kbd);
+        }
+        c.setOnClickListener(k.click);
+        return c;
+    }
 
-            head.setOnClickListener(v -> {
-                boolean expand = body.getVisibility() != View.VISIBLE;
-                if (expand && body.getChildCount() == 0) {
-                    fill(body, source);
-                }
-                // DroidDeck turns the caret on an underdamped spring (0.6): a small overshoot
-                chevron.animate().rotation(expand ? 180f : 0f).setDuration(260)
-                        .setInterpolator(new OvershootInterpolator(1.1f)).start();
-                if (expand) {
-                    body.setAlpha(0f);
-                    body.setTranslationY(-px(6));
-                    body.setVisibility(View.VISIBLE);
-                    body.animate().alpha(1f).translationY(0).setDuration(260).setInterpolator(ease).start();
-                } else {
-                    body.animate().cancel();
-                    body.setVisibility(View.GONE);
-                }
+    // Remembers the entries on a page's first line, which go up to the current tab
+    private void noteItem(Page p, View v, boolean firstLine) {
+        if (firstLine) p.firstLine.add(v);
+        p.itemCount++;
+    }
+
+    // ---------- choices, toasts ----------
+
+    /**
+     * A choice list that steps out of {@code anchor} (a row's value pill), the current entry
+     * checked, as the mockups' choose(). The panel is as wide as its longest entry needs.
+     */
+    public void choose(View anchor, String[] choices, int current, OnChoice onChoice) {
+        if (StepOut.isOpen(root)) return;
+        LinearLayout panel = new LinearLayout(activity);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = px(8);
+        panel.setPadding(pad, pad, pad, pad);
+        View[] items = new View[choices.length];
+        final StepOut[] open = new StepOut[1];
+        final int[] chosen = {-1};
+        View focus = null;
+        int longest = 0;
+        android.view.LayoutInflater inflater = android.view.LayoutInflater.from(activity);
+        for (int i = 0; i < choices.length; i++) {
+            final int index = i;
+            longest = Math.max(longest, choices[i].length());
+            View row = inflater.inflate(R.layout.clue_menu_row, panel, false);
+            ((TextView) row.findViewById(R.id.clue_menu_row_label)).setText(choices[i]);
+            row.findViewById(R.id.clue_menu_row_check).setVisibility(i == current ? View.VISIBLE : View.GONE);
+            row.setOnClickListener(v -> {
+                chosen[0] = index;
+                open[0].close();
             });
+            panel.addView(row);
+            items[i] = row;
+            if (i == current || focus == null) focus = row;
         }
-
-        LinearLayout page = tabs.get(tab).page;
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = page.getChildCount() == 0 ? 0 : px(10);
-        page.addView(card, lp);
+        if (current >= 0 && current < items.length) focus = items[current];
+        View row = anchorRow(anchor);
+        int width = px(Math.max(220, 96 + 8 * longest));
+        open[0] = StepOut.open(root, anchor, accent, px(10), panel, width, items, focus, () -> {
+            if (row != null) row.requestFocus();
+            if (chosen[0] >= 0) onChoice.chosen(chosen[0]);
+        }, true);
+        // Above the card, which is lifted by its elevation
+        if (open[0] != null) open[0].setTranslationZ(px(40));
     }
 
-    /** A big bordered button at the bottom of the panel (two fit side by side). */
-    public void addBottomButton(String label, Runnable action) {
-        TextView b = text(label, 16, ACCENT, "sans-serif-medium", R.drawable.clue_qm_big_button);
-        b.setGravity(Gravity.CENTER);
-        b.setSingleLine(true);
-        b.setEllipsize(TextUtils.TruncateAt.END);
-        b.setPadding(px(12), 0, px(12), 0);
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(ctx, R.animator.clue_press_subtle));
-        b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(64), 1);
-        if (bottomBar.getChildCount() > 0) {
-            lp.setMarginStart(px(12));
+    private static View anchorRow(View anchor) {
+        View v = anchor;
+        while (v != null && !v.isFocusable()) {
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
         }
-        bottomBar.addView(b, lp);
-        bottomBar.setVisibility(View.VISIBLE);
+        return v;
     }
 
-    private void fill(LinearLayout body, ItemSource source) {
-        for (Item item : source.items()) {
-            body.addView(childRow(item));
-        }
-    }
-
-    private void stepTab(int dir) {
-        int n = tabs.size();
-        if (n == 0) {
-            return;
-        }
-        selectTab(((selected + dir) % n + n) % n);
-    }
-
-    private void selectTab(int index, boolean animate) {
-        if (index < 0 || index >= tabs.size() || index == selected) {
-            return;
-        }
-        int dir = index > selected ? 1 : -1;
-        if (selected >= 0) {
-            Tab old = tabs.get(selected);
-            old.button.setSelected(false);
-            old.button.setColorFilter(DIM);
-            old.page.animate().cancel();
-            pageHolder.removeView(old.page);
-        }
-        selected = index;
-        Tab t = tabs.get(index);
-        t.button.setSelected(true);
-        t.button.setColorFilter(ACCENT);
-        t.page.setAlpha(1f);
-        t.page.setTranslationX(0f);
-        pageHolder.addView(t.page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        scroll.scrollTo(0, 0);
-        if (animate) {
-            t.page.setAlpha(0f);
-            t.page.setTranslationX(dir * px(16));
-            t.page.animate().alpha(1f).translationX(0f).setDuration(200).setInterpolator(ease).start();
+    /** A toast over the stream, centred left of the card while the menu is open. */
+    public void toast(String message) {
+        if (dialog.isShowing() && !closing) {
+            int streamWidth = root.getWidth() - px(436);
+            ClueToast.show(root, message, Math.max(0, streamWidth / 2));
+        } else {
+            ClueToast.show(activity, message);
         }
     }
 
-    private View keyCap(String label, String description, int dir) {
-        TextView b = text(label, 14, DIM, "sans-serif", R.drawable.clue_qm_keycap);
-        b.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        b.setGravity(Gravity.CENTER);
-        b.setContentDescription(description);
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setOnClickListener(v -> stepTab(dir));
-        b.setLayoutParams(new LinearLayout.LayoutParams(px(40), px(34)));
-        return b;
-    }
+    // ---------- open / close ----------
 
-    private View childRow(Item item) {
-        LinearLayout wrap = new LinearLayout(ctx);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        View rule = new View(ctx);
-        rule.setBackgroundColor(LINE);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1)));
-        rl.setMarginStart(px(14));
-        rl.setMarginEnd(px(14));
-        wrap.addView(rule, rl);
-
-        TextView row = text(item.label, 16, TEXT, "sans-serif", R.drawable.clue_qm_row);
-        row.setPadding(px(14), px(13), px(14), px(13));
-        row.setFocusable(true);
-        row.setClickable(true);
-        row.setOnClickListener(v -> {
-            if (item.action != null) item.action.run();
-        });
-        wrap.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        return wrap;
-    }
-
-    // DroidDeck's stop confirm: the power button steps out into the "Stop session?" panel (see
-    // StepOut), coral-tinted, with the title and the choices fading up in turn. Cancel gets the focus.
-    private void openPopover(String title, String cancelLabel, Item[] actions) {
-        if (popover != null || powerButton == null) {
-            return;
-        }
-        LinearLayout box = new LinearLayout(ctx);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(px(18), px(14), px(12), px(12));
-        TextView t = text(title, 18, TEXT, "sans-serif", 0);
-        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        box.addView(t);
-
-        LinearLayout buttons = new LinearLayout(ctx);
-        buttons.setGravity(Gravity.END);
-        buttons.setPadding(0, px(14), 0, 0);
-        View[] items = new View[2 + actions.length];
-        items[0] = t;
-        View first = popoverButton(cancelLabel, TEXT, this::closePopover);
-        buttons.addView(first);
-        items[1] = first;
-        for (int i = 0; i < actions.length; i++) {
-            Item a = actions[i];
-            boolean last = i == actions.length - 1;
-            View b = popoverButton(a.label, last ? CORAL : TEXT, a.action);
-            buttons.addView(b);
-            items[2 + i] = b;
-        }
-        box.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Only the popover takes the controller focus while it is open
-        column.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        popover = StepOut.open(root, powerButton, CORAL, px(23), box, measureWidth(box, px(264)), items, first, () -> {
-            popover = null;
-            column.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-            powerButton.requestFocus();
-        });
-    }
-
-    // The panel is DroidDeck's 264dp, or wider when the choices need it
-    private int measureWidth(View box, int min) {
-        box.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        return Math.max(min, box.getMeasuredWidth());
-    }
-
-    private void closePopover() {
-        if (popover != null) {
-            popover.close();
-        }
-    }
-
-    private View popoverButton(String label, int color, Runnable action) {
-        TextView b = text(label, 16, color, "sans-serif-medium", R.drawable.clue_text_button);
-        b.setMinHeight(px(44));
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(px(16), px(10), px(16), px(10));
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setOnClickListener(v -> {
-            if (action != null) action.run();
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(px(4));
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    private View roundButton(int iconRes, String description, boolean danger) {
-        ImageButton b = new ImageButton(ctx);
-        b.setImageResource(iconRes);
-        b.setColorFilter(danger ? CORAL : TEXT);
-        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        b.setPadding(px(12), px(12), px(12), px(12));
-        b.setBackgroundResource(danger ? R.drawable.clue_round_button_danger : R.drawable.clue_round_button);
-        b.setContentDescription(description);
-        b.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(ctx, R.animator.clue_press));
-        b.setLayoutParams(new LinearLayout.LayoutParams(px(46), px(46)));
-        return b;
-    }
-
-    private TextView text(String s, int sp, int color, String family, int bg) {
-        TextView t = new TextView(ctx);
-        t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        t.setTextColor(color);
-        t.setTypeface(Typeface.create(family, Typeface.NORMAL));
-        if (bg != 0) t.setBackgroundResource(bg);
-        return t;
-    }
-
-    private int px(float dps) {
-        return Math.round(dps * dp);
-    }
-
-    public void show() {
-        dialog.show();
-        // The first card of the selected tab gets the controller focus, else the tab itself
-        if (selected < 0) {
-            return;
-        }
-        Tab t = tabs.get(selected);
-        for (int i = 0; i < t.page.getChildCount(); i++) {
-            View head = ((ViewGroup) t.page.getChildAt(i)).getChildAt(0);
-            if (head.isFocusable()) {
-                head.requestFocus();
-                return;
-            }
-        }
-        t.button.requestFocus();
+    public void setOnClosed(Runnable r) {
+        onClosed = r;
     }
 
     public Dialog dialog() {
         return dialog;
     }
 
-    /** Collects the items of a card into a list (helper for callers). */
-    public static List<Item> items() {
-        return new ArrayList<>();
+    public boolean isShowing() {
+        return dialog.isShowing();
+    }
+
+    /** Opens it; {@code fromKeys} (opened with a controller or keyboard) focuses the first entry. */
+    public void show(boolean fromKeys) {
+        updateDefaultFocus();
+        dialog.show();
+        handler.removeCallbacks(tick);
+        handler.postDelayed(tick, 1000);
+        dimView.setAlpha(0f);
+        dimView.animate().alpha(1f).setDuration(DIM_MS).setInterpolator(new LinearInterpolator()).start();
+        card.setAlpha(0f);
+        card.setTranslationX(28 * dp);
+        card.setScaleX(0.985f);
+        card.setScaleY(0.985f);
+        card.post(() -> {
+            card.setPivotX(card.getWidth());
+            card.setPivotY(card.getHeight() / 2f);
+            card.animate().translationX(0f).scaleX(1f).scaleY(1f).setDuration(OPEN_MS).setInterpolator(overshoot).start();
+            fade(card, 1f, CARD_FADE_IN_MS);
+            if (selected >= 0) pill.snapTo(tabViews.get(selected));
+        });
+        if (fromKeys) card.post(this::focusFirstFromKeys);
+    }
+
+    /** Animates the card out, dismisses, then runs {@code then} (may be null). */
+    public void close(Runnable then) {
+        if (closing || !dialog.isShowing()) {
+            if (then != null) then.run();
+            return;
+        }
+        closing = true;
+        handler.removeCallbacks(tick);
+        card.animate().translationX(28 * dp).scaleX(0.985f).scaleY(0.985f).setDuration(CLOSE_MS).setInterpolator(overshoot).start();
+        fade(card, 0f, CARD_FADE_OUT_MS);
+        dimView.animate().alpha(0f).setDuration(DIM_MS).setInterpolator(new LinearInterpolator()).withEndAction(() -> {
+            if (dialog.isShowing()) dialog.dismiss();
+            if (then != null) then.run();
+        }).start();
+    }
+
+    // Card opacity on its own linear timeline (the transform has its own curve and length)
+    private void fade(View v, float to, long ms) {
+        android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(v, View.ALPHA, v.getAlpha(), to);
+        a.setDuration(ms);
+        a.setInterpolator(new LinearInterpolator());
+        a.start();
+    }
+
+    private boolean onKey(int keyCode, KeyEvent event) {
+        // Start (the button that opened it) closes it too
+        boolean back = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE
+                || keyCode == KeyEvent.KEYCODE_BUTTON_START || keyCode == KeyEvent.KEYCODE_MENU;
+        if (StepOut.isOpen(root)) {
+            return StepOut.dispatchKey(root, event);
+        }
+        if (back) {
+            if (event.getAction() == KeyEvent.ACTION_UP) close(null);
+            return true;
+        }
+        // The first D-pad or A press after touching the screen (or after a touch-opened menu) lands
+        // on the page's first entry instead of whatever the window would pick (the close button)
+        if (event.getAction() == KeyEvent.ACTION_DOWN && card.findFocus() == null && isNavigationKey(keyCode)) {
+            focusFirstFromKeys();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_L1 || keyCode == KeyEvent.KEYCODE_BUTTON_R1) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                stepTab(keyCode == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1, true);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isNavigationKey(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_BUTTON_A:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // ---------- small builders ----------
+
+    private View roundClose() {
+        ImageView b = new ImageView(activity);
+        b.setImageResource(R.drawable.clue_ic_close);
+        b.setColorFilter(icon);
+        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        b.setPadding(px(10), px(10), px(10), px(10));
+        b.setId(View.generateViewId());
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setContentDescription(activity.getString(android.R.string.cancel));
+        StateListDrawable bg = new StateListDrawable();
+        bg.setEnterFadeDuration(160);
+        bg.setExitFadeDuration(160);
+        GradientDrawable on = new GradientDrawable();
+        on.setShape(GradientDrawable.OVAL);
+        on.setColor(0x0DFFFFFF);
+        on.setStroke(px(2), accent);
+        GradientDrawable off = new GradientDrawable();
+        off.setShape(GradientDrawable.OVAL);
+        off.setColor(0x0DFFFFFF);
+        bg.addState(new int[]{android.R.attr.state_focused}, on);
+        bg.addState(new int[0], off);
+        b.setBackground(bg);
+        b.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press_round));
+        b.setOnClickListener(v -> close(null));
+        return b;
+    }
+
+    private View keyCap(String capLabel, String description, int dir) {
+        TextView b = label(capLabel, 11, dim, true);
+        b.setGravity(Gravity.CENTER);
+        b.setContentDescription(description);
+        b.setBackground(shape(0, 8, 1, 0xFF343A43));
+        b.setOnClickListener(v -> stepTab(dir, false));
+        return b;
+    }
+
+    // kind: 0 primary (Return), 1 neutral (Disconnect), 2 coral (Quit)
+    // The icon sits next to the label and both are centred (mockups' .qm-btn), so it is a row, not a
+    // TextView with a compound drawable (which pins the icon to the edge)
+    private LinearLayout footerButton(String labelText, int iconRes, int kind) {
+        int ink0 = kind == 0 ? ink : kind == 2 ? danger : text;
+        LinearLayout b = new LinearLayout(activity);
+        b.setOrientation(LinearLayout.HORIZONTAL);
+        b.setGravity(Gravity.CENTER);
+        b.setId(View.generateViewId());
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setContentDescription(labelText);
+        ImageView ic = new ImageView(activity);
+        ic.setImageResource(iconRes);
+        ic.setColorFilter(ink0);
+        b.addView(ic, new LinearLayout.LayoutParams(px(20), px(20)));
+        TextView t = label(labelText, kind == 0 ? 16 : 15, ink0, kind == 0);
+        if (kind != 0) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.setMarginStart(px(10));
+        b.addView(t, tl);
+        StateListDrawable bg = new StateListDrawable();
+        bg.setEnterFadeDuration(160);
+        bg.setExitFadeDuration(160);
+        if (kind == 0) {
+            // 54dp pill inside a 3dp ring; the ring (accent 35%) shows when focused
+            GradientDrawable normal = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{accent, accentDark});
+            normal.setCornerRadius(px(27));
+            GradientDrawable lit = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{focusA, focusB});
+            lit.setCornerRadius(px(27));
+            GradientDrawable ring = shape(0, 30, px(3) / dp, withAlpha(accent, 0.35f));
+            LayerDrawable focused = new LayerDrawable(new Drawable[]{ring, lit});
+            focused.setLayerInset(1, px(3), px(3), px(3), px(3));
+            LayerDrawable idle = new LayerDrawable(new Drawable[]{normal});
+            idle.setLayerInset(0, px(3), px(3), px(3), px(3));
+            bg.addState(new int[]{android.R.attr.state_focused}, focused);
+            bg.addState(new int[0], idle);
+            b.setOutlineProvider(null);
+            b.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press));
+        } else if (kind == 2) {
+            bg.addState(new int[]{android.R.attr.state_focused}, shape(withAlpha(danger, 0.12f), 24, 2, danger));
+            bg.addState(new int[0], shape(withAlpha(danger, 0.06f), 24, 1, withAlpha(danger, 0.35f)));
+            b.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press));
+        } else {
+            bg.addState(new int[]{android.R.attr.state_focused}, shape(0x14FFFFFF, 24, 2, accent));
+            bg.addState(new int[0], shape(0x0DFFFFFF, 24, 1, 0x17FFFFFF));
+            b.setStateListAnimator(AnimatorInflater.loadStateListAnimator(activity, R.animator.clue_press));
+        }
+        b.setBackground(bg);
+        return b;
+    }
+
+    private TextView label(String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(activity);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    private GradientDrawable shape(int fill, float radiusDp, float strokeDp, int strokeColor) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(radiusDp * dp);
+        if (strokeDp > 0) g.setStroke(Math.max(1, Math.round(strokeDp * dp)), strokeColor);
+        return g;
+    }
+
+    static int withAlpha(int color, float alpha) {
+        return (Math.round(255 * alpha) << 24) | (color & 0x00FFFFFF);
+    }
+
+    private int px(float dps) {
+        return Math.round(dps * dp);
+    }
+
+    /** A ScrollView that fades only its bottom edge (the mockups' mask), never the top. */
+    private static final class BottomFadeScrollView extends ScrollView {
+        BottomFadeScrollView(Context c) {
+            super(c);
+        }
+
+        @Override
+        protected float getTopFadingEdgeStrength() {
+            return 0f;
+        }
     }
 }
