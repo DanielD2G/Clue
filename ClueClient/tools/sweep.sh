@@ -17,13 +17,14 @@ export MSYS_NO_PATHCONV=1
 
 secs="${1:?seconds}"; shift
 [ $# -gt 0 ] || { echo "usage: $0 <secs> \"<format> <kbps> [fps]\" ..." >&2; exit 2; }
-pkg="${CLUE_PACKAGE:-com.clue.client}"
 app="${CLUE_APP:-Clue Bitrate Test}"
 here="$(cd "$(dirname "$0")" && pwd)"
 traces="${CLUE_TRACES:-$here/../../traces}"
 out="${CLUE_SWEEP_OUT:-$traces/sweep-results.txt}"
 hostlogs="${CLUE_HOST_LOGS:-/c/Program Files/Apollo/config/logs}"
 . "$here/adb.sh"
+pkg="$CLUE_PACKAGE"
+clue_require_drivable
 . "$here/clue-device.sh"
 J="${JAVA_HOME:-$(ls -d "/c/Program Files/Eclipse Adoptium/jdk-21"* | sort | tail -1)}"
 tmp="$(mktemp -d)"

@@ -39,12 +39,14 @@ No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is
 
 `measure.sh`, `sweep.sh` and `photon.sh` end each run with Quit (`clue_quit` in `clue-device.sh`), so no session stays open on the host. They never clear logcat: they read it from a mark taken when the run starts (`clue_log_mark`), so the log of anything else on the device stays available.
 
+The tools drive the debug app, `com.clue.client.debug`, unless `CLUE_PACKAGE` names another package (`adb.sh` sets it). The release app, `com.clue.client`, belongs to the person using the tablet. A tool that force-stops or launches it refuses to run unless `CLUE_ALLOW_RELEASE=1` is also set. They start the app as the launcher does, with `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER`.
+
 ## Forcing a pacing mode
 
 Frame pacing is no longer chosen in Settings: the app always uses the Clue presenter ("Clue adaptive"). The Moonlight modes can be forced for measuring only:
 
 ```bash
-adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <mode>
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.clue.client.debug/com.limelight.PcView --es clue_pacing <mode>
 ```
 
 - **Modes:** `clue`, `latency`, `balanced`, `cap-fps` and `smoothness`. Any other value is ignored (`com.clue.measure.MeasurementKnobs`).

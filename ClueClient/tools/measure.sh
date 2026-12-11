@@ -10,6 +10,8 @@
 #   CLUE_APP           host app to start through ShortcutTrampoline (e.g. "Clue Bitrate Test");
 #                      without it the "Desktop" tile is opened through the UI
 #   CLUE_FPS, CLUE_BITRATE_KBPS, CLUE_VIDEO_FORMAT   stream extras, only with CLUE_APP
+#   CLUE_PACKAGE       the app to drive (adb.sh): com.clue.client.debug by default; the release app
+#                      also needs CLUE_ALLOW_RELEASE=1
 #   CLUE_VSYNC_MS      panel vsync period; by default read from dumpsys display while streaming
 #                      and cross-checked with the trace's vsync.csv
 # Appends one line per run to ../traces/measure-results.txt (CLUE_TRACES overrides the folder).
@@ -18,10 +20,11 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
 mode="${1:?pacing mode}"; secs="${2:-120}"; label="${3:-$mode}"
-pkg="${CLUE_PACKAGE:-com.clue.client}"
 here="$(cd "$(dirname "$0")" && pwd)"
 traces="${CLUE_TRACES:-$here/../../traces}"
 . "$here/adb.sh"
+pkg="$CLUE_PACKAGE"
+clue_require_drivable
 . "$here/clue-device.sh"
 jdk="${JAVA_HOME:-/c/Program Files/Eclipse Adoptium/jdk-21.0.12.101-hotspot}"
 tmp="$(mktemp -d)"

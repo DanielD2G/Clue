@@ -2,7 +2,7 @@
 # Measures the real display cadence of a streaming client's video layer from
 # SurfaceFlinger's frame timeline (dumpsys --latency returns nothing on Android 16).
 #
-# Usage: tools/cadence.sh [seconds=120] [package=com.clue.client] [vsync_ms=auto]
+# Usage: tools/cadence.sh [seconds=120] [package=$CLUE_PACKAGE, by default com.clue.client.debug] [vsync_ms=auto]
 # vsync_ms "auto" reads the active panel refresh rate from dumpsys display when sampling starts.
 # Prints a per-dump time series of repeated frames, then the share of present
 # intervals that lasted 1, 2, 3 and 4+ vsyncs. Overlapping dumps are de-duplicated
@@ -12,9 +12,9 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
 secs="${1:-120}"
-pkg="${2:-com.clue.client}"
 vsync="${3:-auto}"
 . "$(cd "$(dirname "$0")" && pwd)/adb.sh"
+pkg="${2:-$CLUE_PACKAGE}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 . "$(cd "$(dirname "$0")" && pwd)/clue-device.sh"
