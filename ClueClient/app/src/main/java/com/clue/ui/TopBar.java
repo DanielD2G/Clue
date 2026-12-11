@@ -1,6 +1,5 @@
 package com.clue.ui;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.os.SystemClock;
 import android.view.Gravity;
@@ -362,7 +361,7 @@ public final class TopBar {
         final long at = leavingAt;
         leavingTab = -1;
         if (from >= 0 && from != current) {
-            final float elapsed = (SystemClock.uptimeMillis() - at) / Math.max(0.01f, durationScale());
+            final float elapsed = (SystemClock.uptimeMillis() - at) / Math.max(0.01f, ClueUi.durationScale(tabs[current].getContext()));
             whenLaidOut(tabs[current], () -> pill.glideTo(tabs[from], tabs[current], elapsed));
             return true;
         }
@@ -380,10 +379,6 @@ public final class TopBar {
     /** The launcher registers its page, which rises 12dp when a screen on top of it closes. */
     public static void setPageBelow(View page) {
         pageBelow = new WeakReference<>(page);
-    }
-
-    private static float durationScale() {
-        return android.os.Build.VERSION.SDK_INT >= 26 ? ValueAnimator.getDurationScale() : 1f;
     }
 
     static void whenLaidOut(final View view, final Runnable then) {

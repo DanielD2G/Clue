@@ -23,6 +23,19 @@ import com.limelight.R;
  * UI only: none of this runs on a stream's hot path.
  */
 public final class ClueUi {
+
+    /**
+     * The system's animator duration scale (developer options; 0 when animations are off).
+     * ValueAnimator.getDurationScale() is API 33; below it the setting is read directly.
+     */
+    public static float durationScale(Context c) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            return ValueAnimator.getDurationScale();
+        }
+        return android.provider.Settings.Global.getFloat(c.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+    }
+
     public static final int BG = 0xFF0A0B0D;
     public static final int RAIL_BG = 0xFF0E1013;
     public static final int SURFACE = 0xFF121417;
