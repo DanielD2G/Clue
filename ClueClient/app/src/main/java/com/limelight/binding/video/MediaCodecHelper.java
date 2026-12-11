@@ -154,18 +154,17 @@ public class MediaCodecHelper {
         // partially accelerated HEVC decoder are the Shield Tablet and Xiaomi MiPad,
         // so I'll check for those here.
         //
-        // In case there are some that I missed, I will also exclude pre-Oreo OSes since
-        // only Shield ATV got an Oreo update and any newer Tegra devices will not ship
+        // In case there are some that I missed, pre-Oreo OSes are excluded too (minSdk is 26):
+        // only Shield ATV got an Oreo update, and any newer Tegra devices will not ship
         // with an old OS like Nougat.
         if (!Build.DEVICE.equalsIgnoreCase("shieldtablet") &&
-                !Build.DEVICE.equalsIgnoreCase("mocha") &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                !Build.DEVICE.equalsIgnoreCase("mocha")) {
             whitelistedHevcDecoders.add("omx.nvidia");
         }
 
         // Plot twist: On newer Sony devices (BRAVIA_ATV2, BRAVIA_ATV3_4K, BRAVIA_UR1_4K) the H.264 decoder crashes
         // on several configurations (> 60 FPS and 1440p) that work with HEVC, so we'll whitelist those devices for HEVC.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Build.DEVICE.startsWith("BRAVIA_")) {
+        if (Build.DEVICE.startsWith("BRAVIA_")) {
             whitelistedHevcDecoders.add("omx.mtk");
         }
 
@@ -337,10 +336,8 @@ public class MediaCodecHelper {
             // Apart from a few TV models, the main Amlogic-based Fire TV devices are the Fire TV
             // Cubes and Fire TV 3. This check will exclude the Fire TV 3 and Fire TV Cube 1, but
             // allow the newer Fire TV Cubes to use HEVC RFI.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                refFrameInvalidationHevcPrefixes.add("omx.amlogic");
-                refFrameInvalidationHevcPrefixes.add("c2.amlogic");
-            }
+            refFrameInvalidationHevcPrefixes.add("omx.amlogic");
+            refFrameInvalidationHevcPrefixes.add("c2.amlogic");
         }
 
         ActivityManager activityManager =
@@ -396,7 +393,7 @@ public class MediaCodecHelper {
 
             // Older MediaTek SoCs have issues with HEVC rendering but the newer chips with
             // PowerVR GPUs have good HEVC support.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isPowerVR(glRenderer)) {
+            if (isPowerVR(glRenderer)) {
                 LimeLog.info("Added omx.mtk to HEVC decoders based on PowerVR GPU");
                 whitelistedHevcDecoders.add("omx.mtk");
 
@@ -487,8 +484,7 @@ public class MediaCodecHelper {
         //
         // NB: Even on Android 10, this optimization still provides significant
         // performance gains on Pixel 2.
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                isDecoderInList(qualcommDecoderPrefixes, decoderName) &&
+        return isDecoderInList(qualcommDecoderPrefixes, decoderName) &&
                 !isAdreno620;
     }
 
@@ -514,8 +510,7 @@ public class MediaCodecHelper {
             }
         }
 
-        if (tryNumber < 2 &&
-                (!Build.MANUFACTURER.equalsIgnoreCase("xiaomi") || Build.VERSION.SDK_INT > Build.VERSION_CODES.M)) {
+        if (tryNumber < 2) {
             // MediaTek decoders don't use vendor-defined keys for low latency mode. Instead, they have a modified
             // version of AOSP's ACodec.cpp which supports the "vdec-lowlatency" option. This option is passed down
             // to the decoder as OMX.MTK.index.param.video.LowLatencyDecode.
@@ -538,7 +533,7 @@ public class MediaCodecHelper {
                 videoFormat.setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE);
                 setNewOption = true;
             }
-            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            else {
                 videoFormat.setInteger(MediaFormat.KEY_PRIORITY, 0);
                 setNewOption = true;
             }
@@ -550,48 +545,46 @@ public class MediaCodecHelper {
         //
         // MediaCodec vendor extension support was introduced in Android 8.0:
         // https://cs.android.com/android/_/android/platform/frameworks/av/+/01c10f8cdcd58d1e7025f426a72e6e75ba5d7fc2
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Try vendor-specific low latency options
+        // Try vendor-specific low latency options
+        //
+        // NOTE: Update knownVendorLowLatencyOptions if you modify this code!
+        if (isDecoderInList(qualcommDecoderPrefixes, decoderInfo.getName())) {
+            // Examples of Qualcomm's vendor extensions for Snapdragon 845:
+            // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/vdec/src/omx_vdec_extensions.hpp
+            // https://cs.android.com/android/_/android/platform/hardware/qcom/sm8150/media/+/0621ceb1c1b19564999db8293574a0e12952ff6c
             //
-            // NOTE: Update knownVendorLowLatencyOptions if you modify this code!
-            if (isDecoderInList(qualcommDecoderPrefixes, decoderInfo.getName())) {
-                // Examples of Qualcomm's vendor extensions for Snapdragon 845:
-                // https://cs.android.com/android/platform/superproject/+/master:hardware/qcom/sdm845/media/mm-video-v4l2/vidc/vdec/src/omx_vdec_extensions.hpp
-                // https://cs.android.com/android/_/android/platform/hardware/qcom/sm8150/media/+/0621ceb1c1b19564999db8293574a0e12952ff6c
-                //
-                // We will first try both, then try vendor.qti-ext-dec-low-latency.enable alone if that fails
-                if (tryNumber < 4) {
-                    videoFormat.setInteger("vendor.qti-ext-dec-picture-order.enable", 1);
-                    setNewOption = true;
-                }
-                if (tryNumber < 5) {
-                    videoFormat.setInteger("vendor.qti-ext-dec-low-latency.enable", 1);
-                    setNewOption = true;
-                }
+            // We will first try both, then try vendor.qti-ext-dec-low-latency.enable alone if that fails
+            if (tryNumber < 4) {
+                videoFormat.setInteger("vendor.qti-ext-dec-picture-order.enable", 1);
+                setNewOption = true;
             }
-            else if (isDecoderInList(kirinDecoderPrefixes, decoderInfo.getName())) {
-                if (tryNumber < 4) {
-                    // Kirin low latency options
-                    // https://developer.huawei.com/consumer/cn/forum/topic/0202325564295980115
-                    videoFormat.setInteger("vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-req", 1);
-                    videoFormat.setInteger("vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-rdy", -1);
-                    setNewOption = true;
-                }
+            if (tryNumber < 5) {
+                videoFormat.setInteger("vendor.qti-ext-dec-low-latency.enable", 1);
+                setNewOption = true;
             }
-            else if (isDecoderInList(exynosDecoderPrefixes, decoderInfo.getName())) {
-                if (tryNumber < 4) {
-                    // Exynos low latency option for H.264 decoder
-                    videoFormat.setInteger("vendor.rtc-ext-dec-low-latency.enable", 1);
-                    setNewOption = true;
-                }
+        }
+        else if (isDecoderInList(kirinDecoderPrefixes, decoderInfo.getName())) {
+            if (tryNumber < 4) {
+                // Kirin low latency options
+                // https://developer.huawei.com/consumer/cn/forum/topic/0202325564295980115
+                videoFormat.setInteger("vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-req", 1);
+                videoFormat.setInteger("vendor.hisi-ext-low-latency-video-dec.video-scene-for-low-latency-rdy", -1);
+                setNewOption = true;
             }
-            else if (isDecoderInList(amlogicDecoderPrefixes, decoderInfo.getName())) {
-                if (tryNumber < 4) {
-                    // Amlogic low latency vendor extension
-                    // https://github.com/codewalkerster/android_vendor_amlogic_common_prebuilt_libstagefrighthw/commit/41fefc4e035c476d58491324a5fe7666bfc2989e
-                    videoFormat.setInteger("vendor.low-latency.enable", 1);
-                    setNewOption = true;
-                }
+        }
+        else if (isDecoderInList(exynosDecoderPrefixes, decoderInfo.getName())) {
+            if (tryNumber < 4) {
+                // Exynos low latency option for H.264 decoder
+                videoFormat.setInteger("vendor.rtc-ext-dec-low-latency.enable", 1);
+                setNewOption = true;
+            }
+        }
+        else if (isDecoderInList(amlogicDecoderPrefixes, decoderInfo.getName())) {
+            if (tryNumber < 4) {
+                // Amlogic low latency vendor extension
+                // https://github.com/codewalkerster/android_vendor_amlogic_common_prebuilt_libstagefrighthw/commit/41fefc4e035c476d58491324a5fe7666bfc2989e
+                videoFormat.setInteger("vendor.low-latency.enable", 1);
+                setNewOption = true;
             }
         }
 
