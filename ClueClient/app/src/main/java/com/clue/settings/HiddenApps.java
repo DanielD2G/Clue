@@ -90,11 +90,25 @@ final class HiddenApps {
         }, "ClueSettingsApps").start();
     }
 
-    /** Sorts app ids by name, ignoring case. While a name is not known, the two ids compare by id. */
+    /**
+     * Sorts app ids by name, ignoring case, with the id as tie-break. Ids with no known name (a game
+     * gone from the cached app list, or every id before the list is read) go after the named ones,
+     * by id. The order is total, so the sort cannot throw on a mix of named and unnamed ids.
+     */
     static void sortByName(List<Integer> ids, Map<Integer, String> names) {
         java.util.Collections.sort(ids, (x, y) -> {
             String nx = names.get(x), ny = names.get(y);
-            return nx != null && ny != null ? nx.compareToIgnoreCase(ny) : Integer.compare(x, y);
+            if (nx != null && ny != null) {
+                int c = nx.compareToIgnoreCase(ny);
+                return c != 0 ? c : Integer.compare(x, y);
+            }
+            if (nx != null) {
+                return -1;
+            }
+            if (ny != null) {
+                return 1;
+            }
+            return Integer.compare(x, y);
         });
     }
 }
