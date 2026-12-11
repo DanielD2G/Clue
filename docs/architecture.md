@@ -107,7 +107,7 @@ A host that sends neither (Sunshine, for example) gets every check false, and th
 
 ## Measurement knobs
 
-Measurement scripts in `ClueClient/tools/` change a few settings through `am start` extras on `PcView`: `clue_present` (presenter variant), `clue_pacing`, `clue_async_decode`, `clue_aaudio`, `clue_bitrate_kbps`, `clue_video_format`, `clue_fps`, `clue_drop_every` and `clue_photon_test`. `com.clue.measure.MeasurementKnobs` owns the extra names, the values each one accepts and the preferences they are stored in. `PcView.onCreate` calls `MeasurementKnobs.storeFromIntent` once, and `Game` reads the knobs through it. `MediaCodecDecoderRenderer` still reads `clue_present` itself. The Settings screen does not show them. `ClueClient/docs/measurements/README.md` describes the protocol.
+Measurement scripts in `ClueClient/tools/` change a few settings through `am start` extras on `PcView`: `clue_present` (presenter variant), `clue_pacing`, `clue_async_decode`, `clue_aaudio`, `clue_bitrate_kbps`, `clue_video_format`, `clue_fps`, `clue_drop_every` and `clue_photon_test`. `com.clue.measure.MeasurementKnobs` owns the extra names, the values each one accepts and the preferences they are stored in. `PcView.onCreate` calls `MeasurementKnobs.storeFromIntent` once, and `Game` and `MediaCodecDecoderRenderer` read the knobs through it. The Settings screen does not show them. `ClueClient/docs/measurements/README.md` describes the protocol.
 
 ## Tests
 
