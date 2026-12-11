@@ -130,11 +130,11 @@ public final class HostUpdateDialogs {
             for (com.limelight.nvstream.http.NvApp app
                     : NvHTTP.getAppListByReader(new java.io.StringReader(d.rawAppList))) {
                 if (app.getAppId() == d.runningGameId) {
-                    int mode = com.limelight.ui.LaunchModes.isMode(app) ? com.limelight.ui.LaunchModes.modeOf(app) : 0;
-                    return mode == com.limelight.ui.LaunchModes.DESKTOP_ID ? c.getString(R.string.clue_mode_desktop)
-                            : mode == com.limelight.ui.LaunchModes.SECOND_SCREEN_ID ? c.getString(R.string.clue_mode_second_screen)
-                            : mode == com.limelight.ui.LaunchModes.XBOX_ID ? c.getString(R.string.clue_mode_xbox)
-                            : mode == com.limelight.ui.LaunchModes.MIRROR_ID ? c.getString(R.string.clue_mode_mirror)
+                    int mode = com.clue.net.LaunchModes.isMode(app) ? com.clue.net.LaunchModes.modeOf(app) : 0;
+                    return mode == com.clue.net.LaunchModes.DESKTOP_ID ? c.getString(R.string.clue_mode_desktop)
+                            : mode == com.clue.net.LaunchModes.SECOND_SCREEN_ID ? c.getString(R.string.clue_mode_second_screen)
+                            : mode == com.clue.net.LaunchModes.XBOX_ID ? c.getString(R.string.clue_mode_xbox)
+                            : mode == com.clue.net.LaunchModes.MIRROR_ID ? c.getString(R.string.clue_mode_mirror)
                             : com.clue.ui.AppNames.display(app.getAppName());
                 }
             }

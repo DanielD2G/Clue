@@ -1,6 +1,6 @@
 package com.limelight.ui;
 
-import com.limelight.binding.input.GameInputDevice;
+import com.clue.menu.GameInputDevice;
 
 public interface GameGestures {
     void toggleKeyboard();

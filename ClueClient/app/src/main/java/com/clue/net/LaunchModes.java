@@ -1,4 +1,4 @@
-package com.limelight.ui;
+package com.clue.net;
 
 import com.limelight.nvstream.http.NvApp;
 

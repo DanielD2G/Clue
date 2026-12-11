@@ -1,4 +1,4 @@
-package com.limelight.utils;
+package com.clue.menu;
 
 // CLUE: copied unchanged from Artemis (ClassicOldSong/moonlight-android, GPL-3.0). The game menu
 // resolves the VK_* names of imported custom shortcuts through it.

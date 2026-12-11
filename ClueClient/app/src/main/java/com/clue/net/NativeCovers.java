@@ -1,6 +1,6 @@
-package com.limelight.grid.assets;
+package com.clue.net;
 
-import com.limelight.nvstream.http.NativeLibrary;
+import com.limelight.grid.assets.CachedAppAssetLoader;
 
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
@@ -56,7 +56,7 @@ public final class NativeCovers {
     }
 
     /** The cover path for this app, or null to use /appasset. */
-    static String path(CachedAppAssetLoader.LoaderTuple tuple) {
+    public static String path(CachedAppAssetLoader.LoaderTuple tuple) {
         Cover c = covers.get(key(tuple.computer.uuid, tuple.app.getUuid()));
         return c == null ? null : c.path;
     }
@@ -65,7 +65,7 @@ public final class NativeCovers {
      * The cache name of this app's art: upstream's "appId" for /appasset, "appId-n" plus the
      * cover's version (letters and digits only) for a native cover.
      */
-    static String cacheName(CachedAppAssetLoader.LoaderTuple tuple) {
+    public static String cacheName(CachedAppAssetLoader.LoaderTuple tuple) {
         Cover c = covers.get(key(tuple.computer.uuid, tuple.app.getUuid()));
         if (c == null) {
             return String.valueOf(tuple.app.getAppId());

@@ -19,7 +19,7 @@ import android.widget.Toast;
 
 import com.limelight.Game;
 import com.limelight.R;
-import com.limelight.binding.input.GameInputDevice;
+import com.clue.menu.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -248,7 +248,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
         // Header: what is streaming
         int launchMode = game.clueModeId();
-        if (launchMode == com.limelight.ui.LaunchModes.XBOX_ID) {
+        if (launchMode == com.clue.net.LaunchModes.XBOX_ID) {
             panel.setHeader(panel.artGradient(0xFF1D9A1D, 0xFF0B4F0B), R.drawable.clue_home_ic_xbox, app, game::clueSessionLine);
         } else if (launchMode != 0) {
             panel.setHeader(panel.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, app, game::clueSessionLine);

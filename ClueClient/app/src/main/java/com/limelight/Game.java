@@ -245,7 +245,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public static final String CLIPBOARD_IDENTIFIER = "ClueStreaming"; // Artemis: "ArtemisStreaming"
 
     public interface GameMenuCallbacks {
-        void showMenu(com.limelight.binding.input.GameInputDevice device);
+        void showMenu(com.clue.menu.GameInputDevice device);
         void hideMenu();
         boolean isMenuOpen();
     }
@@ -2990,7 +2990,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     @Override
-    public void showGameMenu(com.limelight.binding.input.GameInputDevice device) {
+    public void showGameMenu(com.clue.menu.GameInputDevice device) {
         if (gameMenuCallbacks != null) {
             gameMenuCallbacks.showMenu(device);
         }
@@ -3337,7 +3337,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     /** The launch mode being streamed (LaunchModes.*_ID), or 0 for a game. */
     public int clueModeId() {
         int mode = getIntent().getIntExtra(EXTRA_APP_MODE, 0);
-        return mode != 0 ? mode : com.limelight.ui.LaunchModes.isModeId(clueAppId()) ? clueAppId() : 0;
+        return mode != 0 ? mode : com.clue.net.LaunchModes.isModeId(clueAppId()) ? clueAppId() : 0;
     }
 
     /** The quick menu header's live line: "PC · 1904p · 165 FPS · AV1 · 1:24:07". */

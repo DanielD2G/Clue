@@ -1,4 +1,4 @@
-package com.limelight.binding.input;
+package com.clue.menu;
 
 // CLUE: copied from Artemis (ClassicOldSong/moonlight-android, GPL-3.0); GameMenu lives in com.clue.menu
 

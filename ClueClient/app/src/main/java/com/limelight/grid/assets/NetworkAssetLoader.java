@@ -6,6 +6,7 @@ import com.limelight.LimeLog;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.utils.ServerHelper;
+import com.clue.net.NativeCovers;
 
 import java.io.IOException;
 import java.io.InputStream;

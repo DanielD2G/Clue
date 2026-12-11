@@ -3,6 +3,7 @@ package com.limelight.grid.assets;
 import android.util.LruCache;
 
 import com.limelight.LimeLog;
+import com.clue.net.NativeCovers;
 
 import java.lang.ref.SoftReference;
 import java.util.HashMap;
