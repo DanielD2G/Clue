@@ -7,11 +7,8 @@ import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
-import com.limelight.binding.input.touch.AbsoluteTouchContext;
-import com.limelight.binding.input.touch.RelativeTouchContext;
 import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.touch.TouchContext;
-import com.clue.input.TrackpadContext; // CLUE
 import com.clue.input.MouseModeOption; // CLUE
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.video.CrashListener;
@@ -2317,41 +2314,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: ported from Artemis Game.applyMouseMode()
     private void applyMouseMode(int mode) {
         clueMouseMode = mode; // CLUE: shown in the quick menu
-        switch (mode) {
-            case com.clue.input.TouchMode.MULTI_TOUCH:
-                prefConfig.enableMultiTouchScreen = true;
-                prefConfig.touchscreenTrackpad = false;
-                break;
-            case com.clue.input.TouchMode.ABSOLUTE:
-            case com.clue.input.TouchMode.ABSOLUTE_SWAPPED:
-                prefConfig.enableMultiTouchScreen = false;
-                prefConfig.touchscreenTrackpad = false;
-                break;
-            case com.clue.input.TouchMode.TRACKPAD_NATURAL:
-            case com.clue.input.TouchMode.TRACKPAD_GAMING:
-                prefConfig.enableMultiTouchScreen = false;
-                prefConfig.touchscreenTrackpad = true;
-                break;
-            case com.clue.input.TouchMode.DISABLED:
-                break;
-            default:
-                break;
+        if (com.clue.input.TouchMode.setsFlags(mode)) {
+            prefConfig.enableMultiTouchScreen = com.clue.input.TouchMode.enableMultiTouchScreen(mode);
+            prefConfig.touchscreenTrackpad = com.clue.input.TouchMode.touchscreenTrackpad(mode);
         }
 
         //Initialize touch contexts
         for (int i = 0; i < touchContextMap.length; i++) {
             if (touchContextMap[i] != null) touchContextMap[i].cancelTouch();
-            if (mode == com.clue.input.TouchMode.DISABLED) {
-                // Touch mouse disabled
-                touchContextMap[i] = null;
-            } else if (!prefConfig.touchscreenTrackpad) {
-                touchContextMap[i] = new AbsoluteTouchContext(conn, i, streamView,
-                        mode == com.clue.input.TouchMode.ABSOLUTE_SWAPPED);
-            } else if (mode == com.clue.input.TouchMode.TRACKPAD_GAMING) {
-                touchContextMap[i] = new RelativeTouchContext(conn, i, REFERENCE_HORIZ_RES, REFERENCE_VERT_RES, streamView, prefConfig);
-            } else {
-                touchContextMap[i] = new TrackpadContext(conn, i);
-            }
+            touchContextMap[i] = com.clue.input.TouchMode.newContext(mode, prefConfig.touchscreenTrackpad, conn, i,
+                    streamView, REFERENCE_HORIZ_RES, REFERENCE_VERT_RES, prefConfig);
         }
     }
 

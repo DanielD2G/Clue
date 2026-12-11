@@ -31,7 +31,7 @@ One stream, from the tap on a tile to a frame on the panel:
 | `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `LinkNotice` (0x5538), `ReconnectPolicy` (automatic reconnect budget), `LanPath` (shortest-path host address for multi-homed PCs). |
 | `com.clue.trace` | Per-frame and per-input timing in preallocated rings. `TraceSession` owns one session's buffers, upstream hooks reach them through its static accessors, and `TraceWriter` writes the CSV files when the session ends. `TraceStats` feeds the detailed stats card. |
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
-| `com.clue.input` | `TouchMode` (Artemis touchscreen modes), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
+| `com.clue.input` | `TouchMode` (Artemis touchscreen modes, with the flags each sets and the touch context it uses), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
 | `com.clue.menu` | Game menu helpers from Artemis: `ControllerMenuCombo` (Start tap then hold), `CustomShortcuts` (shortcut files), `ClipboardResponse` (Apollo clipboard replies). |
 | `com.clue.ui` | Clue's views. The launcher: `LauncherHome` (Home and Library), `GamePage`, `PcsPage`, `ClueSettingsPage` with `ClueSettingsSpec`, `TopBar`, `PageKit` (shared overlay parts) and `ClueUi` (design tokens). In the stream: `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `ConnectingScreen`. Shared: the `StepOut` popover, `ClueMenus` (context menus as step-outs), `ClueToast`. |
 | `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. `GameOverrides`: per-game resolution, frame rate, bitrate and "quit the game when I leave", kept per PC and app. |
@@ -51,7 +51,7 @@ Native code in `jni/moonlight-core/`:
 
 | Package | Responsibility | Clue changes |
 |---|---|---|
-| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
+| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, applying the touchscreen mode, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
 | `com.limelight.binding.video` | `MediaCodecDecoderRenderer`, `MediaCodecHelper`. | Presenter calls, async decode, trace hooks, stats card lines. |
 | `com.limelight.binding.input` | `ControllerHandler`, `KeyboardTranslator`, USB drivers, pointer capture, touch contexts, the on-screen controller. | Input trace, the Start tap-then-hold combo and device options for the game menu, `ClueOscStyle`. |
 | `com.limelight.binding.audio` | `AndroidAudioRenderer`. | Opens the AAudio path first and keeps AudioTrack as the fallback; audio counters for the trace. |

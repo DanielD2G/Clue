@@ -63,4 +63,38 @@ public class TouchModeTest {
         assertEquals(TouchMode.DEFAULT, TouchMode.migrationValue(false));
         assertNull(TouchMode.migrationValue(true));
     }
+
+    @Test
+    public void everyRealModeSetsTheFlags() {
+        assertTrue(TouchMode.setsFlags(TouchMode.MULTI_TOUCH));
+        assertTrue(TouchMode.setsFlags(TouchMode.ABSOLUTE));
+        assertTrue(TouchMode.setsFlags(TouchMode.ABSOLUTE_SWAPPED));
+        assertTrue(TouchMode.setsFlags(TouchMode.TRACKPAD_NATURAL));
+        assertTrue(TouchMode.setsFlags(TouchMode.TRACKPAD_GAMING));
+    }
+
+    @Test
+    public void offAndUnknownKeepThePreviousFlags() {
+        assertFalse(TouchMode.setsFlags(TouchMode.DISABLED));
+        assertFalse(TouchMode.setsFlags(6));
+        assertFalse(TouchMode.setsFlags(-1));
+    }
+
+    @Test
+    public void flagsPerModeMatchArtemis() {
+        int[] modes = {TouchMode.MULTI_TOUCH, TouchMode.ABSOLUTE, TouchMode.ABSOLUTE_SWAPPED,
+                TouchMode.TRACKPAD_NATURAL, TouchMode.TRACKPAD_GAMING};
+        boolean[] multiTouch = {true, false, false, false, false};
+        boolean[] trackpad = {false, false, false, true, true};
+        for (int i = 0; i < modes.length; i++) {
+            assertEquals(multiTouch[i], TouchMode.enableMultiTouchScreen(modes[i]));
+            assertEquals(trackpad[i], TouchMode.touchscreenTrackpad(modes[i]));
+        }
+    }
+
+    @Test
+    public void offHasNoTouchContext() {
+        assertNull(TouchMode.newContext(TouchMode.DISABLED, false, null, 0, null, 1280, 720, null));
+        assertNull(TouchMode.newContext(TouchMode.DISABLED, true, null, 0, null, 1280, 720, null));
+    }
 }
