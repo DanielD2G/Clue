@@ -342,7 +342,7 @@ public class CachedAppAssetLoader {
         }
 
         // Always set the name text so we have it if needed later
-        textView.setText(app.getAppName());
+        textView.setText(com.clue.ui.AppNames.display(app.getAppName())); // CLUE: displayed title
 
         // First, try the memory cache in the current context
         ScaledBitmap bmp = memoryLoader.loadBitmapFromCache(tuple);

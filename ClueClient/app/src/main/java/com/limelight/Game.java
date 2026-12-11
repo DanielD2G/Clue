@@ -3567,7 +3567,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     public String clueAppName() {
-        return app != null ? app.getAppName() : appName;
+        // CLUE: the title as displayed (the quit dialog), without the padding some hosts sort by
+        return com.clue.ui.AppNames.display(app != null ? app.getAppName() : appName);
     }
 
     public int clueAppId() {
