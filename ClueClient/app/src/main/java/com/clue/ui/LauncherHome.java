@@ -1363,6 +1363,18 @@ public final class LauncherHome {
 
     // ---------- tabs and pages (M7 glide sideways, M8 rise) ----------
 
+    /** Shows a tab at once, with no animation (the return from Settings animates it in onResume). */
+    public void showTab(int next) {
+        if (next == TopBar.SETTINGS) {
+            return;
+        }
+        boolean was = instant;
+        instant = true;
+        goTab(next, false);
+        instant = was;
+        focusContent();
+    }
+
     /** Shows a tab; {@code focusContent} moves the focus into its content. */
     public void goTab(int next, boolean focusContent) {
         if (next == TopBar.SETTINGS) {

@@ -1163,7 +1163,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void openSettings() {
         home.topBar().leave(com.clue.ui.TopBar.SETTINGS, null, false,
-                () -> startActivity(new Intent(this, com.limelight.preferences.StreamSettings.class)));
+                () -> startActivityForResult(new Intent(this, com.limelight.preferences.StreamSettings.class), SETTINGS_REQUEST));
+    }
+
+    private static final int SETTINGS_REQUEST = 41;
+
+    // CLUE: Settings left for Home or Library from its top bar: that tab is shown before onResume,
+    // where the pill finishes its glide and the page rises
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == SETTINGS_REQUEST && resultCode == RESULT_OK && data != null && home != null) {
+            home.showTab(data.getIntExtra(com.limelight.preferences.StreamSettings.EXTRA_TAB, com.clue.ui.TopBar.HOME));
+        }
     }
 
     // Search (X or the top bar's button): a step-out with Search and the recent searches

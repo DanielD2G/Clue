@@ -49,13 +49,6 @@ public final class GlidePill extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    @Override
-    protected void onMeasure(int widthSpec, int heightSpec) {
-        // The pill never sizes its parent: it fills the size its siblings give (0 until then)
-        setMeasuredDimension(MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(widthSpec) : 0,
-                MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(heightSpec) : 0);
-    }
-
     /** Shrinks the cross-axis edges by this much (a pill inside a padded strip). */
     public void setCrossInset(float px) {
         inset = px;
