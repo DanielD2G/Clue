@@ -9,12 +9,6 @@
     <!-- Help strings -->
     <string name="help_loading_title">Ajutor</string>
     <string name="help_loading_msg">Se încarcă pagina de ajutor…</string>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">Vezi lista de jocuri</string>
-    <string name="pcview_menu_pair_pc">Împerechează PC-ul</string>
-    <string name="pcview_menu_send_wol">Trimite o cerere Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Șterge PC</string>
-    <string name="pcview_menu_details">Vezi detalii</string>
     <!-- Pair messages -->
     <string name="pairing">Se împerechează…</string>
     <string name="pair_pc_offline">PC-ul nu este accesibil</string>

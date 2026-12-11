@@ -9,13 +9,6 @@
     <!-- Help strings -->
     <string name="help_loading_title">Hilfsanzeige</string>
     <string name="help_loading_msg">Hilfe wird geladen…</string>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">Alle Apps anzeigen</string>
-    <string name="pcview_menu_pair_pc">Mit Host koppeln</string>
-    <string name="pcview_menu_send_wol">Wake-On-LAN Anfrage senden</string>
-    <string name="pcview_menu_delete_pc">Host löschen</string>
-    <string name="pcview_menu_test_network">Netzwerkverbindung testen</string>
-    <string name="pcview_menu_details">Details anzeigen</string>
     <!-- Network test strings -->
     <string name="nettest_title_waiting">Netzwerkverbindung wird getestet</string>
     <string name="nettest_text_waiting">Clue testet Ihre Netzwerkverbindung, um festzustellen, ob benötigte Ports blockiert sind.
@@ -175,9 +168,6 @@
     <string name="early_termination_error">Beim Starten des Streams auf deinem Host ist etwas schief gelaufen.
 \n
 \nStelle sicher, dass du keine DRM-geschützten Inhalte auf deinem Host geöffnet hast. Du kannst auch versuchen, deinen Host neu zu starten.</string>
-    <string name="pcview_menu_header_unknown">Aktualisiere</string>
-    <string name="pcview_menu_header_offline">Offline</string>
-    <string name="pcview_menu_header_online">Online</string>
     <!-- Array strings -->
     <string name="videoformat_auto">Automatisch</string>
     <string name="videoformat_hevcalways">HEVC bevorzugen</string>
@@ -227,5 +217,4 @@
     <string name="summary_full_range">Dies führt zu Detailverlusten in hellen und dunklen Bereichen, wenn Ihr Gerät Full Range Video Inhalte nicht richtig anzeigt.</string>
     <string name="summary_checkbox_gamepad_motion_fallback">Verwendet die integrierten Bewegungssensoren Ihres Geräts, wenn Gamepad-Sensoren von Ihrem angeschlossenen Gamepad oder Ihrer Android-Version nicht unterstützt werden.
 \nHinweis: Die Aktivierung dieser Option kann dazu führen, dass Ihr Gamepad auf dem Host als PlayStation-Controller angezeigt wird.</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream End-of-Service</string>
 </resources>

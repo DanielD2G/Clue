@@ -19,14 +19,6 @@
     <string name="pair_pc_offline">Bilgisayar çevrimdışı</string>
     <string name="pairing">Eşleştiriliyor…</string>
     <string name="nettest_title_waiting">Ağ Bağlantısı Test Ediliyor</string>
-    <string name="pcview_menu_details">Ayrıntıları Görüntüle</string>
-    <string name="pcview_menu_test_network">Ağ Bağlantısını Test Et</string>
-    <string name="pcview_menu_delete_pc">PC\'yi sil</string>
-    <string name="pcview_menu_pair_pc">PC ile eşle</string>
-    <string name="pcview_menu_app_list">Bütün Uygulamaları Göster</string>
-    <string name="pcview_menu_header_unknown">Yenileniyor</string>
-    <string name="pcview_menu_header_offline">Çevrimdışı</string>
-    <string name="pcview_menu_header_online">Çevrimiçi</string>
     <string name="scut_pc_not_found">PC bulunamadı</string>
     <string name="scut_not_paired">PC eşleştirilmedi</string>
     <string name="scut_deleted_pc">PC silindi</string>
@@ -107,7 +99,6 @@
     <string name="title_seekbar_bitrate">Video bit hızı</string>
     <string name="conn_establishing_msg">Bağlantı başlatılıyor</string>
     <string name="conn_metered">Uyarı: Aktif ağ bağlantınız ölçülüdür!</string>
-    <string name="pcview_menu_send_wol">Yerel ağdan uyandırma isteği gönder</string>
     <string name="applist_refresh_msg">Uygulamalar yenileniyor…</string>
     <string name="title_add_pc">Bilgisayarı manuel olarak Ekle</string>
     <string name="title_resolution_list">Video çözünürlüğü</string>
@@ -206,7 +197,6 @@
     <string name="title_checkbox_disable_warnings">Uyarı mesajlarını devre dışı bırak</string>
     <string name="resolution_prefix_native_landscape">(Manzara)</string>
     <string name="resolution_prefix_native_portrait">(Portre)</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream Hizmet Şartları</string>
     <string name="resolution_720p">720p</string>
     <string name="fps_30">30 FPS</string>
     <string name="summary_checkbox_gamepad_motion_sensors">Desteklenen ana bilgisayarların, hareket sensörlü bir oyun kumandasını taklit ederken hareket sensörü verilerini istemesine olanak tanır. Oyunda hareket sensörleri kullanılmıyorsa devre dışı bırakmak, güç ve ağ kullanımını bir miktar azaltabilir.</string>

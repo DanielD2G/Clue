@@ -8,10 +8,8 @@ import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.crypto.AndroidCryptoProvider;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
-import com.limelight.grid.PcGridAdapter;
 import com.limelight.grid.assets.DiskAssetLoader;
 import com.limelight.nvstream.http.ComputerDetails;
-import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.http.PairingManager.PairState;
@@ -20,18 +18,13 @@ import com.limelight.preferences.AddComputerManually;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
-import com.clue.launcher.CoverCarousel;
-import com.clue.launcher.ClueRail;
 import com.clue.launcher.HostPicker;
-import com.clue.launcher.LauncherUi;
 import com.limelight.utils.Dialog;
-import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.UiHelper;
 
 import android.app.Activity;
-import android.app.ActivityManager;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -42,45 +35,22 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
-import android.view.ContextMenu;
-import android.graphics.drawable.Drawable;
 import android.view.KeyEvent;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.View;
-import android.view.ContextMenu.ContextMenuInfo;
-import android.view.View.OnClickListener;
-import android.widget.AbsListView;
-import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.RelativeLayout;
 import android.widget.Toast;
-import android.widget.AdapterView.AdapterContextMenuInfo;
 
 import org.xmlpull.v1.XmlPullParserException;
 
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
-public class PcView extends Activity { // CLUE: the launcher carousel replaces the AdapterFragment grid
-    // CLUE: console-style launcher (Computers tab)
-    private LauncherUi launcherUi;
-    private CoverCarousel carousel;
-    private int lastSelection;
-    private PcGridAdapter pcGridAdapter;
+public class PcView extends Activity { // CLUE: a router with no screen of its own (LauncherRoute)
+    // CLUE: every PC the service has reported, for the PCs page (replaces the upstream PC grid)
+    private final java.util.ArrayList<ComputerDetails> computers = new java.util.ArrayList<>();
     private ShortcutHelper shortcutHelper;
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private boolean freezeUpdates, runningPolling, inForeground, completeOnCreateCalled;
     private boolean autoOpenLastHost; // CLUE
     private boolean forwardingToLibrary; // CLUE: this screen is opening the library on start
-    public static final String EXTRA_HOST_UUID = "com.clue.HostUuid";
-    public static final String EXTRA_HOST_OPTIONS = "com.clue.HostOptions";
-    // A host action handed over from the Library (AppView), run once that host is listed
-    private String pendingHostUuid;
-    private boolean pendingHostOptions;
-    // CLUE: a shortcut to a sleeping PC opens the host picker on it (one tap there wakes it)
-    public static final String EXTRA_SHOW_HOST_PICKER = "com.clue.ShowHostPicker";
-    private String pickerForUuid;
     // CLUE: the PCs page ("Manage PCs"); it lives here, with the PC actions. Another screen opens
     // it with openManagePcs(); B then goes back to the last host's library.
     public static final String EXTRA_MANAGE_PCS = "com.clue.ManagePcs";
@@ -92,14 +62,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     private String pendingPairUuid, pendingAvoidUuid;
     private String pcsAvoid; // CLUE: see EXTRA_AVOID_PC
     private com.clue.launcher.PcsPage pcsPage;
-    private boolean pcsExternal, pcsPicked;
+    private boolean pcsPicked;
     private boolean pcsRoot; // CLUE: the PCs page is the screen itself (LauncherRoute)
-    private final java.util.ArrayList<View> pcsHidden = new java.util.ArrayList<>();
     private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
     // CLUE: the pairing PIN dialog, while pairing runs
     private android.app.AlertDialog pairDialog;
-    // The PC that shortcut found offline: shown as such until this list hears its state
-    private String shortcutOfflineUuid;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
             final ComputerManagerService.ComputerManagerBinder localBinder =
@@ -140,31 +107,25 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         // in the main thread.
         if (completeOnCreateCalled) {
             // CLUE: the new content view drops the PCs page; it opens again the same way
-            boolean hadPage = pcsPage != null, external = pcsExternal, asScreen = pcsRoot;
+            boolean hadPage = pcsPage != null, asScreen = pcsRoot;
             pcsPage = null;
-            pcsHidden.clear();
 
             // Reinitialize views just in case orientation changed
             initializeViews();
 
             if (hadPage) {
-                openPcsPage(findViewById(R.id.launcher_host), external, asScreen);
+                openPcsPage(asScreen);
             }
         }
     }
 
-    private final static int PAIR_ID = 2;
-    private final static int WOL_ID = 4;
-    private final static int DELETE_ID = 5;
-    private final static int RESUME_ID = 6;
-    private final static int QUIT_ID = 7;
-    private final static int VIEW_DETAILS_ID = 8;
-    private final static int FULL_APP_LIST_ID = 9;
-    private final static int TEST_NETWORK_ID = 10;
-    private final static int GAMESTREAM_EOL_ID = 11;
-
     private void initializeViews() {
-        setContentView(R.layout.activity_launcher); // CLUE
+        // CLUE: this screen has no view of its own (LauncherRoute): the PCs page opens over an empty
+        // root, built in code like AppView's
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setId(R.id.launcher_root);
+        root.setBackgroundResource(R.drawable.launcher_bg_default);
+        setContentView(root);
 
         UiHelper.notifyNewRootView(this);
         com.clue.launcher.ClueScreen.applyImmersive(this); // CLUE: full screen from the first frame
@@ -182,131 +143,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
 
         // Set default preferences if we've never been run
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
-
-        // Set the correct layout for the PC grid
-        pcGridAdapter.updateLayoutWithPreferences(this, PreferenceConfiguration.readPreferences(this));
-
-        // CLUE: console-style launcher. Settings is a tab now; add PC and help sit in the top bar.
-        // CLUE: PcView is the Library with no host open yet (there is no Computers page): the
-        // computers are listed in the host picker at the top right, which also adds, pairs and
-        // manages them. The tile row stays as the selection model, hidden.
-        launcherUi = new LauncherUi(this, LauncherUi.TAB_LIBRARY, new LauncherUi.Host() {
-            @Override
-            public void onTabRequested(int tab) {
-                if (tab == LauncherUi.TAB_LIBRARY) {
-                    openSelectedLibrary();
-                }
-            }
-        });
-        launcherUi.setAction(R.id.action_search, false, null);
-        launcherUi.setHint(R.id.hint_x, R.id.hint_x_label, null, null);
-        launcherUi.setHint(R.id.hint_b, R.id.hint_b_label, null, null);
-        launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, getString(R.string.launcher_hint_options), new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openSelectedOptions();
-            }
-        });
-
-        // CLUE: adding a PC is in the host picker (the hero's add button is gone with the hero)
-        // CLUE: Help lives in the shared rail now; ClueRail wires it (and hides it on Fire TV)
-
-        // CLUE: host picker, top right; the label fills in once the last host is polled
-        HostPicker.setLabel(this, null);
-        findViewById(R.id.launcher_host).setOnClickListener(v -> showHostPicker());
-
-        // CLUE: the carousel replaces the upstream AdapterFragment grid
-        carousel = launcherUi.getCarousel();
-        carousel.setListener(new CoverCarousel.Listener() {
-            @Override
-            public void onSelectionChanged(int position) {
-                if (position >= 0) {
-                    lastSelection = position;
-                }
-                updateSelectionInfo();
-            }
-
-            @Override
-            public void onItemActivated(int position) {
-                activateComputer(position);
-            }
-
-            @Override
-            public void onItemOptions(int position) {
-                openSelectedOptions();
-            }
-
-            @Override
-            public void onSelectedCoverChanged(int position, Drawable cover) {
-            }
-
-            @Override
-            public void onMetricsChanged(CoverCarousel c) {
-            }
-        });
-        registerForContextMenu(carousel);
-        // CLUE: tile subtitle (address) and status badge
-        carousel.setTileBinder(new CoverCarousel.TileBinder() {
-            @Override
-            public void bindTile(int position, View tile) {
-                ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(position)).details;
-                int badge;
-                boolean muted = false;
-                if (details.state == ComputerDetails.State.UNKNOWN) {
-                    badge = R.string.launcher_chip_checking;
-                    muted = true;
-                }
-                else if (details.state == ComputerDetails.State.OFFLINE) {
-                    badge = R.string.launcher_chip_offline;
-                    muted = true;
-                }
-                else if (details.pairState != PairState.PAIRED) {
-                    badge = R.string.launcher_chip_unpaired;
-                }
-                else {
-                    badge = details.runningGameId != 0 ? R.string.launcher_chip_in_game : R.string.launcher_chip_online;
-                }
-                String sub = details.activeAddress != null ? details.activeAddress.address :
-                        details.state == ComputerDetails.State.OFFLINE ? getString(R.string.clue_home_sub_unreachable) : null;
-                LauncherUi.bindTile(tile, null, sub, getString(badge), muted);
-            }
-        });
-        carousel.setAdapter(pcGridAdapter);
-        carousel.setSelection(lastSelection, false);
-        // CLUE: the tile row is hidden; the host chip is the way in
-        carousel.setVisibility(View.GONE);
-        ClueRail.setNextFocusRight(this, R.id.launcher_host);
-        findViewById(R.id.launcher_host).requestFocus();
-
-        updateEmptyState();
-        pcGridAdapter.notifyDataSetChanged();
-
-        // CLUE: this old screen never shows; PcView opens a library or the PCs page instead
-        // (LauncherRoute). Its views stay laid out, invisible: the host picker and the host menus
-        // still anchor to the chip.
-        android.view.ViewGroup root = findViewById(R.id.launcher_root);
-        for (int i = 0; i < root.getChildCount(); i++) {
-            root.getChildAt(i).setVisibility(View.INVISIBLE);
-        }
-    }
-
-    // CLUE: launcher helpers
-    private void updateEmptyState() {
-        boolean none = pcGridAdapter.getCount() == 0;
-        launcherUi.setEmpty(getString(none ? R.string.launcher_searching : R.string.launcher_home_choose), none);
-    }
-
-    private void updateSelectionInfo() {
-        // CLUE: this page only asks for a host (A opens the picker)
-        launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, null, null);
-        launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, getString(R.string.launcher_host_choose), v -> showHostPicker());
-    }
-
-    private void activateComputer(int position) {
-        if (position < 0) {
-            return;
-        }
-        openPc(((ComputerObject) pcGridAdapter.getItem(position)).details);
     }
 
     // CLUE: what picking a PC opens (LauncherRoute.pick): a paired PC's own library whatever its
@@ -323,59 +159,33 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 }
                 return openLibraryNow(d.uuid);
             case com.clue.launcher.LauncherRoute.PAIR:
-                openPcsPage(findViewById(R.id.launcher_host), true);
+                openPcsPage(false);
                 doPair(d);
                 return false;
             default:
-                openPcsPage(findViewById(R.id.launcher_host), true);
+                openPcsPage(false);
                 return false;
         }
     }
 
-    private void openSelectedOptions() {
-        if (carousel.getSelection() >= 0) {
-            openHostMenu(carousel.getSelection());
-        }
-    }
-
-    private void openSelectedLibrary() {
-        // CLUE: the Library tab is the last paired host's library, asleep or offline too (it shows
-        // that state); with no paired PC, the PCs page is the screen
-        if (!openLibraryNow(com.clue.launcher.LauncherRoute.libraryHost(HostPicker.getLastHost(this), pairedPcIds()))) {
-            showPcsPageIfEmpty();
-        }
-    }
-
-    // CLUE: the Settings rail's Library entry comes back here asking for the Library tab
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null && intent.getIntExtra(com.limelight.preferences.StreamSettings.EXTRA_LAUNCHER_TAB, -1)
-                == com.clue.launcher.LauncherUi.TAB_LIBRARY) {
-            openSelectedLibrary();
-        }
-        // CLUE: a host action from the Library's picker
-        takeHostAction(intent);
-        if (pendingHostUuid != null && completeOnCreateCalled) {
-            runPendingHostAction();
-        }
-        runPendingManagePcs(); // CLUE
+        // CLUE: the PCs page, asked for by another screen
+        takeManagePcs(intent);
+        runPendingManagePcs();
     }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         // CLUE: once the user starts navigating, don't jump to the last host's library on them
         autoOpenLastHost = false;
-        // CLUE: an open step-out (host picker, menus) takes Back and the first key
+        // CLUE: an open step-out (the PCs page's menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
         }
         // CLUE: then the PCs page, while it is open (B, Y, and LB/RB stop there)
         if (com.clue.launcher.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
-            return true;
-        }
-        // CLUE: shoulder buttons switch launcher tabs
-        if (launcherUi != null && launcherUi.handleKeyEvent(event)) {
             return true;
         }
         return super.dispatchKeyEvent(event);
@@ -391,8 +201,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         // CLUE: full-screen launcher
-        if (hasFocus && launcherUi != null) {
-            launcherUi.applyImmersive();
+        if (hasFocus && completeOnCreateCalled) {
+            com.clue.launcher.ClueScreen.applyImmersive(this);
         }
     }
 
@@ -411,7 +221,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         String libraryHost = com.clue.launcher.LauncherRoute.libraryHost(HostPicker.getLastHost(this), pairedPcIds());
         int route = com.clue.launcher.LauncherRoute.start(savedInstanceState != null, hasPcTask(getIntent()), libraryHost);
         autoOpenLastHost = route == com.clue.launcher.LauncherRoute.LIBRARY;
-        takeHostAction(getIntent());
+        takeManagePcs(getIntent());
 
         if (autoOpenLastHost && openLibraryNow(libraryHost)) {
             autoOpenLastHost = false;
@@ -469,8 +279,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         // Bind to the computer manager service
         bindService(new Intent(PcView.this, ComputerManagerService.class), serviceConnection,
                 Service.BIND_AUTO_CREATE);
-
-        pcGridAdapter = new PcGridAdapter(this, PreferenceConfiguration.readPreferences(this));
 
         initializeViews();
         showPcsPageIfEmpty(); // CLUE: when there is no library to forward to
@@ -533,7 +341,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     @Override
     protected void onResume() {
         super.onResume();
-        com.clue.launcher.ClueRail.onResume(this); // CLUE: the rail finishes its glide; a page opened from it fades in
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
@@ -551,7 +358,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
                 || com.clue.launcher.PcsPage.find(findViewById(R.id.launcher_root)) != null) {
             return;
         }
-        openPcsPage(findViewById(R.id.launcher_host), true, true);
+        openPcsPage(true);
     }
 
     // CLUE: Back where nothing is left to close leaves Clue, like the home screen's apps
@@ -573,70 +380,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         forwardingToLibrary = false; // CLUE: the library is in front now
 
         Dialog.closeDialogs();
-    }
-
-    @Override
-    public void onCreateContextMenu(ContextMenu menu, View v, ContextMenuInfo menuInfo) {
-        if (menuInfo == null) {
-            return; // CLUE: nothing selected in the launcher carousel
-        }
-
-        stopComputerUpdates(false);
-
-        // Call superclass
-        super.onCreateContextMenu(menu, v, menuInfo);
-                
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
-        ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(info.position);
-
-        // Add a header with PC status details
-        menu.clearHeader();
-        String headerTitle = computer.details.name + " - ";
-        switch (computer.details.state)
-        {
-            case ONLINE:
-                headerTitle += getResources().getString(R.string.pcview_menu_header_online);
-                break;
-            case OFFLINE:
-                menu.setHeaderIcon(R.drawable.ic_pc_offline);
-                headerTitle += getResources().getString(R.string.pcview_menu_header_offline);
-                break;
-            case UNKNOWN:
-                headerTitle += getResources().getString(R.string.pcview_menu_header_unknown);
-                break;
-        }
-
-        menu.setHeaderTitle(headerTitle);
-
-        // Inflate the context menu
-        if (computer.details.state == ComputerDetails.State.OFFLINE ||
-            computer.details.state == ComputerDetails.State.UNKNOWN) {
-            menu.add(Menu.NONE, WOL_ID, 1, getResources().getString(R.string.pcview_menu_send_wol));
-            menu.add(Menu.NONE, GAMESTREAM_EOL_ID, 2, getResources().getString(R.string.pcview_menu_eol));
-        }
-        else if (computer.details.pairState != PairState.PAIRED) {
-            menu.add(Menu.NONE, PAIR_ID, 1, getResources().getString(R.string.pcview_menu_pair_pc));
-        }
-        else {
-            if (computer.details.runningGameId != 0) {
-                menu.add(Menu.NONE, RESUME_ID, 1, getResources().getString(R.string.applist_menu_resume));
-                menu.add(Menu.NONE, QUIT_ID, 2, getResources().getString(R.string.applist_menu_quit));
-            }
-
-            menu.add(Menu.NONE, FULL_APP_LIST_ID, 4, getResources().getString(R.string.pcview_menu_app_list));
-        }
-
-        menu.add(Menu.NONE, TEST_NETWORK_ID, 5, getResources().getString(R.string.pcview_menu_test_network));
-        menu.add(Menu.NONE, DELETE_ID, 6, getResources().getString(R.string.pcview_menu_delete_pc));
-        menu.add(Menu.NONE, VIEW_DETAILS_ID, 7,  getResources().getString(R.string.pcview_menu_details));
-    }
-
-    @Override
-    public void onContextMenuClosed(Menu menu) {
-        // For some reason, this gets called again _after_ onPause() is called on this activity.
-        // startComputerUpdates() manages this and won't actual start polling until the activity
-        // returns to the foreground.
-        startComputerUpdates();
     }
 
     private void doPair(final ComputerDetails computer) {
@@ -764,12 +507,11 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             return;
         }
 
-        // CLUE: one Wake-on-LAN, then "Waking…" (shared with the host picker) and a poll right away
+        // CLUE: one Wake-on-LAN, then "Waking…" (shared with the Library's PC menu) and a poll right away
         HostPicker.wake(this, computer, () -> {
             if (managerBinder != null) {
                 managerBinder.invalidateStateForComputer(computer.uuid);
             }
-            updateSelectionInfo();
         });
     }
 
@@ -791,82 +533,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         startActivity(i);
     }
 
-    @Override
-    public boolean onContextItemSelected(MenuItem item) {
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) item.getMenuInfo();
-        final ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(info.position);
-        switch (item.getItemId()) {
-            case PAIR_ID:
-                doPair(computer.details);
-                return true;
-
-            case WOL_ID:
-                doWakeOnLan(computer.details);
-                return true;
-
-            case DELETE_ID:
-                if (ActivityManager.isUserAMonkey()) {
-                    LimeLog.info("Ignoring delete PC request from monkey");
-                    return true;
-                }
-                UiHelper.displayDeletePcConfirmationDialog(this, computer.details, new Runnable() {
-                    @Override
-                    public void run() {
-                        if (managerBinder == null) {
-                            Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        removeComputer(computer.details);
-                    }
-                }, null);
-                return true;
-
-            case FULL_APP_LIST_ID:
-                doAppList(computer.details, false, true);
-                return true;
-
-            case RESUME_ID:
-                if (managerBinder == null) {
-                    Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
-                    return true;
-                }
-
-                ServerHelper.doStart(this, new NvApp("app", computer.details.runningGameId, false), computer.details, managerBinder);
-                return true;
-
-            case QUIT_ID:
-                if (managerBinder == null) {
-                    Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
-                    return true;
-                }
-
-                // Display a confirmation dialog first
-                UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                    @Override
-                    public void run() {
-                        ServerHelper.doQuit(PcView.this, computer.details,
-                                new NvApp("app", 0, false), managerBinder, null);
-                    }
-                }, null);
-                return true;
-
-            case VIEW_DETAILS_ID:
-                Dialog.displayDialog(PcView.this, getResources().getString(R.string.title_details), computer.details.toString(), false);
-                return true;
-
-            case TEST_NETWORK_ID:
-                ServerHelper.doNetworkTest(PcView.this);
-                return true;
-
-            case GAMESTREAM_EOL_ID:
-                HelpLauncher.launchGameStreamEolFaq(PcView.this);
-                return true;
-
-            default:
-                return super.onContextItemSelected(item);
-        }
-    }
-    
     private void removeComputer(ComputerDetails details) {
         managerBinder.removeComputer(details);
 
@@ -885,55 +551,31 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             pcsPage.remove(details.uuid);
         }
 
-        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
-            ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(i);
-
-            if (details.equals(computer.details)) {
+        for (int i = 0; i < computers.size(); i++) {
+            if (details.equals(computers.get(i))) {
                 // Disable or delete shortcuts referencing this PC
                 shortcutHelper.disableComputerShortcut(details,
                         getResources().getString(R.string.scut_deleted_pc));
 
-                pcGridAdapter.removeComputer(computer);
-                pcGridAdapter.notifyDataSetChanged();
-
-                // Show the "Discovery in progress" view if needed
-                updateEmptyState(); // CLUE
-
+                computers.remove(i);
                 break;
             }
         }
     }
-    
+
     private void updateComputer(ComputerDetails details) {
-        ComputerObject existingEntry = null;
-
-        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
-            ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(i);
-
+        boolean listed = false;
+        for (int i = 0; i < computers.size(); i++) {
             // Check if this is the same computer
-            if (details.uuid.equals(computer.details.uuid)) {
-                existingEntry = computer;
+            if (details.uuid.equals(computers.get(i).uuid)) {
+                // Replace the information in the existing entry
+                computers.set(i, details);
+                listed = true;
                 break;
             }
         }
-
-        if (existingEntry != null) {
-            // Replace the information in the existing entry
-            existingEntry.details = details;
-        }
-        else {
-            // Add a new entry
-            pcGridAdapter.addComputer(new ComputerObject(details));
-
-            // Remove the "Discovery in progress" view
-            updateEmptyState(); // CLUE
-        }
-
-        // Notify the view that the data has changed
-        pcGridAdapter.notifyDataSetChanged();
-
-        if (details.uuid.equals(pendingHostUuid) && details.state != ComputerDetails.State.UNKNOWN) {
-            runPendingHostAction();
+        if (!listed) {
+            computers.add(details);
         }
 
         // CLUE: the PCs page follows every PC's state
@@ -941,28 +583,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             pcsPage.update(toPcsModel(details));
         }
 
-        // CLUE: the picker a shortcut asked for, once its PC has been checked
-        if (details.uuid.equals(pickerForUuid) && inForeground) {
-            // The shortcut has just found it offline; the first poll here can take a while to say so
-            pickerForUuid = null;
-            shortcutOfflineUuid = details.uuid;
-            final String focusUuid = details.uuid;
-            // CLUE: the highest-priority PC that is online takes over with a short toast; the
-            // picker only opens when no PC is online (a sleeping PC is never woken by itself)
-            ComputerDetails other = com.clue.launcher.PcPriority.pickOnline(this, knownComputers());
-            if (other != null && !other.uuid.equals(details.uuid)) {
-                ComputerDetails gone = new ComputerDetails(details);
-                gone.state = ComputerDetails.State.OFFLINE;
-                com.clue.launcher.PcPriority.toastOnNextScreen(this, com.clue.launcher.PcPriority.switchToast(this, other, gone));
-                onHostPicked(other);
-            } else {
-                findViewById(R.id.launcher_host).post(() -> showHostPicker(focusUuid));
-            }
-        }
-
-        // CLUE: host picker label, and the start-up jump to the last host
+        // CLUE: the start-up jump to the last host
         if (details.uuid.equals(HostPicker.getLastHost(this))) {
-            HostPicker.setLabel(this, details.name);
             if (autoOpenLastHost && details.state != ComputerDetails.State.UNKNOWN) {
                 autoOpenLastHost = false;
                 if (inForeground && details.state == ComputerDetails.State.ONLINE
@@ -993,11 +615,9 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         return ids;
     }
 
-    // CLUE: whether another screen sent a PC task here (see takeHostAction)
+    // CLUE: whether another screen sent a PC task here (see takeManagePcs)
     private static boolean hasPcTask(Intent intent) {
-        return intent != null && (intent.getStringExtra(EXTRA_HOST_UUID) != null
-                || intent.getStringExtra(EXTRA_SHOW_HOST_PICKER) != null
-                || intent.getBooleanExtra(EXTRA_MANAGE_PCS, false));
+        return intent != null && intent.getBooleanExtra(EXTRA_MANAGE_PCS, false);
     }
 
     // CLUE: opens a PC's library at once, if that PC is known and paired
@@ -1026,67 +646,19 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         return true;
     }
 
-    // CLUE: every known computer, for the host picker
+    // CLUE: every computer the service has reported
     private java.util.List<ComputerDetails> knownComputers() {
         java.util.ArrayList<ComputerDetails> list = new java.util.ArrayList<>();
-        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
-            ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(i)).details;
+        for (ComputerDetails details : computers) {
             // The service may already know a PC's state that this list hasn't been told (it only
             // reports changes, e.g. a PC a shortcut just found asleep)
             ComputerDetails live = managerBinder != null ? managerBinder.getComputer(details.uuid) : null;
             if (live != null && details.state == ComputerDetails.State.UNKNOWN) {
                 details = live;
             }
-            if (details.state == ComputerDetails.State.UNKNOWN && details.uuid.equals(shortcutOfflineUuid)) {
-                details = new ComputerDetails(details);
-                details.state = ComputerDetails.State.OFFLINE;
-            }
             list.add(details);
         }
         return list;
-    }
-
-    // CLUE: the host picker (top right chip): every computer, plus Add PC
-    private void showHostPicker() {
-        showHostPicker(HostPicker.getLastHost(this));
-    }
-
-    private void showHostPicker(String focusUuid) {
-        HostPicker.show(this, knownComputers(), focusUuid, new HostPicker.Listener() {
-            @Override
-            public void onWakeHost(ComputerDetails computer) {
-                doWakeOnLan(computer);
-            }
-
-            @Override
-            public void onHostPicked(ComputerDetails computer) {
-                PcView.this.onHostPicked(computer);
-            }
-
-            @Override
-            public void onHostOptions(ComputerDetails computer) {
-                int i = indexOf(computer.uuid);
-                if (i >= 0) {
-                    carousel.setSelection(i, false);
-                    openHostMenu(i);
-                }
-            }
-
-            @Override
-            public void onAddHost() {
-                startActivity(new Intent(PcView.this, AddComputerManually.class));
-            }
-
-            @Override
-            public boolean canManagePcs() {
-                return true;
-            }
-
-            @Override
-            public void onManagePcs() {
-                openPcsPage(findViewById(R.id.launcher_host), false);
-            }
-        });
     }
 
     // ---------- CLUE: the PCs page ("Manage PCs") ----------
@@ -1125,7 +697,7 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             pcsRoot = false;
             pcsPage.setOnBack(null);
         } else {
-            openPcsPage(findViewById(R.id.launcher_host), true);
+            openPcsPage(false);
         }
         pcsAvoid = pendingAvoidUuid;
         pendingAvoidUuid = null;
@@ -1195,25 +767,21 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         return p;
     }
 
-    private void openPcsPage(View from, boolean external) {
-        openPcsPage(from, external, false);
-    }
-
     // CLUE: {@code asScreen}: the page is this screen itself (nothing to go back to), so B leaves Clue
-    private void openPcsPage(View from, boolean external, boolean asScreen) {
+    private void openPcsPage(boolean asScreen) {
         android.widget.FrameLayout root = findViewById(R.id.launcher_root);
         if (com.clue.launcher.PcsPage.find(root) != null) {
             return;
         }
-        java.util.List<ComputerDetails> computers = com.clue.launcher.PcPriority.sort(this, managedComputers());
+        java.util.List<ComputerDetails> sorted = com.clue.launcher.PcPriority.sort(this, managedComputers());
         java.util.List<com.clue.launcher.PcsPage.Pc> pcs = new java.util.ArrayList<>();
-        for (ComputerDetails d : computers) {
+        for (ComputerDetails d : sorted) {
             pcs.add(toPcsModel(d));
         }
-        pcsExternal = external;
         pcsRoot = asScreen;
         pcsPicked = false;
-        pcsPage = com.clue.launcher.PcsPage.open(this, root, from, pcs, HostPicker.getLastHost(this), new com.clue.launcher.PcsPage.Callbacks() {
+        // This screen has no view to give the focus back to: the page falls back to the one it took
+        pcsPage = com.clue.launcher.PcsPage.open(this, root, null, pcs, HostPicker.getLastHost(this), new com.clue.launcher.PcsPage.Callbacks() {
             @Override
             public void onUse(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
@@ -1277,10 +845,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             @Override
             public void onClosed() {
                 pcsPage = null;
-                for (View v : pcsHidden) {
-                    v.setVisibility(View.VISIBLE);
-                }
-                pcsHidden.clear();
                 // CLUE: closing always goes to a library: the picked PC's, else the last paired
                 // host's (never the one whose library just failed); with none, the page comes back
                 // as the screen itself
@@ -1299,18 +863,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         if (asScreen) {
             pcsPage.setOnBack(this::leaveClue);
         }
-        // Opened from another screen, this screen's own home stays out of sight under the page
-        if (external) {
-            for (int i = 0; i < root.getChildCount(); i++) {
-                View v = root.getChildAt(i);
-                if (v != pcsPage && v.getVisibility() == View.VISIBLE) {
-                    v.setVisibility(View.INVISIBLE);
-                    pcsHidden.add(v);
-                }
-            }
-        }
         // Which online PCs accept "Put PC to sleep" from here
-        for (final ComputerDetails d : computers) {
+        for (final ComputerDetails d : sorted) {
             if (com.clue.launcher.PcPriority.isReady(d)) {
                 com.clue.launcher.PcPower.querySleep(this, managerBinder, d, ok -> {
                     if (ok) {
@@ -1329,56 +883,8 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         }
     }
 
-    private int indexOf(String uuid) {
-        for (int i = 0; uuid != null && i < pcGridAdapter.getCount(); i++) {
-            if (uuid.equals(((ComputerObject) pcGridAdapter.getItem(i)).details.uuid)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    // CLUE: a host's options (wake, pair, details, delete...) as a step-out grown from the chip
-    private void openHostMenu(int position) {
-        if (position < 0 || position >= pcGridAdapter.getCount()) {
-            return;
-        }
-        com.clue.ui.ClueMenus.open(this, findViewById(R.id.launcher_root), findViewById(R.id.launcher_host),
-                10 * getResources().getDisplayMetrics().density, carousel,
-                new AdapterContextMenuInfo(carousel, position, pcGridAdapter.getItemId(position)),
-                true, DELETE_ID, QUIT_ID);
-    }
-
-    // CLUE: runs a host action handed over by AppView once that host is listed
-    private void runPendingHostAction() {
-        int i = indexOf(pendingHostUuid);
-        if (i < 0 || !inForeground) {
-            return;
-        }
-        boolean options = pendingHostOptions;
-        pendingHostUuid = null;
-        carousel.setSelection(i, false);
-        if (options) {
-            openHostMenu(i);
-        }
-        else {
-            activateComputer(i);
-        }
-    }
-
-    private void takeHostAction(Intent intent) {
-        if (intent != null && intent.getStringExtra(EXTRA_HOST_UUID) != null) {
-            pendingHostUuid = intent.getStringExtra(EXTRA_HOST_UUID);
-            pendingHostOptions = intent.getBooleanExtra(EXTRA_HOST_OPTIONS, false);
-            intent.removeExtra(EXTRA_HOST_UUID);
-        }
-        if (intent != null && intent.getStringExtra(EXTRA_SHOW_HOST_PICKER) != null) {
-            pickerForUuid = intent.getStringExtra(EXTRA_SHOW_HOST_PICKER);
-            intent.removeExtra(EXTRA_SHOW_HOST_PICKER);
-            // The picker is what was asked for, not the last host's library
-            autoOpenLastHost = false;
-        }
-        // CLUE: the PCs page, asked for by another screen
+    // CLUE: the PCs page, asked for by another screen
+    private void takeManagePcs(Intent intent) {
         if (intent != null && intent.getBooleanExtra(EXTRA_MANAGE_PCS, false)) {
             intent.removeExtra(EXTRA_MANAGE_PCS);
             pendingManagePcs = true;
@@ -1387,33 +893,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
             intent.removeExtra(EXTRA_PAIR_PC);
             intent.removeExtra(EXTRA_AVOID_PC);
             autoOpenLastHost = false;
-        }
-    }
-
-    // CLUE: picking a host acts like pressing A on its tile (open the library, pair, or options)
-    private void onHostPicked(ComputerDetails picked) {
-        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
-            if (picked.uuid.equals(((ComputerObject) pcGridAdapter.getItem(i)).details.uuid)) {
-                carousel.setSelection(i, true);
-                activateComputer(i);
-                return;
-            }
-        }
-    }
-
-    public static class ComputerObject {
-        public ComputerDetails details;
-
-        public ComputerObject(ComputerDetails details) {
-            if (details == null) {
-                throw new IllegalArgumentException("details must not be null");
-            }
-            this.details = details;
-        }
-
-        @Override
-        public String toString() {
-            return details.name;
         }
     }
 }

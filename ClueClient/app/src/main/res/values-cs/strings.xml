@@ -87,15 +87,6 @@
     <string name="audioconf_stereo">Stereo</string>
     <string name="audioconf_51surround">5.1 prostorový zvuk</string>
     <string name="help_loading_msg">Načítání stránky s nápovědou…</string>
-    <string name="pcview_menu_header_online">Online</string>
-    <string name="pcview_menu_header_offline">Offline</string>
-    <string name="pcview_menu_header_unknown">Obnovování</string>
-    <string name="pcview_menu_app_list">Zobrazit všechny aplikace</string>
-    <string name="pcview_menu_pair_pc">Spárovat s PC</string>
-    <string name="pcview_menu_send_wol">Poslat Wake-On-LAN požadavek</string>
-    <string name="pcview_menu_delete_pc">Smazat PC</string>
-    <string name="pcview_menu_test_network">Otestovat připojení k síti</string>
-    <string name="pcview_menu_details">Zobrazit detaily</string>
     <string name="nettest_title_done">Test sítě dokončen</string>
     <string name="nettest_text_inconclusive">Test sítě nemohl být proveden, protože se nezdařilo připoojení k žádným z testovacíh serverů Moonlight. Zkontrolujte své připojení k Internetu, nebo to zkuste znovu později.</string>
     <string name="nettest_text_failure">Současná síť vašeho počítače nejspíš blokuje Clue. Streamování přes Internet nemusí během připojení k této síti fungovat.

@@ -125,7 +125,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     // Get the computer object
                     computer = localBinder.getComputer(uuidString);
                     if (computer == null) {
-                        // CLUE: the PC was removed: the PCs page, not PcView's old screen
+                        // CLUE: the PC was removed: the PCs page
                         runOnUiThread(() -> toPcsPage(uuidString));
                         return;
                     }
@@ -329,7 +329,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         UiHelper.setLocale(this);
 
-        // CLUE: the redesigned launcher is built in code (activity_launcher.xml stays PcView's)
+        // CLUE: the redesigned launcher is built in code
         launcherRoot = new FrameLayout(this);
         launcherRoot.setId(R.id.launcher_root);
         setContentView(launcherRoot);

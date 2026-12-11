@@ -9,12 +9,6 @@
     <!-- Help strings -->
     <string name="help_loading_title"> 查看帮助 </string>
     <string name="help_loading_msg"> 正在加载帮助页面…… </string>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list"> 浏览游戏列表 </string>
-    <string name="pcview_menu_pair_pc"> 和电脑配对 </string>
-    <string name="pcview_menu_send_wol"> 发送 Wake-On-LAN 请求 </string>
-    <string name="pcview_menu_delete_pc"> 删除电脑 </string>
-    <string name="pcview_menu_details"> 查看详情 </string>
     <!-- Pair messages -->
     <string name="pairing"> 配对中…… </string>
     <string name="pair_pc_offline"> 电脑离线中 </string>
@@ -153,10 +147,6 @@
 \n
 \n这可能需要几秒钟……</string>
     <string name="nettest_title_waiting">测试网络连接中</string>
-    <string name="pcview_menu_test_network">测试网络连接</string>
-    <string name="pcview_menu_header_unknown">刷新中</string>
-    <string name="pcview_menu_header_offline">离线</string>
-    <string name="pcview_menu_header_online">在线</string>
     <string name="resolution_prefix_native">本地</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="text_native_res_dialog">流媒体服务器可能不支持原始分辨率或者 FPS。您可能需要手动为主机配置匹配的自定义显示模式。
@@ -203,7 +193,6 @@
     <string name="summary_full_range">如果你的设备无法正确显示全范围视频内容，这会导致明暗区域的细节丢失。</string>
     <string name="title_full_range">强制完全动态范围视频 (实验性)</string>
     <string name="pair_pairing_help">如果你的主机运行的是 Sunshine，那请前往Sunshine的网页界面输入PIN码。</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream 终止服务</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">原生 FPS 警告</string>
     <string name="category_gamepad_settings">手柄设置</string>

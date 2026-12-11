@@ -9,12 +9,6 @@
     <!-- Help strings -->
     <string name="help_loading_title">Visionneuse d\'aide</string>
     <string name="help_loading_msg">Chargement de la page d\'aide…</string>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">Afficher toutes les applis</string>
-    <string name="pcview_menu_pair_pc">Appairer avec ce PC</string>
-    <string name="pcview_menu_send_wol">Envoyer une requête Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Supprimer le PC</string>
-    <string name="pcview_menu_details">Voir les détails</string>
     <!-- Network test strings -->
     <string name="nettest_title_waiting">Test de la connexion réseau</string>
     <string name="nettest_text_waiting">Clue teste votre connexion réseau pour déterminer si les ports requis sont bloqués.
@@ -157,10 +151,6 @@
     <string name="summary_enable_perf_overlay">Affiche des informations sur les performances en temps réel du stream</string>
     <string name="no_video_received_error">Aucune vidéo reçue de l\'hôte.</string>
     <string name="video_decoder_init_failed">Le décodeur vidéo n\'a pas pu démarrer. Vérifiez que votre appareil supporte la résolution ou la fréquence d\'images choisie.</string>
-    <string name="pcview_menu_test_network">Tester la connection réseau</string>
-    <string name="pcview_menu_header_unknown">Actualisation</string>
-    <string name="pcview_menu_header_offline">Hors ligne</string>
-    <string name="pcview_menu_header_online">En ligne</string>
     <string name="resolution_prefix_native">Native</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="text_native_res_dialog">La résolution native et/ou le FPS peuvent ne pas être pris en charge par le serveur de streaming. Vous devrez probablement configurer manuellement un mode d\'affichage personnalisé correspondant pour le PC hôte.
@@ -203,7 +193,6 @@
 \nEssayez de désactiver le mode HDR, de changer la résolution du stream ou la résolution de votre PC hôte.</string>
     <string name="title_full_range">Forcer la vidéo en gamme complète (expérimental)</string>
     <string name="summary_full_range">Cela causera une perte de détails dans les zones claires et sombres si votre appareil n\'affiche pas correctement la vidéo avec une gamme de couleurs complète.</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream : fin de service</string>
     <string name="pair_pairing_help">Si votre PC hôte utilise Sunshine, accédez à l\'interface web de Sunshine pour saisir le code PIN.</string>
     <string name="category_gamepad_settings">Paramètres manette</string>
     <string name="fps_suffix_fps">FPS</string>

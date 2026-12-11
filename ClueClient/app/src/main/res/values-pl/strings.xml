@@ -2,7 +2,6 @@
 <resources>
     <string name="scut_deleted_pc">PC usunięty</string>
     <string name="scut_pc_not_found">PC nie znaleziony</string>
-    <string name="pcview_menu_header_unknown">Odświeżanie</string>
     <string name="scut_not_paired">PC niesparowany</string>
     <string name="check_ports_msg">Sprawdź zaporę sieciową i reguły przekierowania portów:</string>
     <string name="conn_establishing_title">Nawiązywanie połączenia</string>
@@ -111,9 +110,6 @@
     <string name="analogscroll_left">Lewy drążek analogowy</string>
     <string name="scut_invalid_app_id">Podana aplikacja jest niepoprawna</string>
     <string name="scut_invalid_uuid">Podany PC jest niepoprawny</string>
-    <string name="pcview_menu_delete_pc">Usuń PC</string>
-    <string name="pcview_menu_test_network">Test połączenia sieciowego</string>
-    <string name="pcview_menu_details">Wyświetl szczegóły</string>
     <string name="nettest_title_done">Test sieci zakończony</string>
     <string name="nettest_text_failure">Bieżące połączenie sieciowe urządzenia wydaje się blokować Clue. Przesyłanie strumieniowe przez Internet może nie działać podczas połączenia z tą siecią.
 \n
@@ -169,19 +165,13 @@
     <string name="resolution_prefix_native_portrait">(Portretowy)</string>
     <string name="resolution_1080p">1080p</string>
     <string name="help_loading_msg">Ładowanie strony pomocy…</string>
-    <string name="pcview_menu_header_online">Online</string>
-    <string name="pcview_menu_header_offline">Offline</string>
-    <string name="pcview_menu_app_list">Wyświetl wszystkie aplikacje</string>
     <string name="help_loading_title">Przeglądarka pomocy</string>
-    <string name="pcview_menu_pair_pc">Sparuj z PC</string>
-    <string name="pcview_menu_send_wol">Wyślij żądanie Wake-On-LAN</string>
     <string name="nettest_text_waiting">Clue testuje połączenie sieciowe w celu ustalenia, czy wymagane porty są zablokowane.
 \n
 \nMoże to potrwać kilka sekund…</string>
     <string name="pairing">Parowanie…</string>
     <string name="pair_pc_ingame">Komputer jest obecnie w trakcie gry. Przed sparowaniem należy zamknąć grę.</string>
     <string name="nettest_text_success">Wygląda na to, że sieć nie blokuje Clue. Jeśli nadal masz problemy z połączeniem, sprawdź ustawienia zapory sieciowej na swoim komputerze.</string>
-    <string name="pcview_menu_eol">Zakończenie usług NVIDIA GameStream</string>
     <string name="nettest_text_inconclusive">Nie można było wykonać testu sieci ponieważ żaden z serwerów testujących połączenie Moonlight nie był osiągalny. Sprawdź połączenie internetowe lub spróbuj ponownie później.</string>
     <string name="nettest_title_waiting">Testowanie połączenia sieciowego</string>
     <string name="wol_fail">Nie udało się wysłać pakietów Wake-On-LAN</string>

@@ -15,7 +15,7 @@ import android.view.animation.LinearInterpolator;
  * tabs (or a column of sections), fills its parent, and draws one rounded rectangle under the
  * current item. When the current item changes it glides there and stretches on the way: the
  * leading edge springs ahead (damping 0.62, stiffness 700) and the trailing edge follows 40 ms
- * later on a softer spring (0.78, 360), the same springs as {@code ClueRailView}.
+ * later on a softer spring (0.78, 360).
  *
  * The items must be children of the same parent as this view, so their left/top are in its frame.
  * UI only: it never runs while a stream frame is being produced unless a menu is open.
@@ -163,7 +163,7 @@ public final class GlidePill extends View {
         c1 = (axis == X ? v.getBottom() : v.getRight()) - inset;
     }
 
-    // Spring from 0 to 1 starting at rest (unit mass), as in the mockups and ClueRailView
+    // Spring from 0 to 1 starting at rest (unit mass), as in the mockups
     static float spring(float t, float zeta, float stiffness) {
         float w = (float) Math.sqrt(stiffness);
         float wd = w * (float) Math.sqrt(1 - zeta * zeta);

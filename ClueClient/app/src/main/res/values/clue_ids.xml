@@ -10,4 +10,8 @@
     <item name="clue_top_search" type="id" />
     <item name="clue_top_host" type="id" />
     <item name="clue_legend" type="id" />
+    <!-- The root PcView and AppView build in code (find a page or step-out over it by this id) -->
+    <item name="launcher_root" type="id" />
+    <!-- GenericGridAdapter looks it up in its tile; no tile layout has it any more -->
+    <item name="grid_spinner" type="id" />
 </resources>

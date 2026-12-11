@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- PC view menu entries -->
-    <string name="pcview_menu_app_list">Ver lista de juegos</string>
-    <string name="pcview_menu_pair_pc">Emparejar con PC</string>
-    <string name="pcview_menu_send_wol">Enviar petición Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Eliminar PC</string>
     <!-- Pair messages -->
     <string name="pairing">Emparejando…</string>
     <string name="pair_pc_offline">El ordenador está apagado</string>
@@ -97,10 +92,6 @@
     <string name="scut_invalid_uuid">El PC proporcionado no es válido</string>
     <string name="scut_invalid_app_id">La App proporcionada no es válida</string>
     <string name="help_loading_title">Visor de ayuda</string>
-    <string name="pcview_menu_header_online">En línea</string>
-    <string name="pcview_menu_header_unknown">Actualizando</string>
-    <string name="pcview_menu_test_network">Probar Conexión de Red</string>
-    <string name="pcview_menu_details">Ver Detalles</string>
     <string name="nettest_title_waiting">Probando Conexión de Red</string>
     <string name="nettest_text_waiting">Clue está probando tu conexión a la red para determinar si algún puerto necesario está bloqueado.\n\nEsto puede tardar unos segundos…</string>
     <string name="nettest_text_inconclusive">La prueba de red no pudo ejecutarse porque no se pudo alcanzar ningún servidor de prueba de conexión. Revisa tu conexión a internet o prueba nuevamente más tarde.</string>
@@ -109,7 +100,6 @@
     <string name="scut_deleted_pc">PC borrado</string>
     <string name="scut_pc_not_found">PC no encontrado</string>
     <string name="help_loading_msg">Cargando página de ayuda…</string>
-    <string name="pcview_menu_header_offline">Fuera de línea</string>
     <string name="nettest_text_success">Tu red parece no estar bloqueando Clue. Si aún tienes problemas de conexión, comprueba la configuración del firewall de tu PC.\n\nLa guía de solución de problemas (Ayuda) lista los puertos que usa ClueHost.</string>
     <string name="nettest_text_blocked">La conexión de red actual de tu dispositivo está bloqueando Clue. La transmisión mediante Internet puede no funcionar mientras estés conectado a esta red.</string>
     <string name="pair_already_in_progress">Emparejamiento ya en progreso</string>
@@ -217,7 +207,6 @@
     <string name="title_full_range">Forzar video de rango completo (Experimental)</string>
     <string name="summary_full_range">Esto provocará la pérdida de detalles en las áreas claras y oscuras si su dispositivo no muestra correctamente el contenido de video de rango completo.</string>
     <string name="pair_pairing_help">Ingresa el PIN en ClueHost, en el PC anfitrión.</string>
-    <string name="pcview_menu_eol">Fin de servicio de NVIDIA GameStream</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">Advertencia sobre FPS nativos</string>
     <string name="category_gamepad_settings">Ajustes del Gamepad</string>
@@ -291,13 +280,9 @@
     <string name="game_menu_server_cmd_failed">El host no pudo recibir el comando del servidor</string>
 
     <!-- CLUE: launcher estilo consola -->
-    <string name="launcher_tab_library">Biblioteca</string>
-    <string name="launcher_tab_settings">Ajustes</string>
     <string name="launcher_search">Buscar</string>
     <string name="launcher_add_pc">Añadir equipo</string>
-    <string name="launcher_help">Ayuda</string>
     <string name="launcher_controller">Mando</string>
-    <string name="launcher_hint_options">Opciones</string>
     <string name="launcher_hint_back">Atrás</string>
     <string name="launcher_chip_running">En curso</string>
     <string name="launcher_chip_online">En línea</string>
@@ -305,9 +290,7 @@
     <string name="launcher_chip_offline">Sin conexión</string>
     <string name="launcher_chip_unpaired">Sin vincular</string>
     <string name="launcher_chip_checking">Comprobando…</string>
-    <string name="launcher_searching">Buscando equipos en tu red…</string>
     <string name="launcher_no_results">Sin resultados para “%1$s”</string>
-    <string name="launcher_filter">“%1$s”</string>
     <string name="launcher_search_hint">Nombre del juego</string>
     <string name="launcher_search_clear">Borrar</string>
     <string name="launcher_desktop">Escritorio</string>

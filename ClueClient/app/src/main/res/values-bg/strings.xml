@@ -4,10 +4,6 @@
     <string name="no_video_received_error">Не се получава видео от отдалечения компютър.</string>
     <string name="conn_metered">Внимание: Вашата активна мрежова връзка се измерва!</string>
     <string name="ip_hint">IP адрес на отдалечения компютър</string>
-    <string name="pcview_menu_send_wol">Изпращане на заявка Wake-On-LAN</string>
-    <string name="pcview_menu_delete_pc">Изтриване на компютъра</string>
-    <string name="pcview_menu_test_network">Тестване на мрежовата връзка</string>
-    <string name="pcview_menu_details">Преглед на подробностите</string>
     <string name="nettest_title_waiting">Извършва се тестване на мрежовата връзка</string>
     <string name="nettest_title_done">Тестът на мрежата е завършен</string>
     <string name="pairing">Сдвояване…</string>
@@ -31,11 +27,6 @@
     <string name="scut_invalid_app_id">Предоставеното приложение не е валидно</string>
     <string name="help_loading_msg">Помощната страница се зарежда…</string>
     <string name="help_loading_title">Помощ</string>
-    <string name="pcview_menu_header_online">На линия</string>
-    <string name="pcview_menu_header_unknown">Презареждане</string>
-    <string name="pcview_menu_pair_pc">Сдвояване с компютър</string>
-    <string name="pcview_menu_header_offline">Извън линия</string>
-    <string name="pcview_menu_app_list">Преглед на всички приложения</string>
     <string name="nettest_text_waiting">Clue тества мрежовата връзка, за да определи дали някой от необходимите портове не е блокиран.\n\nТова може да отнеме няколко секунди…</string>
     <string name="nettest_text_success">Вашата мрежа изглежда не блокира Clue. Ако все още имате проблеми със свързването, проверете настройките на защитната стена на компютъра си.</string>
     <string name="nettest_text_inconclusive">Мрежовият тест не може да бъде извършен, защото нито един от сървърите за проверка на връзката на Moonlight не е достъпен. Проверете връзката си с Интернет или опитайте отново по-късно.</string>
@@ -195,6 +186,5 @@
     <string name="resolution_1080p">1080p</string>
     <string name="summary_analog_scrolling">Изберете аналогов стик, който да се ползва за превъртане като колелцето на мишката, когато се симулира мишка</string>
     <string name="summary_enable_perf_overlay">Показване на информация относно производителността на поточното предаване в реално време</string>
-    <string name="pcview_menu_eol">NVIDIA GameStream – прекратяване на услугата</string>
     <string name="videoformat_h264always">Предпочитане на H.264</string>
 </resources>
