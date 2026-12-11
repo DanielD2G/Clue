@@ -478,17 +478,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         menu.add(Menu.NONE, VIEW_DETAILS_ID, 4, getResources().getString(R.string.applist_menu_details));
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Only add an option to create shortcut if box art is loaded
-            // and when we're in grid-mode (not list-mode).
-            ImageView appImageView = info.targetView.findViewById(R.id.grid_image);
-            if (appImageView != null) {
-                // We have a grid ImageView, so we must be in grid-mode
-                BitmapDrawable drawable = (BitmapDrawable)appImageView.getDrawable();
-                if (drawable != null && drawable.getBitmap() != null) {
-                    // We have a bitmap loaded too
-                    menu.add(Menu.NONE, CREATE_SHORTCUT_ID, 5, getResources().getString(R.string.applist_menu_scut));
-                }
+        // Only add an option to create shortcut if box art is loaded
+        // and when we're in grid-mode (not list-mode).
+        ImageView appImageView = info.targetView.findViewById(R.id.grid_image);
+        if (appImageView != null) {
+            // We have a grid ImageView, so we must be in grid-mode
+            BitmapDrawable drawable = (BitmapDrawable)appImageView.getDrawable();
+            if (drawable != null && drawable.getBitmap() != null) {
+                // We have a bitmap loaded too
+                menu.add(Menu.NONE, CREATE_SHORTCUT_ID, 5, getResources().getString(R.string.applist_menu_scut));
             }
         }
     }
@@ -1286,8 +1284,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void onCreateShortcut(com.clue.launcher.GamePage.Item item) {
-                if (computer == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O
-                        || !shortcutHelper.createPinnedGameShortcut(computer, app, cover)) {
+                if (computer == null || !shortcutHelper.createPinnedGameShortcut(computer, app, cover)) {
                     Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
                 }
             }

@@ -415,7 +415,7 @@ public final class QuickMenuPanel {
     private View defaultFocus;
 
     private void updateDefaultFocus() {
-        if (selected < 0 || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return;
+        if (selected < 0) return;
         View first = firstFocusable(pages.get(selected));
         if (first == null) first = tabViews.get(selected);
         if (defaultFocus != null && defaultFocus != first) defaultFocus.setFocusedByDefault(false);

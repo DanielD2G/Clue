@@ -1109,10 +1109,8 @@ public final class GamePage extends PageKit.Overlay {
         d.getRealMetrics(m);
         int w = Math.max(m.widthPixels, m.heightPixels), h = Math.min(m.widthPixels, m.heightPixels);
         float maxHz = d.getRefreshRate();
-        if (Build.VERSION.SDK_INT >= 23) {
-            for (Display.Mode mode : d.getSupportedModes()) {
-                maxHz = Math.max(maxHz, mode.getRefreshRate());
-            }
+        for (Display.Mode mode : d.getSupportedModes()) {
+            maxHz = Math.max(maxHz, mode.getRefreshRate());
         }
         int top = Integer.parseInt(ClueDefaults.nativeFps(maxHz));
         int lower = Math.min(120, top);
