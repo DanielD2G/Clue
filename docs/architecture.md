@@ -28,7 +28,7 @@ One stream, from the tap on a tile to a frame on the panel:
 | Package | Responsibility |
 |---|---|
 | `com.clue.video` | The Clue presenter: `PresentPolicy` (which vsync a frame targets), `ClueVsyncSource` (Choreographer timelines), `InputIndexRing` (async decode). Rubylight phase lock: `SlackWindow` and `PhaseLockReporter` (control message 0x5530). |
-| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `HostExtensions` (turns on what it lists for each stream and keeps the latest link notice), `LinkNotice` (0x5538), `Reconnector` (automatic reconnect into the running game, with `Game` as its host), `ReconnectPolicy` (its attempt budget), `LanPath` (shortest-path host address for multi-homed PCs). |
+| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `HostExtensions` (turns on what it lists for each stream and keeps the latest link notice), `LinkNotice` (0x5538), `Reconnector` (automatic reconnect into the running game, with `Game` as its host), `ReconnectPolicy` (its attempt budget), `LanPath` (shortest-path host address for multi-homed PCs), `PowerActions` (what the host's power actions allow this client), `PcSleep` (the sleep request: discovery, an optional wait while the host is busy, then one request). |
 | `com.clue.trace` | Per-frame and per-input timing in preallocated rings. `TraceSession` owns one session's buffers, upstream hooks reach them through its static accessors, and `TraceWriter` writes the CSV files when the session ends. `TraceStats` feeds the detailed stats card. |
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
 | `com.clue.input` | `TouchMode` (Artemis touchscreen modes, with the flags each sets and the touch context it uses), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
@@ -62,7 +62,7 @@ Native code in `jni/moonlight-core/`:
 | `com.limelight.nvstream.mdns`, `.wol` | Host discovery and Wake-on-LAN. | None of note. |
 | `com.limelight.computers` | `ComputerManagerService`: polls hosts, keeps their state and the database. | Shortest-path address choice (`LanPath`) and a probe of the local subnet for the PC. |
 | `com.limelight.preferences` | `PreferenceConfiguration` (reads and migrates settings), `StreamSettings` (the Settings screen). | Clue settings, tabs and cards, one-shot migrations. |
-| `com.limelight.ui` | Mostly Clue-written launcher code: `HostPicker`, `LaunchModes`, `PcPriority` (the PC order and which PC to connect to), `PcPower` (sleep any PC), `CoverCarousel`, `ClueRail`, `LauncherUi`. `StreamView` and `GameGestures` are upstream. | |
+| `com.limelight.ui` | Mostly Clue-written launcher code: `HostPicker`, `LaunchModes`, `PcPriority` (the PC order and which PC to connect to), `PcPower` (runs `PcSleep` for the PCs page and the Library, off the UI thread), `CoverCarousel`, `ClueRail`, `LauncherUi`. `StreamView` and `GameGestures` are upstream. | |
 | `com.limelight.grid`, `.utils` | App grid adapters, box art loading, helpers. `KeyMapper` and `KeyConfigHelper` came from Artemis. | `NativeCovers`: the asset loaders fetch a Rubylight app's own cover instead of `/appasset`. |
 
 ## The launcher
@@ -100,7 +100,7 @@ A host that sends neither (Sunshine, for example) gets every check false, and th
 
 | Extension | Host | How Clue finds it |
 |---|---|---|
-| Power actions (sleep the PC) | ClueHost | `GET /power-actions/v1`. `getPowerActions()` returns null or fails on a host without it, and `AppView` then leaves the sleep action out. |
+| Power actions (sleep the PC) | ClueHost | `GET /power-actions/v1`. `NvHTTP.getPowerActions()` returns null or fails on a host without it, and `PcPower.querySleep` then reports no sleep action. |
 | Server commands, clipboard | Apollo family (ClueHost) | `ServerCommand` entries in serverinfo; the clipboard endpoint, where a 404 or a status document means unsupported (`ClipboardResponse`). |
 | Launch modes | both | `LaunchModes.modeOf()`. ClueHost publishes the modes with the fixed app ids 2147483620 to 2147483623. Rubylight derives every app id itself, so there an app is a mode when its UUID is one of the reserved UUIDs: the mode id in hex, then `-0000-4000-8000-00000000c1e0`. |
 | Native library: store, installed state, cover, last played | Rubylight | `GET /api/native/v1/library` over HTTPS with the paired certificate. `getNativeLibrary()` returns null on a host without it, and the launcher falls back to `/applist` and `/appasset`. |
