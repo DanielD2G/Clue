@@ -71,6 +71,8 @@ android {
     lint {
         disable 'MissingTranslation'
         lintConfig file('lint.xml')
+        // CLUE: findings that existed when full lint joined CI. New ones fail the build.
+        baseline = file('lint-baseline.xml')
     }
 
     bundle {

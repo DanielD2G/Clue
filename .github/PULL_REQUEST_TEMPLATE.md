@@ -10,6 +10,7 @@
 ## Testing
 
 - [ ] `./gradlew :app:testDebugUnitTest` passes
+- [ ] `./gradlew :app:lint` passes
 - [ ] Tried on a device (which one):
 
 ## Checklist

@@ -44,6 +44,14 @@ The JVM tests are run with:
 ./gradlew :app:testDebugUnitTest
 ```
 
+Full lint runs with:
+
+```bash
+./gradlew :app:lint
+```
+
+`app/lint-baseline.xml` lists the findings that existed when lint joined CI, so only new errors fail. A PR that fixes a listed finding may leave the entry; lint reports it as fixed. Regenerate the file with `./gradlew :app:updateLintBaseline` only when a PR removes many entries at once.
+
 ## Installing on the tablet
 
 To build and install the release on the connected device:
@@ -74,9 +82,10 @@ The version lives in a single place: `clueVersion` in `ClueClient/gradle.propert
 `.github/workflows/build-apk.yml`, at the repo root, runs on every push to `main`, on every PR and manually (`workflow_dispatch`). Pushes and PRs that change only the site, docs or Markdown skip it:
 
 1. Runs the JVM tests.
-2. Builds both release variants.
-3. Checks each APK: that only the "game" one declares `isGame`, that the package is `com.clue.client`, the version and the signature (`apksigner`).
-4. Uploads `clue-<version>-standard.apk`, `clue-<version>-game.apk` and `SHA256SUMS.txt` as the run's `clue-apks` artifact.
+2. Runs full lint against `app/lint-baseline.xml`. On a failure it uploads the report as the `lint-report` artifact.
+3. Builds both release variants.
+4. Checks each APK: that only the "game" one declares `isGame`, that the package is `com.clue.client`, the version and the signature (`apksigner`).
+5. Uploads `clue-<version>-standard.apk`, `clue-<version>-game.apk` and `SHA256SUMS.txt` as the run's `clue-apks` artifact.
 
 ## Publishing a version
 
