@@ -45,6 +45,16 @@ clue_tap_desc() {
   "$ADB" shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
 
+# The redesigned Quick Menu asks "Disconnect?" after Disconnect; confirm it when it shows.
+clue_confirm_disconnect() {
+  local xml="$1"
+  sleep 1
+  if clue_ui_dump "$xml" && grep -qE 'text="(Disconnect|.Desconectar)\?"' "$xml"; then
+    clue_tap_text "$xml" 'Disconnect|Desconectar'
+  fi
+  return 0
+}
+
 clue_disconnect() {
   local xml i
   xml="$(mktemp)"
@@ -52,13 +62,13 @@ clue_disconnect() {
     "$ADB" shell input keyevent KEYCODE_BACK
     sleep 1.5
     if clue_ui_dump "$xml" && clue_tap_text "$xml" 'Disconnect|Desconectar'; then
-      rm -f "$xml"; return 0
+      clue_confirm_disconnect "$xml"; rm -f "$xml"; return 0
     fi
     # The side-sheet Quick Menu keeps Disconnect in the power button's popover
     if clue_ui_dump "$xml" && clue_tap_desc "$xml" 'End session|Terminar sesi.n'; then
       sleep 1
       if clue_ui_dump "$xml" && clue_tap_text "$xml" 'Disconnect|Desconectar'; then
-        rm -f "$xml"; return 0
+        clue_confirm_disconnect "$xml"; rm -f "$xml"; return 0
       fi
     fi
   done
