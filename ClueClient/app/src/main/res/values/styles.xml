@@ -43,9 +43,14 @@
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
+    <!--
+      Use a black background to avoid the transparent background when switching apps.
+      android:windowBackgroundFallback is supposed to do this, but it wasn't working for
+      me as of Android 7.1
+    -->
+    <!-- CLUE: was in values-v24 over a transparent default here; minSdk 26 always took this one -->
     <style name="StreamBaseTheme" parent="AppBaseTheme">
-        <!-- Transparent streaming background to avoid extra overdraw -->
-        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 
     <!-- Stream activity theme -->

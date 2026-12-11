@@ -9,7 +9,6 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
-import android.os.Build;
 import android.util.AttributeSet;
 import android.view.InputDevice;
 import android.widget.ImageView;
@@ -64,32 +63,30 @@ public class LauncherStatusView extends LinearLayout implements InputManager.Inp
         updateGamepad();
 
         ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            networkCallback = new ConnectivityManager.NetworkCallback() {
-                @Override
-                public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-                    final boolean wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
-                    post(new Runnable() {
-                        @Override
-                        public void run() {
-                            setWifi(wifi);
-                        }
-                    });
-                }
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                final boolean wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                post(new Runnable() {
+                    @Override
+                    public void run() {
+                        setWifi(wifi);
+                    }
+                });
+            }
 
-                @Override
-                public void onLost(Network network) {
-                    post(new Runnable() {
-                        @Override
-                        public void run() {
-                            setWifi(false);
-                        }
-                    });
-                }
-            };
-            setWifi(false);
-            cm.registerDefaultNetworkCallback(networkCallback);
-        }
+            @Override
+            public void onLost(Network network) {
+                post(new Runnable() {
+                    @Override
+                    public void run() {
+                        setWifi(false);
+                    }
+                });
+            }
+        };
+        setWifi(false);
+        cm.registerDefaultNetworkCallback(networkCallback);
     }
 
     @Override

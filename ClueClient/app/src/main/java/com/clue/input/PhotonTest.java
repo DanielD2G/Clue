@@ -1,9 +1,7 @@
 package com.clue.input;
 
-import android.annotation.TargetApi;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
-import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.view.PixelCopy;
@@ -26,7 +24,6 @@ import java.util.Arrays;
  * frame queued for display; the real photon time adds the queue->present delay that
  * tools/measure.sh reports from SurfaceFlinger.
  */
-@TargetApi(Build.VERSION_CODES.N)
 public final class PhotonTest {
     static final long PRESS_INTERVAL_MS = 400;
     static final long HOLD_MS = 100;
