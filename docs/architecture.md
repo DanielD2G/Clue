@@ -13,7 +13,7 @@ Some Clue-written classes still sit in `com.limelight` packages, mostly the laun
 
 One stream, from the tap on a tile to a frame on the panel:
 
-1. **Launcher.** `PcView` shows the hosts and `AppView` shows one host's Library. `ServerHelper` builds the intent that starts `Game`.
+1. **Launcher.** `PcView` picks the PC and `AppView` hosts the launcher, described [below](#the-launcher). `ServerHelper` builds the intent that starts `Game`, and `Game` lays the game's own settings from `GameOverrides` over the main settings before it configures the stream.
 2. **Connection.** `Game` builds a `StreamConfiguration` and starts an `NvConnection`. `NvConnection` asks the host over HTTPS to launch or resume the app (`NvHTTP`), then calls `MoonBridge.startConnection()`.
 3. **Protocol.** `MoonBridge` is the JNI boundary to moonlight-common-c, the C protocol library in `jni/moonlight-core/moonlight-common-c` (a submodule, fork `DanielD2G/moonlight-common-c`, branch `clue/main`). It runs RTSP, the control stream, video and audio reassembly, FEC and input sending. `callbacks.c` turns its callbacks into calls to the Java renderers.
 4. **Video.** `MediaCodecDecoderRenderer.submitDecodeUnit()` queues each frame into a hardware MediaCodec decoder. `MediaCodecHelper` holds the per-decoder quirks and the low-latency keys. Decoded frames leave through the renderer thread, or through the async codec callback when the `clue_async_decode` knob is on.
@@ -33,8 +33,8 @@ One stream, from the tap on a tile to a frame on the panel:
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
 | `com.clue.input` | `TouchMode` (Artemis touchscreen modes), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
 | `com.clue.menu` | Game menu helpers from Artemis: `ControllerMenuCombo` (Start tap then hold), `CustomShortcuts` (shortcut files), `ClipboardResponse` (Apollo clipboard replies). |
-| `com.clue.ui` | Clue's views: the in-stream `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `ConnectingScreen`, the `StepOut` popover, `ClueMenus` (context menus as step-outs), `GroupedSettingsAdapter` (settings cards). |
-| `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. |
+| `com.clue.ui` | Clue's views. The launcher: `LauncherHome` (Home and Library), `GamePage`, `PcsPage`, `ClueSettingsPage` with `ClueSettingsSpec`, `TopBar`, `PageKit` (shared overlay parts) and `ClueUi` (design tokens). In the stream: `QuickMenuPanel`, `FrameMeterView` and `FrameMeterStats`, `ConnectingScreen`. Shared: the `StepOut` popover, `ClueMenus` (context menus as step-outs), `ClueToast`. |
+| `com.clue.defaults` | `ClueDefaults`: default settings for the reference tablets, applied only to preferences the user has not set. `GameOverrides`: per-game resolution, frame rate, bitrate and "quit the game when I leave", kept per PC and app. |
 
 Native code in `jni/moonlight-core/`:
 
@@ -51,18 +51,30 @@ Native code in `jni/moonlight-core/`:
 
 | Package | Responsibility | Clue changes |
 |---|---|---|
-| `com.limelight` | Activities: `PcView` (hosts), `AppView` (Library), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, touchscreen modes, quick menu, frame meter, tracing. |
+| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
 | `com.limelight.binding.video` | `MediaCodecDecoderRenderer`, `MediaCodecHelper`. | Presenter calls, async decode, trace hooks, stats card lines. |
 | `com.limelight.binding.input` | `ControllerHandler`, `KeyboardTranslator`, USB drivers, pointer capture, touch contexts, the on-screen controller. | Input trace, the Start tap-then-hold combo and device options for the game menu, `TrackpadContext` (Artemis), `ClueOscStyle`. |
 | `com.limelight.binding.audio` | `AndroidAudioRenderer`. | Opens the AAudio path first and keeps AudioTrack as the fallback; audio counters for the trace. |
 | `com.limelight.nvstream` | `NvConnection`, `StreamConfiguration`, `ConnectionContext`. | Reconnect, `readHostCapabilities()`, input trace hooks, Apollo server commands. |
-| `com.limelight.nvstream.http` | `NvHTTP` (serverinfo, app list, launch, pairing), `PairingManager`, `ComputerDetails`. | Power actions, Apollo extras, `FecControlVersion`. |
+| `com.limelight.nvstream.http` | `NvHTTP` (serverinfo, app list, launch, pairing), `PairingManager`, `ComputerDetails`. | Power actions, Apollo extras, `FecControlVersion`, and `NativeLibrary` (Rubylight's native library). |
 | `com.limelight.nvstream.jni` | `MoonBridge`, the JNI boundary. | Host control messages, FEC reports, server commands. |
 | `com.limelight.nvstream.mdns`, `.wol` | Host discovery and Wake-on-LAN. | None of note. |
 | `com.limelight.computers` | `ComputerManagerService`: polls hosts, keeps their state and the database. | Shortest-path address choice (`LanPath`) and a probe of the local subnet for the PC. |
 | `com.limelight.preferences` | `PreferenceConfiguration` (reads and migrates settings), `StreamSettings` (the Settings screen). | Clue settings, tabs and cards, one-shot migrations. |
-| `com.limelight.ui` | Mostly Clue-written launcher views: `CoverCarousel`, `HostPicker`, `LaunchModes`, `ClueRail`, `LauncherUi`. `StreamView` and `GameGestures` are upstream. | |
-| `com.limelight.grid`, `.utils` | App grid adapters, box art loading, helpers. `KeyMapper` and `KeyConfigHelper` came from Artemis. | |
+| `com.limelight.ui` | Mostly Clue-written launcher code: `HostPicker`, `LaunchModes`, `PcPriority` (the PC order and which PC to connect to), `PcPower` (sleep any PC), `CoverCarousel`, `ClueRail`, `LauncherUi`. `StreamView` and `GameGestures` are upstream. | |
+| `com.limelight.grid`, `.utils` | App grid adapters, box art loading, helpers. `KeyMapper` and `KeyConfigHelper` came from Artemis. | `NativeCovers`: the asset loaders fetch a Rubylight app's own cover instead of `/appasset`. |
+
+## The launcher
+
+`AppView` is the launcher for one PC. It owns the data and the actions; the `com.clue.ui` classes only lay out, animate and move the focus.
+
+- `LauncherHome` draws the Home tab (a hero for the focused item, the Modes shelf, the Continue shelf) and the Library tab (filter pills over a grid of covers). `TopBar` floats over every page.
+- `GamePage` opens for one game, app or launch mode. Its stream settings card writes `GameOverrides`, and `Game` applies them when the stream starts.
+- `PcsPage`, opened from `PcView`, lists the PCs in the order `PcPriority` keeps. Clue connects to the first PC in that order that is online. `PcPower` puts a PC to sleep.
+- `ClueSettingsPage` draws Settings from `ClueSettingsSpec`. Each row reads and writes the preference that `StreamSettings` builds, so the preference logic stays in `StreamSettings`.
+- Play history: `AppView` records each launch per PC. The Continue shelf orders games by the later of that record and the last-played time from Rubylight's native library.
+
+None of this code runs while a stream is producing frames.
 
 ## Host protocol extensions and how they are gated
 
@@ -89,7 +101,8 @@ A host that sends neither (Sunshine, for example) gets every check false, and th
 |---|---|---|
 | Power actions (sleep the PC) | ClueHost | `GET /power-actions/v1`. `getPowerActions()` returns null or fails on a host without it, and `AppView` then leaves the sleep action out. |
 | Server commands, clipboard | Apollo family (ClueHost) | `ServerCommand` entries in serverinfo; the clipboard endpoint, where a 404 or a status document means unsupported (`ClipboardResponse`). |
-| Launch modes | both | Apps with the fixed ids in `LaunchModes` (2147483620 to 2147483623). ClueHost publishes them itself. Rubylight lists them when its `apps.json` has entries with those ids. |
+| Launch modes | both | `LaunchModes.modeOf()`. ClueHost publishes the modes with the fixed app ids 2147483620 to 2147483623. Rubylight derives every app id itself, so there an app is a mode when its UUID is one of the reserved UUIDs: the mode id in hex, then `-0000-4000-8000-00000000c1e0`. |
+| Native library: store, installed state, cover, last played | Rubylight | `GET /api/native/v1/library` over HTTPS with the paired certificate. `getNativeLibrary()` returns null on a host without it, and the launcher falls back to `/applist` and `/appasset`. |
 
 ## Measurement knobs
 
