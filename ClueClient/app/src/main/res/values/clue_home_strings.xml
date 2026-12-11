@@ -15,7 +15,6 @@
     <string name="clue_legend_back">Back</string>
     <string name="clue_legend_home">Home</string>
     <string name="clue_legend_filter">Filter</string>
-    <string name="clue_legend_open">Open</string>
     <string name="clue_legend_favourite">Favourite</string>
     <string name="clue_legend_resume">Resume</string>
     <string name="clue_help_text">Move with the D-pad. A selects, B goes back, Y shows options and X searches. LB and RB switch between Home, Library and Settings.</string>

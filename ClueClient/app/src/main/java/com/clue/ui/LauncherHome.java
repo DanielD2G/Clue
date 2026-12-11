@@ -146,6 +146,8 @@ public final class LauncherHome {
     private String heroSig = "";
     private ImageView heroArt;
     private String activeShelf = "modes";
+    /** The shelves track's translation, reached or still animating toward. */
+    private float snapTarget;
     private final Map<String, String> memory = new LinkedHashMap<>();
 
     // Library
@@ -656,10 +658,18 @@ public final class LauncherHome {
 
     /** The focused shelf snaps to the top of the shelves area (the one above slides under the hero). */
     private void snapShelf(Shelf s, boolean animate) {
-        float target = -s.view.getTop();
-        if (shelvesTrack.getTranslationY() == target) {
+        // A shelf just rebuilt by rerender() reads top 0 until it is laid out, which would slide the
+        // track back to the first shelf; rerender() snaps it again once it is laid out
+        if (!s.view.isLaidOut()) {
             return;
         }
+        float target = -s.view.getTop();
+        // Compared with where the track is headed, not where it is: an animation still running
+        // toward another shelf has to be replaced even if its first frame sits on the target
+        if (target == snapTarget) {
+            return;
+        }
+        snapTarget = target;
         shelvesTrack.animate().cancel();
         if (animate && !instant) {
             shelvesTrack.animate().translationY(target).setDuration(300).setInterpolator(ClueUi.EASE).start();
@@ -752,7 +762,6 @@ public final class LauncherHome {
                     c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), "play"));
             buttons.add(heroButton(3, isFavourite(it) ? R.drawable.clue_ic_star : R.drawable.clue_ic_star_outline,
                     c.getString(R.string.clue_legend_favourite), "fav"));
-            buttons.add(heroButton(3, R.drawable.clue_ic_info, c.getString(R.string.clue_legend_game_page), "page"));
         }
         for (int i = 1; i < chips.getChildCount(); i++) {
             ((LinearLayout.LayoutParams) chips.getChildAt(i).getLayoutParams()).leftMargin = dp(8);
@@ -856,7 +865,7 @@ public final class LauncherHome {
         } else {
             ClueUi.pressPrimary(b);
         }
-        b.setOnClickListener(v -> heroAction(act, b));
+        b.setOnClickListener(v -> heroAction(act));
         return b;
     }
 
@@ -864,7 +873,7 @@ public final class LauncherHome {
         return heroButton(0, R.drawable.clue_ic_power, c.getString(waking ? R.string.clue_waking_pc : R.string.clue_wake_pc, pcName), "play");
     }
 
-    private void heroAction(String act, View from) {
+    private void heroAction(String act) {
         Item it = heroItem;
         if (it == null) {
             return;
@@ -879,8 +888,6 @@ public final class LauncherHome {
             }
         } else if ("fav".equals(act)) {
             host.setFavourite(it, !isFavourite(it));
-        } else if ("page".equals(act)) {
-            host.openPage(it, heroArt != null ? (View) heroArt.getParent() : from);
         }
     }
 
@@ -1727,7 +1734,7 @@ public final class LauncherHome {
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (f != null && isInside(f, heroBody) && heroItem != null) {
             Object act = f.getTag();
-            int a = "fav".equals(act) ? R.string.clue_legend_favourite : "page".equals(act) ? R.string.clue_legend_open
+            int a = "fav".equals(act) ? R.string.clue_legend_favourite
                     : asleep ? R.string.clue_legend_wake : heroItem.running ? R.string.clue_legend_resume
                     : heroItem.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
