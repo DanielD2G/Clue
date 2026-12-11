@@ -207,6 +207,8 @@ jobs:
           {
             echo "Android game streaming client for [Rubylight](https://github.com/RamazanKara/Rubylight) and [ClueHost](https://github.com/DanielD2G/ClueHost), based on Moonlight 12.2."
             echo
+            echo "Clue needs Android 8.0 or newer with a hardware HEVC decoder."
+            echo
             echo "## Downloads"
             echo
             echo "| File | Use it for |"

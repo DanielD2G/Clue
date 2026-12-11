@@ -20,7 +20,7 @@ This guide takes you from nothing to your first stream.
 | | |
 |---|---|
 | PC | Windows with Rubylight or ClueHost, and a GPU with a hardware video encoder. |
-| Tablet | Android 5.0 or newer with a hardware HEVC decoder. Clue is tuned on a Xiaomi POCO Pad and a Lenovo Legion Tab (TB323FU); other devices get safe defaults. |
+| Tablet | Android 8.0 or newer with a hardware HEVC decoder. Clue is tuned on a Xiaomi POCO Pad and a Lenovo Legion Tab (TB323FU); other devices get safe defaults. |
 | Network | Both on the same local network. Plug the PC in with a cable if you can, and put the tablet on 5 GHz Wi-Fi. |
 
 Clue may find other Moonlight-compatible hosts on your network. They are not tested.

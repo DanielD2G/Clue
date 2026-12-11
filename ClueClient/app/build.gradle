@@ -41,7 +41,7 @@ android {
     namespace 'com.limelight'
 
     defaultConfig {
-        minSdk 21
+        minSdk 26
         targetSdk 36
 
         // CLUE: Clue's own id, so it installs next to Moonlight and Artemis. Upstream set it per

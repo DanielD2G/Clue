@@ -13,7 +13,7 @@
 <p>
   <a href="https://github.com/DanielD2G/Clue/releases/latest"><img src="https://img.shields.io/github/v/release/DanielD2G/Clue?style=flat-square&color=1A9FFF&label=version" alt="Latest release"></a>
   <a href="https://github.com/DanielD2G/Clue/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/DanielD2G/Clue/build-apk.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
-  <img src="https://img.shields.io/badge/Android-5.0%2B-3DDC97?style=flat-square&logo=android&logoColor=white" alt="Android 5.0+">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC97?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
   <a href="ClueClient/LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="https://github.com/RamazanKara/Rubylight"><img src="https://img.shields.io/badge/hosts-Rubylight%20%7C%20ClueHost-0F1720?style=flat-square" alt="Hosts: Rubylight and ClueHost"></a>
 </p>
