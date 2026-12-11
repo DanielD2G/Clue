@@ -126,7 +126,8 @@ public class ServerHelper {
                               final NvApp app,
                               final ComputerManagerService.ComputerManagerBinder managerBinder,
                               final Runnable onComplete) {
-        Toast.makeText(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + app.getAppName() + "...", Toast.LENGTH_SHORT).show();
+        // CLUE: the title as displayed, without the padding some hosts sort by
+        Toast.makeText(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + com.clue.ui.AppNames.display(app.getAppName()) + "...", Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -136,9 +137,9 @@ public class ServerHelper {
                     httpConn = new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
                             managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(parent));
                     if (httpConn.quitApp()) {
-                        message = parent.getResources().getString(R.string.applist_quit_success) + " " + app.getAppName();
+                        message = parent.getResources().getString(R.string.applist_quit_success) + " " + com.clue.ui.AppNames.display(app.getAppName()); // CLUE
                     } else {
-                        message = parent.getResources().getString(R.string.applist_quit_fail) + " " + app.getAppName();
+                        message = parent.getResources().getString(R.string.applist_quit_fail) + " " + com.clue.ui.AppNames.display(app.getAppName()); // CLUE
                     }
                 } catch (HostHttpResponseException e) {
                     if (e.getErrorCode() == 599) {

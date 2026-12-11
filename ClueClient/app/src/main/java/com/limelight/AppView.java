@@ -448,7 +448,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
         AppObject selectedApp = (AppObject) appGridAdapter.getItem(info.position);
 
-        menu.setHeaderTitle(selectedApp.app.getAppName());
+        menu.setHeaderTitle(com.clue.ui.AppNames.display(selectedApp.app.getAppName())); // CLUE: displayed title
 
         if (lastRunningAppId != 0) {
             if (lastRunningAppId == selectedApp.app.getAppId()) {
@@ -822,7 +822,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
                 AppObject app = (AppObject) appGridAdapter.getItem(i);
                 if (app.app.getAppId() == appId) {
-                    return app.app.getAppName();
+                    return com.clue.ui.AppNames.display(app.app.getAppName()); // CLUE: displayed title
                 }
             }
         }
@@ -1149,7 +1149,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
                 AppObject app = (AppObject) appGridAdapter.getItem(i);
                 com.clue.ui.LauncherHome.Item it = new com.clue.ui.LauncherHome.Item(com.clue.ui.LauncherHome.KIND_APP,
-                        app.app.getAppId(), app, app.app.getAppName());
+                        app.app.getAppId(), app, com.clue.ui.AppNames.display(app.app.getAppName()));
                 it.running = app.isRunning;
                 it.hidden = app.isHidden;
                 com.limelight.nvstream.http.NativeLibrary.Game onHost = hostLibrary.get(app.app.getUuid());
