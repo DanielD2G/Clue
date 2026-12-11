@@ -28,7 +28,7 @@ One stream, from the tap on a tile to a frame on the panel:
 | Package | Responsibility |
 |---|---|
 | `com.clue.video` | The Clue presenter: `PresentPolicy` (which vsync a frame targets), `ClueVsyncSource` (Choreographer timelines), `InputIndexRing` (async decode). Rubylight phase lock: `SlackWindow` and `PhaseLockReporter` (control message 0x5530). |
-| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `LinkNotice` (0x5538), `Reconnector` (automatic reconnect into the running game, with `Game` as its host), `ReconnectPolicy` (its attempt budget), `LanPath` (shortest-path host address for multi-homed PCs). |
+| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `HostExtensions` (turns on what it lists for each stream and keeps the latest link notice), `LinkNotice` (0x5538), `Reconnector` (automatic reconnect into the running game, with `Game` as its host), `ReconnectPolicy` (its attempt budget), `LanPath` (shortest-path host address for multi-homed PCs). |
 | `com.clue.trace` | Per-frame and per-input timing in preallocated rings. `TraceSession` owns one session's buffers, upstream hooks reach them through its static accessors, and `TraceWriter` writes the CSV files when the session ends. `TraceStats` feeds the detailed stats card. |
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
 | `com.clue.input` | `TouchMode` (Artemis touchscreen modes, with the flags each sets and the touch context it uses), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
@@ -52,7 +52,7 @@ Native code in `jni/moonlight-core/`:
 
 | Package | Responsibility | Clue changes |
 |---|---|---|
-| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, the reconnect host, host extensions, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
+| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, the hosts for `Reconnector` and `HostExtensions`, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
 | `com.limelight.binding.video` | `MediaCodecDecoderRenderer`, `MediaCodecHelper`. | Presenter calls, async decode, trace hooks, stats card lines. |
 | `com.limelight.binding.input` | `ControllerHandler`, `KeyboardTranslator`, USB drivers, pointer capture, touch contexts, the on-screen controller. | Input trace, the Start tap-then-hold combo and device options for the game menu, `ClueOscStyle`. |
 | `com.limelight.binding.audio` | `AndroidAudioRenderer`. | Opens the AAudio path first and keeps AudioTrack as the fallback; audio counters for the trace. |
@@ -81,7 +81,7 @@ None of this code runs while a stream is producing frames.
 
 Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol, and each adds extensions. Clue turns an extension on only when the host advertises it, never because of the host's name.
 
-**Stream extensions** are gated in one class, `com.clue.net.HostCapabilities`. `NvConnection.readHostCapabilities()` builds it when the stream starts, from:
+**Stream extensions** are gated in one class, `com.clue.net.HostCapabilities`. `NvConnection.readHostCapabilities()` builds it when the stream starts, and `com.clue.net.HostExtensions` turns on each extension it lists. The capabilities come from:
 
 - the `a=x-rl-control:` ids in the RTSP DESCRIBE answer, which moonlight-common-c parses;
 - `FecControlVersion` from serverinfo;
@@ -89,9 +89,9 @@ Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol
 
 | Extension | Host | Gate | Clue code |
 |---|---|---|---|
-| Phase lock report, 0x5530 | Rubylight | id listed | `PhaseLockReporter`, `SlackWindow` |
-| Link notice, 0x5538 | Rubylight | id listed | `LinkNotice`, `Game` |
-| FEC loss report, 0x5539 | Rubylight | id listed and `FecControlVersion >= 1` | `RlFecReport.c`, `MoonBridge` |
+| Phase lock report, 0x5530 | Rubylight | id listed, and "Sync PC frame timing to this display" on (off by default) | `HostExtensions`, `PhaseLockReporter`, `SlackWindow` |
+| Link notice, 0x5538 | Rubylight | id listed | `HostExtensions`, `LinkNotice` |
+| FEC loss report, 0x5539 | Rubylight | id listed and `FecControlVersion >= 1` | `HostExtensions`, `RlFecReport.c`, `MoonBridge` |
 | Capture timing | ClueHost | `captureTiming` advertised | moonlight-common-c `ControlStream.c`, `FrameTrace` |
 
 A host that sends neither (Sunshine, for example) gets every check false, and the stream runs as upstream Moonlight.
