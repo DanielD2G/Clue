@@ -186,11 +186,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private int requestedNotificationOverlayVisibility = View.GONE;
     private TextView performanceOverlayView;
     // CLUE: DroidDeck-style frame meter; the old text is the optional detail card under it
-    private com.clue.ui.FrameMeterView frameMeter;
-    private boolean cluePerfDetail;
+    private com.clue.ui.FrameMeterHud clueHud;
     private int clueMouseMode = -1; // CLUE: current touchscreen mode, for the quick menu
     private volatile boolean cluePerfTextVisible;
-    private int clueMeterVideoFormat = -1;
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
@@ -366,9 +364,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         notificationOverlayView = findViewById(R.id.notificationOverlay);
 
         performanceOverlayView = findViewById(R.id.performanceOverlay);
-        frameMeter = findViewById(R.id.frameMeter); // CLUE
-        frameMeter.setStreamInfo(prefConfig.width, prefConfig.height, prefConfig.fps, null);
-        clueApplyMeterPosition(); // CLUE: the corner picked in the quick menu
+        // CLUE: the frame meter, in the corner picked in the quick menu
+        clueHud = new com.clue.ui.FrameMeterHud(this, findViewById(R.id.frameMeter), prefConfig);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this);
 
@@ -2913,7 +2910,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
         LimeLog.info("Display HDR mode: " + (enabled ? "enabled" : "disabled"));
         decoderRenderer.setHdrMode(enabled, hdrMetadata);
-        runOnUiThread(() -> frameMeter.setHdr(enabled)); // CLUE
+        runOnUiThread(() -> clueHud.setHdr(enabled)); // CLUE
     }
 
     @Override
@@ -3401,23 +3398,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return true;
     }
 
-    // CLUE: cycles off -> frame meter -> meter + detailed stats -> off
+    // CLUE: cycles the frame meter through compact, full and off
     public void toggleHUD() {
-        if (!prefConfig.enablePerfOverlay) {
-            prefConfig.enablePerfOverlay = true;
-            cluePerfDetail = false;
-        } else if (!cluePerfDetail) {
-            cluePerfDetail = true;
-        } else {
-            prefConfig.enablePerfOverlay = false;
-            cluePerfDetail = false;
-        }
-        clueApplyPerfOverlay();
+        clueSetHudLevel(com.clue.ui.FrameMeterHud.next(clueHudLevel()));
     }
 
     // CLUE: state lines of the quick menu cards (read once when the menu opens)
     public int clueHudLevel() {
-        return !prefConfig.enablePerfOverlay ? 0 : cluePerfDetail ? 2 : 1;
+        return clueHud.level();
     }
 
     public int clueMouseMode() {
@@ -3430,13 +3418,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: shows or hides the frame meter and the detail card for the current HUD state
     private void clueApplyPerfOverlay() {
-        boolean meter = prefConfig.enablePerfOverlay && !isHidingOverlays;
-        frameMeter.setStyle(cluePerfDetail ? com.clue.ui.FrameMeterView.FULL : com.clue.ui.FrameMeterView.COMPACT);
-        if (meter) {
-            frameMeter.show();
-        } else {
-            frameMeter.hide();
-        }
+        clueHud.apply(isHidingOverlays);
         // The Full meter card replaced the detailed text card (stream.html), which stays hidden
         boolean detail = false;
         performanceOverlayView.setVisibility(detail ? View.VISIBLE : View.GONE);
@@ -3446,29 +3428,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     public void onPerfNumbers(float lossPct, float fps, float decodeMs, float hostLatencyMs,
                               int videoFormat) {
-        frameMeter.setDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs);
-        if (videoFormat != clueMeterVideoFormat) {
-            clueMeterVideoFormat = videoFormat;
-            final String codec = clueCodecLabel(videoFormat);
-            runOnUiThread(() -> frameMeter.setCodec(codec));
-        }
+        clueHud.onDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs, videoFormat);
     }
 
     @Override
     public boolean wantsPerfText() {
         return cluePerfTextVisible;
-    }
-
-    static String clueCodecLabel(int videoFormat) {
-        boolean tenBit = (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
-        if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
-            return "H.264";
-        } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0) {
-            return tenBit ? "HEVC 10" : "HEVC";
-        } else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
-            return tenBit ? "AV1 10" : "AV1";
-        }
-        return "—";
     }
 
     // Show/hide the on-screen virtual controller
@@ -3488,43 +3453,20 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // ---------- CLUE: hooks for the redesigned quick menu and frame meter (design/mockups/stream.html) ----------
 
     private long clueStreamStartMs; // when the stream started, for the menu's session clock
-    static final String CLUE_METER_POSITION_PREF = "clue_meter_position";
 
-    /** Frame meter: 0 off, 1 compact, 2 full (toggleHUD cycles through the same states). */
+    /** Frame meter: FrameMeterHud.OFF, COMPACT or FULL. */
     public void clueSetHudLevel(int level) {
-        prefConfig.enablePerfOverlay = level > 0;
-        cluePerfDetail = level == 2;
+        clueHud.setLevel(level);
         clueApplyPerfOverlay();
     }
 
     /** Frame meter corner: FrameMeterView.TOP_LEFT, TOP_RIGHT or BOTTOM_LEFT. */
     public int clueMeterPosition() {
-        return android.preference.PreferenceManager.getDefaultSharedPreferences(this).getInt(CLUE_METER_POSITION_PREF,
-                com.clue.ui.FrameMeterView.TOP_LEFT);
+        return clueHud.position();
     }
 
     public void clueSetMeterPosition(int position) {
-        android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putInt(CLUE_METER_POSITION_PREF, position).apply();
-        clueApplyMeterPosition();
-    }
-
-    // The glass sits 16dp from the screen edges; the view is larger by the reach of its shadow
-    private void clueApplyMeterPosition() {
-        View box = (View) frameMeter.getParent();
-        if (!(box.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
-            return;
-        }
-        int position = clueMeterPosition();
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) box.getLayoutParams();
-        int edge = Math.round(16 * getResources().getDisplayMetrics().density);
-        lp.gravity = (position == com.clue.ui.FrameMeterView.TOP_RIGHT ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT)
-                | (position == com.clue.ui.FrameMeterView.BOTTOM_LEFT ? android.view.Gravity.BOTTOM : android.view.Gravity.TOP);
-        lp.leftMargin = edge - frameMeter.shadowPadLeft();
-        lp.rightMargin = edge - frameMeter.shadowPadLeft();
-        lp.topMargin = edge - frameMeter.shadowPadTop();
-        lp.bottomMargin = edge - frameMeter.shadowPadBottom();
-        box.setLayoutParams(lp);
-        frameMeter.setCorner(position);
+        clueHud.setPosition(position);
     }
 
     /** Sets the touchscreen mode from the quick menu's choice list (remembered when the user asked). */
@@ -3586,7 +3528,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         StringBuilder sb = new StringBuilder();
         if (pcName != null) sb.append(pcName).append(" · ");
         sb.append(prefConfig.height).append("p · ").append(prefConfig.fps).append(" FPS");
-        if (clueMeterVideoFormat >= 0) sb.append(" · ").append(clueCodecLabel(clueMeterVideoFormat));
+        String codec = clueHud.codecLabel();
+        if (codec != null) sb.append(" · ").append(codec);
         if (clueStreamStartMs > 0) {
             long s = (android.os.SystemClock.elapsedRealtime() - clueStreamStartMs) / 1000;
             sb.append(" · ").append(String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60));

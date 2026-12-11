@@ -283,9 +283,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
         int hud = game.clueHudLevel();
         overlayTile[0] = panel.addTile(quick, R.drawable.clue_ic_speed, getString(R.string.clue_qm_overlay),
                 meterNames[hud], hud > 0, false, v -> {
-                    // compact -> full -> off -> compact, as in the mockup
+                    // CLUE: compact, full, off, as in the mockup
                     int level = game.clueHudLevel();
-                    int next = level == 1 ? 2 : level == 2 ? 0 : 1;
+                    int next = com.clue.ui.FrameMeterHud.next(level);
                     game.clueSetHudLevel(next);
                     overlayTile[0].set(meterNames[next], next > 0);
                     if (meterRow[0] != null) meterRow[0].setValue(meterNames[next]);
