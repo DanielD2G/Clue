@@ -58,12 +58,14 @@ public class GameMenu implements Game.GameMenuCallbacks {
     }
 
     private final Game game;
+    private final QuickMenuBridge bridge; // the stream state the quick menu shows and changes
     private final Context dialogScreenContext;
 
     private android.app.Dialog currentDialog; // CLUE: the quick menu panel or a list dialog
 
-    public GameMenu(Game game) {
+    public GameMenu(Game game, QuickMenuBridge bridge) {
         this.game = game;
+        this.bridge = bridge;
         this.dialogScreenContext = game;
     }
 
@@ -243,17 +245,17 @@ public class GameMenu implements Game.GameMenuCallbacks {
             currentDialog.dismiss();
         }
         com.clue.ui.QuickMenuPanel panel = new com.clue.ui.QuickMenuPanel(game);
-        final String pc = game.cluePcName() != null ? game.cluePcName() : getString(R.string.clue_qm_the_pc);
-        final String app = game.clueAppName();
+        final String pc = bridge.pcName() != null ? bridge.pcName() : getString(R.string.clue_qm_the_pc);
+        final String app = bridge.appName();
 
         // Header: what is streaming
-        int launchMode = game.clueModeId();
+        int launchMode = bridge.modeId();
         if (launchMode == com.clue.net.LaunchModes.XBOX_ID) {
-            panel.setHeader(panel.artGradient(0xFF1D9A1D, 0xFF0B4F0B), R.drawable.clue_home_ic_xbox, app, game::clueSessionLine);
+            panel.setHeader(panel.artGradient(0xFF1D9A1D, 0xFF0B4F0B), R.drawable.clue_home_ic_xbox, app, bridge::sessionLine);
         } else if (launchMode != 0) {
-            panel.setHeader(panel.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, app, game::clueSessionLine);
+            panel.setHeader(panel.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, app, bridge::sessionLine);
         } else {
-            panel.setHeader(panel.artGradient(0xFF2A3038, 0xFF15181D), R.drawable.clue_ic_play, app, game::clueSessionLine);
+            panel.setHeader(panel.artGradient(0xFF2A3038, 0xFF15181D), R.drawable.clue_ic_play, app, bridge::sessionLine);
         }
 
         int quick = panel.addTab(getString(R.string.clue_qm_tab_quick));
@@ -270,7 +272,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
         final String on = getString(R.string.clue_qm_on), off = getString(R.string.clue_qm_off);
 
         // ---- Quick ----
-        boolean keyboardUp = game.clueKeyboardShown();
+        boolean keyboardUp = bridge.keyboardShown();
         panel.addTile(quick, R.drawable.clue_ic_keyboard, getString(R.string.clue_qm_keyboard),
                 keyboardUp ? on : off, keyboardUp, false,
                 v -> panel.close(() -> run(new MenuOption(null, true, game::toggleKeyboard))));
@@ -281,19 +283,19 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 });
         final com.clue.ui.QuickMenuPanel.Tile[] overlayTile = new com.clue.ui.QuickMenuPanel.Tile[1];
         final com.clue.ui.QuickMenuPanel.Row[] meterRow = new com.clue.ui.QuickMenuPanel.Row[1];
-        int hud = game.clueHudLevel();
+        int hud = bridge.hudLevel();
         overlayTile[0] = panel.addTile(quick, R.drawable.clue_ic_speed, getString(R.string.clue_qm_overlay),
                 meterNames[hud], hud > 0, false, v -> {
                     // CLUE: compact, full, off, as in the mockup
-                    int level = game.clueHudLevel();
+                    int level = bridge.hudLevel();
                     int next = com.clue.ui.FrameMeterHud.next(level);
-                    game.clueSetHudLevel(next);
+                    bridge.setHudLevel(next);
                     overlayTile[0].set(meterNames[next], next > 0);
                     if (meterRow[0] != null) meterRow[0].setValue(meterNames[next]);
                 });
         final com.clue.ui.QuickMenuPanel.Tile[] mouseTile = new com.clue.ui.QuickMenuPanel.Tile[1];
         if (game.allowChangeMouseMode) {
-            int mode = game.clueMouseMode();
+            int mode = bridge.mouseMode();
             mouseTile[0] = panel.addTile(quick, R.drawable.clue_ic_mouse, getString(R.string.clue_qm_mouse_mode),
                     mode >= 0 && mode < modeShort.length ? modeShort[mode] : "", false, true, v -> {
                         panel.selectTab(input, true);
@@ -303,11 +305,11 @@ public class GameMenu implements Game.GameMenuCallbacks {
         final com.clue.ui.QuickMenuPanel.Row[] oscRow = new com.clue.ui.QuickMenuPanel.Row[1];
         final com.clue.ui.QuickMenuPanel.Tile[] oscTile = new com.clue.ui.QuickMenuPanel.Tile[1];
         if (!game.isOnExternalDisplay()) {
-            boolean osc = game.clueOnscreenControllerShown();
+            boolean osc = bridge.onscreenControllerShown();
             oscTile[0] = panel.addTile(quick, R.drawable.clue_ic_dpad, getString(R.string.clue_qm_onscreen_controls),
                     osc ? on : off, osc, false, v -> {
                         game.toggleVirtualController();
-                        boolean now = game.clueOnscreenControllerShown();
+                        boolean now = bridge.onscreenControllerShown();
                         oscTile[0].set(now ? on : off, now);
                         if (oscRow[0] != null) oscRow[0].setSwitch(now);
                     });
@@ -325,26 +327,26 @@ public class GameMenu implements Game.GameMenuCallbacks {
         panel.addSection(input, getString(R.string.clue_qm_sec_touch));
         if (game.allowChangeMouseMode) {
             final com.clue.ui.QuickMenuPanel.Row[] touch = new com.clue.ui.QuickMenuPanel.Row[1];
-            int mode = game.clueMouseMode();
+            int mode = bridge.mouseMode();
             touch[0] = panel.addValueRow(input, getString(R.string.clue_qm_touchscreen), null,
                     mode >= 0 && mode < modeShort.length ? modeShort[mode] : "—",
-                    v -> panel.choose(touch[0].anchor(), modeShort, game.clueMouseMode(), i -> {
-                        game.clueSetMouseMode(i);
+                    v -> panel.choose(touch[0].anchor(), modeShort, bridge.mouseMode(), i -> {
+                        bridge.setMouseMode(i);
                         touch[0].setValue(i < modeShort.length ? modeShort[i] : modes[i]);
                         if (mouseTile[0] != null) mouseTile[0].set(i < modeShort.length ? modeShort[i] : modes[i], false);
                     }));
         }
         final com.clue.ui.QuickMenuPanel.Row[] cursor = new com.clue.ui.QuickMenuPanel.Row[1];
         cursor[0] = panel.addSwitchRow(input, getString(R.string.clue_qm_pc_cursor), getString(R.string.clue_qm_pc_cursor_sub),
-                game.clueLocalCursorShown(), v -> {
-                    game.clueToggleLocalCursor();
-                    cursor[0].setSwitch(game.clueLocalCursorShown());
+                bridge.localCursorShown(), v -> {
+                    bridge.toggleLocalCursor();
+                    cursor[0].setSwitch(bridge.localCursorShown());
                 });
         if (!game.isOnExternalDisplay()) {
             oscRow[0] = panel.addSwitchRow(input, getString(R.string.clue_qm_onscreen_controls), getString(R.string.clue_qm_osc_sub),
-                    game.clueOnscreenControllerShown(), v -> {
+                    bridge.onscreenControllerShown(), v -> {
                         game.toggleVirtualController();
-                        boolean now = game.clueOnscreenControllerShown();
+                        boolean now = bridge.onscreenControllerShown();
                         oscRow[0].setSwitch(now);
                         if (oscTile[0] != null) oscTile[0].set(now ? on : off, now);
                     });
@@ -360,9 +362,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
         }
         final com.clue.ui.QuickMenuPanel.Row[] swap = new com.clue.ui.QuickMenuPanel.Row[1];
         swap[0] = panel.addSwitchRow(input, getString(R.string.clue_qm_swap_face), null,
-                game.clueFaceButtonsSwapped(), v -> {
-                    game.clueSetFaceButtonsSwapped(!game.clueFaceButtonsSwapped());
-                    swap[0].setSwitch(game.clueFaceButtonsSwapped());
+                bridge.faceButtonsSwapped(), v -> {
+                    bridge.setFaceButtonsSwapped(!bridge.faceButtonsSwapped());
+                    swap[0].setSwitch(bridge.faceButtonsSwapped());
                 });
         if (device != null) {
             for (MenuOption o : device.getGameMenuOptions()) {
@@ -420,15 +422,15 @@ public class GameMenu implements Game.GameMenuCallbacks {
         }
         panel.addSection(pcTab, getString(R.string.clue_qm_sec_overlay));
         meterRow[0] = panel.addValueRow(pcTab, getString(R.string.clue_qm_frame_meter), null, meterNames[hud],
-                v -> panel.choose(meterRow[0].anchor(), meterNames, game.clueHudLevel(), i -> {
-                    game.clueSetHudLevel(i);
+                v -> panel.choose(meterRow[0].anchor(), meterNames, bridge.hudLevel(), i -> {
+                    bridge.setHudLevel(i);
                     meterRow[0].setValue(meterNames[i]);
                     overlayTile[0].set(meterNames[i], i > 0);
                 }));
         final com.clue.ui.QuickMenuPanel.Row[] posRow = new com.clue.ui.QuickMenuPanel.Row[1];
-        posRow[0] = panel.addValueRow(pcTab, getString(R.string.clue_qm_position), null, positions[game.clueMeterPosition()],
-                v -> panel.choose(posRow[0].anchor(), positions, game.clueMeterPosition(), i -> {
-                    game.clueSetMeterPosition(i);
+        posRow[0] = panel.addValueRow(pcTab, getString(R.string.clue_qm_position), null, positions[bridge.meterPosition()],
+                v -> panel.choose(posRow[0].anchor(), positions, bridge.meterPosition(), i -> {
+                    bridge.setMeterPosition(i);
                     posRow[0].setValue(positions[i]);
                 }));
 

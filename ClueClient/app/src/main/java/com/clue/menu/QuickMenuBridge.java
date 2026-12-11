@@ -1,0 +1,147 @@
+package com.clue.menu;
+
+import android.app.Activity;
+import android.os.Build;
+import android.view.View;
+
+import com.clue.ui.StreamOverlays;
+import com.limelight.Game;
+import com.limelight.nvstream.StreamConfiguration;
+import com.limelight.nvstream.http.NvApp;
+import com.limelight.preferences.PreferenceConfiguration;
+
+/**
+ * What the quick menu (GameMenu) reads and changes during a stream: the frame meter, the touch
+ * mode, the local cursor, the on-screen controls and face-button settings, the soft keyboard, and
+ * what is streaming. Game builds one in onCreate and hands it to GameMenu; the touch mode and the
+ * cursor stay in Game, which lends them through {@link Input}.
+ */
+public final class QuickMenuBridge {
+    /** The input state that lives in Game. */
+    public interface Input {
+        int mouseMode();
+
+        void applyMouseMode(int mode);
+
+        boolean localCursorShown();
+
+        void toggleLocalCursor();
+    }
+
+    private final Activity activity;
+    private final PreferenceConfiguration prefConfig;
+    private final StreamOverlays overlays;
+    private final View streamView;
+    private final String pcName;
+    private final String appName;
+    private final NvApp app;
+    private final Input input;
+
+    private long streamStartMs; // when the stream started, for the menu's session clock
+
+    public QuickMenuBridge(Activity activity, PreferenceConfiguration prefConfig, StreamOverlays overlays,
+                           View streamView, String pcName, String appName, NvApp app, Input input) {
+        this.activity = activity;
+        this.prefConfig = prefConfig;
+        this.overlays = overlays;
+        this.streamView = streamView;
+        this.pcName = pcName;
+        this.appName = appName;
+        this.app = app;
+        this.input = input;
+    }
+
+    /** Starts the session clock; Game calls it when the connection is up. */
+    public void onStreamStarted() {
+        streamStartMs = android.os.SystemClock.elapsedRealtime();
+    }
+
+    // State lines of the quick menu cards (read once when the menu opens)
+    public int hudLevel() {
+        return overlays.hud().level();
+    }
+
+    public int mouseMode() {
+        return input.mouseMode();
+    }
+
+    public boolean onscreenControllerShown() {
+        return prefConfig.onscreenController;
+    }
+
+    /** Frame meter: FrameMeterHud.OFF, COMPACT or FULL. */
+    public void setHudLevel(int level) {
+        overlays.setMeterLevel(level);
+    }
+
+    /** Frame meter corner: FrameMeterView.TOP_LEFT, TOP_RIGHT or BOTTOM_LEFT. */
+    public int meterPosition() {
+        return overlays.hud().position();
+    }
+
+    public void setMeterPosition(int position) {
+        overlays.hud().setPosition(position);
+    }
+
+    /** Sets the touchscreen mode from the quick menu's choice list (remembered when the user asked). */
+    public void setMouseMode(int mode) {
+        input.applyMouseMode(mode);
+        if (prefConfig.rememberMouseMode) {
+            android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(com.clue.input.TouchMode.PREF, String.valueOf(mode)).apply();
+        }
+    }
+
+    public boolean localCursorShown() {
+        return input.localCursorShown();
+    }
+
+    public void toggleLocalCursor() {
+        input.toggleLocalCursor();
+    }
+
+    public boolean faceButtonsSwapped() {
+        return prefConfig.flipFaceButtons;
+    }
+
+    /** Swaps A/B and X/Y now and for the next streams (the same setting as in Settings). */
+    public void setFaceButtonsSwapped(boolean swapped) {
+        prefConfig.flipFaceButtons = swapped;
+        PreferenceConfiguration.saveFlipFaceButtons(activity, swapped);
+    }
+
+    /** Whether the soft keyboard is up (Android 11+; false when it can't be told). */
+    public boolean keyboardShown() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && streamView != null) {
+            android.view.WindowInsets insets = streamView.getRootWindowInsets();
+            return insets != null && insets.isVisible(android.view.WindowInsets.Type.ime());
+        }
+        return false;
+    }
+
+    public String pcName() {
+        return pcName;
+    }
+
+    /** The title as displayed (the quit dialog), without the padding some hosts sort by. */
+    public String appName() {
+        return com.clue.ui.AppNames.display(app != null ? app.getAppName() : appName);
+    }
+
+    public int appId() {
+        return app != null ? app.getAppId() : StreamConfiguration.INVALID_APP_ID;
+    }
+
+    /** The launch mode being streamed (LaunchModes.*_ID), or 0 for a game. */
+    public int modeId() {
+        int mode = activity.getIntent().getIntExtra(Game.EXTRA_APP_MODE, 0);
+        return mode != 0 ? mode : com.clue.net.LaunchModes.isModeId(appId()) ? appId() : 0;
+    }
+
+    /** The quick menu header's live line: "PC · 1904p · 165 FPS · AV1 · 1:24:07". */
+    public String sessionLine() {
+        long elapsedMs = streamStartMs > 0 ? android.os.SystemClock.elapsedRealtime() - streamStartMs : -1;
+        return SessionLine.format(pcName, prefConfig.height, prefConfig.fps,
+                overlays.hud().codecLabel(), elapsedMs);
+    }
+}
