@@ -12,7 +12,6 @@ import com.limelight.computers.ComputerManagerService;
 import com.limelight.grid.AppGridAdapter;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
-import com.limelight.nvstream.http.HostHttpResponseException;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -713,36 +712,18 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         finish();
     }
 
-    // CLUE: "put the PC to sleep", from the PC chip's menu in the top bar.
-    // Uses the host's paired-client sleep protocol (Vibepollo/ClueHost, power-actions v1).
     private NvHTTP newHostConnection() throws IOException {
         return new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
                 managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(this));
     }
 
+    // CLUE: "put the PC to sleep", from the PC chip's menu in the top bar. PcPower runs the host's
+    // paired-client sleep protocol (Vibepollo/ClueHost, power-actions v1).
     private void refreshSleepAction() {
         if (computer == null || managerBinder == null || home == null) {
             return;
         }
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                boolean permitted = false;
-                try {
-                    NvHTTP.PowerActions actions = newHostConnection().getPowerActions();
-                    permitted = actions != null && actions.permitted();
-                } catch (Exception e) {
-                    LimeLog.info("Power actions unavailable: " + e.getMessage());
-                }
-                final boolean show = permitted;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        sleepPermitted = show;
-                    }
-                });
-            }
-        }).start();
+        com.limelight.ui.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
     }
 
     // CLUE: what the host's own library says about each game (Rubylight's native API): its store,
@@ -909,70 +890,14 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private void doSleep(final boolean quitRunningApp) {
-        final String pcName = computer.name;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String message;
-                boolean accepted = false;
-                try {
-                    NvHTTP http = newHostConnection();
-                    if (quitRunningApp) {
-                        // The host refuses to sleep while an app is retained for Resume
-                        http.quitApp();
-                    }
-                    // Discovery (not the sleep request) may be repeated while the host finishes
-                    // tearing the session down; the sleep POST itself is sent once.
-                    NvHTTP.PowerActions actions = http.getPowerActions();
-                    for (int i = 0; i < 10 && actions != null && actions.permitted() && !actions.available; i++) {
-                        Thread.sleep(500);
-                        actions = http.getPowerActions();
-                    }
-                    if (actions == null || !actions.permitted()) {
-                        message = getString(R.string.sleep_pc_not_allowed);
-                    } else if (!actions.available || actions.sleepToken == null) {
-                        message = getString(R.string.sleep_pc_busy);
-                    } else if (http.requestSleep(actions.sleepToken)) {
-                        accepted = true;
-                        message = getString(R.string.sleep_pc_accepted, pcName);
-                    } else {
-                        message = getString(R.string.sleep_pc_failed, "not accepted");
-                    }
-                } catch (HostHttpResponseException e) {
-                    switch (e.getErrorCode()) {
-                        case 409:
-                        case 503:
-                            message = getString(R.string.sleep_pc_busy);
-                            break;
-                        case 401:
-                        case 403:
-                            message = getString(R.string.sleep_pc_not_allowed);
-                            break;
-                        case 501:
-                            message = getString(R.string.sleep_pc_unsupported);
-                            break;
-                        default:
-                            message = getString(R.string.sleep_pc_failed, e.getMessage());
-                            break;
-                    }
-                } catch (Exception e) {
-                    message = getString(R.string.sleep_pc_failed, e.getMessage());
-                }
-
-                final String toast = message;
-                final boolean done = accepted;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        Toast.makeText(AppView.this, toast, Toast.LENGTH_LONG).show();
-                        if (done) {
-                            // The PC is going away: the launcher shows it asleep, with Wake
-                            setPcAsleep(true);
-                        }
-                    }
-                });
+        // Quit first when an app is retained for Resume, and wait while the host tears it down
+        com.limelight.ui.PcPower.sleep(this, managerBinder, computer, quitRunningApp, true, (message, accepted) -> {
+            Toast.makeText(AppView.this, message, Toast.LENGTH_LONG).show();
+            if (accepted) {
+                // The PC is going away: the launcher shows it asleep, with Wake
+                setPcAsleep(true);
             }
-        }).start();
+        });
     }
 
     // CLUE: the redesigned launcher (design/mockups/option-1-v2-topbar.html). LauncherHome lays out

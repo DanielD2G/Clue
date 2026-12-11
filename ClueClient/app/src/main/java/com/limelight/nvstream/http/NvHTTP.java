@@ -692,26 +692,7 @@ public class NvHTTP {
     
     // CLUE: paired-client sleep (Vibepollo/ClueHost power actions, docs/power-actions.md in the
     // host repo). The host rejects any extra query argument, so these requests skip the
-    // uniqueid/uuid parameters every other request carries.
-    public static final class PowerActions {
-        public final boolean supported;
-        public final boolean allowed;
-        public final boolean available;
-        public final String sleepToken;
-
-        PowerActions(boolean supported, boolean allowed, boolean available, String sleepToken) {
-            this.supported = supported;
-            this.allowed = allowed;
-            this.available = available;
-            this.sleepToken = sleepToken;
-        }
-
-        /** The host lets this client put the PC to sleep (it may still be busy right now). */
-        public boolean permitted() {
-            return supported && allowed;
-        }
-    }
-
+    // uniqueid/uuid parameters every other request carries. com.clue.net.PcSleep runs the flow.
     private String powerActionRequest(Request request) throws IOException {
         try (Response response = performAndroidTlsHack(httpClientLongConnectTimeout).newCall(request).execute()) {
             ResponseBody body = response.body();
@@ -727,7 +708,7 @@ public class NvHTTP {
     }
 
     /** CLUE: GET /power-actions/v1. Returns null when the host has no power actions (stock hosts). */
-    public PowerActions getPowerActions() throws IOException, XmlPullParserException {
+    public com.clue.net.PowerActions getPowerActions() throws IOException, XmlPullParserException {
         HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("power-actions/v1").build();
         String xml;
         try {
@@ -741,7 +722,7 @@ public class NvHTTP {
         if (!xmlFlag(xml, "PowerActionVersion")) {
             return null;
         }
-        return new PowerActions(xmlFlag(xml, "SleepSupported"), xmlFlag(xml, "SleepAllowed"),
+        return new com.clue.net.PowerActions(xmlFlag(xml, "SleepSupported"), xmlFlag(xml, "SleepAllowed"),
                 xmlFlag(xml, "SleepAvailable"), getXmlString(new StringReader(xml), "SleepToken", false));
     }
 

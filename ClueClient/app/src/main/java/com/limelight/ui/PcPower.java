@@ -3,25 +3,31 @@ package com.limelight.ui;
 import android.app.Activity;
 import android.widget.Toast;
 
+import com.clue.net.PcSleep;
+import com.clue.net.PowerActions;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.nvstream.http.ComputerDetails;
-import com.limelight.nvstream.http.HostHttpResponseException;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.utils.ServerHelper;
 
 import java.io.IOException;
 
 /**
- * CLUE: "Put PC to sleep" for any known PC (the PCs page), with the host's paired-client sleep
- * protocol (power-actions v1). Network work runs on its own thread; results come back on the UI
- * thread. The Library's own sleep button keeps its code in AppView.
+ * CLUE: "Put PC to sleep" with the host's paired-client sleep protocol (power-actions v1), for the
+ * PCs page and the Library's PC menu. {@link PcSleep} holds the flow; this class runs it on its own
+ * thread and brings the result back on the UI thread.
  */
 public final class PcPower {
     public interface Result {
         void done(boolean value);
+    }
+
+    /** The outcome as the toast text, and whether the host accepted. */
+    public interface Done {
+        void done(String message, boolean accepted);
     }
 
     private PcPower() {
@@ -41,7 +47,7 @@ public final class PcPower {
         new Thread(() -> {
             boolean permitted = false;
             try {
-                NvHTTP.PowerActions actions = connect(a, binder, d).getPowerActions();
+                PowerActions actions = connect(a, binder, d).getPowerActions();
                 permitted = actions != null && actions.permitted();
             } catch (Exception e) {
                 LimeLog.info("Power actions unavailable: " + e.getMessage());
@@ -61,53 +67,75 @@ public final class PcPower {
         if (binder == null) {
             return;
         }
-        new Thread(() -> {
-            String message;
-            boolean accepted = false;
-            try {
-                NvHTTP http = connect(a, binder, d);
-                NvHTTP.PowerActions actions = http.getPowerActions();
-                if (actions == null || !actions.permitted()) {
-                    message = a.getString(R.string.sleep_pc_not_allowed);
-                } else if (!actions.available || actions.sleepToken == null) {
-                    message = a.getString(R.string.sleep_pc_busy);
-                } else if (http.requestSleep(actions.sleepToken)) {
-                    accepted = true;
-                    message = a.getString(R.string.sleep_pc_accepted, d.name);
-                } else {
-                    message = a.getString(R.string.sleep_pc_failed, "not accepted");
-                }
-            } catch (HostHttpResponseException e) {
-                switch (e.getErrorCode()) {
-                    case 409:
-                    case 503:
-                        message = a.getString(R.string.sleep_pc_busy);
-                        break;
-                    case 401:
-                    case 403:
-                        message = a.getString(R.string.sleep_pc_not_allowed);
-                        break;
-                    case 501:
-                        message = a.getString(R.string.sleep_pc_unsupported);
-                        break;
-                    default:
-                        message = a.getString(R.string.sleep_pc_failed, e.getMessage());
-                        break;
-                }
-            } catch (Exception e) {
-                message = a.getString(R.string.sleep_pc_failed, e.getMessage());
+        sleep(a, binder, d, false, false, (message, accepted) -> {
+            if (a.isFinishing()) {
+                return;
             }
-            final String toast = message;
-            final boolean ok = accepted;
-            a.runOnUiThread(() -> {
-                if (a.isFinishing()) {
-                    return;
+            Toast.makeText(a, message, Toast.LENGTH_LONG).show();
+            if (result != null) {
+                result.done(accepted);
+            }
+        });
+    }
+
+    /**
+     * Runs {@link PcSleep#run} on a worker thread and hands {@code done} the toast text on the UI
+     * thread, even when the activity is finishing. A connection that fails (a null binder
+     * included) comes back as a failure message.
+     */
+    public static void sleep(final Activity a, final ComputerManagerService.ComputerManagerBinder binder,
+                             final ComputerDetails d, final boolean quitRunningApp, final boolean waitWhileBusy,
+                             final Done done) {
+        final String pcName = d.name;
+        new Thread(() -> {
+            PcSleep.Result r = PcSleep.run(new PcSleep.Host() {
+                private NvHTTP http;
+
+                private NvHTTP http() throws IOException {
+                    if (http == null) {
+                        http = connect(a, binder, d);
+                    }
+                    return http;
                 }
-                Toast.makeText(a, toast, Toast.LENGTH_LONG).show();
-                if (result != null) {
-                    result.done(ok);
+
+                @Override
+                public void quitApp() throws Exception {
+                    http().quitApp();
                 }
-            });
+
+                @Override
+                public PowerActions powerActions() throws Exception {
+                    return http().getPowerActions();
+                }
+
+                @Override
+                public boolean requestSleep(String token) throws Exception {
+                    return http().requestSleep(token);
+                }
+
+                @Override
+                public void pause(long ms) throws InterruptedException {
+                    Thread.sleep(ms);
+                }
+            }, quitRunningApp, waitWhileBusy);
+            final String message = message(a, r, pcName);
+            final boolean accepted = r.outcome == PcSleep.Outcome.ACCEPTED;
+            a.runOnUiThread(() -> done.done(message, accepted));
         }, "Clue sleep").start();
+    }
+
+    private static String message(Activity a, PcSleep.Result r, String pcName) {
+        switch (r.outcome) {
+            case ACCEPTED:
+                return a.getString(R.string.sleep_pc_accepted, pcName);
+            case NOT_ALLOWED:
+                return a.getString(R.string.sleep_pc_not_allowed);
+            case BUSY:
+                return a.getString(R.string.sleep_pc_busy);
+            case UNSUPPORTED:
+                return a.getString(R.string.sleep_pc_unsupported);
+            default:
+                return a.getString(R.string.sleep_pc_failed, r.error);
+        }
     }
 }
