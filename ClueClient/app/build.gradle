@@ -41,7 +41,7 @@ android {
     namespace 'com.limelight'
 
     defaultConfig {
-        minSdk 21
+        minSdk 26
         targetSdk 36
 
         // CLUE: from clueVersion in gradle.properties (see clueVersionCode above)
