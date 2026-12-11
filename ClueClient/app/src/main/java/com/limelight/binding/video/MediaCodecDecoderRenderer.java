@@ -118,12 +118,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     // CLUE: PTS of each dequeued output buffer, indexed by MediaCodec output index, so the
     // balanced pacer can attribute its release to the right traced frame without allocating.
     private final long[] cluePtsByOutputIndex = new long[64];
-    // CLUE: overlay statistics over the newest 2 s at 120 fps (computed once per overlay update)
-    private final com.clue.trace.TraceStats clueStats = new com.clue.trace.TraceStats(240);
+    // CLUE: the stats card lines from Clue's own per-frame trace (com.clue.trace)
+    private final com.clue.trace.TraceOverlayText clueTraceOverlay = new com.clue.trace.TraceOverlayText();
     // CLUE: the Clue presenter (com.clue.video), which releases each frame at decode-out against
     // Choreographer vsync timelines and sends Rubylight's phase lock reports
     private final com.clue.video.CluePresenter cluePresenter;
-    private final long[] clueWireScratch = new long[1024]; // CLUE: overlay input-to-wire window
     // CLUE: async MediaCodec mode (clue_async_decode, Clue presenter only). Codec callbacks run on
     // the Choreographer thread, which therefore also owns the output side of the codec; input
     // indices reach the submit thread through this ring.
@@ -1631,41 +1630,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 sb.append(context.getString(R.string.perf_overlay_dectime, decodeTimeMs));
 
                 // CLUE: latency and cadence from Clue's own per-frame trace
-                com.clue.trace.TraceSession clueSession = com.clue.trace.TraceSession.current();
-                if (clueSession != null) {
-                    clueStats.compute(clueSession.frames(), clueSession.input(),
-                            1_000_000_000L / Math.max(1, refreshRate));
-                    sb.append(String.format(java.util.Locale.US,
-                            "\nClue net+assembly %.1f/%.1f · decode %.1f/%.1f · to screen %.1f/%.1f ms (p50/p99)",
-                            clueStats.netP50(), clueStats.netP99(),
-                            clueStats.decodeP50(), clueStats.decodeP99(),
-                            clueStats.toPresentP50(), clueStats.toPresentP99()));
-                    sb.append(String.format(java.util.Locale.US,
-                            "\nRepeated %.1f%% · not presented %.1f%% · audio dropped %d",
-                            clueStats.repeatedPct(), clueStats.unpresentedPct(),
-                            clueSession.counters().audioPacketsDropped.get()));
-                    long clueAudioUs = clueSession.counters().audioOutputLatencyUs();
-                    if (clueAudioUs >= 0) {
-                        sb.append(String.format(java.util.Locale.US, " · audio %.1f ms, %d dropouts",
-                                clueAudioUs / 1000.0, clueSession.counters().audioUnderruns.get()));
-                    }
-                    sb.append(String.format(java.util.Locale.US,
-                            "\nInput→send %.2f/%.2f ms (p50/p99)",
-                            clueStats.inputSendP50(), clueStats.inputSendP99()));
-                    clueSession.drainInputWire();
-                    int wireN = clueSession.recentInputWireNs(0, clueWireScratch);
-                    if (wireN > 0) {
-                        java.util.Arrays.sort(clueWireScratch, 0, wireN);
-                        sb.append(String.format(java.util.Locale.US,
-                                "\nQueued→air %.2f/%.2f ms (p50/p99, %d packets)",
-                                clueWireScratch[wireN / 2] / 1e6,
-                                clueWireScratch[Math.min(wireN - 1, (int) (wireN * 0.99))] / 1e6, wireN));
-                    }
-                    if (clueMode()) {
-                        sb.append(String.format(java.util.Locale.US,
-                                "\nClue presenter: margin %.2f ms · remaps %d",
-                                cluePresenter.marginNs() / 1e6, cluePresenter.remaps()));
-                    }
+                if (clueTraceOverlay.append(sb, refreshRate) && clueMode()) {
+                    cluePresenter.appendOverlayLine(sb);
                 }
 
                 perfListener.onPerfUpdate(sb.toString());
