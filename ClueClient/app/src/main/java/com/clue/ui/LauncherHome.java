@@ -401,6 +401,7 @@ public final class LauncherHome {
         s.track = new LinearLayout(c);
         s.track.setOrientation(LinearLayout.HORIZONTAL);
         s.track.setClipChildren(false);
+        s.track.setClipToPadding(false); // the first tile grows 4% on focus, past the 44dp padding
         s.track.setPadding(dp(44), dp(10), dp(44), dp("modes".equals(id) ? 22 : 14));
         s.row.addView(s.track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         s.view.addView(s.row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -692,8 +693,8 @@ public final class LauncherHome {
             }
         });
         heroArt = addArt(thumb, it, true);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(104), dp(156));
-        tlp.topMargin = dp(8);
+        // 2:3, from the top of the chips to the bottom of the buttons (26 + 8 + 52 + 22 + 14 + 58)
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(120), dp(180));
         heroBody.addView(thumb, tlp);
 
         LinearLayout text = new LinearLayout(c);
