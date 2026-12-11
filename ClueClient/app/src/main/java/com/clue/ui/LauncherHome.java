@@ -223,8 +223,16 @@ public final class LauncherHome {
         shelvesView = new HomeViews.FadeFrame(c, dp(8), dp(56));
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         slp.topMargin = dp(278);
+        slp.bottomMargin = dp(60); // the shelves fade out above the button legend (16 + 40 dp)
         homePage.addView(shelvesView, slp);
-        shelvesTrack = new LinearLayout(c);
+        shelvesTrack = new LinearLayout(c) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                // Its full height, not what fits on screen: the shelves slide up as focus moves down
+                // and the frame around clips and fades the bottom edge
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            }
+        };
         shelvesTrack.setOrientation(LinearLayout.VERTICAL);
         shelvesTrack.setClipChildren(false);
         shelvesTrack.setPadding(0, 0, 0, dp(150)); // room for the last shelf to snap under the hero

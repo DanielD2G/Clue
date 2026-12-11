@@ -758,6 +758,63 @@ public class NvHTTP {
         return xmlFlag(xml, "SleepAccepted");
     }
 
+    /**
+     * CLUE: when each app was last played, from Rubylight's native API for paired clients
+     * (GET /api/native/v1/library, the same HTTPS port and paired certificate). Keyed by the
+     * app's UUID in lower case, in milliseconds since the epoch; only apps the host's stores
+     * say were played. Null when the host has no native API (ClueHost and stock hosts).
+     */
+    public java.util.Map<String, Long> getLastPlayed() throws IOException {
+        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("api/native/v1/library")
+                .addQueryParameter("uniqueid", uniqueId)
+                .addQueryParameter("uuid", UUID.randomUUID().toString())
+                .build();
+        String json;
+        try (Response response = performAndroidTlsHack(httpClientLongConnectTimeout)
+                .newCall(new Request.Builder().url(url).get().build()).execute()) {
+            ResponseBody body = response.body();
+            if (!response.isSuccessful() || body == null) {
+                LimeLog.info("Native library: HTTP " + response.code());
+                return null;
+            }
+            json = body.string();
+        }
+        return parseLastPlayed(json);
+    }
+
+    /** CLUE: the "last_played" times of a native library response, see {@link #getLastPlayed()}. */
+    static java.util.Map<String, Long> parseLastPlayed(String json) {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        try {
+            com.google.gson.JsonElement root = com.google.gson.JsonParser.parseString(json);
+            com.google.gson.JsonElement games = root.isJsonObject() ? root.getAsJsonObject().get("games") : null;
+            if (games == null || !games.isJsonArray()) {
+                return null;
+            }
+            for (com.google.gson.JsonElement g : games.getAsJsonArray()) {
+                if (!g.isJsonObject()) {
+                    continue;
+                }
+                com.google.gson.JsonObject game = g.getAsJsonObject();
+                com.google.gson.JsonElement id = game.get("install_id");
+                com.google.gson.JsonElement when = game.get("last_played");
+                // Seconds since the epoch; 0 means never played, absent or malformed means unknown
+                if (id == null || !id.isJsonPrimitive() || when == null || !when.isJsonPrimitive()
+                        || !when.getAsJsonPrimitive().isNumber()) {
+                    continue;
+                }
+                long seconds = when.getAsLong();
+                String uuid = id.getAsString();
+                if (seconds > 0 && !uuid.isEmpty()) {
+                    out.put(uuid.toLowerCase(java.util.Locale.ROOT), seconds * 1000L);
+                }
+            }
+        } catch (RuntimeException e) {
+            return null;
+        }
+        return out;
+    }
+
     public String getAppListRaw() throws IOException {
         return openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), "applist");
     }

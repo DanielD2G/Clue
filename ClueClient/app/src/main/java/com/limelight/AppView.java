@@ -236,7 +236,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
                 if (details.state == ComputerDetails.State.ONLINE) {
                     seenOnline = true; // CLUE
-                    AppView.this.runOnUiThread(() -> setPcAsleep(false));
+                    AppView.this.runOnUiThread(() -> {
+                        setPcAsleep(false);
+                        refreshHostPlayed(); // the host is reachable now
+                    });
                 }
 
                 // Close immediately if the PC is no longer paired
@@ -423,6 +426,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         inForeground = true;
         startComputerUpdates();
         refreshSleepAction(); // CLUE
+        refreshHostPlayed(); // CLUE
     }
 
     @Override
@@ -741,7 +745,46 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }).start();
     }
 
-    // CLUE: the launch mode a host app ID is: a ClueHost mode ID, or the app this host marked as one by UUID
+    // CLUE: when the host's own stores say each game was last played (Rubylight's native library),
+    // so Continue also lists games started on the PC or from another client
+    private java.util.Map<String, Long> hostPlayed = java.util.Collections.emptyMap();
+    private long hostPlayedAt;
+
+    private void refreshHostPlayed() {
+        if (computer == null || managerBinder == null || home == null) {
+            return;
+        }
+        // The host caches its launcher scan for minutes; the app list arrives far more often
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (hostPlayedAt != 0 && now - hostPlayedAt < 30_000) {
+            return;
+        }
+        hostPlayedAt = now;
+        new Thread(() -> {
+            java.util.Map<String, Long> played = null;
+            try {
+                played = newHostConnection().getLastPlayed();
+            } catch (Exception e) {
+                // Not reachable yet: the next app list tries again
+                LimeLog.info("Host play history unavailable: " + e.getMessage());
+                runOnUiThread(() -> hostPlayedAt = 0);
+                return;
+            }
+            if (played == null) {
+                return;
+            }
+            LimeLog.info("Host play history: " + played.size() + " played games");
+            final java.util.Map<String, Long> result = played;
+            runOnUiThread(() -> {
+                if (!result.equals(hostPlayed)) {
+                    hostPlayed = result;
+                    refreshHome();
+                }
+            });
+        }).start();
+    }
+
+    // CLUE: the launch mode a host app ID is:a ClueHost mode ID, or the app this host marked as one by UUID
     private int modeOfAppId(int appId) {
         if (LaunchModes.isModeId(appId)) {
             return appId;
@@ -1095,23 +1138,23 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         app.app.getAppId(), app, app.app.getAppName());
                 it.running = app.isRunning;
                 it.hidden = app.isHidden;
+                // The later of this client's history and the host's stores
                 Long when = played.get(it.key());
-                it.lastPlayed = when != null ? when : 0;
+                Long onHost = hostPlayed.get(app.app.getUuid().toLowerCase(java.util.Locale.ROOT));
+                it.lastPlayed = Math.max(when != null ? when : 0, onHost != null ? onHost : 0);
                 library.add(it);
             }
         }
-        // Continue: what was played from this client, newest first (games and apps only)
+        // Continue: the games played last, here or on the host, newest first (no modes, no hidden games)
         List<com.clue.ui.LauncherHome.Item> recent = new ArrayList<>();
-        for (String key : played.keySet()) {
-            for (com.clue.ui.LauncherHome.Item it : library) {
-                if (it.key().equals(key)) {
-                    recent.add(it);
-                    break;
-                }
+        for (com.clue.ui.LauncherHome.Item it : library) {
+            if (it.lastPlayed > 0 && !it.hidden) {
+                recent.add(it);
             }
-            if (recent.size() >= RECENT_MAX) {
-                break;
-            }
+        }
+        java.util.Collections.sort(recent, (a, b) -> Long.compare(b.lastPlayed, a.lastPlayed));
+        if (recent.size() > RECENT_MAX) {
+            recent = new ArrayList<>(recent.subList(0, RECENT_MAX));
         }
         home.setItems(modes, recent, library, favourites());
     }
