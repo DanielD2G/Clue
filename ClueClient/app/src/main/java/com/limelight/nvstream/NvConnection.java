@@ -292,14 +292,7 @@ public class NvConnection {
             context.connListener.displayMessage("Your streaming device must support HEVC or AV1 to stream at resolutions above 4K.");
             return false;
         }
-        else if (context.streamConfig.getHeight() >= 2160 && !h.supports4K(serverInfo)) {
-            // Client wants 4K but the server can't do it
-            context.connListener.displayTransientMessage("You must update GeForce Experience to stream in 4K. The stream will be 1080p.");
-            
-            // Lower resolution to 1080p
-            context.negotiatedWidth = 1920;
-            context.negotiatedHeight = 1080;
-        }
+        // CLUE: upstream then dropped 4K to 1080p on GFE 2.x hosts (no GfeVersion 3.x)
         else {
             // Take what the client wanted
             context.negotiatedWidth = context.streamConfig.getWidth();

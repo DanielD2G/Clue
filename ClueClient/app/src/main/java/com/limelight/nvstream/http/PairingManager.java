@@ -183,18 +183,10 @@ public class PairingManager {
     }
     
     public PairState pair(String serverInfo, String pin) throws IOException, XmlPullParserException {
-        PairingHashAlgorithm hashAlgo;
-
         int serverMajorVersion = http.getServerMajorVersion(serverInfo);
         LimeLog.info("Pairing with server generation: "+serverMajorVersion);
-        if (serverMajorVersion >= 7) {
-            // Gen 7+ uses SHA-256 hashing
-            hashAlgo = new Sha256PairingHash();
-        }
-        else {
-            // Prior to Gen 7, SHA-1 is used
-            hashAlgo = new Sha1PairingHash();
-        }
+        // CLUE: upstream used SHA-1 for GFE hosts before generation 7; ClueHost and Rubylight report 7
+        PairingHashAlgorithm hashAlgo = new Sha256PairingHash();
         
         // Generate a salt for hashing the PIN
         byte[] salt = generateRandomBytes(16);
@@ -296,23 +288,6 @@ public class PairingManager {
     private interface PairingHashAlgorithm {
         int getHashLength();
         byte[] hashData(byte[] data);
-    }
-    
-    private static class Sha1PairingHash implements PairingHashAlgorithm {
-        public int getHashLength() {
-            return 20;
-        }
-        
-        public byte[] hashData(byte[] data) {
-            try {
-                MessageDigest md = MessageDigest.getInstance("SHA-1");
-                return md.digest(data);
-            }
-            catch (NoSuchAlgorithmException e) {
-                e.printStackTrace();
-                throw new RuntimeException(e);
-            }
-        }
     }
     
     private static class Sha256PairingHash implements PairingHashAlgorithm {

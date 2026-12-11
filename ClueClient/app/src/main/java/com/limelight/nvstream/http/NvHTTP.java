@@ -330,12 +330,7 @@ public class NvHTTP {
         int statusCode = (int)Long.parseLong(xpp.getAttributeValue(XmlPullParser.NO_NAMESPACE, "status_code"));
         if (statusCode != 200) {
             String statusMsg = xpp.getAttributeValue(XmlPullParser.NO_NAMESPACE, "status_message");
-            if (statusCode == -1 && "Invalid".equals(statusMsg)) {
-                // Special case handling an audio capture error which GFE doesn't
-                // provide any useful status message for.
-                statusCode = 418;
-                statusMsg = "Missing audio capture device. Reinstall GeForce Experience.";
-            }
+            // CLUE: upstream turned GFE's -1 "Invalid" status into a missing audio device message
             throw new HostHttpResponseException(statusCode, statusMsg);
         }
     }
@@ -542,26 +537,6 @@ public class NvHTTP {
         return NvHTTP.getXmlString(serverInfo, "PairStatus", true).equals("1") ?
                 PairState.PAIRED : PairState.NOT_PAIRED;
     }
-    
-    public long getMaxLumaPixelsH264(String serverInfo) throws XmlPullParserException, IOException {
-        // MaxLumaPixelsH264 wasn't present on old GFE versions
-        String str = getXmlString(serverInfo, "MaxLumaPixelsH264", false);
-        if (str != null) {
-            return Long.parseLong(str);
-        } else {
-            return 0;
-        }
-    }
-    
-    public long getMaxLumaPixelsHEVC(String serverInfo) throws XmlPullParserException, IOException {
-        // MaxLumaPixelsHEVC wasn't present on old GFE versions
-        String str = getXmlString(serverInfo, "MaxLumaPixelsHEVC", false);
-        if (str != null) {
-            return Long.parseLong(str);
-        } else {
-            return 0;
-        }
-    }
 
     // Possible meaning of bits
     // Bit 0: H.264 Baseline
@@ -586,24 +561,9 @@ public class NvHTTP {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
     }
 
-    public String getGpuType(String serverInfo) throws XmlPullParserException, IOException {
-        // ServerCodecModeSupport wasn't present on old GFE versions
-        return getXmlString(serverInfo, "gputype", false);
-    }
-
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "GfeVersion", false);
-    }
-    
-    public boolean supports4K(String serverInfo) throws XmlPullParserException, IOException {
-        // Only allow 4K on GFE 3.x. GfeVersion wasn't present on very old versions of GFE.
-        String gfeVersionStr = getXmlString(serverInfo, "GfeVersion", false);
-        if (gfeVersionStr == null || gfeVersionStr.startsWith("2.")) {
-            return false;
-        }
-
-        return true;
     }
 
     public int getCurrentGame(String serverInfo) throws IOException, XmlPullParserException {
@@ -645,28 +605,10 @@ public class NvHTTP {
     }
 
     /**
-     * Get an app by ID
-     * @param appId The ID of the app
-     * @see #getAppByName(String) for alternative.
-     * @return app details, or null if no app with that ID exists
-     */
-    public NvApp getAppById(int appId) throws IOException, XmlPullParserException {
-        LinkedList<NvApp> appList = getAppList();
-        for (NvApp appFromList : appList) {
-            if (appFromList.getAppId() == appId) {
-                return appFromList;
-            }
-        }
-        return null;
-    }
-
-    /**
      * Get an app by name
      * NOTE: It is perfectly valid for multiple apps to have the same name,
      * this function will only return the first one it finds.
-     * Consider using getAppById instead.
      * @param appName The name of the app
-     * @see #getAppById(int) for alternative.
      * @return app details, or null if no app with that name exists
      */
     public NvApp getAppByName(String appName) throws IOException, XmlPullParserException {
