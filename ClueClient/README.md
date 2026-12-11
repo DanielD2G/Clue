@@ -1,12 +1,12 @@
 # ClueClient
 
-This folder is the source of **Clue**, the Android client. Start at the [main README](../README.md) for what Clue is, how to install it and how to pair it with [ClueHost](https://github.com/DanielD2G/ClueHost).
+This folder is the source of **Clue**, the Android client. Start at the [main README](../README.md) for what Clue is, how to install it and how to pair it with [Rubylight](https://github.com/RamazanKara/Rubylight) or [ClueHost](https://github.com/DanielD2G/ClueHost).
 
 | | |
 |---|---|
 | Build | [Build from source](../README.md#build-from-source) · [`docs/BUILD.md`](docs/BUILD.md) |
 | User docs | [Setup guide](../docs/setup.md) · [Troubleshooting](../docs/troubleshooting.md) · [Privacy policy](../docs/privacy.md) |
-| Development | [`AGENTS.md`](AGENTS.md) (fork rules) · [`docs/measurements/`](docs/measurements/README.md) (latency protocol and runs) |
+| Development | [`AGENTS.md`](AGENTS.md) (fork rules) · [Architecture](../docs/architecture.md) · [`docs/measurements/`](docs/measurements/README.md) (latency protocol and runs) |
 
 ## Based on Moonlight
 

@@ -4,16 +4,16 @@ No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is
 
 ## Fixed conditions
 
-- **Host:** Vibepollo 2.0.x in **Desktop** mode, with `capture = ddx` (with WGC, Vibepollo 2.0.1 delivered about 33 fps). Note the active encoder preset in every measurement. The client requests 2560×1600 at 120 fps and 80 Mbps HEVC.
+- **Host:** the host in **Desktop** mode, at the same version for every run of a comparison. Note the host, its version and its encoder preset in every measurement. The first runs, in October 2026, used Vibepollo 2.0.x with `capture = ddx` (with WGC, Vibepollo 2.0.1 delivered about 33 fps), and the client requested 2560×1600 at 120 fps and 80 Mbps HEVC.
 - **Content:** the same full-screen motion page in every run (TestUFO or a synthetic page with a frame counter), with no other windows on top.
 - **Network:** the usual Wi-Fi. No other downloads or streams are used during the runs.
-- **Tablet:** the screen stays on for the whole run (developer options → "Mantener la pantalla activa" ("Stay awake")).
+- **Tablet:** the screen stays on for the whole run (the developer option "Stay awake").
   - On a wall charger and with the battery above 30 %. The continuous stream draws more than the PC's USB port charges: on 2026-10-19 the tablet shut down on battery in the middle of a run (`sys.boot.reason = shutdown,battery`). With low battery HyperOS can also throttle performance.
 
 ## Flow
 
 1. **Filter on the PC.** Every presenter idea is first tested with `tools/presenter-sim.sh` on a recorded session. It runs the real policy against a SurfaceFlinger model, in seconds. Only the winning variant reaches the tablet.
-2. **Validate on the tablet.** Use `tools/measure.sh <mode> [seconds]`: one pass gives real cadence, real queue → present, output → release wait and output → screen.
+2. **Validate on the tablet.** Use `tools/measure.sh <mode> [seconds]`: one pass gives real cadence, real queue to present, output to release wait and output to screen.
 3. **Repeat the reference only if conditions change.** Balanced is measured again only if the host, the network or the content changes. Otherwise, the last recorded measurement stands.
 
 ## Runs
@@ -27,13 +27,13 @@ No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is
 
 | Tool | What it measures |
 |---|---|
-| `tools/measure.sh <mode> [s] [label]` | A complete run in the requested pacing mode (`clue`, `balanced`, …). With `CLUE_APP` it starts that app through the trampoline. It ends the stream with Quick Menu → Disconnect. Appends a line to `../traces/measure-results.txt` |
+| `tools/measure.sh <mode> [s] [label]` | A complete run in the requested pacing mode (`clue`, `balanced`, …). With `CLUE_APP` it starts that app through the trampoline. It ends the stream with Quick Menu, then Disconnect. Appends a line to `../traces/measure-results.txt` |
 | `tools/presenter-sim.sh <session> [latch ms]` | Replays a recorded session (`presenter.csv` + `vsync.csv`) with the presenter policy and a SurfaceFlinger model. `-Dskip=k` simulates a game that skips 1 out of every k frames |
 | `tools/clue-launch-desktop.sh` | Opens Clue and starts or resumes "Desktop". With `CLUE_PACING=<mode>` it picks the pacing mode first |
 | `tools/clue-launch-app.sh [app] [pc]` | Starts a host app through `ShortcutTrampoline`, without touching the UI. With `CLUE_FPS`, `CLUE_BITRATE_KBPS`, `CLUE_VIDEO_FORMAT` and `CLUE_PACING` it sets the stream first, and confirms the "quit running app" dialog |
-| `tools/sweep.sh <s> "<format> <kbps> [fps]" …` | Codec × bitrate × fps sweep. Per run: SF cadence, queue → present, TraceAnalyze, host latency and what Vibepollo logged **during that run** (if there are no new lines, it marks it `DOUBTFUL`). Results in `../traces/sweep-results.txt` |
+| `tools/sweep.sh <s> "<format> <kbps> [fps]" …` | Codec × bitrate × fps sweep. Per run: SF cadence, queue to present, TraceAnalyze, host latency and what the host logged **during that run** (if there are no new lines, it marks it `DOUBTFUL`). Results in `../traces/sweep-results.txt` |
 | `tools/cadence.sh 120 [package] [vsync_ms]` | **Real** presentation cadence according to SurfaceFlinger: % of intervals of 1, 2, 3 and 4+ vsyncs. Works for any client (`com.clue.client`, `com.limelight.noir`, …) |
-| Clue overlay | Live p50/p99 latencies: network, decode, to screen and input→send |
+| Clue overlay | Live p50/p99 latencies: network, decode, to screen and input to send |
 | `tools/pull-traces.sh` | Pulls the Clue session traces to the PC (folder `../traces`) |
 | `java tools/TraceAnalyze.java <folder>` | Per-stage breakdown (n, p50, p95, p99, max) of a session. Negative deltas are reported separately |
 
@@ -56,5 +56,5 @@ adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <mod
 - The upstream overlay's "decode time" is not a reliable metric. Use the Clue lines.
 - Events injected with `adb input` are no good for measuring input latency: their event time is set by the shell before injecting them.
 - The vsync is not fixed. `measure.sh`, `sweep.sh` and `cadence.sh` read it from `dumpsys display` (`mActiveRenderFrameRate`), and `TraceAnalyze` takes it from `vsync.csv`. It can be forced with `CLUE_VSYNC_MS` or `--vsync-ms`.
-- "complete->screen(sched.)" uses the scheduled instant, which the presenter sets half a period before the expected vsync. When comparing different refresh rates, add half a period or use SurfaceFlinger's queue → present (see [2026-11-08-tb323fu-165hz.md](2026-11-08-tb323fu-165hz.md)).
+- "complete->screen(sched.)" uses the scheduled instant, which the presenter sets half a period before the expected vsync. When comparing different refresh rates, add half a period or use SurfaceFlinger's queue to present (see [2026-11-08-tb323fu-165hz.md](2026-11-08-tb323fu-165hz.md)).
 - On Windows, `TaskStop` on a measurement script running in the background can leave the child `bash` alive, and it keeps launching streams. Run the sweeps in the foreground, or check afterwards that no process is left (`Get-CimInstance Win32_Process | ? CommandLine -match 'sweep|measure'`).

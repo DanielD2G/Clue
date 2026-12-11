@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. Check the [troubleshooting guide](https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md) first: it covers pairing, discovery and most stutter causes.
-        Clue only supports [ClueHost](https://github.com/DanielD2G/ClueHost). Problems on the PC side (capture, encoding, the host app) belong in ClueHost's issues.
+        Clue supports [Rubylight](https://github.com/RamazanKara/Rubylight) and [ClueHost](https://github.com/DanielD2G/ClueHost). Problems on the PC side (capture, encoding, the host app) belong in that host's issues.
   - type: textarea
     id: what-happened
     attributes:
@@ -39,16 +39,16 @@ body:
   - type: input
     id: host
     attributes:
-      label: ClueHost version and GPU
-      placeholder: ClueHost 0.1.0, RTX 5080
+      label: Host, its version, and GPU
+      placeholder: Rubylight 7.8.6, RTX 5080
     validations:
       required: true
   - type: textarea
     id: stream-settings
     attributes:
       label: Stream settings and network
-      description: Resolution, frame rate, bitrate, codec and frame pacing; Wi-Fi band and channel width, or Ethernet.
-      placeholder: 2560x1600, 120 fps, 80 Mbps, HEVC, Clue adaptive; Wi-Fi 6 5 GHz 160 MHz
+      description: Resolution, frame rate, bitrate and codec; Wi-Fi band and channel width, or Ethernet.
+      placeholder: 3040x1904, 165 fps, 80 Mbps, HEVC; Wi-Fi 6 5 GHz 160 MHz
   - type: textarea
     id: logs
     attributes:

@@ -52,7 +52,7 @@ To build and install the release on the connected device:
 tools/build-install.sh release
 ```
 
-On HyperOS (Xiaomi/POCO) you have to turn on "Instalar vía USB" ("Install via USB") in the developer options. Also, the first time you have to accept the install prompt on the tablet; if that option is not turned on, the install fails with `INSTALL_FAILED_USER_RESTRICTED`.
+On HyperOS (Xiaomi and POCO) you have to turn on "Install via USB" in the developer options. Also, the first time you have to accept the install prompt on the tablet; if that option is not turned on, the install fails with `INSTALL_FAILED_USER_RESTRICTED`.
 
 ## Variants: standard and "game"
 
@@ -65,7 +65,7 @@ Both have the same `applicationId`: if they are signed with the same key, one in
 
 The version lives in a single place: `clueVersion` in `ClueClient/gradle.properties` (currently `0.1.0`).
 
-- `versionName` is `clueVersion` as is, and "About Clue" (Settings → Clue) shows it.
+- `versionName` is `clueVersion` as is, and "About Clue" (Settings, then Clue) shows it.
 - `versionCode` is computed in `app/build.gradle` as `MAJOR*1000000 + MINOR*10000 + PATCH*100 + N`, where `N` is the release candidate number (`-rc.N`, from 1 to 98) or 99 for the final version. For example, `0.1.0-rc.1` gives 10001 and `0.1.0` gives 10099. Each version installs on top of the previous one. Builds before 0.1.0 had `versionCode` 1.
 - For a release candidate the file is not touched: CI passes `-PclueVersion=0.1.0-rc.1`.
 
@@ -89,7 +89,7 @@ The version lives in a single place: `clueVersion` in `ClueClient/gradle.propert
 
 The tag version has to match `clueVersion` (without the `-rc.N`); otherwise the workflow fails. If it is run again for a version that is still a draft, it replaces that draft; if it is already published, it fails.
 
-**Signing.** For the CI APKs to install on top of an existing install, the repo needs four secrets (Settings → Secrets and variables → Actions). They have been set since November 2026. If they ever had to be set again, the repo owner does it, with the same key as always:
+**Signing.** For the CI APKs to install on top of an existing install, the repo needs four secrets (Settings, then Secrets and variables, then Actions). They have been set since November 2026. If they ever had to be set again, the repo owner does it, with the same key as always:
 
 ```bash
 base64 -w0 ClueClient/clue-release.jks | gh secret set CLUE_KEYSTORE_BASE64 -R DanielD2G/Clue
