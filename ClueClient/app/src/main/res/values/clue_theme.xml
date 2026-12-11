@@ -42,10 +42,6 @@
     </style>
 
     <!-- CLUE: side panels (in-stream quick menu) slide in from the right -->
-    <style name="CluePanel.Animation" parent="@android:style/Animation.Dialog">
-        <item name="android:windowEnterAnimation">@anim/clue_panel_enter</item>
-        <item name="android:windowExitAnimation">@anim/clue_panel_exit</item>
-    </style>
 
     <style name="ClueDialog.Title">
         <item name="android:textAppearance">@style/ClueDialog.TitleText</item>

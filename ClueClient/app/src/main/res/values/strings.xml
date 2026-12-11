@@ -281,16 +281,10 @@
     <string name="analogscroll_left">Left analog stick</string>
 
     <!-- CLUE: game menu, strings from Artemis -->
-    <string name="quick_menu_title">Quick Menu</string>
-    <string name="game_menu_toggle_keyboard">Show soft keyboard</string>
-    <string name="game_menu_toggle_hud">Toggle Performance Overlay</string>
-    <string name="game_menu_toggle_virtual_model">Toggle On-screen controller</string>
     <string name="game_menu_toggle_mouse_on">Enable Controller Mouse Emulation</string>
     <string name="game_menu_toggle_mouse_off">Disable Controller Mouse Emulation</string>
     <string name="game_menu_disconnect">Disconnect</string>
     <string name="game_menu_cancel">Cancel</string>
-    <string name="game_menu_task_manager">Open Task Manager</string>
-    <string name="game_menu_send_keys">Send special keys</string>
     <string name="game_menu_send_keys_esc">ESC</string>
     <string name="game_menu_send_keys_f11">F11</string>
     <string name="game_menu_send_keys_alt_f4">Alt + F4</string>
@@ -307,12 +301,7 @@
     <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl+Alt+Shift+F12 (Switch Monitor)</string>
     <string name="game_dialog_title_quit_confirm">Really want to quit?</string>
     <string name="game_dialog_message_quit_confirm">Please make sure you have no unsaved progress. Quitting the session will terminate your current running application.</string>
-    <string name="game_menu_quit_session">Quit Session</string>
     <string name="game_menu_server_cmd">Server Commands</string>
-    <string name="game_menu_fetch_clipboard">Fetch Clipboard</string>
-    <string name="game_menu_upload_clipboard">Upload Clipboard</string>
-    <string name="game_dialog_title_server_cmd_empty">No Server Commands</string>
-    <string name="game_dialog_message_server_cmd_empty">Make sure ClueHost has granted this client the \"Server Command\" permission.</string>
     <string name="clipboard_sync_unsupported">This host does not support clipboard sync. Update ClueHost to the latest version.</string>
     <string name="send_clipboard_failed">Failed to send clipboard: </string>
     <string name="get_clipboard_failed">Failed to get clipboard: </string>
@@ -342,19 +331,6 @@
     <string name="game_menu_server_cmd_failed">The host could not take the server command</string>
 
     <!-- CLUE: DroidDeck settings screen (tabs, search, row buttons) -->
-    <string name="clue_set_tab_video_audio">Video &amp; Audio</string>
-    <string name="clue_set_tab_controller">Controller</string>
-    <string name="clue_set_tab_input">Input</string>
-    <string name="clue_set_tab_host">Host</string>
-    <string name="clue_set_tab_interface">Interface</string>
-    <string name="clue_set_tab_advanced">Advanced</string>
-    <string name="clue_set_tab_clue">Clue</string>
-    <string name="clue_set_search_hint">Search settings</string>
-    <string name="clue_set_close_search">Close search</string>
-    <string name="clue_set_no_results">No settings match “%1$s”</string>
-    <string name="clue_set_open">Open</string>
-    <string name="clue_set_reset">Reset</string>
-    <string name="clue_set_import">Import</string>
 
     <!-- CLUE: console-style launcher -->
     <string name="launcher_tab_library">Library</string>
@@ -366,8 +342,6 @@
     <string name="launcher_host_choose">Choose host</string>
     <string name="launcher_host_picker">Host</string>
     <string name="launcher_home_choose">Choose a host at the top right to see its games</string>
-    <string name="launcher_hint_launch">Launch</string>
-    <string name="launcher_hint_resume">Resume</string>
     <string name="launcher_hint_options">Options</string>
     <string name="launcher_hint_back">Back</string>
     <string name="launcher_chip_running">Running</string>
@@ -389,9 +363,7 @@
     <string name="sleep_pc_failed">Could not put the PC to sleep: %1$s</string>
     <string name="launcher_chip_unpaired">Not paired</string>
     <string name="launcher_chip_checking">Checking…</string>
-    <string name="launcher_chip_hidden">Hidden</string>
     <string name="launcher_searching">Searching for PCs on your network…</string>
-    <string name="launcher_no_games">No games on this PC</string>
     <string name="launcher_no_results">No results for “%1$s”</string>
     <string name="launcher_filter">“%1$s”</string>
     <string name="launcher_search_hint">Game name</string>
@@ -415,47 +387,15 @@
     <string name="clue_mode_mirror_line">Shows your monitor as it is</string>
     <string name="clue_mode_xbox">Xbox mode</string>
     <string name="clue_mode_xbox_line">Your PC as a console, with Windows in Xbox mode</string>
-    <string name="clue_modes_line">Choose a mode, or pick an app below</string>
-    <string name="clue_mode_running">%1$s is running</string>
 
     <!-- CLUE: DroidDeck-style quick menu and connecting screen -->
-    <string name="clue_qm_end_session">End session</string>
-    <string name="clue_qm_keys_summary">Shortcuts sent to the PC</string>
-    <string name="clue_qm_server_summary">Commands set up on the host</string>
-    <plurals name="clue_qm_keys_count">
-        <item quantity="one">%d key</item>
-        <item quantity="other">%d keys</item>
-    </plurals>
     <!-- CLUE: quick menu tabs and cards -->
-    <string name="clue_qm_stop_title">Stop session?</string>
-    <string name="clue_qm_more">More</string>
     <string name="clue_qm_prev_tab">Previous tab</string>
     <string name="clue_qm_next_tab">Next tab</string>
     <string name="clue_qm_tab_input">Input</string>
-    <string name="clue_qm_tab_performance">Performance</string>
-    <string name="clue_qm_tab_keys">Keyboard and keys</string>
-    <string name="clue_qm_tab_clipboard">Clipboard</string>
-    <string name="clue_qm_card_touch">Touchscreen</string>
-    <string name="clue_qm_card_controller">Controller</string>
-    <string name="clue_qm_chip_no_controller">no controller</string>
-    <string name="clue_qm_controller_summary">Options for this controller</string>
-    <string name="clue_qm_controller_none">Open the menu from a controller for its options</string>
-    <string name="clue_qm_card_onscreen">On-screen controls</string>
-    <string name="clue_qm_card_overlay">Performance overlay</string>
-    <string name="clue_qm_overlay_off">Off</string>
-    <string name="clue_qm_overlay_meter">Frame meter</string>
-    <string name="clue_qm_overlay_stats">Frame meter · Detailed stats</string>
-    <string name="clue_qm_card_keyboard">Keyboard</string>
-    <string name="clue_qm_keyboard_summary">Soft keyboard · On-screen keyboard</string>
-    <string name="clue_qm_card_clipboard">Clipboard</string>
-    <string name="clue_qm_clipboard_summary">Send or fetch text from the PC</string>
-    <string name="clue_qm_server_none">No commands set up on the host</string>
-    <string name="clue_qm_pc_keyboard">PC keyboard</string>
     <string name="clue_qm_mouse_mode">Mouse mode</string>
-    <string name="clue_qm_state">%1$s · %2$s</string>
     <string name="clue_qm_on">On</string>
     <string name="clue_qm_off">Off</string>
-    <string name="clue_qm_onscreen_controller">On-screen controller</string>
     <string name="clue_connect_title">Connecting to %1$s</string>
     <!-- CLUE: automatic reconnect -->
     <string name="clue_reconnect_title">Reconnecting to %1$s</string>

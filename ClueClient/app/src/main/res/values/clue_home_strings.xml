@@ -58,5 +58,4 @@
     <string name="clue_pc_online_other">Online · press A to switch</string>
     <string name="clue_pc_not_paired">Not paired · press A to pair</string>
     <string name="clue_manage_pcs">Manage PCs</string>
-    <string name="clue_add_pc">Add a PC</string>
 </resources>
