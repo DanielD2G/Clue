@@ -163,6 +163,7 @@ The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM 
 | [Troubleshooting](docs/troubleshooting.md) | Discovery, pairing, firewall ports, stutter, refresh-rate caps, bug reports |
 | [Privacy policy](docs/privacy.md) | What Clue keeps on the device and what it sends over the network |
 | [Measurements](ClueClient/docs/measurements/README.md) | Latency and cadence protocol, tools and every recorded run |
+| [Architecture](docs/architecture.md) | Packages and what each does, the stream path, how host extensions are gated |
 | [Fork rules](ClueClient/AGENTS.md) | The principles every change follows |
 
 ## Credits
