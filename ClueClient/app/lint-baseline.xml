@@ -8,7 +8,7 @@
         errorLine2="                                                                                                               ~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="2783"
+            line="2757"
             column="112"/>
     </issue>
 
@@ -690,7 +690,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="687"
+            line="696"
             column="5"/>
     </issue>
 
@@ -701,7 +701,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="788"
+            line="797"
             column="5"/>
     </issue>
 
@@ -712,7 +712,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="1062"
+            line="1071"
             column="5"/>
     </issue>
 
@@ -1133,12 +1133,12 @@
     <issue
         id="ObsoleteSdkInt"
         message="Unnecessary; `SDK_INT` is never &lt; 26"
-        errorLine1="        if (presses &lt;= 0 || Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N) {"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="144"
-            column="29"/>
+            line="140"
+            column="13"/>
     </issue>
 
     <issue
@@ -1148,7 +1148,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="366"
+            line="375"
             column="13"/>
     </issue>
 
@@ -1159,7 +1159,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="448"
+            line="457"
             column="17"/>
     </issue>
 
@@ -1170,7 +1170,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="646"
+            line="655"
             column="13"/>
     </issue>
 
@@ -1181,7 +1181,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="687"
+            line="696"
             column="5"/>
     </issue>
 
@@ -1192,7 +1192,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="773"
+            line="782"
             column="13"/>
     </issue>
 
@@ -1203,7 +1203,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="826"
+            line="835"
             column="13"/>
     </issue>
 
@@ -1214,7 +1214,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="852"
+            line="861"
             column="13"/>
     </issue>
 
@@ -1225,7 +1225,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="992"
+            line="1001"
             column="13"/>
     </issue>
 
@@ -1236,7 +1236,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="1036"
+            line="1045"
             column="21"/>
     </issue>
 
@@ -1247,7 +1247,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="1062"
+            line="1071"
             column="5"/>
     </issue>
 
@@ -1258,7 +1258,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="3279"
+            line="3252"
             column="21"/>
     </issue>
 
@@ -1269,7 +1269,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="3320"
+            line="3293"
             column="13"/>
     </issue>
 
@@ -1280,7 +1280,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="3400"
+            line="3373"
             column="25"/>
     </issue>
 
@@ -1324,7 +1324,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="454"
+            line="455"
             column="13"/>
     </issue>
 
@@ -1335,7 +1335,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="487"
+            line="488"
             column="13"/>
     </issue>
 
@@ -1346,7 +1346,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="498"
+            line="499"
             column="13"/>
     </issue>
 
@@ -1357,7 +1357,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="527"
+            line="528"
             column="13"/>
     </issue>
 
@@ -1368,7 +1368,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="713"
+            line="714"
             column="13"/>
     </issue>
 
@@ -1379,7 +1379,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1486"
+            line="1487"
             column="13"/>
     </issue>
 
@@ -1390,7 +1390,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1566"
+            line="1567"
             column="18"/>
     </issue>
 
@@ -1401,7 +1401,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1702"
+            line="1703"
             column="52"/>
     </issue>
 
@@ -1412,7 +1412,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1740"
+            line="1741"
             column="21"/>
     </issue>
 
@@ -1423,7 +1423,7 @@
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1751"
+            line="1752"
             column="60"/>
     </issue>
 
@@ -1434,7 +1434,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1782"
+            line="1783"
             column="25"/>
     </issue>
 
@@ -1445,7 +1445,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2115"
+            line="2116"
             column="21"/>
     </issue>
 
@@ -1456,7 +1456,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2127"
+            line="2128"
             column="21"/>
     </issue>
 
@@ -1467,7 +1467,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2139"
+            line="2140"
             column="21"/>
     </issue>
 
@@ -1478,7 +1478,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2171"
+            line="2172"
             column="51"/>
     </issue>
 
@@ -1489,7 +1489,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2192"
+            line="2193"
             column="21"/>
     </issue>
 
@@ -1893,523 +1893,6 @@
     </issue>
 
     <issue
-        id="InefficientWeight"
-        message="Use a `layout_width` of `0dp` instead of `wrap_content` for better performance"
-        errorLine1="        android:layout_width=&quot;wrap_content&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/clue_set_row_dropdown.xml"
-            line="20"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_chip` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:shape=&quot;rectangle&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_chip.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_home_ic_mirror` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_home_ic_mirror.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_home_ic_monitor` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_home_ic_monitor.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_home_ic_second_screen` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_home_ic_second_screen.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_add_pc` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_add_pc&quot;>Add a PC&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_home_strings.xml"
-            line="61"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_ic_menu` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_ic_menu.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_ic_plus` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_ic_plus.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_ic_touch` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_ic_touch.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.anim.clue_panel_enter` appears to be unused"
-        errorLine1="&lt;set xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/anim/clue_panel_enter.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.anim.clue_panel_exit` appears to be unused"
-        errorLine1="&lt;set xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/anim/clue_panel_exit.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_pref_group_bottom` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_pref_group_bottom.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_pref_group_mid` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_pref_group_mid.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_pref_group_single` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_pref_group_single.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_pref_group_top` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_pref_group_top.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_pref_selector` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_pref_selector.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_big_button` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_big_button.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_card_head` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_card_head.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_keycap` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_keycap.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_panel` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_panel.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_row` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_row.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_section` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:shape=&quot;rectangle&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_section.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_qm_tab` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_qm_tab.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_round_button` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_round_button.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_round_button_danger` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_round_button_danger.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.clue_set_navy` appears to be unused"
-        errorLine1="    &lt;color name=&quot;clue_set_navy&quot;>#FF0E3324&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_set.xml"
-            line="5"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.clue_set_control_fill` appears to be unused"
-        errorLine1="    &lt;color name=&quot;clue_set_control_fill&quot;>#FF0E1013&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_set.xml"
-            line="6"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.clue_set_search_fill` appears to be unused"
-        errorLine1="    &lt;color name=&quot;clue_set_search_fill&quot;>#FF0F2236&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_set.xml"
-            line="7"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.clue_set_icon` appears to be unused"
-        errorLine1="    &lt;color name=&quot;clue_set_icon&quot;>#FFC9CED6&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_set.xml"
-            line="8"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_set_button_bg` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:shape=&quot;rectangle&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_set_button_bg.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_set_icon_button_bg` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_set_icon_button_bg.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.clue_set_row_button` appears to be unused"
-        errorLine1="&lt;TextView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/clue_set_row_button.xml"
-            line="4"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.clue_set_row_dropdown` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/clue_set_row_dropdown.xml"
-            line="5"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_set_search_bg` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:shape=&quot;rectangle&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_set_search_bg.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_set_tab_bar` appears to be unused"
-        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:shape=&quot;rectangle&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_set_tab_bar.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.clue_set_tab_bg` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/clue_set_tab_bg.xml"
-            line="4"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.clue_set_tab_text` appears to be unused"
-        errorLine1="&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/color/clue_set_tab_text.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_clipboard_sent` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_clipboard_sent&quot;>Clipboard sent to %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_stream_strings.xml"
-            line="65"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_clipboard_got` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_clipboard_got&quot;>Copied %1$s\&apos;s clipboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_stream_strings.xml"
-            line="66"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.style.CluePanel_Animation` appears to be unused"
-        errorLine1="    &lt;style name=&quot;CluePanel.Animation&quot; parent=&quot;@android:style/Animation.Dialog&quot;>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/clue_theme.xml"
-            line="45"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_chevron_down` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_chevron_down.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_close` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_close.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_keyboard` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_keyboard.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_meter` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_meter.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_power` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_power.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_qm_clipboard` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_qm_clipboard.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_clue_qm_gamepad` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_clue_qm_gamepad.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
         id="UnusedResources"
         message="The resource `R.string.pair_pairing_title` appears to be unused"
         errorLine1="    &lt;string name=&quot;pair_pairing_title&quot;>Pairing&lt;/string>"
@@ -2454,635 +1937,15 @@
     </issue>
 
     <issue
-        id="UnusedResources"
-        message="The resource `R.string.quick_menu_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;quick_menu_title&quot;>Quick Menu&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        id="IconMissingDensityFolder"
+        message="Missing density variation folders in `src\main\res`: drawable-hdpi, drawable-mdpi, drawable-xxhdpi">
         <location
-            file="src/main/res/values/strings.xml"
-            line="284"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_toggle_keyboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_toggle_keyboard&quot;>Show soft keyboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="285"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_toggle_hud` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_toggle_hud&quot;>Toggle Performance Overlay&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="286"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_toggle_virtual_model` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_toggle_virtual_model&quot;>Toggle On-screen controller&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="287"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_task_manager` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_task_manager&quot;>Open Task Manager&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="292"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_send_keys` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_send_keys&quot;>Send special keys&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="293"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_quit_session` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_quit_session&quot;>Quit Session&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="310"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_fetch_clipboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_fetch_clipboard&quot;>Fetch Clipboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="312"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_menu_upload_clipboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_menu_upload_clipboard&quot;>Upload Clipboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="313"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_dialog_title_server_cmd_empty` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_dialog_title_server_cmd_empty&quot;>No Server Commands&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="314"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.game_dialog_message_server_cmd_empty` appears to be unused"
-        errorLine1="    &lt;string name=&quot;game_dialog_message_server_cmd_empty&quot;>Make sure ClueHost has granted this client the \&quot;Server Command\&quot; permission.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="315"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_video_audio` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_video_audio&quot;>Video &amp;amp; Audio&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="345"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_controller` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_controller&quot;>Controller&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="346"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_input` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_input&quot;>Input&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="347"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_host` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_host&quot;>Host&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="348"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_interface` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_interface&quot;>Interface&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="349"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_advanced` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_advanced&quot;>Advanced&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="350"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_tab_clue` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_tab_clue&quot;>Clue&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="351"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_search_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_search_hint&quot;>Search settings&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="352"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_close_search` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_close_search&quot;>Close search&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="353"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_no_results` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_no_results&quot;>No settings match “%1$s”&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="354"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_open` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_open&quot;>Open&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="355"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_reset` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_reset&quot;>Reset&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="356"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_set_import` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_set_import&quot;>Import&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="357"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.launcher_hint_launch` appears to be unused"
-        errorLine1="    &lt;string name=&quot;launcher_hint_launch&quot;>Launch&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="369"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.launcher_hint_resume` appears to be unused"
-        errorLine1="    &lt;string name=&quot;launcher_hint_resume&quot;>Resume&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="370"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.launcher_chip_hidden` appears to be unused"
-        errorLine1="    &lt;string name=&quot;launcher_chip_hidden&quot;>Hidden&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="392"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.launcher_no_games` appears to be unused"
-        errorLine1="    &lt;string name=&quot;launcher_no_games&quot;>No games on this PC&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="394"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_modes_line` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_modes_line&quot;>Choose a mode, or pick an app below&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="418"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_mode_running` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_mode_running&quot;>%1$s is running&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="419"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_end_session` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_end_session&quot;>End session&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="422"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_keys_summary` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_keys_summary&quot;>Shortcuts sent to the PC&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="423"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_server_summary` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_server_summary&quot;>Commands set up on the host&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="424"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.plurals.clue_qm_keys_count` appears to be unused"
-        errorLine1="    &lt;plurals name=&quot;clue_qm_keys_count&quot;>"
-        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="425"
-            column="14"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_stop_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_stop_title&quot;>Stop session?&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="430"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_more` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_more&quot;>More&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="431"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_tab_performance` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_tab_performance&quot;>Performance&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="435"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_tab_keys` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_tab_keys&quot;>Keyboard and keys&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="436"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_tab_clipboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_tab_clipboard&quot;>Clipboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="437"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_card_touch` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_card_touch&quot;>Touchscreen&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="438"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_card_controller` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_card_controller&quot;>Controller&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="439"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_chip_no_controller` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_chip_no_controller&quot;>no controller&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="440"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_controller_summary` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_controller_summary&quot;>Options for this controller&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="441"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_controller_none` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_controller_none&quot;>Open the menu from a controller for its options&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="442"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_card_onscreen` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_card_onscreen&quot;>On-screen controls&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="443"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_card_overlay` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_card_overlay&quot;>Performance overlay&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="444"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_overlay_off` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_overlay_off&quot;>Off&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="445"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_overlay_meter` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_overlay_meter&quot;>Frame meter&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="446"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_overlay_stats` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_overlay_stats&quot;>Frame meter · Detailed stats&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="447"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_card_keyboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_card_keyboard&quot;>Keyboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="448"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_keyboard_summary` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_keyboard_summary&quot;>Soft keyboard · On-screen keyboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="449"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_card_clipboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_card_clipboard&quot;>Clipboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="450"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_clipboard_summary` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_clipboard_summary&quot;>Send or fetch text from the PC&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="451"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_server_none` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_server_none&quot;>No commands set up on the host&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="452"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_pc_keyboard` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_pc_keyboard&quot;>PC keyboard&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="453"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_state` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_state&quot;>%1$s · %2$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="455"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.clue_qm_onscreen_controller` appears to be unused"
-        errorLine1="    &lt;string name=&quot;clue_qm_onscreen_controller&quot;>On-screen controller&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="458"
-            column="13"/>
+            file="src/main/res"/>
     </issue>
 
     <issue
         id="IconMissingDensityFolder"
-        message="Missing density variation folders in `src\main\res`: drawable-hdpi, drawable-mdpi, drawable-xxhdpi">
+        message="Missing density variation folders in `src/main/res`: drawable-hdpi, drawable-mdpi, drawable-xxhdpi">
         <location
             file="src/main/res"/>
     </issue>
@@ -3402,7 +2265,7 @@
         errorLine2="                                                                                              ~~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="3546"
+            line="3519"
             column="95"/>
     </issue>
 
@@ -3413,7 +2276,7 @@
         errorLine2="                                                                                                                           ~~~~">
         <location
             file="src/main/java/com/limelight/Game.java"
-            line="3546"
+            line="3519"
             column="124"/>
     </issue>
 

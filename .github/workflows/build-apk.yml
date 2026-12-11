@@ -138,7 +138,8 @@ jobs:
         run: ./gradlew :app:lint $VERSION_ARG
 
       - name: Upload the lint report
-        if: failure()
+        # Always, so a finding that appears only on the CI runner can be read from the report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lint-report

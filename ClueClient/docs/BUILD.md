@@ -50,7 +50,7 @@ Full lint runs with:
 ./gradlew :app:lint
 ```
 
-`app/lint-baseline.xml` lists the findings that existed when lint joined CI, so only new errors fail. A PR that fixes a listed finding may leave the entry; lint reports it as fixed. Regenerate the file with `./gradlew :app:updateLintBaseline` only when a PR removes many entries at once.
+`app/lint-baseline.xml` lists the findings that existed when lint joined CI, so only new errors fail. A PR that fixes a listed finding may leave the entry; lint reports it as fixed. Regenerate the file with `./gradlew :app:updateLintBaseline` only when a PR removes many entries at once. Lint writes two entries differently on each machine, so check them after regenerating on Windows. The Gradle wrapper entry must keep the relative path `../gradle/wrapper/gradle-wrapper.properties`. `IconMissingDensityFolder` names the folder with the separator of the machine that ran lint, so the file keeps two copies: `src\main\res` for Windows and `src/main/res` for the CI runner.
 
 ## Installing on the tablet
 
@@ -82,7 +82,7 @@ The version lives in a single place: `clueVersion` in `ClueClient/gradle.propert
 `.github/workflows/build-apk.yml`, at the repo root, runs on every push to `main`, on every PR and manually (`workflow_dispatch`). Pushes and PRs that change only the site, docs or Markdown skip it:
 
 1. Runs the JVM tests.
-2. Runs full lint against `app/lint-baseline.xml`. On a failure it uploads the report as the `lint-report` artifact.
+2. Runs full lint against `app/lint-baseline.xml`. It uploads the report as the `lint-report` artifact on every run.
 3. Builds both release variants.
 4. Checks each APK: that only the "game" one declares `isGame`, that the package is `com.clue.client`, the version and the signature (`apksigner`).
 5. Uploads `clue-<version>-standard.apk`, `clue-<version>-game.apk` and `SHA256SUMS.txt` as the run's `clue-apks` artifact.
