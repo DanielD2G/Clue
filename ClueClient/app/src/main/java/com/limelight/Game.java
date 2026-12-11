@@ -2987,26 +2987,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             decoderRenderer.setRenderTarget(holder);
 
-            // CLUE: start tracing before the first decode unit can arrive
-            java.util.Map<String, String> clueMeta = new java.util.LinkedHashMap<>();
-            clueMeta.put("device", Build.MODEL);
-            clueMeta.put("resolution", prefConfig.width + "x" + prefConfig.height);
-            clueMeta.put("fps", String.valueOf(prefConfig.fps));
-            clueMeta.put("bitrateKbps", String.valueOf(prefConfig.bitrate));
-            clueMeta.put("framePacing", String.valueOf(prefConfig.framePacing));
-            clueMeta.put("present", com.clue.measure.MeasurementKnobs.presentVariant(
-                    android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this)));
-            clueMeta.put("appVersion", com.limelight.BuildConfig.VERSION_NAME);
-            int clueDropEvery = com.clue.measure.MeasurementKnobs.dropEvery(
-                    android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this));
-            com.limelight.nvstream.jni.MoonBridge.clueSetInputDropEvery(clueDropEvery);
-            if (clueDropEvery > 0) {
-                clueMeta.put("inputDropEvery", String.valueOf(clueDropEvery));
-            }
-            if (android.preference.PreferenceManager.getDefaultSharedPreferences(Game.this)
-                    .getBoolean("clue_trace_enabled", true)) {
-                clueTraceSession = com.clue.trace.TraceSession.start(Game.this, clueMeta);
-            }
+            // CLUE: start tracing (com.clue.trace.TraceSetup) before the first decode unit can arrive
+            clueTraceSession = com.clue.trace.TraceSetup.start(Game.this, prefConfig);
 
             conn.start(new AndroidAudioRenderer(Game.this),
                     decoderRenderer, Game.this);
