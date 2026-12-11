@@ -754,8 +754,8 @@ public class StreamSettings extends Activity {
                         android.widget.Toast.makeText(getActivity(), getString(R.string.pref_empty_file), android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    SharedPreferences.Editor prefEditor = getActivity().getSharedPreferences(com.limelight.GameMenu.PREF_NAME, Activity.MODE_PRIVATE).edit();
-                    prefEditor.putString(com.limelight.GameMenu.KEY_NAME, json);
+                    SharedPreferences.Editor prefEditor = getActivity().getSharedPreferences(com.clue.menu.GameMenu.PREF_NAME, Activity.MODE_PRIVATE).edit();
+                    prefEditor.putString(com.clue.menu.GameMenu.KEY_NAME, json);
                     prefEditor.apply();
                     android.widget.Toast.makeText(getActivity(), getString(R.string.pref_import_success), android.widget.Toast.LENGTH_SHORT).show();
                 } catch (Exception e) {

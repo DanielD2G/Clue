@@ -1,4 +1,4 @@
-package com.limelight;
+package com.clue.menu;
 
 // CLUE: ported from Artemis' GameMenu (ClassicOldSong/moonlight-android, GPL-3.0). Menu entries,
 // order and actions are Artemis'; the changes for Clue are marked CLUE.
@@ -17,7 +17,8 @@ import android.view.Window;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
-import com.clue.menu.CustomShortcuts;
+import com.limelight.Game;
+import com.limelight.R;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.preferences.PreferenceConfiguration;

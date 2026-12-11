@@ -2892,9 +2892,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // CLUE: device options in the game menu's advanced menu (Artemis)
         @Override
-        public java.util.List<com.limelight.GameMenu.MenuOption> getGameMenuOptions() {
-            java.util.List<com.limelight.GameMenu.MenuOption> options = new java.util.ArrayList<>();
-            options.add(new com.limelight.GameMenu.MenuOption(activityContext.getString(mouseEmulationActive ?
+        public java.util.List<com.clue.menu.GameMenu.MenuOption> getGameMenuOptions() {
+            java.util.List<com.clue.menu.GameMenu.MenuOption> options = new java.util.ArrayList<>();
+            options.add(new com.clue.menu.GameMenu.MenuOption(activityContext.getString(mouseEmulationActive ?
                     R.string.game_menu_toggle_mouse_off : R.string.game_menu_toggle_mouse_on),
                     true, () -> toggleMouseEmulation()));
 

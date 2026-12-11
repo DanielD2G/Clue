@@ -623,7 +623,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
 
-        gameMenuCallbacks = new GameMenu(this); // CLUE: game menu (Artemis)
+        gameMenuCallbacks = new com.clue.menu.GameMenu(this); // CLUE: game menu (Artemis)
 
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);
@@ -3183,7 +3183,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 conn.sendKeyboardInput(key, KeyboardPacket.KEY_UP, modifier[0], (byte) 0);
             }
-        }), GameMenu.KEY_UP_DELAY);
+        }), com.clue.menu.GameMenu.KEY_UP_DELAY);
     }
 
     public void disconnect() {
