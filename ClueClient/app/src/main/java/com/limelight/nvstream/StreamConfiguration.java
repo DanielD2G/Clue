@@ -17,7 +17,6 @@ public class StreamConfiguration {
     private int clientRefreshRateX100;
     private int bitrate;
     private boolean sops;
-    private boolean enableAdaptiveResolution;
     private boolean playLocalAudio;
     private int maxPacketSize;
     private int remote;
@@ -64,16 +63,6 @@ public class StreamConfiguration {
             return this;
         }
         
-        public StreamConfiguration.Builder setEnableSops(boolean enable) {
-            config.sops = enable;
-            return this;
-        }
-        
-        public StreamConfiguration.Builder enableAdaptiveResolution(boolean enable) {
-            config.enableAdaptiveResolution = enable;
-            return this;
-        }
-        
         public StreamConfiguration.Builder enableLocalAudioPlayback(boolean enable) {
             config.playLocalAudio = enable;
             return this;
@@ -86,16 +75,6 @@ public class StreamConfiguration {
 
         public StreamConfiguration.Builder setAttachedGamepadMask(int attachedGamepadMask) {
             config.attachedGamepadMask = attachedGamepadMask;
-            return this;
-        }
-
-        public StreamConfiguration.Builder setAttachedGamepadMaskByCount(int gamepadCount) {
-            config.attachedGamepadMask = 0;
-            for (int i = 0; i < 4; i++) {
-                if (gamepadCount > i) {
-                    config.attachedGamepadMask |= 1 << i;
-                }
-            }
             return this;
         }
 
@@ -151,7 +130,6 @@ public class StreamConfiguration {
         this.maxPacketSize = 1024;
         this.remote = STREAM_CFG_AUTO;
         this.sops = true;
-        this.enableAdaptiveResolution = false;
         this.audioConfiguration = MoonBridge.AUDIO_CONFIGURATION_STEREO;
         this.supportedVideoFormats = MoonBridge.VIDEO_FORMAT_H264;
         this.attachedGamepadMask = 0;
@@ -187,10 +165,6 @@ public class StreamConfiguration {
     
     public boolean getSops() {
         return sops;
-    }
-    
-    public boolean getAdaptiveResolutionEnabled() {
-        return enableAdaptiveResolution;
     }
     
     public boolean getPlayLocalAudio() {

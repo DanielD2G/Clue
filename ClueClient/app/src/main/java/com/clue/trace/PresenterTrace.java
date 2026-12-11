@@ -60,10 +60,6 @@ public final class PresenterTrace {
         return (int) Math.min(frameHead, mask + 1);
     }
 
-    public int vsyncCount() {
-        return (int) Math.min(vsyncHead, mask + 1);
-    }
-
     /** Oldest first. */
     public void forEachFrame(FrameVisitor v) {
         long end = frameHead;
