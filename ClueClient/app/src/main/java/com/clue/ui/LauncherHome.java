@@ -166,6 +166,18 @@ public final class LauncherHome {
     private String libShown;
     /** The Library head's pills and count last built; when only the filter changes they are kept. */
     private String libHeadShown;
+    /** Set after the first onResume: from then on the launcher is drawn when a screen above it closes. */
+    private boolean resumedOnce;
+    /** Settings asked for a tab other than the one drawn underneath it (showTab). */
+    private boolean tabSwapped;
+    /**
+     * Settings, about to close over this launcher, shows the tab it goes to: the page is then drawn
+     * underneath as Settings fades out, so it does not rise again on resume.
+     */
+    private final TopBar.TabsBelow tabsBelow = t -> {
+        showTab(t);
+        tabSwapped = false;
+    };
     private String query = "";
 
     // Data
@@ -301,6 +313,7 @@ public final class LauncherHome {
         legend = new ClueLegend(root);
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> onFocus(n));
         TopBar.setPageBelow(homePage);
+        TopBar.setTabsBelow(tabsBelow);
     }
 
     private int dp(float v) {
@@ -1461,6 +1474,7 @@ public final class LauncherHome {
         if (next == TopBar.SETTINGS) {
             return;
         }
+        tabSwapped |= next != tab;
         boolean was = instant;
         instant = true;
         goTab(next, false);
@@ -1935,11 +1949,18 @@ public final class LauncherHome {
         menu(anchor, rows, 290);
     }
 
-    /** From the activity's onResume: back from Settings, the pill finishes its glide and the page rises. */
+    /**
+     * From the activity's onResume: after a tab tap in Settings the pill finishes its glide. The page
+     * rises only if it was not on screen yet: a launcher just created, or a tab Settings switched to.
+     * Settings is a translucent window over the live launcher, so the page it was opened from is
+     * already drawn underneath, and fading that one in again made it blink.
+     */
     public void onResume() {
-        if (bar.onResume()) {
+        if (bar.onResume() && (!resumedOnce || tabSwapped)) {
             TopBar.enter(tab == TopBar.HOME ? homePage : libraryPage);
         }
+        resumedOnce = true;
+        tabSwapped = false;
     }
 
     public FrameLayout root() {

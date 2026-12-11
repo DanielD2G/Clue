@@ -51,6 +51,12 @@ public final class TopBar {
     private static int leavingTab = -1;
     private static long leavingAt;
     private static WeakReference<View> pageBelow = new WeakReference<>(null);
+    private static WeakReference<TabsBelow> tabsBelow = new WeakReference<>(null);
+
+    /** The launcher under a screen opened over it, which can show a tab before that screen closes. */
+    public interface TabsBelow {
+        void show(int tab);
+    }
 
     private final Activity activity;
     private final Listener listener;
@@ -328,6 +334,12 @@ public final class TopBar {
             activity.overridePendingTransition(0, 0);
             return;
         }
+        // The launcher below shows the tab now, so this screen fades out onto the page it goes to
+        // (switching after it closed showed the old page first, then the new one coming in)
+        TabsBelow tb = tabsBelow.get();
+        if (tb != null) {
+            tb.show(toTab);
+        }
         View below = pageBelow.get();
         if (below != null && below.isAttachedToWindow()) {
             below.animate().cancel();
@@ -379,6 +391,11 @@ public final class TopBar {
     /** The launcher registers its page, which rises 12dp when a screen on top of it closes. */
     public static void setPageBelow(View page) {
         pageBelow = new WeakReference<>(page);
+    }
+
+    /** The launcher registers how to show a tab; held weakly, so the caller keeps its own reference. */
+    public static void setTabsBelow(TabsBelow tabs) {
+        tabsBelow = new WeakReference<>(tabs);
     }
 
     static void whenLaidOut(final View view, final Runnable then) {
