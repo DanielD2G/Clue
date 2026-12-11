@@ -33,15 +33,15 @@ Steps to set up the build machine. They were tested on Windows 11 with Git Bash.
 6. **Debug build:**
 
    ```bash
-   cd ClueClient && ./gradlew :app:assembleNonRootDebug
+   cd ClueClient && ./gradlew :app:assembleDebug
    ```
 
-   The APK ends up in `app/build/outputs/apk/nonRoot/debug/`.
+   The APK ends up in `app/build/outputs/apk/debug/`.
 
 The JVM tests are run with:
 
 ```bash
-./gradlew :app:testNonRootDebugUnitTest
+./gradlew :app:testDebugUnitTest
 ```
 
 ## Installing on the tablet
@@ -56,8 +56,8 @@ On HyperOS (Xiaomi and POCO) you have to turn on "Install via USB" in the develo
 
 ## Variants: standard and "game"
 
-- **Standard** (`./gradlew :app:assembleNonRootRelease`): no `android:isGame` and no `appCategory="game"`. It is the default, because Lenovo's Legion Space caps game apps at 120 Hz (measured on the TB323FU on 8 November 2026).
-- **Game** (`./gradlew :app:assembleNonRootRelease -PclueGameCategory`): adds `src/gameCategory/AndroidManifest.xml` on top of the main manifest and declares the app as a game. It is meant for other manufacturers' game modes, for example Game Turbo on Xiaomi.
+- **Standard** (`./gradlew :app:assembleRelease`): no `android:isGame` and no `appCategory="game"`. It is the default, because Lenovo's Legion Space caps game apps at 120 Hz (measured on the TB323FU on 8 November 2026).
+- **Game** (`./gradlew :app:assembleRelease -PclueGameCategory`): adds `src/gameCategory/AndroidManifest.xml` on top of the main manifest and declares the app as a game. It is meant for other manufacturers' game modes, for example Game Turbo on Xiaomi.
 
 Both have the same `applicationId`: if they are signed with the same key, one installs on top of the other without losing data or pairing.
 

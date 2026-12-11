@@ -110,6 +110,6 @@ Measurement scripts in `ClueClient/tools/` change a few settings through `am sta
 
 ## Tests
 
-- JVM unit tests: `ClueClient/app/src/test/`, run with `./gradlew :app:testNonRootDebugUnitTest` from `ClueClient/`. Most cover `com.clue` classes.
+- JVM unit tests: `ClueClient/app/src/test/`, run with `./gradlew :app:testDebugUnitTest` from `ClueClient/`. Most cover `com.clue` classes.
 - Native unit tests: `jni/moonlight-core/test/`, run on a device with `tools/native-test.sh`.
 - `tools/PresenterSim.java` replays a recorded presenter trace against a model of SurfaceFlinger, to compare presenter policies on the PC.

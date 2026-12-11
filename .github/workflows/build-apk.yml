@@ -130,19 +130,19 @@ jobs:
           fi
 
       - name: JVM tests
-        run: ./gradlew :app:testNonRootDebugUnitTest $VERSION_ARG
+        run: ./gradlew :app:testDebugUnitTest $VERSION_ARG
 
       - name: Build both variants
         run: |
           suffix=""; [ "$SIGNING" = debug ] && suffix="-debugsigned"
-          apk=app/build/outputs/apk/nonRoot/release/app-nonRoot-release.apk
+          apk=app/build/outputs/apk/release/app-release.apk
           mkdir -p dist
-          ./gradlew :app:assembleNonRootRelease $SIGN_ARG $VERSION_ARG
+          ./gradlew :app:assembleRelease $SIGN_ARG $VERSION_ARG
           cp "$apk" "dist/clue-$VERSION-standard$suffix.apk"
           # The game variant differs only in its merged manifest: the first build already ran
           # lintVital on the same code, so skip it here (~25 s).
-          ./gradlew :app:assembleNonRootRelease -PclueGameCategory $SIGN_ARG $VERSION_ARG \
-            -x lintVitalNonRootRelease -x lintVitalAnalyzeNonRootRelease -x lintVitalReportNonRootRelease
+          ./gradlew :app:assembleRelease -PclueGameCategory $SIGN_ARG $VERSION_ARG \
+            -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease
           cp "$apk" "dist/clue-$VERSION-game$suffix.apk"
           ls -l dist
 
