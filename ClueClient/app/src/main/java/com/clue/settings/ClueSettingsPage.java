@@ -4,17 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
-import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.preference.ListPreference;
@@ -38,28 +27,18 @@ import com.clue.ui.ClueSwitchView;
 import com.clue.ui.ClueUi;
 import com.clue.ui.GlidePill;
 import com.clue.ui.StepOut;
-import com.limelight.AppView;
 import com.limelight.R;
 import com.limelight.computers.ComputerDatabaseManager;
 import com.limelight.nvstream.http.ComputerDetails;
-import com.limelight.nvstream.http.NvApp;
-import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.preferences.ConfirmDeleteOscPreference;
 import com.limelight.preferences.LanguagePreference;
 import com.limelight.preferences.SeekBarPreference;
 import com.limelight.preferences.WebLauncherPreference;
 import com.clue.launcher.HostPicker;
-import com.limelight.utils.CacheHelper;
 import com.limelight.utils.HelpLauncher;
 
-import java.io.StringReader;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * CLUE: the redesign's Settings tab (design/mockups/option-1-v2-topbar.html, {@code #page-settings}):
@@ -72,6 +51,9 @@ import java.util.Set;
  * The rows only draw: every value is read from and written to the real preference tree that
  * StreamSettings.SettingsFragment builds (resolution and frame-rate lists from the display, codec
  * and HDR checks, change listeners, dependencies), so that logic stays where it was.
+ *
+ * {@link RowText} formats the values, {@link HiddenApps} holds the Hidden games row's data and
+ * {@link Backdrop} paints the background.
  *
  * UI only: nothing here runs while a stream is on.
  */
@@ -115,11 +97,12 @@ public final class ClueSettingsPage {
     private boolean leaving;
     private boolean entered;
 
-    // Hidden games of the current PC: app id -> name (from the cached app list)
+    // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
-    private final Map<Integer, String> appNames = new HashMap<>();
+    private HiddenApps hidden;
+    private final RowText text;
 
-    private static final class RowView {
+    static final class RowView {
         ClueSettingsSpec.Row row;
         Preference pref;
         LinearLayout view;
@@ -138,6 +121,7 @@ public final class ClueSettingsPage {
         this.a = activity;
         this.root = root;
         this.host = host;
+        this.text = new RowText(activity);
         Context c = activity;
 
         // The page: backdrop, section list and panel. It fades in rising over the launcher (M8)
@@ -195,6 +179,7 @@ public final class ClueSettingsPage {
 
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> onFocus(newFocus));
         loadHost();
+        hidden = new HiddenApps(a, main, hostUuid);
     }
 
     // ---------- building ----------
@@ -565,7 +550,7 @@ public final class ClueSettingsPage {
             refresh(rv, animate);
         }
         if (summaryValue != null) {
-            summaryValue.setText(summary());
+            summaryValue.setText(text.summary(host));
         }
     }
 
@@ -583,14 +568,14 @@ public final class ClueSettingsPage {
                 SeekBarPreference sp = (SeekBarPreference) rv.pref;
                 int v = sp.getValue();
                 rv.slider.setFraction((v - sp.getMin()) / (float) Math.max(1, sp.getMax() - sp.getMin()), animate);
-                rv.num.setText(sliderText(sp, v));
+                rv.num.setText(RowText.sliderText(sp, v));
                 break;
             }
             case ClueSettingsSpec.CHOICE:
-                rv.pillText.setText(choiceText(rv));
+                rv.pillText.setText(text.choiceText(rv));
                 break;
             case ClueSettingsSpec.HIDDEN: {
-                int n = hiddenIds().size();
+                int n = hidden.hiddenIds().size();
                 rv.pillText.setText(n > 0 ? a.getResources().getQuantityString(R.plurals.clue_settings_hidden_count, n, n)
                         : a.getString(R.string.clue_settings_hidden_none));
                 break;
@@ -606,122 +591,6 @@ public final class ClueSettingsPage {
     private boolean checked(RowView rv) {
         boolean v = ((TwoStatePreference) rv.pref).isChecked();
         return rv.row.inverted != v;
-    }
-
-    private static String sliderText(SeekBarPreference sp, int v) {
-        int d = Math.max(1, sp.getDivisor());
-        String t = v % d == 0 ? String.valueOf(v / d) : String.format(Locale.getDefault(), "%.1f", v / (float) d);
-        String suffix = sp.getSuffix();
-        return suffix == null ? t : t + (suffix.length() > 1 ? " " + suffix : suffix);
-    }
-
-    private String[] choiceValues(RowView rv) {
-        if (rv.row.values != null) {
-            return rv.row.values;
-        }
-        CharSequence[] v = ((ListPreference) rv.pref).getEntryValues();
-        String[] out = new String[v.length];
-        for (int i = 0; i < v.length; i++) {
-            out[i] = v[i].toString();
-        }
-        return out;
-    }
-
-    private String[] choiceLabels(RowView rv) {
-        ListPreference lp = (ListPreference) rv.pref;
-        if (rv.row.labels != null) {
-            String[] out = new String[rv.row.labels.length];
-            for (int i = 0; i < out.length; i++) {
-                out[i] = a.getString(rv.row.labels[i]);
-            }
-            return out;
-        }
-        CharSequence[] e = lp.getEntries();
-        String[] values = choiceValues(rv);
-        String[] out = new String[e.length];
-        String nativePrefix = a.getString(R.string.resolution_prefix_native);
-        String fullscreenPrefix = a.getString(R.string.resolution_prefix_native_fullscreen);
-        boolean bothNatives = false;
-        if (ClueSettingsSpec.KEY_RESOLUTION.equals(rv.row.key)) {
-            for (CharSequence n : e) {
-                bothNatives |= n.toString().startsWith(fullscreenPrefix);
-            }
-        }
-        for (int i = 0; i < e.length; i++) {
-            String name = e[i].toString();
-            if (ClueSettingsSpec.KEY_RESOLUTION.equals(rv.row.key)) {
-                // As the mockup: "2560 x 1600", and the screen's own size marked as such
-                String size = resolutionText(values[i]);
-                if (name.startsWith(fullscreenPrefix) || (name.startsWith(nativePrefix) && !bothNatives)) {
-                    name = a.getString(R.string.clue_settings_resolution_this_screen, size);
-                } else if (name.startsWith(nativePrefix)) {
-                    name = a.getString(R.string.clue_settings_resolution_safe_area, size);
-                } else {
-                    name = size;
-                }
-            } else if (ClueSettingsSpec.KEY_LANGUAGE.equals(rv.row.key) && "default".equals(values[i])) {
-                name = a.getString(R.string.clue_settings_language_system);
-            }
-            out[i] = name;
-        }
-        return out;
-    }
-
-    private String resolutionText(String value) {
-        int x = value.indexOf('x');
-        if (x > 0) {
-            try {
-                return a.getString(R.string.clue_settings_resolution_value,
-                        Integer.parseInt(value.substring(0, x)), Integer.parseInt(value.substring(x + 1)));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return value;
-    }
-
-    private static int indexOf(String[] values, String v) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(v)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private String choiceText(RowView rv) {
-        if (ClueSettingsSpec.KEY_LANGUAGE.equals(rv.row.key) && Build.VERSION.SDK_INT >= 33) {
-            // Android 13+ keeps the app's language in its own settings
-            android.app.LocaleManager lm = a.getSystemService(android.app.LocaleManager.class);
-            android.os.LocaleList l = lm != null ? lm.getApplicationLocales() : null;
-            if (l == null || l.isEmpty()) {
-                return a.getString(R.string.clue_settings_language_system);
-            }
-            String name = l.get(0).getDisplayName(l.get(0));
-            return name.isEmpty() ? name : name.substring(0, 1).toUpperCase(l.get(0)) + name.substring(1);
-        }
-        String value = ((ListPreference) rv.pref).getValue();
-        if (ClueSettingsSpec.KEY_RESOLUTION.equals(rv.row.key)) {
-            return resolutionText(value); // the pill drops "(this screen)", as the mockup's shortRes
-        }
-        int i = indexOf(choiceValues(rv), value);
-        return i >= 0 ? choiceLabels(rv)[i] : value != null ? value : "";
-    }
-
-    // "2560 x 1600 · 120 FPS · 80 Mbps · HEVC", from the real preferences
-    private String summary() {
-        ListPreference res = (ListPreference) host.find(ClueSettingsSpec.KEY_RESOLUTION);
-        ListPreference fps = (ListPreference) host.find(ClueSettingsSpec.KEY_FPS);
-        SeekBarPreference bitrate = (SeekBarPreference) host.find(ClueSettingsSpec.KEY_BITRATE);
-        ListPreference codec = (ListPreference) host.find(ClueSettingsSpec.KEY_CODEC);
-        String r = res != null ? resolutionText(res.getValue()) : "";
-        String f = fps != null ? a.getString(R.string.clue_settings_fps_value, fps.getValue()) : "";
-        String b = bitrate != null ? sliderText(bitrate, bitrate.getValue()) : "";
-        String c = "";
-        if (codec != null) {
-            int i = indexOf(ClueSettingsSpec.CODEC_VALUES, codec.getValue());
-            c = a.getString(ClueSettingsSpec.CODEC_LABELS[Math.max(0, i)]);
-        }
-        return a.getString(R.string.clue_settings_summary_line, r, f, b, c);
     }
 
     /** Writes through the preference, its change listener first, as a click in the old list did. */
@@ -826,8 +695,8 @@ public final class ClueSettingsPage {
     }
 
     private void openChoice(final RowView rv) {
-        final String[] labels = choiceLabels(rv), values = choiceValues(rv);
-        int cur = indexOf(values, ((ListPreference) rv.pref).getValue());
+        final String[] labels = text.choiceLabels(rv), values = text.choiceValues(rv);
+        int cur = RowText.indexOf(values, ((ListPreference) rv.pref).getValue());
         int longest = 0;
         List<View> items = new ArrayList<>();
         LayoutInflater inflater = LayoutInflater.from(a);
@@ -849,20 +718,18 @@ public final class ClueSettingsPage {
     }
 
     private void openHidden(final RowView rv) {
-        final List<Integer> ids = new ArrayList<>(hiddenIds());
+        final List<Integer> ids = new ArrayList<>(hidden.hiddenIds());
         if (ids.isEmpty()) {
             info(a.getString(R.string.clue_settings_hidden), a.getString(R.string.clue_settings_hidden_empty));
             return;
         }
         List<View> items = new ArrayList<>();
         for (int id : ids) {
-            String name = appNames.get(id);
+            String name = hidden.name(id);
             items.add(hiddenRow(name != null ? name : a.getString(R.string.clue_settings_hidden_unknown, id)));
         }
         stepOut(rv, items, 300, 0, index -> {
-            Set<String> set = new HashSet<>(hiddenPrefs().getStringSet(hostUuid, new HashSet<>()));
-            set.remove(String.valueOf(ids.get(index)));
-            hiddenPrefs().edit().putStringSet(hostUuid, set).apply();
+            hidden.unhide(ids.get(index));
             refreshAll(false);
         });
     }
@@ -1058,7 +925,7 @@ public final class ClueSettingsPage {
         if (!rows.isEmpty()) {
             refreshAll(false);
         }
-        loadHiddenNames();
+        hidden.loadHiddenNames();
     }
 
     /** First focus: the current section, or the Settings tab when the launcher asked for it. */
@@ -1185,52 +1052,6 @@ public final class ClueSettingsPage {
     public static final String EXTRA_HOST_NAME = "com.clue.EXTRA_HOST_NAME";
     public static final String EXTRA_HOST_STATE = "com.clue.EXTRA_HOST_STATE";
 
-    private SharedPreferences hiddenPrefs() {
-        return a.getSharedPreferences(AppView.HIDDEN_APPS_PREF_FILENAME, Context.MODE_PRIVATE);
-    }
-
-    private List<Integer> hiddenIds() {
-        List<Integer> out = new ArrayList<>();
-        if (hostUuid == null) {
-            return out;
-        }
-        for (String s : hiddenPrefs().getStringSet(hostUuid, new HashSet<>())) {
-            try {
-                out.add(Integer.parseInt(s));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        java.util.Collections.sort(out, (x, y) -> {
-            String nx = appNames.get(x), ny = appNames.get(y);
-            return nx != null && ny != null ? nx.compareToIgnoreCase(ny) : Integer.compare(x, y);
-        });
-        return out;
-    }
-
-    // Names of the PC's apps, from the app list the launcher cached
-    private void loadHiddenNames() {
-        if (hostUuid == null) {
-            return;
-        }
-        final String uuid = hostUuid;
-        final java.io.File cache = a.getCacheDir();
-        new Thread(() -> {
-            final Map<Integer, String> names = new HashMap<>();
-            try {
-                String raw = CacheHelper.readInputStreamToString(CacheHelper.openCacheFileForInput(cache, "applist", uuid));
-                for (NvApp app : NvHTTP.getAppListByReader(new StringReader(raw))) {
-                    names.put(app.getAppId(), app.getAppName());
-                }
-            } catch (Exception ignored) {
-                // No cached list yet: the menu shows the ids
-            }
-            main.post(() -> {
-                appNames.clear();
-                appNames.putAll(names);
-            });
-        }, "ClueSettingsApps").start();
-    }
-
     // ---------- small builders ----------
 
     private int dp(float v) {
@@ -1248,69 +1069,5 @@ public final class ClueSettingsPage {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(l), dp(t), dp(r), dp(b));
         return lp;
-    }
-
-    /**
-     * The launcher's backdrop with no art behind it (mockups: {@code .device} with its faint light
-     * top-left, under option 1 v2's darker scrim).
-     */
-    private static final class Backdrop extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Matrix m = new Matrix();
-        private int w = -1, h = -1;
-        private Shader glow, side, down, bottom;
-
-        private static int ink(float alpha) {
-            return ClueUi.alpha(ClueUi.BG, alpha);
-        }
-
-        private void shaders() {
-            // radial-gradient(circle at 15% 10%, #13263A 0, transparent 62%) of the farthest corner
-            float gx = w * 0.15f, gy = h * 0.10f;
-            float far = (float) Math.hypot(w - gx, h - gy);
-            glow = new RadialGradient(gx, gy, Math.max(1f, far * 0.62f), 0xFF13263A, 0x0013263A, Shader.TileMode.CLAMP);
-            // linear-gradient(90deg, 80% 0, 40% 45%, 20% 100%)
-            side = new LinearGradient(0, 0, w, 0, new int[]{ink(0.80f), ink(0.40f), ink(0.20f)}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
-            // linear-gradient(180deg, 30% 0, 55% 45%, 92% 100%)
-            down = new LinearGradient(0, 0, 0, h, new int[]{ink(0.30f), ink(0.55f), ink(0.92f)}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
-            // radial-gradient(120% 90% at 50% 120%, 92% 0, transparent 70%): a circle squashed to the ellipse
-            RadialGradient e = new RadialGradient(0, 0, 1f, new int[]{ink(0.92f), ink(0f)}, new float[]{0f, 0.70f}, Shader.TileMode.CLAMP);
-            m.reset();
-            m.setScale(w * 1.2f, h * 0.9f);
-            m.postTranslate(w * 0.5f, h * 1.2f);
-            e.setLocalMatrix(m);
-            bottom = e;
-        }
-
-        @Override
-        public void draw(Canvas c) {
-            android.graphics.Rect b = getBounds();
-            if (b.width() != w || b.height() != h) {
-                w = b.width();
-                h = b.height();
-                shaders();
-            }
-            c.save();
-            c.translate(b.left, b.top);
-            c.drawColor(ClueUi.BG);
-            for (Shader s : new Shader[]{glow, side, down, bottom}) {
-                paint.setShader(s);
-                c.drawRect(0, 0, w, h, paint);
-            }
-            c.restore();
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter cf) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.OPAQUE;
-        }
     }
 }
