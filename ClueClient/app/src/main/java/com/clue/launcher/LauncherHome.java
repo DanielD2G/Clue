@@ -127,6 +127,10 @@ public final class LauncherHome {
         void help();
 
         void wake();
+
+        /** The hero's update button: the PC's streaming app has an update this device may install. */
+        default void updateHost() {
+        }
     }
 
     private static final int COLS = 7;
@@ -189,6 +193,9 @@ public final class LauncherHome {
     private List<Item> library = new ArrayList<>();
     private Set<String> favourites = new HashSet<>();
     private String pcName = "";
+    // CLUE: the PC's streaming-app update: the hero button's label when Install is offered, or a
+    // chip's line while one is under way or failed; both null when there is nothing to show
+    private String updateButton, updateLine;
     private boolean asleep, waking;
     private boolean canWake = true; // asleep with no wake address: offline, and Home says why
     private int tab = TopBar.HOME;
@@ -357,6 +364,19 @@ public final class LauncherHome {
         if (changed) {
             rerender();
         }
+    }
+
+    /**
+     * The PC's streaming-app update (HostUpdateDialogs): {@code button} labels a hero button when
+     * Install is offered, else {@code line} shows as a chip; both null show nothing.
+     */
+    public void setHostUpdate(String button, String line) {
+        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(line, updateLine)) {
+            return;
+        }
+        updateButton = button;
+        updateLine = button != null ? null : line;
+        rerender();
     }
 
     private boolean cantWake() {
@@ -752,7 +772,8 @@ public final class LauncherHome {
         if (it == null) {
             return;
         }
-        String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + canWake + "|" + isFavourite(it) + "|" + it.running + "|" + pcName;
+        String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + canWake + "|" + isFavourite(it) + "|" + it.running + "|" + pcName
+                + "|" + updateButton + "|" + updateLine;
         if (sig.equals(heroSig) && !force) {
             return;
         }
@@ -805,6 +826,12 @@ public final class LauncherHome {
                     c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), "play"));
             buttons.add(heroButton(3, isFavourite(it) ? R.drawable.clue_ic_star : R.drawable.clue_ic_star_outline,
                     c.getString(R.string.clue_legend_favourite), "fav"));
+        }
+        // CLUE: the PC's streaming-app update, beside the item's own buttons
+        if (!asleep && updateButton != null) {
+            buttons.add(heroButton(3, R.drawable.clue_ic_download, updateButton, "update"));
+        } else if (!asleep && updateLine != null) {
+            chips.addView(chip(updateLine, true, false, R.drawable.clue_ic_download));
         }
         layoutHero(thumb, chips, it.name, line, buttons);
     }
@@ -988,6 +1015,10 @@ public final class LauncherHome {
 
     private void heroAction(String act) {
         Item it = heroItem;
+        if ("update".equals(act)) {
+            host.updateHost();
+            return;
+        }
         if ("play".equals(act) && asleep) {
             // Wake needs no item: the PC hero has none
             if (!waking) {
@@ -1907,7 +1938,7 @@ public final class LauncherHome {
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (f != null && isInside(f, heroBody) && heroItem != null) {
             Object act = f.getTag();
-            int a = "fav".equals(act) ? R.string.clue_legend_favourite
+            int a = "fav".equals(act) ? R.string.clue_legend_favourite : "update".equals(act) ? R.string.clue_update_action
                     : asleep ? asleepLegend() : heroItem.running ? R.string.clue_legend_resume
                     : heroItem.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));

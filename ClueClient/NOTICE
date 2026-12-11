@@ -23,6 +23,15 @@ was modified:
   PhaseLockReports in client/protocol/android/src/extras.rs. Translated from Rust to Java.
 - app/src/test/java/com/clue/video/SlackWindowTest.java: test cases from
   client/protocol/core/src/phase_lock/tests.rs, translated to Java.
+- app/src/main/java/com/clue/net/HostUpdate.java: the host update's rules, from
+  client/protocol/native-api/src/power.rs (Update: in_progress, gave_up, failure, offered,
+  update_arrived) and client/protocol/policy/src/http/capabilities.rs (update_offered).
+  Translated from Rust to Java; an unknown phase counts as in progress, Install is offered only
+  while nothing is under way, and the host's strings are cleaned and cut to a length limit.
+- app/src/main/java/com/clue/net/HostUpdateFollower.java: following an install, from
+  client/protocol/policy/src/hosts/power.rs (UpdateTracker and its budgets) and
+  app/src/main/java/com/limelight/computers/HostUpdateFlow.java (the outcomes). Translated from
+  Rust to Java as one blocking loop that reads only GET /update.
 
 The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538) are
 implemented from Rubylight's documented wire format in docs/control-messages.md.

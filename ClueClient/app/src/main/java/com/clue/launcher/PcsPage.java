@@ -32,9 +32,9 @@ import java.util.List;
  * CLUE: the PCs page, "Manage PCs" (design/mockups/shared/pcs-page.js): opened from the PC chip's
  * menu over the launcher, it lists the known PCs in the user's priority order with their state
  * (online, asleep with Wake, offline, not paired with Pair) and an Add PC card. A uses the PC (or
- * wakes / pairs it), Y opens its options: Wake, Put PC to sleep, Pair, Move up / Move down (the
- * priority order), Details, Remove. It fades in rising 12dp and B fades it out dropping 12dp,
- * giving focus back to the chip.
+ * wakes / pairs it), Y opens its options: Wake, Put PC to sleep, Update the PC's streaming app
+ * (when it has an update), Pair, Move up / Move down (the priority order), Details, Remove. It
+ * fades in rising 12dp and B fades it out dropping 12dp, giving focus back to the chip.
  *
  * The host activity owns the PC logic: it fills {@link Pc} models, keeps them current with
  * {@link #update}, and runs the {@link Callbacks}. UI only.
@@ -53,6 +53,13 @@ public final class PcsPage extends PageKit.Overlay {
         public boolean inGame;
         /** It accepts "Put PC to sleep" from this device. */
         public boolean canSleep;
+        /**
+         * The PC's streaming-app update as a short line (HostUpdateDialogs.line), null when there is
+         * nothing to show; the card shows it instead of Idle / In game, and Y offers the update.
+         */
+        public String updateLine;
+        /** The update entry's sub-line (the version, who it waits for, the host's error). */
+        public String updateSub;
 
         public Pc() {
         }
@@ -76,6 +83,10 @@ public final class PcsPage extends PageKit.Overlay {
         void onPair(Pc pc);
 
         void onSleep(Pc pc);
+
+        /** The update entry of a PC with an {@link Pc#updateLine}. */
+        default void onUpdate(Pc pc) {
+        }
 
         /** The user confirmed Remove; the card is already gone. */
         void onRemove(Pc pc);
@@ -306,6 +317,8 @@ public final class PcsPage extends PageKit.Overlay {
             alp.topMargin = ClueUi.dp(c, 6);
             meta.addView(addr, alp);
             status = ClueUi.text(c, 13, ClueUi.TEXT, 500);
+            status.setSingleLine(true);
+            status.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 18));
             slp.topMargin = ClueUi.dp(c, 4);
             meta.addView(status, slp);
@@ -334,7 +347,9 @@ public final class PcsPage extends PageKit.Overlay {
             cur.setVisibility(pc.id.equals(currentId) ? VISIBLE : GONE);
             name.setText(pc.name);
             addr.setText(pc.address != null ? pc.address : "");
-            status.setText(on ? c.getString(pc.inGame ? R.string.clue_pcs_in_game : R.string.clue_pcs_idle) : "");
+            boolean update = on && pc.updateLine != null;
+            status.setText(update ? pc.updateLine : on ? c.getString(pc.inGame ? R.string.clue_pcs_in_game : R.string.clue_pcs_idle) : "");
+            status.setTextColor(update ? ClueUi.ACCENT : ClueUi.TEXT);
             aLabel = c.getString(pc.state == WAKING || pc.state == ASLEEP ? R.string.clue_pcs_wake : !pc.paired ? R.string.clue_pcs_pair
                     : on ? (pc.id.equals(currentId) ? R.string.clue_pcs_open : R.string.clue_pcs_use) : R.string.clue_pcs_details);
         }
@@ -479,6 +494,10 @@ public final class PcsPage extends PageKit.Overlay {
         }
         if (pc.state == ONLINE && pc.paired && pc.canSleep) {
             items.add(new PageKit.Item(R.drawable.clue_ic_sleep, c.getString(R.string.clue_pcs_sleep), null, true, () -> cb.onSleep(pc)));
+        }
+        if (pc.state == ONLINE && pc.paired && pc.updateLine != null) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_download, c.getString(R.string.clue_update_menu), pc.updateSub, false,
+                    () -> cb.onUpdate(pc)));
         }
         if (!pc.paired) {
             items.add(new PageKit.Item(R.drawable.clue_ic_pair, c.getString(R.string.clue_pcs_pair), c.getString(R.string.clue_pcs_pair_sub),
