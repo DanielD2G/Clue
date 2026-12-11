@@ -77,12 +77,27 @@ public final class GlidePill extends View {
 
     /** Glides from where the pill is (or from {@code from}) to {@code to}. */
     public void glideTo(View from, View to) {
+        glideTo(from, to, 0f);
+    }
+
+    /**
+     * Glides as if the glide had started {@code elapsedMs} ago: a screen opened by a tab tap picks up
+     * the glide the screen below started (the springs are a function of time).
+     */
+    public void glideTo(View from, View to, float elapsedMs) {
+        final float offset = Math.max(0f, Math.min(GLIDE_MS, elapsedMs));
         if (to == null) {
             return;
         }
         if (to.getWidth() == 0 || (Float.isNaN(a) && from == null)) {
             // Not laid out yet: place it once it is
-            post(() -> snapTo(to));
+            post(() -> {
+                if (from != null && from.getWidth() > 0 && offset < GLIDE_MS) {
+                    glideTo(from, to, offset + 16);
+                } else {
+                    snapTo(to);
+                }
+            });
             return;
         }
         final float f0 = !Float.isNaN(a) ? a : start(from), f1 = !Float.isNaN(b) ? b : start(from) + size(from);
@@ -95,10 +110,10 @@ public final class GlidePill extends View {
         // The animator's fraction times GLIDE_MS is the springs' time, so the system animation
         // scale slows the glide down like every other animation
         anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(GLIDE_MS);
+        anim.setDuration(Math.max(1, Math.round(GLIDE_MS - offset)));
         anim.setInterpolator(new LinearInterpolator());
         anim.addUpdateListener(v -> {
-            float ms = v.getAnimatedFraction() * GLIDE_MS;
+            float ms = offset + v.getAnimatedFraction() * (GLIDE_MS - offset);
             float lead = spring(ms / 1000f, LEAD_DAMPING, LEAD_STIFFNESS);
             float trail = spring(Math.max(0f, ms - TRAIL_DELAY_MS) / 1000f, TRAIL_DAMPING, TRAIL_STIFFNESS);
             float na = f0 + (t0 - f0) * (forward ? trail : lead);

@@ -2,4 +2,12 @@
 <!-- CLUE: view tag keys for the redesign's code-built views -->
 <resources>
     <item name="clue_qm_tint" type="id" />
+    <item name="clue_topbar" type="id" />
+    <item name="clue_tab_home" type="id" />
+    <item name="clue_tab_library" type="id" />
+    <item name="clue_tab_settings" type="id" />
+    <item name="clue_top_help" type="id" />
+    <item name="clue_top_search" type="id" />
+    <item name="clue_top_host" type="id" />
+    <item name="clue_legend" type="id" />
 </resources>

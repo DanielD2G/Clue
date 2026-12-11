@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: strings of the redesigned launcher (top bar, Home, Library, legend) -->
+<resources>
+    <string name="clue_tab_home">Home</string>
+    <string name="clue_tab_library">Library</string>
+    <string name="clue_tab_settings">Settings</string>
+    <string name="clue_tab_help">Help</string>
+    <string name="clue_legend_tabs">Tabs</string>
+    <string name="clue_legend_search">Search</string>
+    <string name="clue_legend_game_page">Game page</string>
+    <string name="clue_legend_play">Play</string>
+    <string name="clue_legend_launch">Launch</string>
+    <string name="clue_legend_wake">Wake</string>
+    <string name="clue_legend_select">Select</string>
+    <string name="clue_legend_back">Back</string>
+    <string name="clue_legend_home">Home</string>
+    <string name="clue_legend_filter">Filter</string>
+    <string name="clue_legend_open">Open</string>
+    <string name="clue_legend_favourite">Favourite</string>
+    <string name="clue_legend_resume">Resume</string>
+    <string name="clue_help_text">Move with the D-pad. A selects, B goes back, Y shows options and X searches. LB and RB switch between Home, Library and Settings.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: from the redesign mockups' icon set (Material icons) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2a10,10 0,1 0,0 20a10,10 0,1 0,0 -20zM15.04,7.26L16.74,8.96L13.7,12L16.74,15.04L15.04,16.74L12,13.7L8.96,16.74L7.26,15.04L10.3,12L7.26,8.96L8.96,7.26L12,10.3z" />
+</vector>
