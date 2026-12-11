@@ -603,30 +603,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 boolean updated = false;
 
                 // CLUE: the launch modes go to the buttons at the top; only apps go to the tiles
-                NvApp desktop = null, secondScreen = null, mirror = null, xbox = null;
-                List<NvApp> appList = new ArrayList<>();
-                for (NvApp app : fullAppList) {
-                    int mode = LaunchModes.modeOf(app);
-                    if (mode == LaunchModes.DESKTOP_ID) {
-                        desktop = app;
-                    }
-                    else if (mode == LaunchModes.SECOND_SCREEN_ID) {
-                        secondScreen = app;
-                    }
-                    else if (mode == LaunchModes.MIRROR_ID) {
-                        mirror = app;
-                    }
-                    else if (mode == LaunchModes.XBOX_ID) {
-                        xbox = app;
-                    }
-                    else {
-                        appList.add(app);
-                    }
-                }
-                desktopMode = desktop;
-                secondScreenMode = secondScreen;
-                mirrorMode = mirror;
-                xboxMode = xbox;
+                com.clue.launcher.LauncherItems.Modes split = com.clue.launcher.LauncherItems.split(fullAppList);
+                List<NvApp> appList = split.apps;
+                desktopMode = split.desktop;
+                secondScreenMode = split.secondScreen;
+                mirrorMode = split.mirror;
+                xboxMode = split.xbox;
 
                 // First handle app updates and additions
                 for (NvApp app : appList) {
@@ -1024,71 +1006,24 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         return it.payload instanceof AppObject ? ((AppObject) it.payload).app : (NvApp) it.payload;
     }
 
-    private com.clue.launcher.LauncherHome.Item modeItem(NvApp mode, int name, int line, int style, int icon) {
-        com.clue.launcher.LauncherHome.Item it = new com.clue.launcher.LauncherHome.Item(com.clue.launcher.LauncherHome.KIND_MODE,
-                mode.getAppId(), mode, getString(name));
-        it.line = getString(line);
-        it.style = style;
-        it.icon = icon;
-        it.running = lastRunningAppId == mode.getAppId();
-        return it;
-    }
-
-    // Rebuilds what the launcher shows from the host's list, the favourites and the history
+    // Rebuilds what the launcher shows from the host's list, the favourites and the history;
+    // LauncherItems builds the lists
     private void refreshHome() {
         if (home == null || isFinishing()) {
             return;
         }
-        List<com.clue.launcher.LauncherHome.Item> modes = new ArrayList<>();
-        if (desktopMode != null) {
-            modes.add(modeItem(desktopMode, R.string.clue_mode_desktop, R.string.clue_mode_desktop_line,
-                    com.clue.launcher.LauncherHome.STYLE_DESKTOP, R.drawable.clue_ic_monitor));
-        }
-        if (xboxMode != null) {
-            modes.add(modeItem(xboxMode, R.string.clue_mode_xbox, R.string.clue_mode_xbox_line,
-                    com.clue.launcher.LauncherHome.STYLE_XBOX, R.drawable.clue_ic_xbox));
-        }
-        if (secondScreenMode != null) {
-            modes.add(modeItem(secondScreenMode, R.string.clue_mode_second_screen, R.string.clue_mode_second_screen_line,
-                    com.clue.launcher.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_second));
-        }
-        if (mirrorMode != null) {
-            modes.add(modeItem(mirrorMode, R.string.clue_mode_mirror, R.string.clue_mode_mirror_line,
-                    com.clue.launcher.LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_mirror));
-        }
+        List<com.clue.launcher.LauncherHome.Item> modes = com.clue.launcher.LauncherItems.modes(
+                desktopMode, xboxMode, secondScreenMode, mirrorMode, lastRunningAppId, this::getString);
         java.util.Map<String, Long> played = store.history();
         List<com.clue.launcher.LauncherHome.Item> library = new ArrayList<>();
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
                 AppObject app = (AppObject) appGridAdapter.getItem(i);
-                com.clue.launcher.LauncherHome.Item it = new com.clue.launcher.LauncherHome.Item(com.clue.launcher.LauncherHome.KIND_APP,
-                        app.app.getAppId(), app, com.clue.ui.AppNames.display(app.app.getAppName()));
-                it.running = app.isRunning;
-                it.hidden = app.isHidden;
-                com.clue.net.NativeLibrary.Game onHost = hostLibrary.get(app.app.getUuid());
-                if (onHost != null) {
-                    // The host names it "Microsoft Store and Xbox", too long for a cover's badge
-                    it.store = "microsoft".equals(onHost.storeSource) ? "Xbox" : onHost.storeName;
-                    it.installed = onHost.installed;
-                    it.art = onHost.coverVersion;
-                }
-                // The later of this client's history and the host's stores
-                Long when = played.get(it.key());
-                it.lastPlayed = Math.max(when != null ? when : 0, onHost != null ? onHost.lastPlayedMs : 0);
-                library.add(it);
+                library.add(com.clue.launcher.LauncherItems.libraryItem(app.app, app, app.isRunning, app.isHidden,
+                        hostLibrary.get(app.app.getUuid()), played));
             }
         }
-        // Continue: the games played last, here or on the host, newest first (no modes, no hidden games)
-        List<com.clue.launcher.LauncherHome.Item> recent = new ArrayList<>();
-        for (com.clue.launcher.LauncherHome.Item it : library) {
-            if (it.lastPlayed > 0 && !it.hidden) {
-                recent.add(it);
-            }
-        }
-        java.util.Collections.sort(recent, (a, b) -> Long.compare(b.lastPlayed, a.lastPlayed));
-        if (recent.size() > com.clue.launcher.LauncherStore.RECENT_MAX) {
-            recent = new ArrayList<>(recent.subList(0, com.clue.launcher.LauncherStore.RECENT_MAX));
-        }
+        List<com.clue.launcher.LauncherHome.Item> recent = com.clue.launcher.LauncherItems.continueShelf(library);
         home.setItems(modes, recent, library, store.favourites());
     }
 
