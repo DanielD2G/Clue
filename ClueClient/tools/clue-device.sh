@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for the measurement scripts; source it after setting ADB.
+# Shared helpers for the measurement scripts; source it after adb.sh.
 #   clue_vsync_ms        current panel vsync period in ms, from dumpsys display (empty if unknown)
 #   clue_ui_dump <file>  uiautomator dump of the screen into <file>
 #   clue_tap_text <file> <regex>  taps the centre of the first node whose text matches <regex>

@@ -6,11 +6,7 @@ set -euo pipefail
 dest="${1:-$(dirname "$0")/../../traces}"
 pkg="${CLUE_PACKAGE:-com.clue.client}"
 
-if [ -x "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" ]; then
-  ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
-else
-  ADB="/c/Program Files/DroidScreen/adb/adb.exe"
-fi
+. "$(cd "$(dirname "$0")" && pwd)/adb.sh"
 
 mkdir -p "$dest"
 export MSYS_NO_PATHCONV=1

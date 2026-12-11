@@ -17,13 +17,7 @@ if [ -z "${JAVA_HOME:-}" ]; then
   export JAVA_HOME
 fi
 
-if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/platform-tools/adb.exe" ]; then
-  ADB="$ANDROID_HOME/platform-tools/adb.exe"
-elif [ -x "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" ]; then
-  ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
-else
-  ADB="/c/Program Files/DroidScreen/adb/adb.exe"
-fi
+. tools/adb.sh
 
 ./gradlew "$task"
 
