@@ -1,4 +1,4 @@
-package com.limelight.ui;
+package com.clue.launcher;
 
 import android.app.Activity;
 import android.os.SystemClock;
@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.PathInterpolator;
 
+import com.clue.ui.ClueUi;
 import com.limelight.R;
 import com.limelight.utils.HelpLauncher;
 

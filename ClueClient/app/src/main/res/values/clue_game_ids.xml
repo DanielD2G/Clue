@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CLUE: view ids and tag keys of the game page and the PCs page (com.clue.ui.GamePage, PcsPage) -->
+<!-- CLUE: view ids and tag keys of the game page and the PCs page (com.clue.launcher.GamePage, PcsPage) -->
 <resources>
     <item name="clue_page_overlay" type="id" />
     <item name="clue_page_legend" type="id" />

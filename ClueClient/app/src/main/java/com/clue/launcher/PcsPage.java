@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.launcher;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -17,6 +17,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.clue.ui.ClueLegend;
+import com.clue.ui.ClueUi;
 import com.limelight.R;
 
 import java.net.Inet4Address;

@@ -12,7 +12,7 @@
         android:layout_height="@dimen/clue_home_tile_art"
         android:background="@color/clue_surface_raised">
 
-        <com.limelight.ui.CoverImageView
+        <com.clue.launcher.CoverImageView
             android:id="@+id/grid_image"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

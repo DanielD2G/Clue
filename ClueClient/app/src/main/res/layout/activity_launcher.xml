@@ -172,7 +172,7 @@
                         android:visibility="gone"
                         android:contentDescription="@string/launcher_sleep_pc" />
 
-                    <com.limelight.ui.LauncherStatusView
+                    <com.clue.launcher.LauncherStatusView
                         android:id="@+id/launcher_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -213,7 +213,7 @@
                             android:tint="@color/clue_launcher_text"
                             android:importantForAccessibility="no" />
 
-                        <com.limelight.ui.BatteryIconView
+                        <com.clue.launcher.BatteryIconView
                             android:id="@+id/status_battery"
                             android:layout_width="24dp"
                             android:layout_height="12dp"
@@ -227,7 +227,7 @@
                             android:textColor="@color/clue_launcher_text"
                             android:textSize="14sp"
                             android:fontFamily="sans-serif-medium" />
-                    </com.limelight.ui.LauncherStatusView>
+                    </com.clue.launcher.LauncherStatusView>
                 </LinearLayout>
 
                 <!-- CLUE: launch modes, chosen first (DroidDeck's hero with its "Play Steam" button): the
@@ -378,7 +378,7 @@
 
                 <!-- Row of tiles. D-pad left from the first tile enters the rail; down stays here,
                      since nothing below takes focus (the legend is for touch). -->
-                <com.limelight.ui.CoverCarousel
+                <com.clue.launcher.CoverCarousel
                     android:id="@+id/launcher_carousel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

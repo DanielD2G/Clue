@@ -32,6 +32,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.clue.launcher.TopBar;
 import com.limelight.AppView;
 import com.limelight.R;
 import com.limelight.computers.ComputerDatabaseManager;
@@ -42,7 +43,7 @@ import com.limelight.preferences.ConfirmDeleteOscPreference;
 import com.limelight.preferences.LanguagePreference;
 import com.limelight.preferences.SeekBarPreference;
 import com.limelight.preferences.WebLauncherPreference;
-import com.limelight.ui.HostPicker;
+import com.clue.launcher.HostPicker;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.HelpLauncher;
 

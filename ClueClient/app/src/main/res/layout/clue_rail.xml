@@ -3,7 +3,7 @@
      64dp surface, 52x48dp items stacked from the top 4dp apart (a 52dp pitch), 22dp icons, Help at
      the end of the stack. ClueRailView draws the hairline and the one selection pill that glides
      between items; ClueRail wires it up. -->
-<com.limelight.ui.ClueRailView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.clue.launcher.ClueRailView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clue_rail"
     android:layout_width="@dimen/clue_home_rail_width"
     android:layout_height="match_parent"
@@ -31,4 +31,4 @@
         style="@style/ClueHomeRailItem"
         android:src="@drawable/ic_help"
         android:contentDescription="@string/launcher_help" />
-</com.limelight.ui.ClueRailView>
+</com.clue.launcher.ClueRailView>

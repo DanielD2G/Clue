@@ -1,4 +1,4 @@
-package com.limelight.ui;
+package com.clue.launcher;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;

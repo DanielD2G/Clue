@@ -128,7 +128,7 @@
         errorLine1="        String q = query.toLowerCase();"
         errorLine2="                         ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/LauncherHome.java"
+            file="src/main/java/com/clue/launcher/LauncherHome.java"
             line="1153"
             column="26"/>
     </issue>
@@ -139,7 +139,7 @@
         errorLine1="            if (!q.isEmpty() &amp;&amp; !it.name.toLowerCase().contains(q)) {"
         errorLine2="                                         ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/LauncherHome.java"
+            file="src/main/java/com/clue/launcher/LauncherHome.java"
             line="1155"
             column="42"/>
     </issue>
@@ -1290,7 +1290,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT >= 23) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/GamePage.java"
+            file="src/main/java/com/clue/launcher/GamePage.java"
             line="1099"
             column="13"/>
     </issue>
@@ -1301,7 +1301,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/limelight/ui/LauncherStatusView.java"
+            file="src/main/java/com/clue/launcher/LauncherStatusView.java"
             line="67"
             column="13"/>
     </issue>
@@ -2022,7 +2022,7 @@
         errorLine1="public final class GamePage extends PageKit.Overlay {"
         errorLine2="                   ~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/GamePage.java"
+            file="src/main/java/com/clue/launcher/GamePage.java"
             line="59"
             column="20"/>
     </issue>
@@ -2044,7 +2044,7 @@
         errorLine1="    static final class RingFrame extends FrameLayout {"
         errorLine2="                       ~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/HomeViews.java"
+            file="src/main/java/com/clue/launcher/HomeViews.java"
             line="31"
             column="24"/>
     </issue>
@@ -2055,7 +2055,7 @@
         errorLine1="    static final class FadeFrame extends FrameLayout {"
         errorLine2="                       ~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/HomeViews.java"
+            file="src/main/java/com/clue/launcher/HomeViews.java"
             line="164"
             column="24"/>
     </issue>
@@ -2088,7 +2088,7 @@
         errorLine1="public final class PcsPage extends PageKit.Overlay {"
         errorLine2="                   ~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/PcsPage.java"
+            file="src/main/java/com/clue/launcher/PcsPage.java"
             line="40"
             column="20"/>
     </issue>
@@ -2165,7 +2165,7 @@
         errorLine1="        sum.setText(resText + &quot; · &quot; + fpsText + &quot; · &quot; + bitText + &quot; · &quot; + main.codec);"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/clue/ui/GamePage.java"
+            file="src/main/java/com/clue/launcher/GamePage.java"
             line="778"
             column="21"/>
     </issue>
@@ -2176,7 +2176,7 @@
         errorLine1="        batteryText.setText(percent + &quot;%&quot;);"
         errorLine2="                            ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/limelight/ui/LauncherStatusView.java"
+            file="src/main/java/com/clue/launcher/LauncherStatusView.java"
             line="147"
             column="29"/>
     </issue>

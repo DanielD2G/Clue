@@ -34,7 +34,7 @@ import com.limelight.R;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.UiHelper;
-import com.limelight.ui.ClueScreen;
+import com.clue.launcher.ClueScreen;
 
 import java.util.Arrays;
 
@@ -56,7 +56,7 @@ public class StreamSettings extends Activity {
     public static final String EXTRA_LAUNCHER_TAB = "com.clue.LAUNCHER_TAB";
     /**
      * CLUE: the launcher contract. Settings finishes with RESULT_OK and this extra set to the tab
-     * the launcher should show, {@code com.clue.ui.TopBar.HOME} or {@code TopBar.LIBRARY} (Home or
+     * the launcher should show, {@code com.clue.launcher.TopBar.HOME} or {@code TopBar.LIBRARY} (Home or
      * Library chosen in the top bar, LB, or B from the section list).
      */
     public static final String EXTRA_TAB = "com.clue.EXTRA_TAB";

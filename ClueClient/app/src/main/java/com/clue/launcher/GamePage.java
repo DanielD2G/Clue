@@ -1,4 +1,4 @@
-package com.clue.ui;
+package com.clue.launcher;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -31,6 +31,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.clue.ui.ClueLegend;
+import com.clue.ui.ClueSwitchView;
+import com.clue.ui.ClueUi;
 import com.clue.defaults.ClueDefaults;
 import com.clue.defaults.GameOverrides;
 import com.limelight.R;

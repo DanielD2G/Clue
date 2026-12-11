@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.WindowManager;
 
+import com.clue.launcher.GamePage;
 import com.clue.trace.FrameTrace;
 import com.clue.trace.TraceSession;
 import com.limelight.R;

@@ -7,7 +7,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 
 /**
  * CLUE: per-game stream settings and "quit the game when I leave the stream", set on the game page
- * ({@code com.clue.ui.GamePage}) and kept on this device, one entry per PC and app. Each value is
+ * ({@code com.clue.launcher.GamePage}) and kept on this device, one entry per PC and app. Each value is
  * an override: 0 (or absent) means "use the main settings". {@link #apply} layers them over the
  * main settings when a stream starts; nothing here runs during the stream.
  */

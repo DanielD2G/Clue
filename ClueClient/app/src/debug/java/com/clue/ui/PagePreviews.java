@@ -18,6 +18,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import com.clue.launcher.GamePage;
+import com.clue.launcher.PageKit;
+import com.clue.launcher.PcsPage;
 import com.limelight.R;
 
 import java.util.ArrayList;

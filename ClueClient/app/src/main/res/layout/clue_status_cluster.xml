@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: the launcher's status cluster (controller, clock, Wi-Fi, battery), for the redesign's top bar -->
-<com.limelight.ui.LauncherStatusView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.clue.launcher.LauncherStatusView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/launcher_status"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
@@ -41,7 +41,7 @@
         android:tint="@color/clue_launcher_text"
         android:importantForAccessibility="no" />
 
-    <com.limelight.ui.BatteryIconView
+    <com.clue.launcher.BatteryIconView
         android:id="@+id/status_battery"
         android:layout_width="24dp"
         android:layout_height="12dp"
@@ -55,4 +55,4 @@
         android:textColor="@color/clue_launcher_text"
         android:textSize="14sp"
         android:fontFamily="sans-serif-medium" />
-</com.limelight.ui.LauncherStatusView>
+</com.clue.launcher.LauncherStatusView>
