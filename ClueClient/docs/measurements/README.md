@@ -1,6 +1,6 @@
 # How to measure Clue
 
-No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is the protocol for comparing Clue variants against each other and against other clients.
+No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is the protocol for comparing Clue variants against each other and against other clients. The maintainers keep the dated reports of each run. A PR that claims a gain gives its numbers and conditions in its description.
 
 ## Fixed conditions
 
@@ -56,5 +56,5 @@ adb shell am start -n com.clue.client/com.limelight.PcView --es clue_pacing <mod
 - The upstream overlay's "decode time" is not a reliable metric. Use the Clue lines.
 - Events injected with `adb input` are no good for measuring input latency: their event time is set by the shell before injecting them.
 - The vsync is not fixed. `measure.sh`, `sweep.sh` and `cadence.sh` read it from `dumpsys display` (`mActiveRenderFrameRate`), and `TraceAnalyze` takes it from `vsync.csv`. It can be forced with `CLUE_VSYNC_MS` or `--vsync-ms`.
-- "complete->screen(sched.)" uses the scheduled instant, which the presenter sets half a period before the expected vsync. When comparing different refresh rates, add half a period or use SurfaceFlinger's queue to present (see [2026-11-08-tb323fu-165hz.md](2026-11-08-tb323fu-165hz.md)).
+- "complete->screen(sched.)" uses the scheduled instant, which the presenter sets half a period before the expected vsync. When comparing different refresh rates, add half a period or use SurfaceFlinger's queue to present. The TB323FU comparison of 120 Hz and 165 Hz on 8 November 2026 used queue to present for this reason.
 - On Windows, `TaskStop` on a measurement script running in the background can leave the child `bash` alive, and it keeps launching streams. Run the sweeps in the foreground, or check afterwards that no process is left (`Get-CimInstance Win32_Process | ? CommandLine -match 'sweep|measure'`).

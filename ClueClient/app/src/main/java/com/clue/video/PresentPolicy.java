@@ -71,7 +71,7 @@ public final class PresentPolicy {
 
     /**
      * What the app uses unless a measurement script picks another variant. Measured on the TB323FU
-     * at 165 fps (docs/measurements/2026-11-13-presenter-keep-if-ready.md): 0.17% irregular
+     * at 165 fps on 13 November 2026: 0.17% irregular
      * intervals on screen against 1.2% for "base", for about 1.2 ms more latency.
      */
     public static final String DEFAULT_VARIANT = "ready-margin";

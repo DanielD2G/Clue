@@ -56,7 +56,7 @@ On HyperOS (Xiaomi and POCO) you have to turn on "Install via USB" in the develo
 
 ## Variants: standard and "game"
 
-- **Standard** (`./gradlew :app:assembleNonRootRelease`): no `android:isGame` and no `appCategory="game"`. It is the default, because Lenovo's Legion Space caps game apps at 120 Hz (see `docs/measurements/2026-11-08-tb323fu-165hz.md`).
+- **Standard** (`./gradlew :app:assembleNonRootRelease`): no `android:isGame` and no `appCategory="game"`. It is the default, because Lenovo's Legion Space caps game apps at 120 Hz (measured on the TB323FU on 8 November 2026).
 - **Game** (`./gradlew :app:assembleNonRootRelease -PclueGameCategory`): adds `src/gameCategory/AndroidManifest.xml` on top of the main manifest and declares the app as a game. It is meant for other manufacturers' game modes, for example Game Turbo on Xiaomi.
 
 Both have the same `applicationId`: if they are signed with the same key, one installs on top of the other without losing data or pairing.
