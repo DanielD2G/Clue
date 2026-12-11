@@ -117,7 +117,6 @@
     <string name="scut_invalid_uuid">Il PC indicato non è valido</string>
     <string name="scut_invalid_app_id">L\'App indicata non è valida</string>
     <string name="title_details">Dettagli</string>
-    <string name="delete_pc_msg">Sei sicuro di voler rimuovere questo PC\?</string>
     <string name="slow_connection_msg">Connessione lenta al PC
 \nRidurre il bitrate</string>
     <string name="poor_connection_msg">Connessione al PC di bassa qualità</string>
@@ -125,6 +124,8 @@
     <string name="applist_menu_scut">Crea Collegamento</string>
     <string name="applist_menu_details">Mostra Dettagli</string>
     <string name="summary_fps_list">Aumentare per uno streaming video più fluido. Diminuire per prestazioni migliori su dispositivi di fascia più bassa.</string>
+    <string name="pcview_menu_details">Mostra Dettagli</string>
+    <string name="pcview_menu_test_network">Controlla la Connessione di Rete</string>
     <string name="nettest_title_waiting">Prova della Connessione di Rete</string>
     <string name="nettest_text_waiting">Clue sta testando la tua connessione di rete per controllare se ogni porta richiesta sia bloccata.
 \n

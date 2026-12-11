@@ -41,9 +41,4 @@ public class HelpLauncher {
     public static void launchTroubleshooting(Context context) {
         launchUrl(context, DOCS_URL + "troubleshooting.md");
     }
-
-    public static void launchGameStreamEolFaq(Context context) {
-        // CLUE: Clue only supports ClueHost; the guide explains what to do with a GameStream PC
-        launchUrl(context, DOCS_URL + "troubleshooting.md#my-pc-shows-up-as-nvidia-gamestream");
-    }
 }

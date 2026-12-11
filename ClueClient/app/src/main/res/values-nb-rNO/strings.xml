@@ -70,7 +70,6 @@
     <string name="poor_connection_msg">Dårlig tilknytning til PC</string>
     <string name="slow_connection_msg">Vis tilkobling til PC
 \nReduser bitraten din</string>
-    <string name="delete_pc_msg">Er du sikker på at du vil slette denne PC-en\?</string>
     <string name="help">Hjelp</string>
     <string name="title_details">Detaljer</string>
     <string name="no">Nei</string>
@@ -87,6 +86,8 @@
     <string name="wol_pc_online">Datamaskinen er tilkoblet</string>
     <string name="pair_incorrect_pin">Feil PIN</string>
     <string name="pair_pc_offline">Datamaskinen er frakoblet</string>
+    <string name="pcview_menu_details">Vis detaljer</string>
+    <string name="pcview_menu_test_network">Test nettverkstilkobling</string>
     <string name="nettest_title_waiting">Testing av nettverkstilkobling</string>
     <string name="help_loading_msg">Laster inn hjelpeside …</string>
     <string name="help_loading_title">Hjelpeviser</string>

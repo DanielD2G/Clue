@@ -4,6 +4,8 @@
     <string name="no_video_received_error">Не се получава видео от отдалечения компютър.</string>
     <string name="conn_metered">Внимание: Вашата активна мрежова връзка се измерва!</string>
     <string name="ip_hint">IP адрес на отдалечения компютър</string>
+    <string name="pcview_menu_test_network">Тестване на мрежовата връзка</string>
+    <string name="pcview_menu_details">Преглед на подробностите</string>
     <string name="nettest_title_waiting">Извършва се тестване на мрежовата връзка</string>
     <string name="nettest_title_done">Тестът на мрежата е завършен</string>
     <string name="pairing">Сдвояване…</string>
@@ -62,7 +64,6 @@
     <string name="help">Помощ</string>
     <string name="lost_connection">Загубена връзка с компютър</string>
     <string name="title_details">Подробности</string>
-    <string name="delete_pc_msg">Наистина ли искате да изтриете този компютър?</string>
     <string name="poor_connection_msg">Слаба връзка с компютъра</string>
     <string name="applist_connect_msg">Свързване с компютъра…</string>
     <string name="applist_menu_quit">Прекратяване на сесията</string>

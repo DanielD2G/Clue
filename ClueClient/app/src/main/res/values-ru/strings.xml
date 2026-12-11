@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Network test strings -->
+    <string name="pcview_menu_details">Посмотреть детали</string>
+    <string name="pcview_menu_test_network">Тестовое подключение к сети</string>
     <string name="nettest_title_waiting">Тестирование сетевого подключения</string>
     <string name="nettest_text_waiting">Clue тестирует ваше сетевое подключение, чтобы определить, заблокированы ли нужные порты.
 \n
@@ -126,7 +128,6 @@
     <string name="applist_menu_details">Посмотреть детали</string>
     <string name="applist_menu_scut">Создать ярлык</string>
     <string name="category_input_settings">Настройки ввода</string>
-    <string name="delete_pc_msg">Вы уверены что хотите удалить этот ПК?</string>
     <string name="poor_connection_msg">Слабое соединение с ПК</string>
     <string name="title_details">Детали</string>
     <string name="title_enable_perf_overlay">Включить отображение статистики</string>

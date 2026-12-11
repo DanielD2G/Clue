@@ -11,6 +11,8 @@
     <string name="help_loading_title">עזרה</string>
     <string name="scut_invalid_uuid">המחשב אינו תואם</string>
     <string name="scut_invalid_app_id">האפליקציה אינה מתאימה</string>
+    <string name="pcview_menu_details">הראה פרטים</string>
+    <string name="pcview_menu_test_network">בדוק חיבור רשת</string>
     <string name="nettest_title_waiting">בודק חיבור רשת</string>
     <string name="nettest_title_done">בדיקת רשת הושלמה</string>
     <string name="nettest_text_inconclusive">בדיקת הרשת לא התבצעה בגלל שאין קישוריות לשרתי הבדיקה של מונלייט. בבקשה בדוק את החיבור לאינטרנט או נסה שוב מאוחר יותר.</string>
@@ -79,7 +81,6 @@
     <string name="conn_metered">אזהרה: החיבור הנוכחי הוא נמדד!</string>
     <string name="conn_terminated_title">החיבור הופסק</string>
     <string name="lost_connection">נאבד החיבור למחשב</string>
-    <string name="delete_pc_msg">אתה בטוח שאתה רוצה להסיר מחשב זה\?</string>
     <string name="conn_error_msg">נכשל להפעיל</string>
     <string name="yes">כן</string>
     <string name="no">לא</string>

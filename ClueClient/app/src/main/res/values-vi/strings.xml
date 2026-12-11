@@ -92,7 +92,6 @@
     <string name="poor_connection_msg">Kết nối đến PC bị kém</string>
     <string name="slow_connection_msg">Kết nối đến PC bị chậm.
 \nHãy giảm tốc độ bit</string>
-    <string name="delete_pc_msg">Bạn có chắc bạn muốn xoá PC này không\?</string>
     <string name="yes">Có</string>
     <string name="ip_hint">Địa chỉ IP của PC GeForce</string>
     <string name="conn_terminated_msg">Kết nối đã bị chấm dứt</string>
@@ -150,6 +149,8 @@
     <string name="nettest_text_waiting">Clue đang thử nghiệm kết nối mạng của bạn để xác định xem NVIDIA GameStream có bị chặn không.
 \n
 \nViệc này có thể sẽ mất một vài giây…</string>
+    <string name="pcview_menu_details">Xem chi tiết</string>
+    <string name="pcview_menu_test_network">Thử nghiệm kết nối mạng</string>
     <string name="nettest_title_waiting">Đang thử nghiệm kết nối mạng</string>
     <string name="help_loading_msg">Đang tải trang trợ giúp…</string>
     <string name="help_loading_title">Trình xem trợ giúp</string>

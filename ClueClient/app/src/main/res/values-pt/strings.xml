@@ -9,6 +9,8 @@
     <string name="help_loading_msg">Carregando a página de ajuda…</string>
     <string name="pair_pairing_title">Pareando</string>
     <string name="pair_fail">Falha no pareamento</string>
+    <string name="pcview_menu_details">Ver Detalhes</string>
+    <string name="pcview_menu_test_network">Testar conexão com a Internet</string>
     <string name="nettest_title_waiting">Testar Conexão com a Internet</string>
     <string name="nettest_text_waiting">Clue está testando sua conexão com a rede para determinar se o NVIDIA GameStream está bloqueado.
 \n
@@ -109,7 +111,6 @@
     <string name="lost_connection">Conexão perdida com o PC</string>
     <string name="title_details">Detalhes</string>
     <string name="help">Ajuda</string>
-    <string name="delete_pc_msg">Tem certeza de que deseja apagar este PC\?</string>
     <string name="poor_connection_msg">Conexão ruim com o PC</string>
     <string name="slow_connection_msg">Conexão lenta com o PC
 \nReduza sua taxa de bits</string>

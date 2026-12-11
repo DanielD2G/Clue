@@ -15,6 +15,8 @@
     <string name="nettest_text_waiting">Clue testuje vaše síťové připojení, aby zjistil, jestli je NVIDIA GameStream zablokován.
 \n
 \nTo může chvilku zabrat…</string>
+    <string name="pcview_menu_test_network">Otestovat připojení k síti</string>
+    <string name="pcview_menu_details">Zobrazit detaily</string>
     <string name="nettest_title_waiting">Testování připojení k síti</string>
     <string name="pairing">Párování…</string>
     <string name="pair_pc_offline">Počítač je offline</string>
@@ -148,7 +150,6 @@
     <string name="wol_waking_msg">Může trvat pár sekund, než se váš počítač probudí. Pokud se tak nestane, ujistěte se, že máte správně nastaveno Wake-On-LAN.</string>
     <string name="wol_fail">Nezdařilo se odeslat Wake-On-LAN pakety</string>
     <string name="help">Nápověda</string>
-    <string name="delete_pc_msg">Určitě chcete smazat tento PC\?</string>
     <string name="slow_connection_msg">Pomalé připojení k PC
 \nSnižte datový tok</string>
     <string name="poor_connection_msg">Špatné připojení k PC</string>

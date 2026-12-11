@@ -18,6 +18,8 @@
     <string name="pair_pairing_title">Eşleştiriliyor</string>
     <string name="pair_pc_offline">Bilgisayar çevrimdışı</string>
     <string name="pairing">Eşleştiriliyor…</string>
+    <string name="pcview_menu_details">Ayrıntıları Görüntüle</string>
+    <string name="pcview_menu_test_network">Ağ Bağlantısını Test Et</string>
     <string name="nettest_title_waiting">Ağ Bağlantısı Test Ediliyor</string>
     <string name="scut_pc_not_found">PC bulunamadı</string>
     <string name="scut_not_paired">PC eşleştirilmedi</string>
@@ -72,7 +74,6 @@
     <string name="yes">Evet</string>
     <string name="lost_connection">Bilgisayar ile bağlantı kesildi</string>
     <string name="help">Yardım</string>
-    <string name="delete_pc_msg">Bu bilgisayarı silmek istediğinizden emin misiniz\?</string>
     <string name="slow_connection_msg">Bilgisayara yavaş bağlantı
 \nBit hızınızı düşürün</string>
     <string name="poor_connection_msg">Bilgisayar ile zayıf bağlantı</string>

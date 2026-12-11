@@ -13,7 +13,6 @@
     <string name="summary_checkbox_mouse_emulation">Długie naciśnięcie przycisku Start spowoduje przełączenie gamepada w tryb myszy</string>
     <string name="error_code_prefix">Kod błędu:</string>
     <string name="help">Pomoc</string>
-    <string name="delete_pc_msg">Czy na pewno chcesz usunąć ten komputer?</string>
     <string name="slow_connection_msg">Wolne połączenie z komputerem
 \nZmniejsz szybkość transmisji</string>
     <string name="poor_connection_msg">Słabe połączenie z komputerem</string>
@@ -173,6 +172,8 @@
     <string name="pair_pc_ingame">Komputer jest obecnie w trakcie gry. Przed sparowaniem należy zamknąć grę.</string>
     <string name="nettest_text_success">Wygląda na to, że sieć nie blokuje Clue. Jeśli nadal masz problemy z połączeniem, sprawdź ustawienia zapory sieciowej na swoim komputerze.</string>
     <string name="nettest_text_inconclusive">Nie można było wykonać testu sieci ponieważ żaden z serwerów testujących połączenie Moonlight nie był osiągalny. Sprawdź połączenie internetowe lub spróbuj ponownie później.</string>
+    <string name="pcview_menu_test_network">Test połączenia sieciowego</string>
+    <string name="pcview_menu_details">Wyświetl szczegóły</string>
     <string name="nettest_title_waiting">Testowanie połączenia sieciowego</string>
     <string name="wol_fail">Nie udało się wysłać pakietów Wake-On-LAN</string>
     <string name="error_manager_not_running">Usługa ComputerManager nie jest uruchomiona. Poczekaj kilka sekund lub uruchom ponownie aplikację.</string>

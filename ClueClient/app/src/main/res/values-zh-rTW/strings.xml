@@ -51,7 +51,6 @@
     <string name="lost_connection">與電腦失去連線</string>
     <string name="title_details">詳細資料</string>
     <string name="help">說明</string>
-    <string name="delete_pc_msg"> 你確定要刪除這台電腦？ </string>
     <string name="slow_connection_msg">與電腦連線過慢
 \n 請降低位元速率</string>
     <string name="poor_connection_msg">與電腦連線不良</string>
@@ -166,6 +165,8 @@
     <string name="nettest_text_waiting">Clue 正在測試您的網路連線以確認必要連接埠是否被封鎖。
 \n
 \n可能需要等待一些時間…</string>
+    <string name="pcview_menu_details">檢視詳細資料</string>
+    <string name="pcview_menu_test_network">測試網路連線</string>
     <string name="nettest_title_waiting">正在測試網路連線</string>
     <string name="resolution_prefix_native_fullscreen">原生全螢幕</string>
     <!-- Array strings -->

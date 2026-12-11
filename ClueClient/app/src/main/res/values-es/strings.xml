@@ -92,6 +92,8 @@
     <string name="scut_invalid_uuid">El PC proporcionado no es válido</string>
     <string name="scut_invalid_app_id">La App proporcionada no es válida</string>
     <string name="help_loading_title">Visor de ayuda</string>
+    <string name="pcview_menu_test_network">Probar Conexión de Red</string>
+    <string name="pcview_menu_details">Ver Detalles</string>
     <string name="nettest_title_waiting">Probando Conexión de Red</string>
     <string name="nettest_text_waiting">Clue está probando tu conexión a la red para determinar si algún puerto necesario está bloqueado.\n\nEsto puede tardar unos segundos…</string>
     <string name="nettest_text_inconclusive">La prueba de red no pudo ejecutarse porque no se pudo alcanzar ningún servidor de prueba de conexión. Revisa tu conexión a internet o prueba nuevamente más tarde.</string>
@@ -155,7 +157,6 @@
     <string name="title_checkbox_mouse_nav_buttons">Activar los botones atrás y adelante del ratón</string>
     <string name="title_enable_perf_overlay">Mostrar estadísticas de rendimiento mientras la transmisión está activa</string>
     <string name="help">Ayuda</string>
-    <string name="delete_pc_msg">¿Estás seguro de eliminar este PC\?</string>
     <string name="slow_connection_msg">Conexión lenta al PC
 \nReduce la tasa de bits</string>
     <string name="addpc_wrong_sitelocal">La dirección no luce correcta. Debes usar la dirección IP Pública de tu Rúter para la transmisión por Internet.</string>

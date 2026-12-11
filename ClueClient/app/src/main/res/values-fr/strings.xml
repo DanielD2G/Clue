@@ -10,6 +10,8 @@
     <string name="help_loading_title">Visionneuse d\'aide</string>
     <string name="help_loading_msg">Chargement de la page d\'aide…</string>
     <!-- Network test strings -->
+    <string name="pcview_menu_details">Voir les détails</string>
+    <string name="pcview_menu_test_network">Tester la connection réseau</string>
     <string name="nettest_title_waiting">Test de la connexion réseau</string>
     <string name="nettest_text_waiting">Clue teste votre connexion réseau pour déterminer si les ports requis sont bloqués.
 \n
@@ -64,7 +66,6 @@
     <string name="lost_connection">Connexion perdue avec le PC</string>
     <string name="title_details">Détails</string>
     <string name="help">Aide</string>
-    <string name="delete_pc_msg">Êtes-vous sûr de vouloir supprimer ce PC \?</string>
     <string name="slow_connection_msg">Connexion lente au PC\nRéduisez votre débit</string>
     <string name="poor_connection_msg">Mauvaise connexion au PC</string>
     <!-- AppList activity -->

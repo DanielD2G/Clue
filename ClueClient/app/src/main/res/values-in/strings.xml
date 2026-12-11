@@ -5,6 +5,8 @@
     <string name="scut_invalid_uuid">Komputer yang diberikan tidak valid</string>
     <string name="help_loading_title">Lihat bantuan</string>
     <string name="help_loading_msg">Memuat laman bantuan…</string>
+    <string name="pcview_menu_test_network">Uji koneksi jaringan</string>
+    <string name="pcview_menu_details">Lihat rincian</string>
     <string name="nettest_title_waiting">Menguji koneksi jaringan</string>
     <string name="nettest_text_waiting">Clue sedang menguji koneksi jaringan untuk mencari tahu apakah jalur diblokir.
 \n
@@ -46,7 +48,6 @@
     <string name="no">Tidak</string>
     <string name="lost_connection">Koneksi dengan komputer hilang</string>
     <string name="title_details">Rincian</string>
-    <string name="delete_pc_msg">Apakah Anda yakin ingin menghapus komputer ini\?</string>
     <string name="slow_connection_msg">Koneksi terhadap komputer lambat
 \nKurangi bitrate anda</string>
     <string name="poor_connection_msg">Koneksi dengan komputer buruk</string>

@@ -105,6 +105,8 @@
 \n
 \n少々お待ちください…</string>
     <string name="nettest_title_done">ネットワークテスト終了</string>
+    <string name="pcview_menu_test_network">ネットワーク接続テスト</string>
+    <string name="pcview_menu_details">詳細を表示</string>
     <string name="nettest_title_waiting">ネットワーク接続テスト中</string>
     <string name="nettest_text_blocked">デバイスの設定が Clue をブロックしているようです。このネットワークに接続している間ストリーミングが使えないかもしれません。</string>
     <string name="message_decoding_error">このデバイスのビデオデコーダーが Clue と非対応なため Clue がクラッシュしました。クラッシュが継続するようでしたらストリームの設定を変更してください。</string>

@@ -51,7 +51,6 @@
     <string name="lost_connection"> 与电脑失去连接 </string>
     <string name="title_details"> 详情 </string>
     <string name="help"> 帮助 </string>
-    <string name="delete_pc_msg"> 你确定要删除这台电脑？ </string>
     <string name="slow_connection_msg"> 与电脑连接过慢 \n 请降低码率 </string>
     <string name="poor_connection_msg"> 与电脑连接不良 </string>
     <!-- AppList activity -->
@@ -146,6 +145,8 @@
     <string name="nettest_text_waiting">Clue正在测试你的网络连接，请确保所需端口没有被屏蔽。
 \n
 \n这可能需要几秒钟……</string>
+    <string name="pcview_menu_details"> 查看详情 </string>
+    <string name="pcview_menu_test_network">测试网络连接</string>
     <string name="nettest_title_waiting">测试网络连接中</string>
     <string name="resolution_prefix_native">本地</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>

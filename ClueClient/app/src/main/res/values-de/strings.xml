@@ -10,6 +10,8 @@
     <string name="help_loading_title">Hilfsanzeige</string>
     <string name="help_loading_msg">Hilfe wird geladen…</string>
     <!-- Network test strings -->
+    <string name="pcview_menu_test_network">Netzwerkverbindung testen</string>
+    <string name="pcview_menu_details">Details anzeigen</string>
     <string name="nettest_title_waiting">Netzwerkverbindung wird getestet</string>
     <string name="nettest_text_waiting">Clue testet Ihre Netzwerkverbindung, um festzustellen, ob benötigte Ports blockiert sind.
 \n
@@ -67,7 +69,6 @@
     <string name="lost_connection">Verbindung zum Host verloren</string>
     <string name="title_details">Details</string>
     <string name="help">Hilfe</string>
-    <string name="delete_pc_msg">Bist du sicher, dass du diesen Host löschen möchtest\?</string>
     <string name="slow_connection_msg">Langsame Verbindung zum Host
 \nReduziere die Bitrate</string>
     <string name="poor_connection_msg">Sehr langsame Verbindung zum Host</string>
