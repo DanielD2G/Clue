@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds the nonRoot variant of Clue and installs it on the connected device.
+# Builds Clue and installs it on the connected device.
 # Usage: tools/build-install.sh [debug|release]   (default: release)
 set -euo pipefail
 
 variant="${1:-release}"
 case "$variant" in
-  debug)   task=":app:assembleNonRootDebug";   apk_dir="app/build/outputs/apk/nonRoot/debug" ;;
-  release) task=":app:assembleNonRootRelease"; apk_dir="app/build/outputs/apk/nonRoot/release" ;;
+  debug)   task=":app:assembleDebug";   apk_dir="app/build/outputs/apk/debug" ;;
+  release) task=":app:assembleRelease"; apk_dir="app/build/outputs/apk/release" ;;
   *) echo "usage: $0 [debug|release]" >&2; exit 2 ;;
 esac
 

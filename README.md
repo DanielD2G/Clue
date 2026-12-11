@@ -151,10 +151,10 @@ You need JDK 21 and the Android SDK with build-tools 37 and NDK r29.
 git clone --recursive https://github.com/DanielD2G/Clue.git
 cd Clue/ClueClient
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
-./gradlew :app:assembleNonRootDebug
+./gradlew :app:assembleDebug
 ```
 
-The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM tests with `./gradlew :app:testNonRootDebugUnitTest`. [`ClueClient/docs/BUILD.md`](ClueClient/docs/BUILD.md) covers a Windows build machine, release signing and the `game` variant.
+The APK lands in `ClueClient/app/build/outputs/apk/debug/`. Run the JVM tests with `./gradlew :app:testDebugUnitTest`. [`ClueClient/docs/BUILD.md`](ClueClient/docs/BUILD.md) covers a Windows build machine, release signing and the `game` variant.
 
 ## Documentation
 

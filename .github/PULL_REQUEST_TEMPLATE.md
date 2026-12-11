@@ -9,7 +9,7 @@
 
 ## Testing
 
-- [ ] `./gradlew :app:testNonRootDebugUnitTest` passes
+- [ ] `./gradlew :app:testDebugUnitTest` passes
 - [ ] Tried on a device (which one):
 
 ## Checklist

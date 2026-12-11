@@ -44,6 +44,10 @@ android {
         minSdk 21
         targetSdk 36
 
+        // CLUE: Clue's own id, so it installs next to Moonlight and Artemis. Upstream set it per
+        // flavor; Clue has no flavors since the root one was removed.
+        applicationId "com.clue.client"
+
         // CLUE: from clueVersion in gradle.properties (see clueVersionCode above)
         versionName clueVersionName
         versionCode = clueVersionCode
@@ -52,20 +56,9 @@ android {
         ndk.debugSymbolLevel = 'FULL'
     }
 
-    flavorDimensions.add("root")
-
     buildFeatures {
         buildConfig = true
         resValues = true
-    }
-
-    // CLUE: upstream's root flavor (evdev mouse capture through su, Android 5-7.1 only) is removed;
-    // nonRoot stays the only flavor so the task names and APK paths do not change.
-    productFlavors {
-        nonRoot {
-            applicationId "com.clue.client"
-            dimension "root"
-        }
     }
 
     compileOptions {
