@@ -27,12 +27,9 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     public static final int VK_A = 65;
     public static final int VK_Z = 90;
     public static final int VK_NUMPAD0 = 96;
-    public static final int VK_BACK_SLASH = 92;
     public static final int VK_CAPS_LOCK = 20;
     public static final int VK_CLEAR = 12;
-    public static final int VK_COMMA = 44;
     public static final int VK_BACK_SPACE = 8;
-    public static final int VK_EQUALS = 61;
     public static final int VK_ESCAPE = 27;
     public static final int VK_F1 = 112;
     public static final int VK_F13 = 0x7C;
@@ -41,11 +38,7 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     public static final int VK_NUM_LOCK = 144;
     public static final int VK_PAGE_UP = 33;
     public static final int VK_PAGE_DOWN = 34;
-    public static final int VK_PLUS = 521;
-    public static final int VK_CLOSE_BRACKET = 93;
     public static final int VK_SCROLL_LOCK = 145;
-    public static final int VK_SEMICOLON = 59;
-    public static final int VK_SLASH = 47;
     public static final int VK_SPACE = 32;
     public static final int VK_PRINTSCREEN = 154;
     public static final int VK_TAB = 9;
@@ -54,7 +47,6 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     public static final int VK_UP = 38;
     public static final int VK_DOWN = 40;
     public static final int VK_BACK_QUOTE = 192;
-    public static final int VK_QUOTE = 222;
     public static final int VK_PAUSE = 19;
 
     // CLUE: keys and modifiers used by the game menu's "Send special keys" (from Artemis)

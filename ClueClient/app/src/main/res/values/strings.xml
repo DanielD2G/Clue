@@ -368,8 +368,6 @@
     <string name="launcher_home_choose">Choose a host at the top right to see its games</string>
     <string name="launcher_hint_launch">Launch</string>
     <string name="launcher_hint_resume">Resume</string>
-    <string name="launcher_hint_open">Open</string>
-    <string name="launcher_hint_pair">Pair</string>
     <string name="launcher_hint_options">Options</string>
     <string name="launcher_hint_back">Back</string>
     <string name="launcher_chip_running">Running</string>
@@ -378,7 +376,6 @@
     <string name="launcher_chip_offline">Offline</string>
     <string name="launcher_chip_asleep">Asleep</string>
     <string name="launcher_chip_waking">Waking…</string>
-    <string name="launcher_hint_wake">Wake</string>
     <string name="launcher_sleep_pc">Put PC to sleep</string>
     <string name="sleep_pc_title">Put %1$s to sleep?</string>
     <string name="sleep_pc_message">The PC goes to sleep. Wake it again from the host picker with one tap.</string>

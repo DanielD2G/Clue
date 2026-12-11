@@ -98,10 +98,6 @@ public final class HostCapabilities {
         return captureTiming;
     }
 
-    public int fecControlVersion() {
-        return fecControlVersion;
-    }
-
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder("control messages [");

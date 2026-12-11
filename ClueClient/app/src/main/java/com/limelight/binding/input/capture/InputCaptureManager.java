@@ -4,12 +4,10 @@ import android.app.Activity;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
-import com.limelight.binding.input.evdev.EvdevListener;
 
 public class InputCaptureManager {
-    // CLUE: rootListener fed the evdev capture of the removed root flavor; it is kept unused so the
-    // caller in Game stays as upstream has it.
-    public static InputCaptureProvider getInputCaptureProvider(Activity activity, EvdevListener rootListener) {
+    // CLUE: upstream also took the evdev listener of the removed root flavor
+    public static InputCaptureProvider getInputCaptureProvider(Activity activity) {
         if (AndroidNativePointerCaptureProvider.isCaptureProviderSupported()) {
             LimeLog.info("Using Android O+ native mouse capture");
             return new AndroidNativePointerCaptureProvider(activity, activity.findViewById(R.id.surfaceView));

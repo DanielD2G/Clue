@@ -25,7 +25,6 @@ public final class FrameMeterStats {
     private final long[] hostLatency;
     private int nIntervals, nNet, nDecode, nToPresent, nHost;
     private long lastPresentNs;
-    private long newestPresentNs;
 
     // Results
     private float fps;
@@ -81,7 +80,6 @@ public final class FrameMeterStats {
         nIntervals = nNet = nDecode = nToPresent = nHost = 0;
         lastPresentNs = 0;
         frames.forEachRecent(window, visitor);
-        newestPresentNs = lastPresentNs;
 
         hasData = nIntervals > 0;
         if (!hasData) {
@@ -146,7 +144,6 @@ public final class FrameMeterStats {
         dst.hostMs = hostMs;
         dst.sparkCount = sparkCount;
         dst.hasData = hasData;
-        dst.newestPresentNs = newestPresentNs;
         System.arraycopy(spark, 0, dst.spark, 0, sparkCount);
     }
 
@@ -159,7 +156,6 @@ public final class FrameMeterStats {
     public float decodeMs() { return decodeMs; }
     public float toPresentMs() { return toPresentMs; }
     public float hostMs() { return hostMs; }
-    public long newestPresentNs() { return newestPresentNs; }
     public int sparkCount() { return sparkCount; }
     /** Frame time in ms of sparkline point {@code i} (0 = oldest). */
     public float spark(int i) { return spark[i]; }

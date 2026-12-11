@@ -24,8 +24,6 @@ public class DigitalPad extends VirtualControllerElement {
     public final static int DIGITAL_PAD_DIRECTION_DOWN = 8;
     List<DigitalPadListener> listeners = new ArrayList<>();
 
-    private static final int DPAD_MARGIN = 5;
-
     private final Paint paint = new Paint();
 
     public DigitalPad(VirtualController controller, Context context) {

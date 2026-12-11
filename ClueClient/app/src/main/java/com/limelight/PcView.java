@@ -73,8 +73,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
     private boolean freezeUpdates, runningPolling, inForeground, completeOnCreateCalled;
     private boolean autoOpenLastHost; // CLUE
     private boolean forwardingToLibrary; // CLUE: this screen is opening the library on start
-    // CLUE: no Computers page: this is the Library's "pick a host" home, the tile row stays hidden
-    private static final boolean CLUE_HOME_ONLY = true;
     public static final String EXTRA_HOST_UUID = "com.clue.HostUuid";
     public static final String EXTRA_HOST_OPTIONS = "com.clue.HostOptions";
     // A host action handed over from the Library (AppView), run once that host is listed
@@ -296,50 +294,6 @@ public class PcView extends Activity { // CLUE: the launcher carousel replaces t
         // CLUE: this page only asks for a host (A opens the picker)
         launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, null, null);
         launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, getString(R.string.launcher_host_choose), v -> showHostPicker());
-        if (CLUE_HOME_ONLY) {
-            return;
-        }
-        int position = carousel.getSelection();
-        if (position < 0) {
-            launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, null, null);
-            launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, null, null);
-            return;
-        }
-
-        ComputerDetails details = ((ComputerObject) pcGridAdapter.getItem(position)).details;
-        int action;
-        if (details.state == ComputerDetails.State.UNKNOWN) {
-            action = R.string.launcher_hint_options;
-        }
-        else if (details.state == ComputerDetails.State.OFFLINE) {
-            if (HostPicker.isWaking(details)) {
-                action = R.string.launcher_hint_options;
-            } else if (details.macAddress != null) {
-                // CLUE: a sleeping PC is woken with one tap, never automatically
-                action = R.string.launcher_hint_wake;
-            } else {
-                action = R.string.launcher_hint_options;
-            }
-        }
-        else if (details.pairState != PairState.PAIRED) {
-            action = R.string.launcher_hint_pair;
-        }
-        else {
-            action = R.string.launcher_hint_open;
-        }
-
-        launcherUi.setHint(R.id.hint_a, R.id.hint_a_label, getString(action), new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                activateComputer(carousel.getSelection());
-            }
-        });
-        launcherUi.setHint(R.id.hint_y, R.id.hint_y_label, getString(R.string.launcher_hint_options), new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openSelectedOptions();
-            }
-        });
     }
 
     private void activateComputer(int position) {

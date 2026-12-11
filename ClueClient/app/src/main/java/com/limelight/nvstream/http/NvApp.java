@@ -34,11 +34,6 @@ public class NvApp {
         }
     }
     
-    public void setAppId(int appId) {
-        this.appId = appId;
-        this.initialized = true;
-    }
-
     public void setHdrSupported(boolean hdrSupported) {
         this.hdrSupported = hdrSupported;
     }

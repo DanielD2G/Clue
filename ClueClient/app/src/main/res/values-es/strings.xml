@@ -318,8 +318,6 @@
     <string name="launcher_controller">Mando</string>
     <string name="launcher_hint_launch">Iniciar</string>
     <string name="launcher_hint_resume">Reanudar</string>
-    <string name="launcher_hint_open">Abrir</string>
-    <string name="launcher_hint_pair">Vincular</string>
     <string name="launcher_hint_options">Opciones</string>
     <string name="launcher_hint_back">Atrás</string>
     <string name="launcher_chip_running">En curso</string>
