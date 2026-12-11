@@ -129,7 +129,7 @@
         errorLine2="                         ~~~~~~~~~~~">
         <location
             file="src/main/java/com/clue/ui/LauncherHome.java"
-            line="1140"
+            line="1153"
             column="26"/>
     </issue>
 
@@ -140,7 +140,7 @@
         errorLine2="                                         ~~~~~~~~~~~">
         <location
             file="src/main/java/com/clue/ui/LauncherHome.java"
-            line="1142"
+            line="1155"
             column="42"/>
     </issue>
 
@@ -189,29 +189,13 @@
     </issue>
 
     <issue
-        id="SuspiciousIndentation"
-        message="Suspicious indentation: This is conditionally executed; expected it to be indented"
-        errorLine1="            rendererThread.join();"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1532"
-            column="13"/>
-        <location
-            file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1531"
-            column="13"
-            message="Previous statement here"/>
-    </issue>
-
-    <issue
         id="UnusedAttribute"
         message="Attribute `gwpAsanMode` is only used in API level 30 and higher (current min is 26)"
         errorLine1="        android:gwpAsanMode=&quot;always&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="50"
+            line="51"
             column="9"/>
     </issue>
 
@@ -222,7 +206,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="51"
+            line="52"
             column="9"/>
     </issue>
 
@@ -233,7 +217,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="52"
+            line="53"
             column="9"/>
     </issue>
 
@@ -244,7 +228,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="93"
+            line="94"
             column="13"/>
     </issue>
 
@@ -255,7 +239,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="113"
+            line="114"
             column="13"/>
     </issue>
 
@@ -266,7 +250,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="122"
+            line="123"
             column="13"/>
     </issue>
 
@@ -277,7 +261,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="132"
+            line="133"
             column="13"/>
     </issue>
 
@@ -288,7 +272,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="143"
+            line="144"
             column="13"/>
     </issue>
 
@@ -299,7 +283,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="156"
+            line="157"
             column="13"/>
     </issue>
 
@@ -310,7 +294,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="160"
+            line="161"
             column="13"/>
     </issue>
 
@@ -321,7 +305,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="180"
+            line="181"
             column="13"/>
     </issue>
 
@@ -530,7 +514,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="92"
+            line="93"
             column="13"/>
     </issue>
 
@@ -541,7 +525,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="112"
+            line="113"
             column="13"/>
     </issue>
 
@@ -552,7 +536,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="121"
+            line="122"
             column="13"/>
     </issue>
 
@@ -563,7 +547,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="131"
+            line="132"
             column="13"/>
     </issue>
 
@@ -574,7 +558,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="141"
+            line="142"
             column="13"/>
     </issue>
 
@@ -585,7 +569,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="155"
+            line="156"
             column="13"/>
     </issue>
 
@@ -596,7 +580,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="179"
+            line="180"
             column="13"/>
     </issue>
 
@@ -620,6 +604,17 @@
             file="src/main/java/com/limelight/binding/input/capture/AndroidPointerIconCaptureProvider.java"
             line="10"
             column="1"/>
+    </issue>
+
+    <issue
+        id="UseRequiresApi"
+        message="Use `@RequiresApi(Build.VERSION_CODES.TIRAMISU)` instead of `@TargetApi` to propagate the requirement to callers of `startVsync`"
+        errorLine1="    @TargetApi(Build.VERSION_CODES.TIRAMISU)"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/clue/video/CluePresenter.java"
+            line="88"
+            column="5"/>
     </issue>
 
     <issue
@@ -871,7 +866,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="51"
+            line="52"
             column="31"/>
     </issue>
 
@@ -882,7 +877,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="51"
+            line="52"
             column="31"/>
     </issue>
 
@@ -893,7 +888,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="51"
+            line="52"
             column="31"/>
     </issue>
 
@@ -1318,7 +1313,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="209"
+            line="171"
             column="13"/>
     </issue>
 
@@ -1329,7 +1324,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="496"
+            line="454"
             column="13"/>
     </issue>
 
@@ -1340,7 +1335,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="529"
+            line="487"
             column="13"/>
     </issue>
 
@@ -1351,7 +1346,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="540"
+            line="498"
             column="13"/>
     </issue>
 
@@ -1362,7 +1357,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="569"
+            line="527"
             column="13"/>
     </issue>
 
@@ -1373,7 +1368,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="755"
+            line="713"
             column="13"/>
     </issue>
 
@@ -1384,7 +1379,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1552"
+            line="1486"
             column="13"/>
     </issue>
 
@@ -1395,7 +1390,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1632"
+            line="1566"
             column="18"/>
     </issue>
 
@@ -1406,7 +1401,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1801"
+            line="1702"
             column="52"/>
     </issue>
 
@@ -1417,7 +1412,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1839"
+            line="1740"
             column="21"/>
     </issue>
 
@@ -1428,7 +1423,7 @@
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1850"
+            line="1751"
             column="60"/>
     </issue>
 
@@ -1439,7 +1434,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="1881"
+            line="1782"
             column="25"/>
     </issue>
 
@@ -1450,7 +1445,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2214"
+            line="2115"
             column="21"/>
     </issue>
 
@@ -1461,7 +1456,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2226"
+            line="2127"
             column="21"/>
     </issue>
 
@@ -1472,7 +1467,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2238"
+            line="2139"
             column="21"/>
     </issue>
 
@@ -1483,7 +1478,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2270"
+            line="2171"
             column="51"/>
     </issue>
 
@@ -1494,7 +1489,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java"
-            line="2291"
+            line="2192"
             column="21"/>
     </issue>
 
