@@ -21,13 +21,13 @@ public class PreferenceConfiguration {
         LEFT
     }
 
-    private static final String LEGACY_RES_FPS_PREF_STRING = "list_resolution_fps";
+    public static final String LEGACY_RES_FPS_PREF_STRING = "list_resolution_fps"; // CLUE: public for com.clue.defaults
     private static final String LEGACY_ENABLE_51_SURROUND_PREF_STRING = "checkbox_51_surround";
 
-    static final String RESOLUTION_PREF_STRING = "list_resolution";
+    public static final String RESOLUTION_PREF_STRING = "list_resolution"; // CLUE: public for com.clue.defaults
     public static final String FPS_PREF_STRING = "list_fps"; // CLUE: public for com.clue.measure
     public static final String BITRATE_PREF_STRING = "seekbar_bitrate_kbps"; // CLUE: public for com.clue.measure
-    private static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate";
+    public static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate"; // CLUE: public for com.clue.defaults
     private static final String STRETCH_PREF_STRING = "checkbox_stretch_video";
     private static final String DISABLE_TOASTS_PREF_STRING = "checkbox_disable_warnings";
     private static final String HOST_AUDIO_PREF_STRING = "checkbox_host_audio";
@@ -60,7 +60,7 @@ public class PreferenceConfiguration {
     private static final String GAMEPAD_MOTION_SENSORS_PREF_STRING = "checkbox_gamepad_motion_sensors";
     private static final String GAMEPAD_MOTION_FALLBACK_PREF_STRING = "checkbox_gamepad_motion_fallback";
 
-    static final String DEFAULT_RESOLUTION = "1280x720";
+    public static final String DEFAULT_RESOLUTION = "1280x720"; // CLUE: public for com.clue.defaults
     static final String DEFAULT_FPS = com.clue.defaults.ClueDefaults.FPS; // CLUE: was "60"
     private static final boolean DEFAULT_STRETCH = false;
     private static final boolean DEFAULT_DISABLE_TOASTS = false;
@@ -315,113 +315,11 @@ public class PreferenceConfiguration {
         return (int)Math.round(resolutionFactor * frameRateFactor) * 1000;
     }
 
-    // CLUE: first-run defaults that the XML can't express (native resolution and a fixed
-    // bitrate). Must run before PreferenceManager.setDefaultValues(), which only fills
-    // keys that are still missing.
+    // CLUE: first-run defaults and one-shot setting moves, in com.clue.defaults.PreferenceMigrations.
+    // Must run before PreferenceManager.setDefaultValues(), which only fills keys that are still
+    // missing.
     public static void applyClueFirstRunDefaults(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        SharedPreferences.Editor editor = prefs.edit();
-        boolean changed = false;
-
-        // CLUE: a stored 360p or 480p (no longer offered) is replaced by the native resolution too
-        boolean removedRes = com.clue.defaults.ClueDefaults.isRemovedResolution(
-                prefs.getString(RESOLUTION_PREF_STRING, null));
-        if ((!prefs.contains(RESOLUTION_PREF_STRING) || removedRes) && !prefs.contains(LEGACY_RES_FPS_PREF_STRING)) {
-            String nativeRes = DEFAULT_RESOLUTION;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                android.hardware.display.DisplayManager dm =
-                        (android.hardware.display.DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-                android.view.Display display = dm != null ? dm.getDisplay(android.view.Display.DEFAULT_DISPLAY) : null;
-                if (display != null) {
-                    android.view.Display.Mode mode = display.getMode();
-                    nativeRes = com.clue.defaults.ClueDefaults.nativeResolution(
-                            mode.getPhysicalWidth(), mode.getPhysicalHeight());
-                }
-            }
-            editor.putString(RESOLUTION_PREF_STRING, nativeRes);
-            changed = true;
-        }
-
-        if (!prefs.contains(BITRATE_PREF_STRING) && !prefs.contains(BITRATE_PREF_OLD_STRING)) {
-            editor.putInt(BITRATE_PREF_STRING, com.clue.defaults.ClueDefaults.BITRATE_KBPS);
-            changed = true;
-        }
-
-        // CLUE: frame pacing is fixed to the Clue presenter; the settings row is gone. Every install
-        // moves to it once, including an old choice of a Moonlight mode made on the settings screen.
-        // After that only measurement scripts change it (am start --es clue_pacing <mode>, see
-        // com.clue.measure.MeasurementKnobs), and their choice persists until the next script run.
-        if (!prefs.getBoolean(com.clue.defaults.ClueDefaults.PACING_FIXED_MIGRATION_PREF, false)) {
-            editor.putString(FRAME_PACING_PREF_STRING, com.clue.defaults.ClueDefaults.FRAME_PACING);
-            editor.putBoolean(com.clue.defaults.ClueDefaults.PACING_FIXED_MIGRATION_PREF, true);
-            changed = true;
-        }
-
-        // CLUE: default frame rate = the panel's fastest mode (165 on the TB323FU, 120 on the POCO Pad).
-        // setDefaultValues() already wrote "120" on existing installs, so "120" or missing moves to
-        // the native rate; any other explicit choice is kept. While the system peak refresh rate caps
-        // the panel lower (Lenovo sets it per foreground app), the cap wins and the migration stays
-        // pending, so a later launch moves up once the cap is lifted.
-        if (!prefs.getBoolean(com.clue.defaults.ClueDefaults.FPS_NATIVE_MIGRATION_PREF, false)) {
-            float modeMax = maxDisplayModeRefreshRate(context);
-            float peak = peakRefreshRateSetting(context);
-            float usable = peak > 0 ? Math.min(modeMax, peak) : modeMax;
-            String fps = com.clue.defaults.ClueDefaults.migratedFps(
-                    prefs.getString(FPS_PREF_STRING, null),
-                    com.clue.defaults.ClueDefaults.nativeFps(usable));
-            if (fps != null) {
-                editor.putString(FPS_PREF_STRING, fps);
-                changed = true;
-            }
-            if (com.clue.defaults.ClueDefaults.fpsMigrationFinal(modeMax, peak)) {
-                editor.putBoolean(com.clue.defaults.ClueDefaults.FPS_NATIVE_MIGRATION_PREF, true);
-                changed = true;
-            }
-        }
-
-        // CLUE: the Artemis touchscreen mode list replaces checkbox_touchscreen_trackpad. Its old
-        // default can't be told apart from a choice, so every install moves to Multi-touch once.
-        String touchMode = com.clue.input.TouchMode.migrationValue(
-                prefs.getBoolean(com.clue.input.TouchMode.MIGRATION_PREF, false));
-        if (touchMode != null) {
-            editor.putString(com.clue.input.TouchMode.PREF, touchMode);
-            editor.remove(com.clue.input.TouchMode.LEGACY_TRACKPAD_PREF);
-            editor.putBoolean(com.clue.input.TouchMode.MIGRATION_PREF, true);
-            changed = true;
-        }
-
-        if (changed) {
-            editor.apply();
-        }
-    }
-
-    // CLUE: the system "peak refresh rate" setting (0 when missing or unreadable). That user vote
-    // outranks the app's mode request in DisplayModeDirector, so a 165 fps stream on a panel capped
-    // at 120 Hz would land on 120 Hz. Lenovo rewrites it per foreground app.
-    private static float peakRefreshRateSetting(Context context) {
-        try {
-            String peak = android.provider.Settings.System.getString(context.getContentResolver(), "peak_refresh_rate");
-            return peak != null ? Math.max(0f, Float.parseFloat(peak)) : 0f;
-        } catch (RuntimeException e) {
-            return 0f; // Not readable or not a number on this build: use the display modes alone
-        }
-    }
-
-    // CLUE: fastest refresh rate among the default display's modes (0 when unknown)
-    private static float maxDisplayModeRefreshRate(Context context) {
-        android.hardware.display.DisplayManager dm =
-                (android.hardware.display.DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-        android.view.Display display = dm != null ? dm.getDisplay(android.view.Display.DEFAULT_DISPLAY) : null;
-        if (display == null) {
-            return 0;
-        }
-        float max = display.getRefreshRate();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            for (android.view.Display.Mode mode : display.getSupportedModes()) {
-                max = Math.max(max, mode.getRefreshRate());
-            }
-        }
-        return max;
+        com.clue.defaults.PreferenceMigrations.apply(context);
     }
 
     public static int getDefaultBitrate(Context context) {
