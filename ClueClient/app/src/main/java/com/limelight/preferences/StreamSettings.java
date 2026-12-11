@@ -714,21 +714,8 @@ public class StreamSettings extends Activity {
         public void onActivityResult(int requestCode, int resultCode, Intent data) {
             super.onActivityResult(requestCode, resultCode, data);
             if (requestCode == READ_REQUEST_SPECIAL_CODE && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                try {
-                    android.net.Uri uri = data.getData();
-                    String json = com.limelight.utils.FileUriUtils.openUriForRead(getActivity(), uri);
-                    if (android.text.TextUtils.isEmpty(json)) {
-                        android.widget.Toast.makeText(getActivity(), getString(R.string.pref_empty_file), android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    SharedPreferences.Editor prefEditor = getActivity().getSharedPreferences(com.clue.menu.GameMenu.PREF_NAME, Activity.MODE_PRIVATE).edit();
-                    prefEditor.putString(com.clue.menu.GameMenu.KEY_NAME, json);
-                    prefEditor.apply();
-                    android.widget.Toast.makeText(getActivity(), getString(R.string.pref_import_success), android.widget.Toast.LENGTH_SHORT).show();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    android.widget.Toast.makeText(getActivity(), getString(R.string.pref_error_occurred) + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show();
-                }
+                // CLUE: reads the picked file and stores it for the game menu
+                com.clue.menu.CustomShortcuts.importFrom(getActivity(), data.getData());
             }
         }
     }
