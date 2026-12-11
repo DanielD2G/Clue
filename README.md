@@ -134,14 +134,14 @@ Numbers from Clue's own instrumentation and from Android's SurfaceFlinger frame 
 
 | What | Result | Tablet and conditions |
 |---|---|---|
-| Controller event to packet on the air | **0.34&nbsp;ms** p50 · 0.75&nbsp;ms p99 | POCO Pad, 120&nbsp;fps stream from Vibepollo 2.0.1 ([2026-10-19](ClueClient/docs/measurements/2026-10-19-h3-input-baseline.md)) |
+| Controller event to packet on the air | **0.34&nbsp;ms** p50 · 0.75&nbsp;ms p99 | POCO Pad, 120&nbsp;fps stream from Vibepollo 2.0.1, measured on 19 October 2026 |
 | Button to photon, sum of stage p50s | **~53&nbsp;ms** | POCO Pad, same run: host and network ~22&nbsp;ms, decode ~10.5&nbsp;ms, queue to screen ~20&nbsp;ms |
-| Decoder output to screen, Clue presenter vs Moonlight's Balanced | **~4.1&nbsp;ms faster** p50, cadence unchanged (99.4% vs 99.7%) | POCO Pad, 2560×1600 at 120&nbsp;fps, 80&nbsp;Mbps HEVC ([2026-10-19](ClueClient/docs/measurements/2026-10-19-h2-presenter.md)) |
-| Frame fully received to on screen | **17.4 to 17.8&nbsp;ms** p50 at 165&nbsp;Hz (20.3 to 20.8&nbsp;ms at 120&nbsp;Hz) | Legion Tab TB323FU, HEVC 150&nbsp;Mbps, RTX&nbsp;5080 NVENC P1 ([2026-11-08](ClueClient/docs/measurements/2026-11-08-tb323fu-165hz.md)) |
-| Frames one vsync apart | **99.8%**, irregular intervals 0.17% (1.2% before) | Legion Tab at 165&nbsp;Hz, HEVC 150&nbsp;Mbps, three alternating runs per variant ([2026-11-13](ClueClient/docs/measurements/2026-11-13-presenter-keep-if-ready.md)) |
-| Hardware decode | **2.9&nbsp;ms** p50 (Legion Tab) · ~12&nbsp;ms p50 (POCO Pad) | HEVC 80&nbsp;Mbps ([Legion](ClueClient/docs/measurements/2026-11-08-tb323fu-av1-bitrate.md), [POCO Pad](ClueClient/docs/measurements/2026-10-19-baseline-clue-0.1.md)) |
+| Decoder output to screen, Clue presenter vs Moonlight's Balanced | **~4.1&nbsp;ms faster** p50, cadence unchanged (99.4% vs 99.7%) | POCO Pad, 2560×1600 at 120&nbsp;fps, 80&nbsp;Mbps HEVC, measured on 19 October 2026 |
+| Frame fully received to on screen | **17.4 to 17.8&nbsp;ms** p50 at 165&nbsp;Hz (20.3 to 20.8&nbsp;ms at 120&nbsp;Hz) | Legion Tab TB323FU, HEVC 150&nbsp;Mbps, RTX&nbsp;5080 NVENC P1, measured on 8 November 2026 |
+| Frames one vsync apart | **99.8%**, irregular intervals 0.17% (1.2% before) | Legion Tab at 165&nbsp;Hz, HEVC 150&nbsp;Mbps, three alternating runs per variant, measured on 13 November 2026 |
+| Hardware decode | **2.9&nbsp;ms** p50 (Legion Tab) · ~12&nbsp;ms p50 (POCO Pad) | HEVC 80&nbsp;Mbps, measured on 8 November 2026 on the Legion Tab and on 19 October 2026 on the POCO Pad |
 
-Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&nbsp;ms from wake-up to display, and up to half a refresh is lost to the beat between the host's capture and the panel's vsync ([2026-12-02](ClueClient/docs/measurements/2026-12-02-tb323fu-queue-present.md)). The measurement notes are in [`ClueClient/docs/measurements/`](ClueClient/docs/measurements/README.md) together with the protocol and tools.
+Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&nbsp;ms from wake-up to display, and up to half a refresh is lost to the beat between the host's capture and the panel's vsync, measured on 2 December 2026. The measurement protocol and tools are in [`ClueClient/docs/measurements/`](ClueClient/docs/measurements/README.md).
 
 ## Build from source
 
@@ -163,7 +163,7 @@ The APK lands in `ClueClient/app/build/outputs/apk/nonRoot/debug/`. Run the JVM 
 | [Setup guide](docs/setup.md) | Install, pair with Rubylight or ClueHost, launch modes, in-stream controls and settings |
 | [Troubleshooting](docs/troubleshooting.md) | Discovery, pairing, firewall ports, stutter, refresh-rate caps, bug reports |
 | [Privacy policy](docs/privacy.md) | What Clue keeps on the device and what it sends over the network |
-| [Measurements](ClueClient/docs/measurements/README.md) | Latency and cadence protocol, tools and every recorded run |
+| [Measurements](ClueClient/docs/measurements/README.md) | Latency and cadence protocol and tools |
 | [Architecture](docs/architecture.md) | Packages and what each does, the stream path, how host extensions are gated |
 | [Fork rules](ClueClient/AGENTS.md) | The principles every change follows |
 

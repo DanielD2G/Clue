@@ -39,7 +39,7 @@
 
     <!-- CLUE: no android:isGame / android:appCategory="game". Lenovo puts game-category apps in
          Legion Space game mode, capped at 120 Hz on the TB323FU; without them Clue can use the
-         panel's 165 Hz (~2.5 ms less latency, docs/measurements/2026-11-08-tb323fu-165hz.md). -->
+         panel's 165 Hz (~2.5 ms less latency, measured on 8 November 2026). -->
     <application
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"

@@ -3,7 +3,7 @@
      restore android:isGame / android:appCategory="game" (upstream Moonlight declares both).
      OEM game modes pick it up: on Xiaomi it can enable Game Turbo, but Lenovo's Legion Space
      caps game apps at 120 Hz on the TB323FU, so the default build leaves it out
-     (docs/measurements/2026-11-08-tb323fu-165hz.md). -->
+     (measured on 8 November 2026). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:isGame="true"

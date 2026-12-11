@@ -31,18 +31,12 @@ Clue is a fork of [moonlight-android](https://github.com/moonlight-stream/moonli
   - The GPL-3.0 license is respected and attribution to Moonlight is kept.
 - **Near-zero latency.** No optimization is accepted without measurement, and every improvement is measured against the baseline. See the [Measurement](#measurement) section.
 
-## If possible, or later
-
-- **PyroWave support**, the Vibepollo/Vibeshine codec, only if it is compatible with our hardware and goals. It needs a lot of bandwidth and its own decoding, so first we have to evaluate whether it performs better than HEVC on the tablet.
-- **Better UI.**
-
 ## Reference hardware
 
 - **Clients.** Two tablets:
   - Lenovo Legion Tab (`TB323FU`): a 3040×1904 panel up to 165 Hz, hardware HEVC and AV1. Most recent measurements use it.
   - Xiaomi POCO Pad (`2405CPCFBG`, codename `dizi`): Snapdragon 7s Gen 2, a 2560×1600 120 Hz panel, decoder `c2.qti.hevc.decoder.low_latency` rated for 4K60 and 70 Mbps, no hardware AV1, HDR in Dolby Vision only, Wi-Fi 6 at 160 MHz.
 - **Host PC.** RTX 5080 (NVENC with 2 engines), Ryzen 7 9850X3D and Windows 11, running Rubylight. ClueHost is installed beside it for tests.
-- **First tuning, October 2026.** With stock clients on the POCO Pad and Vibepollo 2.0, the best configuration measured was 2560×1600 at 120 fps and 80 Mbps HEVC, with Vibepollo's preset P4, spatial AQ and forced split-frame.
 
 ## Compatibility
 
