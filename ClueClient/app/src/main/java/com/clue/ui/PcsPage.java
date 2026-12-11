@@ -125,10 +125,12 @@ public final class PcsPage extends PageKit.Overlay {
 
         PageKit.Viewport viewport = new PageKit.Viewport(c);
         viewport.setClipChildren(false);
+        viewport.setClipToPadding(false);
         addView(viewport, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout wrap = new LinearLayout(c);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setClipChildren(false);
+        wrap.setClipToPadding(false);
         wrap.setPadding(ClueUi.dp(c, 44), 0, ClueUi.dp(c, 32), ClueUi.dp(c, 96));
         viewport.addView(wrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         vtrack = new PageKit.VTrack(viewport, wrap, 0, ClueUi.dpf(c, 76));
@@ -174,6 +176,7 @@ public final class PcsPage extends PageKit.Overlay {
 
         grid = new Flow(c, ClueUi.dp(c, 14));
         grid.setClipChildren(false);
+        grid.setClipToPadding(false);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         glp.topMargin = ClueUi.dp(c, 28);
         wrap.addView(grid, glp);

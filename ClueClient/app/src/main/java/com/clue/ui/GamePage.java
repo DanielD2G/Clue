@@ -196,9 +196,11 @@ public final class GamePage extends PageKit.Overlay {
 
         viewport = new PageKit.Viewport(c);
         viewport.setClipChildren(false);
+        viewport.setClipToPadding(false);
         addView(viewport, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         track = new FrameLayout(c);
         track.setClipChildren(false);
+        track.setClipToPadding(false);
         viewport.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         vtrack = new PageKit.VTrack(viewport, track, 0, ClueUi.dpf(c, 76));
 
@@ -208,6 +210,7 @@ public final class GamePage extends PageKit.Overlay {
         LinearLayout content = new LinearLayout(c);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setClipChildren(false);
+        content.setClipToPadding(false);
         content.setPadding(0, 0, 0, ClueUi.dp(c, 96));
         track.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(head(c));
@@ -365,6 +368,7 @@ public final class GamePage extends PageKit.Overlay {
         LinearLayout head = new LinearLayout(c);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setClipChildren(false);
+        head.setClipToPadding(false);
         head.setPadding(ClueUi.dp(c, 88), ClueUi.dp(c, 84), ClueUi.dp(c, 56), 0);
         head.setTag(R.id.clue_page_section, PageKit.VTrack.SECTION);
 
@@ -374,6 +378,7 @@ public final class GamePage extends PageKit.Overlay {
         LinearLayout info = new LinearLayout(c);
         info.setOrientation(LinearLayout.VERTICAL);
         info.setClipChildren(false);
+        info.setClipToPadding(false);
         info.setPadding(0, ClueUi.dp(c, 12), 0, 0);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ilp.leftMargin = ClueUi.dp(c, 32);
@@ -524,6 +529,7 @@ public final class GamePage extends PageKit.Overlay {
         int p6 = ClueUi.dp(c, 6);
         card.setPadding(p6, p6, p6, p6);
         card.setClipChildren(false);
+        card.setClipToPadding(false);
         card.setBackground(ClueUi.round(0xEB121417, ClueUi.dpf(c, 14), ClueUi.STROKE, ClueUi.dp(c, 1)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = ClueUi.dp(c, 320);
@@ -561,6 +567,7 @@ public final class GamePage extends PageKit.Overlay {
         sub = new LinearLayout(c);
         sub.setOrientation(LinearLayout.VERTICAL);
         sub.setClipChildren(false);
+        sub.setClipToPadding(false);
         res = new Row(c, R.drawable.clue_ic_monitor, c.getString(R.string.clue_gp_resolution), "", true, 52);
         bit = new Row(c, R.drawable.clue_ic_wifi, c.getString(R.string.clue_gp_bitrate), "", true, 52);
         reset = new Row(c, R.drawable.clue_ic_history, c.getString(R.string.clue_gp_reset), c.getString(R.string.clue_gp_reset_sub), false, 52);
