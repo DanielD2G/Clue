@@ -45,14 +45,14 @@ for cfg in "$@"; do
 
   # Everything the host writes from here on belongs to this run
   log0="$(hostlog)"; off0="$(filesize "$log0")"
-  "$ADB" logcat -c
+  mark=$(clue_log_mark)
   if ! CLUE_FPS="$fps" CLUE_BITRATE_KBPS="$kbps" CLUE_VIDEO_FORMAT="$fmt" bash "$here/clue-launch-app.sh" "$app" >/dev/null; then
     echo "$(date +%H:%M) $label: not streaming" | tee -a "$out"; continue
   fi
   sleep 5   # decoder warm-up and first presenter margin window
   vsync="${CLUE_VSYNC_MS:-$(clue_vsync_ms)}"
   [ -n "$vsync" ] || { echo "$label: could not read the panel refresh rate; set CLUE_VSYNC_MS" | tee -a "$out"; continue; }
-  dec=$("$ADB" logcat -d -s com.limelight.LimeLog | grep -oE "Using codec [^ ]+" | tail -1 || true)
+  dec=$("$ADB" logcat -d -T "$mark" -s com.limelight.LimeLog | grep -oE "Using codec [^ ]+" | tail -1 || true)
 
   rm -f "$tmp"/ft_*.txt
   start=$(date +%s); i=0
@@ -66,12 +66,12 @@ for cfg in "$@"; do
   q2p=$(for f in "$tmp"/ft_*.txt; do rows "$f"; done | awk '{ print $2-$1 }' | sort -n |
     awk '{ v[n++]=$1 } END { if (n) printf "p50=%.2f p99=%.2f", v[int(n*.5)], v[int(n*.99)] }')
 
-  # Disconnect through the Quick Menu so the trace is written
-  clue_disconnect || echo "WARNING: Disconnect not found in the Quick Menu" >&2
+  # Quit through the Quick Menu: the trace is written and the app stops on the PC
+  clue_quit || echo "WARNING: Quit not found in the Quick Menu" >&2
   session=""
   for t in $(seq 1 15); do
     sleep 1
-    session=$("$ADB" logcat -d -s ClueTrace | grep -oE 'traces/[0-9-]+' | tail -1 | cut -d/ -f2 || true)
+    session=$("$ADB" logcat -d -T "$mark" -s ClueTrace | grep -oE 'traces/[0-9-]+' | tail -1 | cut -d/ -f2 || true)
     [ -n "$session" ] && break
   done
   ana="(no trace)"

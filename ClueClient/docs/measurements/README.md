@@ -27,7 +27,7 @@ No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is
 
 | Tool | What it measures |
 |---|---|
-| `tools/measure.sh <mode> [s] [label]` | A complete run in the requested pacing mode (`clue`, `balanced`, …). With `CLUE_APP` it starts that app through the trampoline. It ends the stream with Quick Menu, then Disconnect. Appends a line to `../traces/measure-results.txt` |
+| `tools/measure.sh <mode> [s] [label]` | A complete run in the requested pacing mode (`clue`, `balanced`, …). With `CLUE_APP` it starts that app through the trampoline. It ends with Quick Menu, then Quit, so the app also stops on the PC. Appends a line to `../traces/measure-results.txt` |
 | `tools/presenter-sim.sh <session> [latch ms]` | Replays a recorded session (`presenter.csv` + `vsync.csv`) with the presenter policy and a SurfaceFlinger model. `-Dskip=k` simulates a game that skips 1 out of every k frames |
 | `tools/clue-launch-desktop.sh` | Opens Clue and starts or resumes "Desktop". With `CLUE_PACING=<mode>` it picks the pacing mode first |
 | `tools/clue-launch-app.sh [app] [pc]` | Starts a host app through `ShortcutTrampoline`, without touching the UI. With `CLUE_FPS`, `CLUE_BITRATE_KBPS`, `CLUE_VIDEO_FORMAT` and `CLUE_PACING` it sets the stream first, and confirms the "quit running app" dialog |
@@ -36,6 +36,8 @@ No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is
 | Clue overlay | Live p50/p99 latencies: network, decode, to screen and input to send |
 | `tools/pull-traces.sh` | Pulls the Clue session traces to the PC (folder `../traces`) |
 | `java tools/TraceAnalyze.java <folder>` | Per-stage breakdown (n, p50, p95, p99, max) of a session. Negative deltas are reported separately |
+
+`measure.sh`, `sweep.sh` and `photon.sh` end each run with Quit (`clue_quit` in `clue-device.sh`), so no session stays open on the host. They never clear logcat: they read it from a mark taken when the run starts (`clue_log_mark`), so the log of anything else on the device stays available.
 
 ## Forcing a pacing mode
 

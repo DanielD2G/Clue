@@ -5,8 +5,12 @@
 #   clue_tap_text <file> <regex>  taps the centre of the first node whose text matches <regex>
 #                        (case-insensitive, whole text); returns 1 when there is none
 #   clue_tap_desc <file> <regex>  same, matching the node's content-desc
-#   clue_disconnect      ends the stream: back opens the Quick Menu, then taps Disconnect (opening the
-#                        power button's confirm popover first when the menu keeps it there)
+#   clue_disconnect      ends the stream and leaves the app running on the PC: back opens the Quick
+#                        Menu, then taps Disconnect (opening the power button's confirm popover first
+#                        when the menu keeps it there)
+#   clue_quit            ends the stream and the app on the PC: back opens the Quick Menu, then taps
+#                        Quit and confirms "Quit <app>?". Test runs end with it.
+#   clue_log_mark        the device time, for "logcat -d -T <mark>"; the tools never clear logcat
 # The pipelines read their whole input (awk, no grep -m/head): an early exit would SIGPIPE adb and,
 # under the callers' "set -euo pipefail", end the script without a message.
 
@@ -74,4 +78,25 @@ clue_disconnect() {
   done
   rm -f "$xml"
   return 1
+}
+
+clue_quit() {
+  local xml i
+  xml="$(mktemp)"
+  for i in 1 2 3; do
+    "$ADB" shell input keyevent KEYCODE_BACK
+    sleep 1.5
+    if clue_ui_dump "$xml" && clue_tap_text "$xml" 'Quit'; then
+      sleep 1
+      if clue_ui_dump "$xml" && grep -qE 'text="Quit [^"]*\?"' "$xml" && clue_tap_text "$xml" 'Quit'; then
+        rm -f "$xml"; return 0
+      fi
+    fi
+  done
+  rm -f "$xml"
+  return 1
+}
+
+clue_log_mark() {
+  echo "$("$ADB" shell date +%s | tr -d '\r').000"
 }
