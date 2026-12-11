@@ -214,10 +214,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 }
             },
             android.os.SystemClock::elapsedRealtime);
-    // CLUE: what the host advertised for the current stream (Rubylight and ClueHost extensions)
-    private volatile com.clue.net.HostCapabilities clueHostCaps = com.clue.net.HostCapabilities.NONE;
-    // CLUE: link notice (0x5538) and connection warning shown on the notification line; UI thread only
-    private final com.clue.net.LinkNotice.Tracker clueLinkNotices = new com.clue.net.LinkNotice.Tracker();
+    // CLUE: the Rubylight extensions of the current stream, each gated on what the host advertised
+    private final com.clue.net.HostExtensions clueHostExtensions =
+            new com.clue.net.HostExtensions(new ClueHostExtensionsHost());
+    // CLUE: connection warning shown on the notification line after any link notice; UI thread only
     private String clueConnectionWarning;
 
     private WifiManager.WifiLock highPerfWifiLock;
@@ -2443,11 +2443,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             controllerHandler.stop();
 
             // CLUE: phase lock evidence for the log, then off until the next stream says otherwise
-            String cluePhaseLockSummary = decoderRenderer.phaseLockSummary();
-            if (cluePhaseLockSummary != null) {
-                LimeLog.info(cluePhaseLockSummary);
-            }
-            decoderRenderer.setPhaseLockReports(false);
+            clueHostExtensions.onStreamStopped();
 
             // CLUE: end the trace session (the writer is hooked here in a later step)
             if (cluePhotonTest != null) {
@@ -2797,16 +2793,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionStarted() {
-        // CLUE: every protocol extension below is gated on what this host advertised
-        clueHostCaps = conn.readHostCapabilities();
-        LimeLog.info("Host capabilities: " + clueHostCaps);
-        clueRequestLinkNotices(clueHostCaps);
-        // CLUE: once-a-second FEC loss reports (0x5539) where the host takes them
-        MoonBridge.setFecReportsEnabled(clueHostCaps.fecReports());
-        // CLUE: frame slack reports every half second (0x5530) so the host can time captures
-        // to this display, when the host lists 0x5530 and the user turned it on; the presenter
-        // itself is unchanged
-        decoderRenderer.setPhaseLockReports(clueHostCaps.phaseLock() && prefConfig.phaseLockReports);
+        // CLUE: link notices, FEC reports and frame slack reports, each where this host lists it
+        clueHostExtensions.onStreamStarted(conn.readHostCapabilities(), prefConfig.phaseLockReports);
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2926,31 +2914,42 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         controllerHandler.handleSetControllerLED(controllerNumber, r, g, b);
     }
 
-    // CLUE: asks a host that lists 0x5538 to tell us when it moves the bitrate for the network
-    private void clueRequestLinkNotices(com.clue.net.HostCapabilities caps) {
-        runOnUiThread(() -> {
-            clueLinkNotices.reset();
-            clueRefreshNotificationOverlay();
-        });
-        if (!caps.linkNotices()) {
-            return;
-        }
-        int err = MoonBridge.sendHostControlMessage(com.clue.net.HostCapabilities.LINK_NOTICE,
-                com.clue.net.LinkNotice.encodeRequest(true), true);
-        LimeLog.info("Link notice request sent: " + err);
-    }
-
     @Override
     public void hostControlMessage(int messageType, byte[] payload) {
-        // CLUE: only ids the host listed reach here; act only on what we negotiated
-        if (messageType == com.clue.net.HostCapabilities.LINK_NOTICE && clueHostCaps.linkNotices()) {
-            final byte[] copy = payload.clone();
-            runOnUiThread(() -> {
-                if (clueLinkNotices.onPayload(copy)) {
-                    LimeLog.info("Link notice: " + clueLinkNotices.shown());
-                    clueRefreshNotificationOverlay();
-                }
-            });
+        // CLUE: only ids the host listed reach here; HostExtensions acts on what we negotiated
+        clueHostExtensions.onControlMessage(messageType, payload);
+    }
+
+    // CLUE: what HostExtensions needs from this activity
+    private final class ClueHostExtensionsHost implements com.clue.net.HostExtensions.Host {
+        @Override
+        public int sendControlMessage(int messageType, byte[] payload) {
+            return MoonBridge.sendHostControlMessage(messageType, payload, true);
+        }
+
+        @Override
+        public void setFecReports(boolean enabled) {
+            MoonBridge.setFecReportsEnabled(enabled);
+        }
+
+        @Override
+        public void setPhaseLockReports(boolean enabled) {
+            decoderRenderer.setPhaseLockReports(enabled);
+        }
+
+        @Override
+        public String phaseLockSummary() {
+            return decoderRenderer.phaseLockSummary();
+        }
+
+        @Override
+        public void runOnUiThread(Runnable task) {
+            Game.this.runOnUiThread(task);
+        }
+
+        @Override
+        public void onNoticeChanged() {
+            clueRefreshNotificationOverlay();
         }
     }
 
@@ -2961,7 +2960,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
         String text = null;
-        com.clue.net.LinkNotice notice = clueLinkNotices.shown();
+        com.clue.net.LinkNotice notice = clueHostExtensions.shownNotice();
         if (notice != null) {
             String mbps = notice.currentMbps(getResources().getConfiguration().locale);
             text = getString(notice.state == com.clue.net.LinkNotice.STATE_FLOOR
