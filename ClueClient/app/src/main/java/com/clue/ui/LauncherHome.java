@@ -164,6 +164,8 @@ public final class LauncherHome {
     private String libLastKey;
     /** What the Library grid last showed (see libSignature()); it is rebuilt only when that changes. */
     private String libShown;
+    /** The Library head's pills and count last built; when only the filter changes they are kept. */
+    private String libHeadShown;
     private String query = "";
 
     // Data
@@ -1205,6 +1207,28 @@ public final class LauncherHome {
             libFilter = "all";
         }
 
+        // Same pills as now: only the selected one changes. Rebuilding them dropped the focused
+        // pill, and the focus jumped to All for a frame before it came back.
+        StringBuilder hk = new StringBuilder().append(library.size());
+        for (String[] f : filters) {
+            hk.append('|').append(f[0]).append('=').append(f[1]);
+        }
+        String head = hk.toString();
+        if (head.equals(libHeadShown)) {
+            for (View v : libPills) {
+                TextView p = (TextView) v;
+                boolean sel = libFilter.equals(p.getTag());
+                p.setSelected(sel);
+                ClueUi.tint(p, null, sel ? ClueUi.ACCENT : p.hasFocus() ? ClueUi.TEXT : ClueUi.TEXT_DIM, 160);
+            }
+        } else {
+            libHeadShown = head;
+            renderLibraryHead(filters);
+        }
+        renderLibraryGrid();
+    }
+
+    private void renderLibraryHead(List<String[]> filters) {
         libHead.removeAllViews();
         libPills.clear();
         LinearLayout label = new LinearLayout(c);
@@ -1229,9 +1253,17 @@ public final class LauncherHome {
             p.setPadding(dp(16), 0, dp(16), 0);
             float r = ClueUi.dpf(c, 14);
             int wash = ClueUi.alpha(ClueUi.ACCENT, 0.14f);
-            p.setBackground(ClueUi.states(ClueUi.round(id.equals(libFilter) ? wash : 0, r, 0, 0),
-                    ClueUi.round(ClueUi.WHITE_5, r, ClueUi.ACCENT, dp(2)),
-                    ClueUi.round(wash, r, ClueUi.ACCENT, dp(2)), null, 160, 160));
+            // The selected pill's wash is a state, so a filter change only flips setSelected()
+            // (the first state that matches wins, so the bare one goes last)
+            android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+            bg.addState(new int[]{android.R.attr.state_focused, android.R.attr.state_selected},
+                    ClueUi.round(wash, r, ClueUi.ACCENT, dp(2)));
+            bg.addState(new int[]{android.R.attr.state_focused}, ClueUi.round(ClueUi.WHITE_5, r, ClueUi.ACCENT, dp(2)));
+            bg.addState(new int[]{android.R.attr.state_selected}, ClueUi.round(wash, r, 0, 0));
+            bg.addState(new int[]{}, ClueUi.round(0, r, 0, 0));
+            bg.setEnterFadeDuration(160);
+            bg.setExitFadeDuration(160);
+            p.setBackground(bg);
             p.setSelected(id.equals(libFilter));
             p.setFocusable(true);
             p.setClickable(true);
@@ -1246,6 +1278,9 @@ public final class LauncherHome {
             libHead.addView(p, pl);
             libPills.add(p);
         }
+    }
+
+    private void renderLibraryGrid() {
 
         libGrid.removeAllViews();
         libCovers.clear();
