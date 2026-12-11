@@ -166,27 +166,7 @@
             column="33"/>
     </issue>
 
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="                return lhs.details.name.toLowerCase().compareTo(rhs.details.name.toLowerCase());"
-        errorLine2="                                        ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/grid/PcGridAdapter.java"
-            line="43"
-            column="41"/>
-    </issue>
 
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="                return lhs.details.name.toLowerCase().compareTo(rhs.details.name.toLowerCase());"
-        errorLine2="                                                                                 ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/grid/PcGridAdapter.java"
-            line="43"
-            column="82"/>
-    </issue>
 
     <issue
         id="UnusedAttribute"
@@ -420,16 +400,6 @@
             column="28"/>
     </issue>
 
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="    android:width=&quot;256dp&quot;"
-        errorLine2="                   ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_add.xml"
-            line="2"
-            column="20"/>
-    </issue>
 
     <issue
         id="VectorRaster"
@@ -442,27 +412,7 @@
             column="20"/>
     </issue>
 
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="    android:width=&quot;256dp&quot;"
-        errorLine2="                   ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_help.xml"
-            line="2"
-            column="20"/>
-    </issue>
 
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="    android:width=&quot;256dp&quot;"
-        errorLine2="                   ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_power.xml"
-            line="3"
-            column="20"/>
-    </issue>
 
     <issue
         id="VectorRaster"
@@ -574,27 +524,7 @@
             column="13"/>
     </issue>
 
-    <issue
-        id="UseRequiresApi"
-        message="Use `@RequiresApi(Build.VERSION_CODES.O)` instead of `@TargetApi` to propagate the requirement to users of `AndroidNativePointerCaptureProvider`"
-        errorLine1="@TargetApi(Build.VERSION_CODES.O)"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/binding/input/capture/AndroidNativePointerCaptureProvider.java"
-            line="16"
-            column="1"/>
-    </issue>
 
-    <issue
-        id="UseRequiresApi"
-        message="Use `@RequiresApi(Build.VERSION_CODES.N)` instead of `@TargetApi` to propagate the requirement to users of `AndroidPointerIconCaptureProvider`"
-        errorLine1="@TargetApi(Build.VERSION_CODES.N)"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/binding/input/capture/AndroidPointerIconCaptureProvider.java"
-            line="10"
-            column="1"/>
-    </issue>
 
     <issue
         id="UseRequiresApi"
@@ -949,16 +879,6 @@
             column="1"/>
     </issue>
 
-    <issue
-        id="DisableBaselineAlignment"
-        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance"
-        errorLine1="    &lt;LinearLayout"
-        errorLine2="     ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="34"
-            column="6"/>
-    </issue>
 
     <issue
         id="UnusedResources"
@@ -1018,27 +938,7 @@
             file="src/main/res"/>
     </issue>
 
-    <issue
-        id="ButtonStyle"
-        message="Buttons in button bars should be borderless; use `style=&quot;?android:attr/buttonBarButtonStyle&quot;` (and `?android:attr/buttonBarStyle` on the parent)"
-        errorLine1="                        &lt;Button"
-        errorLine2="                         ~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="318"
-            column="26"/>
-    </issue>
 
-    <issue
-        id="ButtonStyle"
-        message="Buttons in button bars should be borderless; use `style=&quot;?android:attr/buttonBarButtonStyle&quot;` (and `?android:attr/buttonBarStyle` on the parent)"
-        errorLine1="                        &lt;Button"
-        errorLine2="                         ~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="341"
-            column="26"/>
-    </issue>
 
     <issue
         id="Autofill"
@@ -1271,49 +1171,9 @@
             column="50"/>
     </issue>
 
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;X&quot;, should use `@string` resource"
-        errorLine1="                    &lt;TextView style=&quot;@style/ClueLauncherHintButton&quot; android:layout_width=&quot;24dp&quot; android:layout_height=&quot;24dp&quot; android:textSize=&quot;12sp&quot; android:text=&quot;X&quot; />"
-        errorLine2="                                                                                                                                                     ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="429"
-            column="150"/>
-    </issue>
 
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Y&quot;, should use `@string` resource"
-        errorLine1="                    &lt;TextView style=&quot;@style/ClueLauncherHintButton&quot; android:layout_width=&quot;24dp&quot; android:layout_height=&quot;24dp&quot; android:textSize=&quot;12sp&quot; android:text=&quot;Y&quot; />"
-        errorLine2="                                                                                                                                                     ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="434"
-            column="150"/>
-    </issue>
 
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;B&quot;, should use `@string` resource"
-        errorLine1="                    &lt;TextView style=&quot;@style/ClueLauncherHintButton&quot; android:layout_width=&quot;24dp&quot; android:layout_height=&quot;24dp&quot; android:textSize=&quot;12sp&quot; android:text=&quot;B&quot; />"
-        errorLine2="                                                                                                                                                     ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="439"
-            column="150"/>
-    </issue>
 
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;A&quot;, should use `@string` resource"
-        errorLine1="                    &lt;TextView style=&quot;@style/ClueLauncherHintButton&quot; android:layout_width=&quot;24dp&quot; android:layout_height=&quot;24dp&quot; android:textSize=&quot;12sp&quot; android:text=&quot;A&quot; />"
-        errorLine2="                                                                                                                                                     ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_launcher.xml"
-            line="444"
-            column="150"/>
-    </issue>
 
     <issue
         id="HardcodedText"
@@ -1326,27 +1186,7 @@
             column="57"/>
     </issue>
 
-    <issue
-        id="RtlHardcoded"
-        message="Use &quot;`Gravity.END`&quot; instead of &quot;`Gravity.RIGHT`&quot; to ensure correct behavior in right-to-left locales"
-        errorLine1="        lp.gravity = (position == com.clue.ui.FrameMeterView.TOP_RIGHT ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT)"
-        errorLine2="                                                                                              ~~~~~">
-        <location
-            file="src/main/java/com/limelight/Game.java"
-            line="3519"
-            column="95"/>
-    </issue>
 
-    <issue
-        id="RtlHardcoded"
-        message="Use &quot;`Gravity.START`&quot; instead of &quot;`Gravity.LEFT`&quot; to ensure correct behavior in right-to-left locales"
-        errorLine1="        lp.gravity = (position == com.clue.ui.FrameMeterView.TOP_RIGHT ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT)"
-        errorLine2="                                                                                                                           ~~~~">
-        <location
-            file="src/main/java/com/limelight/Game.java"
-            line="3519"
-            column="124"/>
-    </issue>
 
     <issue
         id="RtlHardcoded"
