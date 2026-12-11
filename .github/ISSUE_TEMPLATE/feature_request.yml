@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Clue puts latency and smoothness first, and every performance change ships with a measurement. Proposals that need the host too will need a matching change in [ClueHost](https://github.com/DanielD2G/ClueHost).
+        Clue puts latency and smoothness first, and every performance change ships with a measurement. A proposal that needs the host too needs a change in [ClueHost](https://github.com/DanielD2G/ClueHost), or a feature [Rubylight](https://github.com/RamazanKara/Rubylight) already offers.
   - type: textarea
     id: problem
     attributes:

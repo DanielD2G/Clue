@@ -205,7 +205,7 @@ jobs:
             | sed -e "/^## What's Changed/d" -e 's/^## /### /')
 
           {
-            echo "Android client for [ClueHost](https://github.com/DanielD2G/ClueHost) game streaming, based on Moonlight 12.2."
+            echo "Android game streaming client for [Rubylight](https://github.com/RamazanKara/Rubylight) and [ClueHost](https://github.com/DanielD2G/ClueHost), based on Moonlight 12.2."
             echo
             echo "## Downloads"
             echo
@@ -218,7 +218,7 @@ jobs:
             echo
             echo "## Install"
             echo
-            echo "Download the APK on the tablet and open it (allow installing from your browser or file manager), or from a PC: \`adb install -r clue-$VERSION-standard.apk\`. To pair, pick ClueHost in the host picker at the top right and type the PIN Clue shows on the **Pair** page of the ClueHost app."
+            echo "Download the APK on the tablet and open it (allow installing from your browser or file manager), or from a PC: \`adb install -r clue-$VERSION-standard.apk\`. To pair, pick your PC in the host picker at the top right and type the PIN Clue shows on the host: the **Devices** page of the Rubylight console, or the **Pair** page of the ClueHost app."
             echo
             echo "## SHA-256"
             echo

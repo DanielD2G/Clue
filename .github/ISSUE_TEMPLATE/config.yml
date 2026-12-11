@@ -3,6 +3,9 @@ contact_links:
   - name: Setup guide
     url: https://github.com/DanielD2G/Clue/blob/main/docs/setup.md
     about: Installing, pairing, launch modes and the in-stream controls.
+  - name: Rubylight issues
+    url: https://github.com/RamazanKara/Rubylight/issues
+    about: Problems on the PC side with Rubylight (capture, encoding, the console).
   - name: ClueHost issues
     url: https://github.com/DanielD2G/ClueHost/issues
     about: Problems on the PC side (capture, encoding, the host app).

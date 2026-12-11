@@ -1,4 +1,4 @@
-# Clue — fork rules
+# Clue fork rules
 
 Clue is a fork of [moonlight-android](https://github.com/moonlight-stream/moonlight-android) v12.2. Its goal is the best game streaming experience possible on our hardware, with near-zero latency. These rules apply to any person or agent that touches this code.
 
@@ -38,23 +38,23 @@ Clue is a fork of [moonlight-android](https://github.com/moonlight-stream/moonli
 
 ## Reference hardware
 
-- **Client:** Xiaomi POCO Pad (`2405CPCFBG`, codename `dizi`).
-  - Snapdragon 7s Gen 2 and a 2560×1600 120 Hz panel.
-  - Decoder `c2.qti.hevc.decoder.low_latency`, rated for 4K60 and 70 Mbps. No hardware AV1.
-  - HDR is Dolby Vision only; no HDR10.
-  - Wi-Fi 6 at 160 MHz.
-- **Host:** RTX 5080 (NVENC with 2 engines), Ryzen 7 9850X3D and Windows 11. It currently runs Vibepollo 2.0.x.
-- **Configuration measured as best** with stock clients: 2560×1600 at 120 fps and 80 Mbps HEVC. In Vibepollo: preset P4, spatial AQ and forced split-frame.
+- **Clients.** Two tablets:
+  - Lenovo Legion Tab (`TB323FU`): a 3040×1904 panel up to 165 Hz, hardware HEVC and AV1. Most recent measurements use it.
+  - Xiaomi POCO Pad (`2405CPCFBG`, codename `dizi`): Snapdragon 7s Gen 2, a 2560×1600 120 Hz panel, decoder `c2.qti.hevc.decoder.low_latency` rated for 4K60 and 70 Mbps, no hardware AV1, HDR in Dolby Vision only, Wi-Fi 6 at 160 MHz.
+- **Host PC.** RTX 5080 (NVENC with 2 engines), Ryzen 7 9850X3D and Windows 11, running Rubylight. ClueHost is installed beside it for tests.
+- **First tuning, October 2026.** With stock clients on the POCO Pad and Vibepollo 2.0, the best configuration measured was 2560×1600 at 120 fps and 80 Mbps HEVC, with Vibepollo's preset P4, spatial AQ and forced split-frame.
 
 ## Compatibility
 
-- **Clue only has to work with ClueHost**, the Vibepollo fork that lives in the `ClueHost` repo. Compatibility with Moonlight, Sunshine, Apollo, Vibepollo or other hosts is not needed.
-- The protocol can be changed as needed. A change that needs the host is made in both repos at the same time, with a PR in each. Examples: reporting the vsync phase to remove the clock beat, or per-frame feedback.
+- **Clue has to work with Rubylight and with ClueHost.** Rubylight is the main host. ClueHost is the Vibepollo fork in the `ClueHost` repo. Other Moonlight hosts may work, but nobody tests them.
+- Every protocol extension is gated on what the host advertised, never on its name. `com.clue.net.HostCapabilities` holds the stream extensions; `docs/architecture.md` at the repo root lists every gate.
+- Rubylight is a third-party host. Clue follows its documented wire format and translates Nightjar code only with the GPL notice in `NOTICE`.
+- A protocol change that needs ClueHost is made in both repos at the same time, with a PR in each.
 - When removing stock code, remove only what is truly dead. If it is not clear that it is unneeded, leave it for another change.
 
 ## Launch modes
 
-- ClueHost publishes four modes with fixed IDs (`LaunchModes.java`, same as `src/launch_modes.h` in ClueHost). The Library shows them at the top, separate from the app carousel:
+- The host publishes four modes with fixed IDs (`LaunchModes.java`, the same as `src/launch_modes.h` in ClueHost). ClueHost publishes them itself; Rubylight lists them when its app list has entries with those IDs. The Library shows them at the top, separate from the app carousel:
   - **Desktop**: a single virtual display that replaces the PC's monitor.
   - **Xbox mode**: the Desktop display, with Windows in its Xbox mode. The host only publishes it on PCs whose Windows has it; its button is the green one, right after Desktop.
   - **Second screen**: adds a virtual display and leaves the monitor on.
@@ -79,4 +79,6 @@ Clue is a fork of [moonlight-android](https://github.com/moonlight-stream/moonli
   ```
 
 - `moonlight-common-c` is a submodule, mapped in the `.gitmodules` at the repo root.
-- Changes stay scoped and well commented, so merges from upstream remain manageable. Avoid reformatting or moving upstream code without need.
+- Clue's own logic goes in `com.clue.*`, behind a small class or interface. An upstream class keeps a call into it, not the feature inlined. Each Clue edit in an upstream file carries a `// CLUE:` comment that says what it does.
+- A codebase that is easy to work on wins over one that is easy to merge from upstream. Moving or splitting upstream code is fine when it makes Clue clearer; reformatting it for no other reason is not.
+- `docs/architecture.md` at the repo root maps the packages. Update it in the same PR when a change moves a responsibility.

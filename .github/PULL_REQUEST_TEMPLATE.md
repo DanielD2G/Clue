@@ -15,4 +15,4 @@
 ## Checklist
 
 - [ ] Upstream code changes are small and marked with `// CLUE:` comments
-- [ ] Needs a matching ClueHost change (link it):
+- [ ] Needs a host change (link the ClueHost PR, or name the Rubylight version it needs):
