@@ -28,7 +28,7 @@ One stream, from the tap on a tile to a frame on the panel:
 | Package | Responsibility |
 |---|---|
 | `com.clue.video` | The Clue presenter: `PresentPolicy` (which vsync a frame targets), `ClueVsyncSource` (Choreographer timelines), `InputIndexRing` (async decode). Rubylight phase lock: `SlackWindow` and `PhaseLockReporter` (control message 0x5530). |
-| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `LinkNotice` (0x5538), `ReconnectPolicy` (automatic reconnect budget), `LanPath` (shortest-path host address for multi-homed PCs). |
+| `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `LinkNotice` (0x5538), `Reconnector` (automatic reconnect into the running game, with `Game` as its host), `ReconnectPolicy` (its attempt budget), `LanPath` (shortest-path host address for multi-homed PCs). |
 | `com.clue.trace` | Per-frame and per-input timing in preallocated rings. `TraceSession` owns one session's buffers, upstream hooks reach them through its static accessors, and `TraceWriter` writes the CSV files when the session ends. `TraceStats` feeds the detailed stats card. |
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
 | `com.clue.input` | `TouchMode` (Artemis touchscreen modes), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
@@ -52,7 +52,7 @@ Native code in `jni/moonlight-core/`:
 
 | Package | Responsibility | Clue changes |
 |---|---|---|
-| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, reconnect, host extensions, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
+| `com.limelight` | Activities: `PcView` (picks the PC, hosts the PCs page), `AppView` (the launcher for one PC), `Game` (the stream), `ShortcutTrampoline`, `HelpActivity`. `GameMenu` is the Artemis game menu. | `Game` holds most hooks: presenter fallback, the reconnect host, host extensions, touchscreen modes, quick menu, frame meter, tracing, per-game settings. `AppView` owns the launcher's data and actions. |
 | `com.limelight.binding.video` | `MediaCodecDecoderRenderer`, `MediaCodecHelper`. | Presenter calls, async decode, trace hooks, stats card lines. |
 | `com.limelight.binding.input` | `ControllerHandler`, `KeyboardTranslator`, USB drivers, pointer capture, touch contexts, the on-screen controller. | Input trace, the Start tap-then-hold combo and device options for the game menu, `ClueOscStyle`. |
 | `com.limelight.binding.audio` | `AndroidAudioRenderer`. | Opens the AAudio path first and keeps AudioTrack as the fallback; audio counters for the trace. |
