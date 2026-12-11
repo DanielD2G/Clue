@@ -4,9 +4,9 @@
 set -euo pipefail
 
 dest="${1:-$(dirname "$0")/../../traces}"
-pkg="${CLUE_PACKAGE:-com.clue.client}"
 
 . "$(cd "$(dirname "$0")" && pwd)/adb.sh"
+pkg="$CLUE_PACKAGE"
 
 mkdir -p "$dest"
 export MSYS_NO_PATHCONV=1

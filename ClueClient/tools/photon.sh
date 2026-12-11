@@ -6,13 +6,14 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 presses="${1:-100}"; mode="${2:-}"; drop="${CLUE_DROP_EVERY:-0}"
-pkg="${CLUE_PACKAGE:-com.clue.client}"
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/adb.sh"
+pkg="$CLUE_PACKAGE"
+clue_require_drivable
 . "$here/clue-device.sh"
 
 "$ADB" shell am force-stop "$pkg"
-"$ADB" shell am start -n "$pkg/com.limelight.PcView" --ei clue_photon_test "$presses" --ei clue_drop_every "$drop" ${mode:+--es clue_pacing "$mode"} >/dev/null
+"$ADB" shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/com.limelight.PcView" --ei clue_photon_test "$presses" --ei clue_drop_every "$drop" ${mode:+--es clue_pacing "$mode"} >/dev/null
 sleep 3
 mark=$(clue_log_mark)
 bash "$here/clue-launch-desktop.sh" >/dev/null

@@ -13,8 +13,9 @@ export MSYS_NO_PATHCONV=1
 
 app="${1:-Clue Bitrate Test}"
 pc="${2:-${CLUE_PC:-DanielsPC}}"
-pkg="${CLUE_PACKAGE:-com.clue.client}"
 . "$(cd "$(dirname "$0")" && pwd)/adb.sh"
+pkg="$CLUE_PACKAGE"
+clue_require_drivable
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/clue-device.sh"
 tmp="$(mktemp -d)"
@@ -24,7 +25,7 @@ focus() { "$ADB" shell dumpsys window | awk '/mCurrentFocus=/ && !d { print; d=1
 
 "$ADB" shell input keyevent KEYCODE_WAKEUP
 "$ADB" shell am force-stop "$pkg"
-"$ADB" shell am start -W -n "$pkg/com.limelight.PcView" \
+"$ADB" shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/com.limelight.PcView" \
   ${CLUE_FPS:+--es clue_fps "$CLUE_FPS"} \
   ${CLUE_BITRATE_KBPS:+--ei clue_bitrate_kbps "$CLUE_BITRATE_KBPS"} \
   ${CLUE_VIDEO_FORMAT:+--es clue_video_format "$CLUE_VIDEO_FORMAT"} \

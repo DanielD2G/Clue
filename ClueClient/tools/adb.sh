@@ -11,3 +11,14 @@ if [ -z "${ADB:-}" ]; then
     ADB="/c/Program Files/DroidScreen/adb/adb.exe"
   fi
 fi
+
+# The app the tools drive: the debug app (com.clue.client.debug) unless CLUE_PACKAGE names another.
+# The release app (com.clue.client) is the owner's, so a script that force-stops or launches it
+# also needs CLUE_ALLOW_RELEASE=1; clue_require_drivable stops the script otherwise.
+export CLUE_PACKAGE="${CLUE_PACKAGE:-com.clue.client.debug}"
+clue_require_drivable() {
+  if [ "$CLUE_PACKAGE" = com.clue.client ] && [ "${CLUE_ALLOW_RELEASE:-}" != 1 ]; then
+    echo "Refusing to force-stop or launch com.clue.client (the release app) without CLUE_ALLOW_RELEASE=1" >&2
+    exit 2
+  fi
+}
