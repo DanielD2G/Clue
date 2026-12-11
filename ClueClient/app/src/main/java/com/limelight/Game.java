@@ -73,7 +73,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
@@ -176,11 +175,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private float lastAbsTouchUpX, lastAbsTouchUpY;
     private float lastAbsTouchDownX, lastAbsTouchDownY;
 
-    private boolean isHidingOverlays;
-    private TextView notificationOverlayView;
-    private int requestedNotificationOverlayVisibility = View.GONE;
-    // CLUE: DroidDeck-style frame meter; it replaced upstream's performance overlay text
-    private com.clue.ui.FrameMeterHud clueHud;
+    // CLUE: the frame meter (which replaced upstream's performance overlay text) and the
+    // notification line, with their picture-in-picture hiding
+    private com.clue.ui.StreamOverlays clueOverlays;
     private int clueMouseMode = -1; // CLUE: current touchscreen mode, for the quick menu
 
     private MediaCodecDecoderRenderer decoderRenderer;
@@ -208,8 +205,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: the Rubylight extensions of the current stream, each gated on what the host advertised
     private final com.clue.net.HostExtensions clueHostExtensions =
             new com.clue.net.HostExtensions(new ClueHostExtensionsHost());
-    // CLUE: connection warning shown on the notification line after any link notice; UI thread only
-    private String clueConnectionWarning;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -354,10 +349,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             );
         }
 
-        notificationOverlayView = findViewById(R.id.notificationOverlay);
-
-        // CLUE: the frame meter, in the corner picked in the quick menu
-        clueHud = new com.clue.ui.FrameMeterHud(this, findViewById(R.id.frameMeter), prefConfig);
+        // CLUE: the notification line and the frame meter
+        clueOverlays = new com.clue.ui.StreamOverlays(this, prefConfig, clueHostExtensions);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this);
 
@@ -462,7 +455,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         // Check if the user has enabled performance stats overlay
-        clueApplyPerfOverlay(); // CLUE: frame meter
+        clueOverlays.applyMeter(); // CLUE: frame meter
 
         // CLUE: built by a method so an automatic reconnect can make a fresh one
         clueRendererMetered = connMgr.isActiveNetworkMetered();
@@ -635,16 +628,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Hide on-screen overlays in PiP mode
         if (isInPictureInPictureMode()) {
-            isHidingOverlays = true;
-
             if (virtualController != null) {
                 virtualController.hide();
             }
 
             hideGameMenu(); // CLUE (Artemis)
 
-            clueApplyPerfOverlay(); // CLUE: hides the meter while isHidingOverlays
-            notificationOverlayView.setVisibility(View.GONE);
+            clueOverlays.setHidden(true); // CLUE: hides the frame meter and the notification line
 
             // Disable sensors while in PiP mode
             controllerHandler.disableSensors();
@@ -653,17 +643,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             UiHelper.notifyStreamEnteringPiP(this);
         }
         else {
-            isHidingOverlays = false;
-
             // Restore overlays to previous state when leaving PiP
 
             if (virtualController != null) {
                 virtualController.show();
             }
 
-            clueApplyPerfOverlay(); // CLUE
-
-            notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
+            clueOverlays.setHidden(false); // CLUE: the frame meter and the notification line
 
             // Enable sensors again after exiting PiP
             controllerHandler.enableSensors();
@@ -2696,28 +2682,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionStatusUpdate(final int connectionStatus) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (prefConfig.disableWarnings) {
-                    return;
-                }
-
-                if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
-                    if (prefConfig.bitrate > 5000) {
-                        clueConnectionWarning = getResources().getString(R.string.slow_connection_msg);
-                    }
-                    else {
-                        clueConnectionWarning = getResources().getString(R.string.poor_connection_msg);
-                    }
-                }
-                else if (connectionStatus == MoonBridge.CONN_STATUS_OKAY) {
-                    clueConnectionWarning = null;
-                }
-
-                clueRefreshNotificationOverlay();
-            }
-        });
+        // CLUE: the warning goes on the notification line, after any link notice
+        runOnUiThread(() -> clueOverlays.onConnectionStatus(connectionStatus));
     }
 
     @Override
@@ -2830,7 +2796,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
         LimeLog.info("Display HDR mode: " + (enabled ? "enabled" : "disabled"));
         decoderRenderer.setHdrMode(enabled, hdrMetadata);
-        runOnUiThread(() -> clueHud.setHdr(enabled)); // CLUE
+        runOnUiThread(() -> clueOverlays.hud().setHdr(enabled)); // CLUE
     }
 
     @Override
@@ -2878,33 +2844,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         @Override
         public void onNoticeChanged() {
-            clueRefreshNotificationOverlay();
-        }
-    }
-
-    // CLUE: the top notification line shows the host's link notice first, then the
-    // connection-quality warning; "disable warnings" hides both
-    private void clueRefreshNotificationOverlay() {
-        if (prefConfig.disableWarnings || notificationOverlayView == null) {
-            return;
-        }
-        String text = null;
-        com.clue.net.LinkNotice notice = clueHostExtensions.shownNotice();
-        if (notice != null) {
-            String mbps = notice.currentMbps(getResources().getConfiguration().locale);
-            text = getString(notice.state == com.clue.net.LinkNotice.STATE_FLOOR
-                    ? R.string.clue_link_notice_floor : R.string.clue_link_notice_limited, mbps);
-        } else if (clueConnectionWarning != null) {
-            text = clueConnectionWarning;
-        }
-        if (text != null) {
-            notificationOverlayView.setText(text);
-            requestedNotificationOverlayVisibility = View.VISIBLE;
-        } else {
-            requestedNotificationOverlayVisibility = View.GONE;
-        }
-        if (!isHidingOverlays) {
-            notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
+            clueOverlays.refreshNotification();
         }
     }
 
@@ -3296,7 +3236,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: state lines of the quick menu cards (read once when the menu opens)
     public int clueHudLevel() {
-        return clueHud.level();
+        return clueOverlays.hud().level();
     }
 
     public int clueMouseMode() {
@@ -3307,15 +3247,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return prefConfig.onscreenController;
     }
 
-    // CLUE: shows or hides the frame meter for the current HUD state
-    private void clueApplyPerfOverlay() {
-        clueHud.apply(isHidingOverlays);
-    }
-
     @Override
     public void onPerfNumbers(float lossPct, float fps, float decodeMs, float hostLatencyMs,
                               int videoFormat) {
-        clueHud.onDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs, videoFormat);
+        clueOverlays.hud().onDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs, videoFormat);
     }
 
     // Show/hide the on-screen virtual controller
@@ -3338,17 +3273,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     /** Frame meter: FrameMeterHud.OFF, COMPACT or FULL. */
     public void clueSetHudLevel(int level) {
-        clueHud.setLevel(level);
-        clueApplyPerfOverlay();
+        clueOverlays.setMeterLevel(level);
     }
 
     /** Frame meter corner: FrameMeterView.TOP_LEFT, TOP_RIGHT or BOTTOM_LEFT. */
     public int clueMeterPosition() {
-        return clueHud.position();
+        return clueOverlays.hud().position();
     }
 
     public void clueSetMeterPosition(int position) {
-        clueHud.setPosition(position);
+        clueOverlays.hud().setPosition(position);
     }
 
     /** Sets the touchscreen mode from the quick menu's choice list (remembered when the user asked). */
@@ -3411,7 +3345,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         StringBuilder sb = new StringBuilder();
         if (pcName != null) sb.append(pcName).append(" · ");
         sb.append(prefConfig.height).append("p · ").append(prefConfig.fps).append(" FPS");
-        String codec = clueHud.codecLabel();
+        String codec = clueOverlays.hud().codecLabel();
         if (codec != null) sb.append(" · ").append(codec);
         if (clueStreamStartMs > 0) {
             long s = (android.os.SystemClock.elapsedRealtime() - clueStreamStartMs) / 1000;
