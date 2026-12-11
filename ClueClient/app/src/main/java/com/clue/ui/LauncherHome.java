@@ -60,6 +60,8 @@ public final class LauncherHome {
         public String store;
         public Boolean installed;
         public boolean running;
+        /** Hidden from the library; listed only while hidden games are shown. */
+        public boolean hidden;
         /** Uptime-independent wall clock of the last launch from this client, 0 when never. */
         public long lastPlayed;
 
@@ -1234,6 +1236,9 @@ public final class LauncherHome {
                 star.setCompoundDrawablesRelative(s, null, null, null);
                 badges.addView(star);
             }
+            if (it.hidden) {
+                badges.addView(badge(c.getString(R.string.clue_badge_hidden)));
+            }
             if (it.running) {
                 TextView live = (TextView) badge(c.getString(R.string.launcher_chip_running));
                 live.setTextColor(ClueUi.INK);
@@ -1705,7 +1710,17 @@ public final class LauncherHome {
                 cur.performClick();
             }
         };
-        if (f != null && libCovers.contains(f)) {
+        if (StepOut.isOpen(root)) {
+            // An open step-out menu: B closes it, A picks the focused row
+            legend.set(new ClueLegend.Hint("B", c.getString(R.string.clue_legend_back), () -> {
+                for (int i = root.getChildCount() - 1; i >= 0; i--) {
+                    if (root.getChildAt(i) instanceof StepOut) {
+                        ((StepOut) root.getChildAt(i)).close();
+                        return;
+                    }
+                }
+            }), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
+        } else if (f != null && libCovers.contains(f)) {
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(asleep ? R.string.clue_legend_wake
                     : it != null && it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), click));
         } else if (f != null && libPills.contains(f)) {
@@ -1791,10 +1806,12 @@ public final class LauncherHome {
                     if (anchor.isAttachedToWindow()) {
                         anchor.requestFocus();
                     }
+                    updateLegend(activity.getCurrentFocus());
                     if (chosen[0] != null) {
                         chosen[0].run();
                     }
                 }, true);
+        updateLegend(activity.getCurrentFocus());
     }
 
     /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings). */
@@ -1824,8 +1841,9 @@ public final class LauncherHome {
         if (it.running) {
             rows.add(new MenuRow(R.drawable.clue_ic_stop, c.getString(R.string.applist_menu_quit), null, () -> host.quit(it)));
         }
-        rows.add(new MenuRow(R.drawable.clue_ic_lock, c.getString(R.string.clue_menu_hide), c.getString(R.string.clue_menu_hide_sub),
-                () -> host.hide(it)));
+        // host.hide toggles: a hidden game (shown while hidden games are listed) comes back
+        rows.add(new MenuRow(R.drawable.clue_ic_lock, c.getString(it.hidden ? R.string.clue_menu_unhide : R.string.clue_menu_hide),
+                c.getString(it.hidden ? R.string.clue_menu_unhide_sub : R.string.clue_menu_hide_sub), () -> host.hide(it)));
         menu(anchor, rows, 290);
     }
 

@@ -81,6 +81,8 @@ final class PageKit {
             if (newFocus != null && isInside(newFocus) && !closing) {
                 onFocusMoved(newFocus);
                 refreshLegend();
+            } else if (newFocus != null && !closing && StepOut.isOpen(Overlay.this.root)) {
+                refreshLegend(); // into a step-out menu opened from the page
             }
         };
 
@@ -158,6 +160,23 @@ final class PageKit {
         }
 
         void refreshLegend() {
+            if (StepOut.isOpen(root)) {
+                // An open step-out menu: B closes it, A picks the focused row
+                legend.set(new ClueLegend.Hint("B", activity.getString(R.string.clue_gp_back), () -> {
+                    for (int i = root.getChildCount() - 1; i >= 0; i--) {
+                        if (root.getChildAt(i) instanceof StepOut) {
+                            ((StepOut) root.getChildAt(i)).close();
+                            return;
+                        }
+                    }
+                }), new ClueLegend.Hint("A", activity.getString(R.string.clue_gp_select), () -> {
+                    View cur = activity.getCurrentFocus();
+                    if (cur != null) {
+                        cur.performClick();
+                    }
+                }));
+                return;
+            }
             View f = findFocus();
             legend.set(hintsFor(f));
         }

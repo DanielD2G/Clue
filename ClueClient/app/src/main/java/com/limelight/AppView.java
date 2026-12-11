@@ -991,7 +991,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void hideItem(com.clue.ui.LauncherHome.Item it) {
         if (appGridAdapter != null && it.kind == com.clue.ui.LauncherHome.KIND_APP) {
-            hiddenAppIds.add(it.id);
+            if (it.hidden) {
+                hiddenAppIds.remove(it.id);
+            }
+            else {
+                hiddenAppIds.add(it.id);
+            }
             updateHiddenApps(true);
         }
     }
@@ -1074,6 +1079,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 com.clue.ui.LauncherHome.Item it = new com.clue.ui.LauncherHome.Item(com.clue.ui.LauncherHome.KIND_APP,
                         app.app.getAppId(), app, app.app.getAppName());
                 it.running = app.isRunning;
+                it.hidden = app.isHidden;
                 Long when = played.get(it.key());
                 it.lastPlayed = when != null ? when : 0;
                 library.add(it);
@@ -1236,6 +1242,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void onControllerSettings(com.clue.ui.GamePage.Item item) {
+                com.clue.ui.ClueSettingsPage.startAt("controller");
                 startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
             }
 
@@ -1424,9 +1431,26 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_sleep, getString(R.string.launcher_sleep_pc),
                     null, () -> launcherRoot.post(this::confirmSleep)));
         }
+        // CLUE: the way back to hidden games (the old host menu's "View all apps")
+        if (showHiddenApps || !hiddenAppIds.isEmpty()) {
+            rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_lock,
+                    getString(R.string.clue_show_hidden),
+                    getResources().getQuantityString(R.plurals.clue_hidden_count, hiddenAppIds.size(), hiddenAppIds.size()),
+                    showHiddenApps, () -> launcherRoot.post(this::toggleShowHidden)));
+        }
         rows.add(new com.clue.ui.LauncherHome.MenuRow(R.drawable.clue_ic_computer, getString(R.string.clue_manage_pcs), null,
                 this::openManagePcs));
         home.menu(chip, rows, 310);
+    }
+
+    // Reopens this library with hidden games listed (or not), in place
+    private void toggleShowHidden() {
+        Intent i = new Intent(getIntent());
+        i.putExtra(SHOW_HIDDEN_APPS_EXTRA, !showHiddenApps);
+        finish();
+        overridePendingTransition(0, 0);
+        startActivity(i);
+        overridePendingTransition(0, 0);
     }
 
     private void switchTo(ComputerDetails picked) {

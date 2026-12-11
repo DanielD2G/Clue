@@ -81,6 +81,11 @@ public final class ClueSettingsPage {
     // Remembered while the process lives, as the mockup keeps the section between visits
     private static String lastSection;
 
+    /** The section the next Settings screen opens on (a section id from ClueSettingsSpec, e.g. "controller"). */
+    public static void startAt(String sectionId) {
+        lastSection = sectionId;
+    }
+
     private final Activity a;
     private final FrameLayout root;
     private final Host host;

@@ -40,7 +40,15 @@
     <string name="clue_menu_favourite">Add to favourites</string>
     <string name="clue_menu_unfavourite">Remove from favourites</string>
     <string name="clue_menu_hide">Hide</string>
-    <string name="clue_menu_hide_sub">Show it again from Settings</string>
+    <string name="clue_menu_hide_sub">Show it again from the PC menu</string>
+    <string name="clue_menu_unhide">Unhide</string>
+    <string name="clue_menu_unhide_sub">Show it in the library again</string>
+    <string name="clue_badge_hidden">Hidden</string>
+    <string name="clue_show_hidden">Show hidden games</string>
+    <plurals name="clue_hidden_count">
+        <item quantity="one">%d hidden</item>
+        <item quantity="other">%d hidden</item>
+    </plurals>
     <string name="clue_search_row">Search</string>
     <string name="clue_search_row_sub">Type a name to find a game or app</string>
     <string name="clue_search_recent">Recent</string>
