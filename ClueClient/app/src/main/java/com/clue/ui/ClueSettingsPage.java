@@ -1050,11 +1050,16 @@ public final class ClueSettingsPage {
     }
 
     /** First focus: the current section, or the Settings tab when the launcher asked for it. */
-    public void focusStart(boolean onTab) {
-        View target = onTab ? bar.tab(TopBar.SETTINGS) : navItems.isEmpty() ? null : navItems.get(current);
-        if (target != null) {
-            target.requestFocus();
-        }
+    public void focusStart(final boolean onTab) {
+        // Once the window is attached, so the focus (and the legend that follows it) take
+        root.post(() -> {
+            View target = onTab ? bar.tab(TopBar.SETTINGS) : navItems.isEmpty() ? null : navItems.get(current);
+            if (target != null && !target.requestFocus()) {
+                // Touch mode: nothing takes focus until a key is pressed
+                target.requestFocusFromTouch();
+            }
+            updateLegend();
+        });
     }
 
     private RowView focusedRow() {

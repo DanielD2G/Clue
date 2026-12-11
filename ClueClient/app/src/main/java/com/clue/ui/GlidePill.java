@@ -149,6 +149,14 @@ public final class GlidePill extends View {
         anim.start();
     }
 
+    // CLUE: no size of its own: in a wrap-content parent (the top bar's capsule) it must not claim
+    // the whole width offered; the parent then stretches it to its own size
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        setMeasuredDimension(MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(widthMeasureSpec) : 0,
+                MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(heightMeasureSpec) : 0);
+    }
+
     private float start(View v) {
         return axis == X ? v.getLeft() : v.getTop();
     }
