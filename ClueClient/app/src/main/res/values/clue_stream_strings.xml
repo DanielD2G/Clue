@@ -62,8 +62,6 @@
 
     <!-- Toasts -->
     <string name="clue_qm_sent_keys">Sent %1$s to %2$s</string>
-    <string name="clue_qm_clipboard_sent">Clipboard sent to %1$s</string>
-    <string name="clue_qm_clipboard_got">Copied %1$s\'s clipboard</string>
     <string name="clue_qm_ran">Ran “%1$s”</string>
     <string name="clue_qm_the_pc">the PC</string>
 
