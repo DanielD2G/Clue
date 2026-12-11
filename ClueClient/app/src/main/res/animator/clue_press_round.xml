@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: round close button in the quick menu (mockups' .qm-close): 1.04 when focused -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="0.97" android:duration="90"
+                android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="0.97" android:duration="90"
+                android:interpolator="@interpolator/clue_ease" />
+        </set>
+    </item>
+    <item android:state_focused="true">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="1.04" android:duration="140"
+                android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="1.04" android:duration="140"
+                android:interpolator="@interpolator/clue_ease" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="1.0" android:duration="140"
+                android:interpolator="@interpolator/clue_ease" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="1.0" android:duration="140"
+                android:interpolator="@interpolator/clue_ease" />
+        </set>
+    </item>
+</selector>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: in-stream quick menu and frame meter (design/mockups/stream.html) -->
+<resources>
+    <!-- Tabs -->
+    <string name="clue_qm_tab_quick">Quick</string>
+    <string name="clue_qm_tab_keys_short">Keys</string>
+    <string name="clue_qm_tab_pc">PC</string>
+
+    <!-- Quick tiles -->
+    <string name="clue_qm_keyboard">Keyboard</string>
+    <string name="clue_qm_send_keys">Send keys</string>
+    <string name="clue_qm_overlay">Overlay</string>
+    <string name="clue_qm_onscreen_controls">On-screen controls</string>
+    <string name="clue_qm_task_manager">Task Manager</string>
+    <string name="clue_qm_send_clipboard">Send clipboard</string>
+    <string name="clue_qm_get_clipboard">Get clipboard</string>
+
+    <!-- Frame meter styles and positions -->
+    <string name="clue_meter_off">Off</string>
+    <string name="clue_meter_compact">Compact</string>
+    <string name="clue_meter_full">Full</string>
+    <string name="clue_meter_top_left">Top left</string>
+    <string name="clue_meter_top_right">Top right</string>
+    <string name="clue_meter_bottom_left">Bottom left</string>
+
+    <!-- Input and PC tabs -->
+    <string name="clue_qm_sec_touch">Touch and mouse</string>
+    <string name="clue_qm_sec_controller">Controller</string>
+    <string name="clue_qm_sec_commands">Commands on %1$s</string>
+    <string name="clue_qm_sec_overlay">Overlay</string>
+    <string name="clue_qm_touchscreen">Touchscreen</string>
+    <string name="clue_qm_swap_face">Swap A/B and X/Y</string>
+    <string name="clue_qm_pc_cursor">Show the PC\'s cursor</string>
+    <string name="clue_qm_pc_cursor_sub">Needs a physical mouse</string>
+    <string name="clue_qm_osc_sub">When no controller is connected</string>
+    <string name="clue_qm_controller_connected">Connected</string>
+    <string name="clue_qm_controller_here">This controller</string>
+    <string name="clue_qm_controller_here_sub">The one that opened this menu</string>
+    <string name="clue_qm_no_controller">No controller</string>
+    <string name="clue_qm_frame_meter">Frame meter</string>
+    <string name="clue_qm_position">Position</string>
+    <string name="clue_qm_no_commands">No commands set up on the PC</string>
+
+    <!-- Short names of the touchscreen modes, same order as mouse_mode_names -->
+    <string-array name="clue_touch_mode_short">
+        <item>Multi-touch</item>
+        <item>Direct touch</item>
+        <item>Trackpad</item>
+        <item>Trackpad (gaming)</item>
+        <item>Off</item>
+        <item>Direct touch (swapped)</item>
+    </string-array>
+
+    <!-- Footer and confirmations -->
+    <string name="clue_qm_return">Return to stream</string>
+    <string name="clue_qm_quit">Quit</string>
+    <string name="clue_qm_disconnect_title">Disconnect?</string>
+    <string name="clue_qm_disconnect_text">%1$s keeps running on %2$s. Open it again from Home to pick up where you left off.</string>
+    <string name="clue_qm_quit_title">Quit %1$s?</string>
+    <string name="clue_qm_quit_text">This ends the session on %1$s. Anything unsaved there is lost.</string>
+    <string name="clue_qm_cancel">Cancel</string>
+
+    <!-- Toasts -->
+    <string name="clue_qm_sent_keys">Sent %1$s to %2$s</string>
+    <string name="clue_qm_clipboard_sent">Clipboard sent to %1$s</string>
+    <string name="clue_qm_clipboard_got">Copied %1$s\'s clipboard</string>
+    <string name="clue_qm_ran">Ran “%1$s”</string>
+    <string name="clue_qm_the_pc">the PC</string>
+
+    <!-- Frame meter labels -->
+    <string name="clue_meter_avg">Avg</string>
+    <string name="clue_meter_low1" formatted="false">1% low</string>
+    <string name="clue_meter_low01" formatted="false">0.1% low</string>
+    <string name="clue_meter_loss">Loss</string>
+    <string name="clue_meter_latency">Latency</string>
+    <string name="clue_meter_network">Network</string>
+    <string name="clue_meter_pc">PC</string>
+    <string name="clue_meter_decode">Decode</string>
+    <string name="clue_meter_display">Display</string>
+    <string name="clue_meter_loss_unit" formatted="false">% loss</string>
+</resources>

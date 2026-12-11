@@ -354,6 +354,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         performanceOverlayView = findViewById(R.id.performanceOverlay);
         frameMeter = findViewById(R.id.frameMeter); // CLUE
         frameMeter.setStreamInfo(prefConfig.width, prefConfig.height, prefConfig.fps, null);
+        clueApplyMeterPosition(); // CLUE: the corner picked in the quick menu
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this);
 
@@ -2834,6 +2835,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 connected = true;
                 connecting = false;
+                clueStreamStartMs = android.os.SystemClock.elapsedRealtime(); // CLUE: the quick menu's session clock
                 updatePipAutoEnter();
 
                 // CLUE: automatic reconnect bookkeeping
@@ -3445,12 +3447,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: shows or hides the frame meter and the detail card for the current HUD state
     private void clueApplyPerfOverlay() {
         boolean meter = prefConfig.enablePerfOverlay && !isHidingOverlays;
+        frameMeter.setStyle(cluePerfDetail ? com.clue.ui.FrameMeterView.FULL : com.clue.ui.FrameMeterView.COMPACT);
         if (meter) {
             frameMeter.show();
         } else {
             frameMeter.hide();
         }
-        boolean detail = meter && cluePerfDetail;
+        // The Full meter card replaced the detailed text card (stream.html), which stays hidden
+        boolean detail = false;
         performanceOverlayView.setVisibility(detail ? View.VISIBLE : View.GONE);
         cluePerfTextVisible = detail;
     }
@@ -3495,5 +3499,108 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
         prefConfig.onscreenController = virtualController.switchShowHide() != 0;
+    }
+
+    // ---------- CLUE: hooks for the redesigned quick menu and frame meter (design/mockups/stream.html) ----------
+
+    private long clueStreamStartMs; // when the stream started, for the menu's session clock
+    static final String CLUE_METER_POSITION_PREF = "clue_meter_position";
+
+    /** Frame meter: 0 off, 1 compact, 2 full (toggleHUD cycles through the same states). */
+    public void clueSetHudLevel(int level) {
+        prefConfig.enablePerfOverlay = level > 0;
+        cluePerfDetail = level == 2;
+        clueApplyPerfOverlay();
+    }
+
+    /** Frame meter corner: FrameMeterView.TOP_LEFT, TOP_RIGHT or BOTTOM_LEFT. */
+    public int clueMeterPosition() {
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(this).getInt(CLUE_METER_POSITION_PREF,
+                com.clue.ui.FrameMeterView.TOP_LEFT);
+    }
+
+    public void clueSetMeterPosition(int position) {
+        android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putInt(CLUE_METER_POSITION_PREF, position).apply();
+        clueApplyMeterPosition();
+    }
+
+    // The glass sits 16dp from the screen edges; the view is larger by the reach of its shadow
+    private void clueApplyMeterPosition() {
+        View box = (View) frameMeter.getParent();
+        if (!(box.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+            return;
+        }
+        int position = clueMeterPosition();
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) box.getLayoutParams();
+        int edge = Math.round(16 * getResources().getDisplayMetrics().density);
+        lp.gravity = (position == com.clue.ui.FrameMeterView.TOP_RIGHT ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT)
+                | (position == com.clue.ui.FrameMeterView.BOTTOM_LEFT ? android.view.Gravity.BOTTOM : android.view.Gravity.TOP);
+        lp.leftMargin = edge - frameMeter.shadowPadLeft();
+        lp.rightMargin = edge - frameMeter.shadowPadLeft();
+        lp.topMargin = edge - frameMeter.shadowPadTop();
+        lp.bottomMargin = edge - frameMeter.shadowPadBottom();
+        box.setLayoutParams(lp);
+        frameMeter.setCorner(position);
+    }
+
+    /** Sets the touchscreen mode from the quick menu's choice list (remembered when the user asked). */
+    public void clueSetMouseMode(int mode) {
+        applyMouseMode(mode);
+        if (prefConfig.rememberMouseMode) {
+            android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
+                    .putString(com.clue.input.TouchMode.PREF, String.valueOf(mode)).apply();
+        }
+    }
+
+    public boolean clueLocalCursorShown() {
+        return cursorVisible;
+    }
+
+    public void clueToggleLocalCursor() {
+        toggleMouseLocalCursor();
+    }
+
+    public boolean clueFaceButtonsSwapped() {
+        return prefConfig.flipFaceButtons;
+    }
+
+    /** Swaps A/B and X/Y now and for the next streams (the same setting as in Settings). */
+    public void clueSetFaceButtonsSwapped(boolean swapped) {
+        prefConfig.flipFaceButtons = swapped;
+        PreferenceConfiguration.saveFlipFaceButtons(this, swapped);
+    }
+
+    /** Whether the soft keyboard is up (Android 11+; false when it can't be told). */
+    public boolean clueKeyboardShown() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && streamView != null) {
+            android.view.WindowInsets insets = streamView.getRootWindowInsets();
+            return insets != null && insets.isVisible(android.view.WindowInsets.Type.ime());
+        }
+        return false;
+    }
+
+    public String cluePcName() {
+        return pcName;
+    }
+
+    public String clueAppName() {
+        return app != null ? app.getAppName() : appName;
+    }
+
+    public int clueAppId() {
+        return app != null ? app.getAppId() : StreamConfiguration.INVALID_APP_ID;
+    }
+
+    /** The quick menu header's live line: "PC · 1904p · 165 FPS · AV1 · 1:24:07". */
+    public String clueSessionLine() {
+        StringBuilder sb = new StringBuilder();
+        if (pcName != null) sb.append(pcName).append(" · ");
+        sb.append(prefConfig.height).append("p · ").append(prefConfig.fps).append(" FPS");
+        if (clueMeterVideoFormat >= 0) sb.append(" · ").append(clueCodecLabel(clueMeterVideoFormat));
+        if (clueStreamStartMs > 0) {
+            long s = (android.os.SystemClock.elapsedRealtime() - clueStreamStartMs) / 1000;
+            sb.append(" · ").append(String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60));
+        }
+        return sb.toString();
     }
 }
