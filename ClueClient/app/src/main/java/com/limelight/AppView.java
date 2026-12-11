@@ -932,23 +932,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void setFavourite(com.clue.ui.LauncherHome.Item it, boolean favourite) {
-                java.util.Set<String> favs = new HashSet<>(favourites());
-                if (favourite) {
-                    favs.add(it.key());
-                }
-                else {
-                    favs.remove(it.key());
-                }
-                launcherPrefs.edit().putStringSet("fav:" + uuidString, favs).apply();
-                refreshHome();
+                AppView.this.setFavourite(it, favourite);
             }
 
             @Override
             public void hide(com.clue.ui.LauncherHome.Item it) {
-                if (appGridAdapter != null && it.kind == com.clue.ui.LauncherHome.KIND_APP) {
-                    hiddenAppIds.add(it.id);
-                    updateHiddenApps(true);
-                }
+                hideItem(it);
             }
 
             @Override
@@ -986,6 +975,25 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         });
         home.setPc(computerName, false, false);
+    }
+
+    private void setFavourite(com.clue.ui.LauncherHome.Item it, boolean favourite) {
+        java.util.Set<String> favs = new HashSet<>(favourites());
+        if (favourite) {
+            favs.add(it.key());
+        }
+        else {
+            favs.remove(it.key());
+        }
+        launcherPrefs.edit().putStringSet("fav:" + uuidString, favs).apply();
+        refreshHome();
+    }
+
+    private void hideItem(com.clue.ui.LauncherHome.Item it) {
+        if (appGridAdapter != null && it.kind == com.clue.ui.LauncherHome.KIND_APP) {
+            hiddenAppIds.add(it.id);
+            updateHiddenApps(true);
+        }
     }
 
     private java.util.Set<String> favourites() {
@@ -1098,6 +1106,14 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             pcAsleep = asleep;
             home.setPc(computerName, pcAsleep, pcWaking);
         }
+        updatePageState();
+    }
+
+    private void updatePageState() {
+        com.clue.ui.GamePage page = com.clue.ui.GamePage.find(launcherRoot);
+        if (page != null) {
+            page.setPcState(pcPageState());
+        }
     }
 
     private void wakePc() {
@@ -1106,6 +1122,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         pcWaking = true;
         home.setPc(computerName, pcAsleep, true);
+        updatePageState();
         HostPicker.wake(this, computer, () -> {
             if (managerBinder != null) {
                 managerBinder.invalidateStateForComputer(uuidString);
@@ -1153,12 +1170,103 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }, null);
     }
 
-    // The item's own page (the game page); until it exists here, its details
+    // The item's own page (design/mockups/game.html), grown from its tile or the hero's cover
     private void openItemPage(com.clue.ui.LauncherHome.Item it, View from) {
-        NvApp app = appOf(it);
-        if (app != null) {
-            Dialog.displayDialog(this, it.name, app.toString(), false);
+        if (com.clue.ui.GamePage.find(launcherRoot) != null) {
+            return;
         }
+        final NvApp app = appOf(it);
+        if (app == null) {
+            return;
+        }
+        com.clue.ui.GamePage.Item page = new com.clue.ui.GamePage.Item();
+        page.kind = it.kind == com.clue.ui.LauncherHome.KIND_MODE ? com.clue.ui.GamePage.KIND_MODE : com.clue.ui.GamePage.KIND_GAME;
+        page.pcUuid = uuidString;
+        page.appId = it.id;
+        page.title = it.name;
+        page.pcName = computerName;
+        page.pcState = pcPageState();
+        page.favourite = home.isFavourite(it);
+        page.modeStyle = it.style;
+        page.modeIcon = it.icon;
+        page.modeLine = it.line;
+        page.store = it.store;
+        page.installed = it.installed;
+        if (it.lastPlayed > 0) {
+            page.lastPlayed = android.text.format.DateUtils.getRelativeTimeSpanString(it.lastPlayed,
+                    System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString();
+        }
+        final Bitmap cover = coverOf(from);
+        if (cover != null) {
+            page.cover = new BitmapDrawable(getResources(), cover);
+        }
+        com.clue.ui.GamePage.open(this, launcherRoot, from, page, new com.clue.ui.GamePage.Callbacks() {
+            @Override
+            public void onPlay(com.clue.ui.GamePage.Item item) {
+                playItem(it);
+            }
+
+            @Override
+            public void onWake(com.clue.ui.GamePage.Item item) {
+                wakePc();
+            }
+
+            @Override
+            public void onFavourite(com.clue.ui.GamePage.Item item, boolean favourite) {
+                setFavourite(it, favourite);
+            }
+
+            @Override
+            public void onHide(com.clue.ui.GamePage.Item item) {
+                hideItem(it);
+            }
+
+            @Override
+            public void onCreateShortcut(com.clue.ui.GamePage.Item item) {
+                if (computer == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                        || !shortcutHelper.createPinnedGameShortcut(computer, app, cover)) {
+                    Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onStorePage(com.clue.ui.GamePage.Item item) {
+                // Only offered with a host library API, which this client does not read yet
+            }
+
+            @Override
+            public void onControllerSettings(com.clue.ui.GamePage.Item item) {
+                startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
+            }
+
+            @Override
+            public void onClosed(com.clue.ui.GamePage.Item item) {
+            }
+        });
+    }
+
+    private int pcPageState() {
+        return !pcAsleep ? com.clue.ui.GamePage.PC_ONLINE
+                : pcWaking ? com.clue.ui.GamePage.PC_WAKING : com.clue.ui.GamePage.PC_ASLEEP;
+    }
+
+    // The box art shown in a tile (or the hero's cover), when it has loaded
+    private static Bitmap coverOf(View v) {
+        if (v instanceof ImageView) {
+            Drawable d = ((ImageView) v).getDrawable();
+            return d != null && d.getClass() == BitmapDrawable.class && v.getVisibility() == View.VISIBLE
+                    ? ((BitmapDrawable) d).getBitmap() : null;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View ch = g.getChildAt(i);
+                if (ch instanceof ImageView && ((ImageView) ch).getScaleType() == ImageView.ScaleType.CENTER_CROP) {
+                    return coverOf(ch);
+                }
+            }
+        }
+        return null;
     }
 
     private void openSettings() {
@@ -1330,20 +1438,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         finish();
     }
 
-    // Manage PCs: the host list (pair, wake, add, options)
+    // Manage PCs: the PCs page (pair, wake, sleep, priority order), hosted by PcView
     private void openManagePcs() {
-        Intent picker = new Intent(this, PcView.class);
-        picker.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        picker.putExtra(PcView.EXTRA_SHOW_HOST_PICKER, uuidString);
-        startActivity(picker);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        finish();
+        PcView.openManagePcs(this);
     }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         // CLUE: an open step-out (sleep confirm, PC menu, item menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(launcherRoot, event)) {
+            return true;
+        }
+        // CLUE: an open game page takes the controller until it closes
+        if (com.clue.ui.GamePage.dispatchKey(launcherRoot, event)) {
             return true;
         }
         if (home != null && home.handleKey(event)) {
