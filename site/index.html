@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clue: low-latency game streaming from your PC to an Android tablet</title>
-  <meta name="description" content="Clue streams games and your desktop from a Windows PC running ClueHost to an Android tablet, tuned and measured for the smoothest picture and the fastest response. Free and open source under GPL-3.0.">
+  <meta name="description" content="Clue streams games and your desktop from a Windows PC running Rubylight or ClueHost to an Android tablet, tuned and measured for the smoothest picture and the fastest response. Free and open source under GPL-3.0.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0A0B0D">
   <link rel="canonical" href="https://danield2g.github.io/Clue/">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Clue">
   <meta property="og:title" content="Clue: low-latency game streaming to your tablet">
-  <meta property="og:description" content="Clue on the tablet, ClueHost on your Windows PC. Two open-source halves, built and measured together for the smoothest picture and the fastest response.">
+  <meta property="og:description" content="Clue on the tablet, Rubylight or ClueHost on your Windows PC. Clue is open source, and every change is measured for the smoothest picture and the fastest response.">
   <meta property="og:url" content="https://danield2g.github.io/Clue/">
   <meta property="og:image" content="https://danield2g.github.io/Clue/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -57,7 +57,7 @@
           <img class="hero__logo" src="assets/logo.svg" width="120" height="120" alt="">
           <h1 id="hero-title">Clue</h1>
           <p class="hero__lead">Low-latency game streaming from your PC to an Android tablet.</p>
-          <p class="hero__sub">Clue on the tablet, <strong>ClueHost</strong> on your Windows PC. Two open-source halves, built and measured together for the smoothest picture and the fastest response a tablet can give.</p>
+          <p class="hero__sub">Clue on the tablet, <strong>Rubylight</strong> or <strong>ClueHost</strong> on your Windows PC. Clue is open source, and every change is measured for the smoothest picture and the fastest response a tablet can give.</p>
 
           <div class="downloads" aria-label="Downloads">
             <div class="dl" data-release="DanielD2G/Clue" data-asset="apk">
@@ -75,14 +75,14 @@
               <p class="dl__note" data-dl-note hidden></p>
             </div>
           </div>
-          <p class="hero__fine">Free and open source under GPL-3.0. Clue needs Android 5.0 or newer with a hardware HEVC decoder; ClueHost needs a Windows PC with a GPU video encoder.</p>
+          <p class="hero__fine">Free and open source under GPL-3.0. Clue needs Android 5.0 or newer with a hardware HEVC decoder. The host needs a Windows PC with a GPU video encoder. Rubylight, the main host, has an installer on its <a href="https://github.com/RamazanKara/Rubylight/releases">releases page</a>.</p>
         </div>
 
         <figure class="hero__shot">
           <div class="device">
-            <img src="assets/img/library.jpg" srcset="assets/img/library-800.jpg 800w, assets/img/library.jpg 1600w" sizes="(min-width: 1100px) 640px, 92vw" width="1600" height="1002" alt="Clue's Library on a tablet: the ClueHost launch modes Desktop, Xbox mode, Second screen and Mirror above a carousel of apps." fetchpriority="high">
+            <img src="assets/img/library.jpg" srcset="assets/img/library-800.jpg 800w, assets/img/library.jpg 1600w" sizes="(min-width: 1100px) 640px, 92vw" width="1600" height="1002" alt="Clue's Library on a tablet: the launch modes Desktop, Xbox mode, Second screen and Mirror above a carousel of apps." fetchpriority="high">
           </div>
-          <figcaption>The Library on a Lenovo Legion Tab, with ClueHost's launch modes on top.</figcaption>
+          <figcaption>The Library on a Lenovo Legion Tab, with the host's launch modes on top.</figcaption>
         </figure>
       </div>
 
@@ -102,19 +102,19 @@
       <div class="wrap">
         <p class="eyebrow">How it works</p>
         <h2 id="how-title">From your PC to the tablet's next refresh</h2>
-        <p class="section__lead">ClueHost captures a virtual screen (or your monitor), encodes it on the GPU and streams video and audio over your local network. Clue decodes in hardware and hands every frame to Android at the moment it can make the next refresh. Your input travels the other way on its own channel.</p>
+        <p class="section__lead">The host captures a virtual screen (or your monitor), encodes it on the GPU and streams video and audio over your local network. Clue decodes in hardware and hands every frame to Android at the moment it can make the next refresh. Your input travels the other way on its own channel.</p>
 
         <ol class="flow">
           <li class="flow__card">
             <div class="flow__head">
               <span class="flow__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="2.5" y="4" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17v3.5M8 20.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-              <div><h3>ClueHost</h3><p class="flow__where">Windows PC</p></div>
+              <div><h3>Host</h3><p class="flow__where">Rubylight or ClueHost on a Windows PC</p></div>
             </div>
             <ul class="steps">
-              <li>Captures the desktop, each frame tagged with its DWM present time</li>
+              <li>Captures the desktop. ClueHost tags each frame with its DWM present time</li>
               <li>Encodes with the GPU's hardware encoder (NVENC on the reference PC)</li>
               <li>Sends video and audio over UDP</li>
-              <li>Injects input on its own high-priority thread</li>
+              <li>Injects your input on the PC</li>
             </ul>
           </li>
           <li class="flow__link" aria-hidden="true">
@@ -157,7 +157,7 @@
       <div class="wrap">
         <p class="eyebrow">Features</p>
         <h2 id="features-title">Tuned on both ends</h2>
-        <p class="section__lead">Clue is a fork of moonlight-android 12.2 and ClueHost a fork of Vibepollo, which builds on Apollo and Sunshine. Every change on either side is measured against the baseline before it lands.</p>
+        <p class="section__lead">Clue is a fork of moonlight-android 12.2. ClueHost is a fork of Vibepollo, which builds on Apollo and Sunshine. Every change to Clue or ClueHost is measured against the baseline before it lands. With Rubylight, Clue uses each protocol extension the host advertises.</p>
 
         <div class="side">
           <h3 class="side__title"><span class="tag tag--clue">Clue</span> On the tablet</h3>
@@ -166,7 +166,7 @@
             <li class="card"><img src="assets/icons/cadence.svg" width="44" height="44" alt=""><h4>Clean cadence</h4><p>A frame that is ready keeps its vsync, with a measured safety margin. On the Legion Tab at 165&nbsp;Hz, 99.8% of frames land one vsync apart.</p></li>
             <li class="card"><img src="assets/icons/input.svg" width="44" height="44" alt=""><h4>Input goes first</h4><p>Controller, touch, mouse and keyboard leave the moment they happen: 0.34&nbsp;ms from controller event to packet on the air (p50).</p></li>
             <li class="card"><img src="assets/icons/speed.svg" width="44" height="44" alt=""><h4>Up to 165&nbsp;fps and 300&nbsp;Mbps</h4><p>Frame rate and resolution default to your panel's top refresh rate and native size. HEVC by default, hardware AV1 where the tablet has it.</p></li>
-            <li class="card"><img src="assets/icons/launcher.svg" width="44" height="44" alt=""><h4>Console-style Library</h4><p>Big tiles, full controller navigation and ClueHost's launch modes one press away. Wake or sleep the PC from the top bar.</p></li>
+            <li class="card"><img src="assets/icons/launcher.svg" width="44" height="44" alt=""><h4>Console-style Library</h4><p>Big tiles, full controller navigation and the host's launch modes one press away. Wake or sleep the PC from the top bar.</p></li>
             <li class="card"><img src="assets/icons/menu.svg" width="44" height="44" alt=""><h4>Quick Menu over the stream</h4><p>Soft keyboard, special keys, on-screen controls, mouse mode and clipboard sync. Open it with Back, a five-finger tap, or Start tap-then-hold.</p></li>
             <li class="card"><img src="assets/icons/audio.svg" width="44" height="44" alt=""><h4>Low-latency audio</h4><p>Native AAudio output fed from a lock-free ring with gradual drift control, in place of Android's blocking AudioTrack.</p></li>
             <li class="card"><img src="assets/icons/trace.svg" width="44" height="44" alt=""><h4>Measured, not guessed</h4><p>A live frame meter with p50/p99 latency per stage, and per-frame traces from network to screen that you can export.</p></li>
@@ -266,9 +266,9 @@
         <ol class="start">
           <li class="start__step">
             <span class="start__n" aria-hidden="true">1</span>
-            <h3>Install ClueHost on your PC</h3>
-            <p>Install it next to an existing Vibepollo (Apollo), whose drivers it reuses. It listens on base port 57989, so both can stay installed. Its setup script adds the firewall rule for Private networks and the ClueHost service.</p>
-            <p class="start__links"><a href="https://github.com/DanielD2G/ClueHost#install-and-pair-with-clue">Install guide</a><a href="https://github.com/DanielD2G/ClueHost/releases">Releases</a></p>
+            <h3>Install a host on your PC</h3>
+            <p>Rubylight, the main host, has an installer that sets up its service and drivers. You manage it from its console at https://localhost:47990. ClueHost installs next to an existing Vibepollo (Apollo), whose drivers it reuses, and listens on base port 57989, so both can stay installed.</p>
+            <p class="start__links"><a href="https://github.com/RamazanKara/Rubylight/releases">Rubylight releases</a><a href="https://github.com/DanielD2G/ClueHost#install-and-pair-with-clue">ClueHost install guide</a></p>
           </li>
           <li class="start__step">
             <span class="start__n" aria-hidden="true">2</span>
@@ -279,7 +279,7 @@
           <li class="start__step">
             <span class="start__n" aria-hidden="true">3</span>
             <h3>Pair and play</h3>
-            <p>Open Clue and pick <strong>ClueHost</strong>. Clue shows a 4-digit PIN: type it on the <strong>Pair</strong> page of the ClueHost app with a name for the tablet and press <kbd>Enter</kbd>. Then choose a launch mode or an app.</p>
+            <p>Open Clue and pick your PC. Clue shows a 4-digit PIN. On Rubylight, type it on the <strong>Devices</strong> page of the console. On ClueHost, type it on the <strong>Pair</strong> page of the ClueHost app with a name for the tablet and press <kbd>Enter</kbd>. Then choose an app, or a launch mode if your host lists them.</p>
             <p class="start__links"><a href="https://github.com/DanielD2G/Clue/blob/main/docs/setup.md#3-pair-the-tablet-with-your-pc">Pairing</a><a href="https://github.com/DanielD2G/Clue/blob/main/docs/troubleshooting.md">Troubleshooting</a></p>
           </li>
         </ol>
@@ -324,6 +324,7 @@
         <ul class="credits">
           <li><a href="https://github.com/moonlight-stream/moonlight-android">Moonlight</a><span>by Cameron Gutman and contributors. Clue is a fork of moonlight-android 12.2 and streams through moonlight-common-c.</span></li>
           <li><a href="https://github.com/ClassicOldSong/moonlight-android">Artemis</a><span>by ClassicOldSong: the in-stream game menu, the touchscreen modes and Apollo's protocol extensions.</span></li>
+          <li><a href="https://github.com/RamazanKara/Rubylight">Rubylight and Nightjar</a><span>by RamazanKara. Clue speaks Rubylight's control messages, and its phase lock and FEC report code is translated from Nightjar.</span></li>
           <li><a href="https://github.com/Nonary/Vibepollo">Vibepollo</a><span>by Nonary, the direct upstream of ClueHost.</span></li>
           <li><a href="https://github.com/ClassicOldSong/Apollo">Apollo</a><span>by ClassicOldSong, which Vibepollo builds on.</span></li>
           <li><a href="https://github.com/LizardByte/Sunshine">Sunshine</a><span>by LizardByte, the original open-source GameStream host.</span></li>
@@ -339,7 +340,7 @@
         <img src="assets/favicon.svg" width="28" height="28" alt="">
         <p>Clue and ClueHost are free software under the <a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/LICENSE.txt">GNU General Public License v3.0</a>. Not affiliated with the Moonlight project or NVIDIA.</p>
       </div>
-      <p class="footer__links"><a href="https://github.com/DanielD2G/Clue">Clue on GitHub</a><a href="https://github.com/DanielD2G/ClueHost">ClueHost on GitHub</a><a href="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md">Privacy</a></p>
+      <p class="footer__links"><a href="https://github.com/DanielD2G/Clue">Clue on GitHub</a><a href="https://github.com/DanielD2G/ClueHost">ClueHost on GitHub</a><a href="https://github.com/RamazanKara/Rubylight">Rubylight on GitHub</a><a href="https://github.com/DanielD2G/Clue/blob/main/docs/privacy.md">Privacy</a></p>
       <p class="footer__fine">This page has no trackers or cookies. To show the latest version, your browser asks GitHub's public API for each repository's latest release.</p>
     </div>
   </footer>
