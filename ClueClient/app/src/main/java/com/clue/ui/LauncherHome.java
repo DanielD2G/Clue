@@ -400,7 +400,13 @@ public final class LauncherHome {
         s.row = new FrameLayout(c);
         s.row.setClipChildren(false);
         s.row.setClipToPadding(false);
-        s.track = new LinearLayout(c);
+        s.track = new LinearLayout(c) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                // Its full width, not the screen's: revealInRow() slides it to bring the focused tile in
+                super.onMeasure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightSpec);
+            }
+        };
         s.track.setOrientation(LinearLayout.HORIZONTAL);
         s.track.setClipChildren(false);
         s.track.setClipToPadding(false); // the first tile grows 4% on focus, past the 44dp padding
