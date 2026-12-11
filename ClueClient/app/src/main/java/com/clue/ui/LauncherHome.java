@@ -160,6 +160,8 @@ public final class LauncherHome {
     private final List<View> libPills = new ArrayList<>();
     private String libFilter = "all";
     private String libLastKey;
+    /** What the Library grid last showed (see libSignature()); it is rebuilt only when that changes. */
+    private String libShown;
     private String query = "";
 
     // Data
@@ -1156,7 +1158,27 @@ public final class LauncherHome {
         return out;
     }
 
+    /**
+     * Everything the Library grid shows. The host's list comes in again on every poll, and
+     * rebuilding the grid for nothing reloaded the covers that had fallen out of the memory cache:
+     * they faded in one by one, on every switch to the tab and every few seconds on it.
+     */
+    private String libSignature() {
+        StringBuilder b = new StringBuilder(64 + library.size() * 40);
+        b.append(root.getWidth()).append('|').append(pcName).append('|').append(query).append('|').append(libFilter);
+        for (Item it : library) {
+            b.append('|').append(it.key()).append(':').append(it.name).append(':').append(it.store)
+                    .append(':').append(it.running).append(it.hidden).append(isFavourite(it));
+        }
+        return b.toString();
+    }
+
     private void renderLibrary() {
+        String shown = libSignature();
+        if (shown.equals(libShown)) {
+            return;
+        }
+        libShown = shown;
         boolean anyFav = false;
         for (Item it : library) {
             anyFav |= isFavourite(it);
