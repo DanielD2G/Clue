@@ -117,13 +117,13 @@ public final class CluePresenter {
                 phaseLock.lastSpreadNs() / 1000 + " us";
     }
 
-    /** The policy's lateness margin in ns, added to the predicted arrival, for the stats overlay. */
-    public long marginNs() {
-        return policy.marginNs();
-    }
-
-    /** Times the frame-to-vsync mapping moved, for the stats overlay. Each costs a repeat or a drop. */
-    public long remaps() {
-        return policy.remaps();
+    /**
+     * Appends the presenter's line to the detailed stats card: the policy's lateness margin and
+     * how many times the frame-to-vsync mapping moved (each move costs a repeat or a drop).
+     */
+    public void appendOverlayLine(StringBuilder sb) {
+        sb.append(String.format(java.util.Locale.US,
+                "\nClue presenter: margin %.2f ms · remaps %d",
+                policy.marginNs() / 1e6, policy.remaps()));
     }
 }
