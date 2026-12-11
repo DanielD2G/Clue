@@ -14,11 +14,7 @@ export MSYS_NO_PATHCONV=1
 secs="${1:-120}"
 pkg="${2:-com.clue.client}"
 vsync="${3:-auto}"
-if [ -x "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" ]; then
-  ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
-else
-  ADB="/c/Program Files/DroidScreen/adb/adb.exe"
-fi
+. "$(cd "$(dirname "$0")" && pwd)/adb.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 . "$(cd "$(dirname "$0")" && pwd)/clue-device.sh"

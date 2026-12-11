@@ -8,7 +8,7 @@ core="$here/../app/src/main/jni/moonlight-core"
 common="$core/moonlight-common-c"
 ndk="${ANDROID_NDK:-$LOCALAPPDATA/Android/Sdk/ndk/29.0.14206865}"
 cc="$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
-ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+. "$here/adb.sh"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 w() { cygpath -w "$1"; }
