@@ -133,7 +133,21 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         if (!success) throw new IllegalStateException(operation + ", EGL error " + EGL14.eglGetError());
     }
 
-    private void init() {
+    /** A native decoder can draw directly on the same mutable EGL window.
+     * Its caller owns the render thread and must bound every GPU wait. */
+    public static void runDirect(Surface output, FrontBufferTrace trace, Runnable render) {
+        FrontBufferSink sink = new FrontBufferSink(output, trace, null);
+        try {
+            sink.initWindow();
+            sink.enableFrontBuffer();
+            trace.state = "active";
+            render.run();
+        } finally {
+            sink.destroy();
+        }
+    }
+
+    private void initWindow() {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         int[] result = new int[2];
         require(EGL14.eglInitialize(display, result, 0, result, 1), "initialize");
@@ -159,6 +173,11 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
                 EGL14.eglQuerySurface(display, window, EGL14.EGL_HEIGHT, result, 1)
                 && result[0] > 0 && result[1] > 0, "window size");
         GLES30.glViewport(0, 0, result[0], result[1]);
+    }
+
+    private void init() {
+        initWindow();
+        int[] result = new int[1];
         initProgram();
         GLES30.glGenTextures(1, result, 0);
         int target = GLES11Ext.GL_TEXTURE_EXTERNAL_OES;
@@ -168,6 +187,12 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         texture = new SurfaceTexture(result[0]);
         // Created on the GL looper, which also owns all updateTexImage calls.
         texture.setOnFrameAvailableListener(this, new Handler(looper));
+        enableFrontBuffer();
+        input = new Surface(texture);
+    }
+
+    private void enableFrontBuffer() {
+        int[] result = new int[1];
         require(EGL14.eglSurfaceAttrib(display, window, EGL14.EGL_RENDER_BUFFER,
                 EGL14.EGL_SINGLE_BUFFER), "single buffer");
         require(EGL14.eglSurfaceAttrib(display, window, FRONT_BUFFER_AUTO_REFRESH_ANDROID,
@@ -180,7 +205,6 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         trace.swaps++;
         require(EGL14.eglQueryContext(display, context, EGL14.EGL_RENDER_BUFFER, result, 0)
                 && result[0] == EGL14.EGL_SINGLE_BUFFER, "single buffer inactive");
-        input = new Surface(texture);
     }
 
     private void initProgram() {

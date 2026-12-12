@@ -1,0 +1,303 @@
+// GPU-local VBC2 -> Clue front buffer. Only the setup and the last checksum
+// touch a full picture on the CPU. The decode thread owns both APIs.
+#include <jni.h>
+#include <android/log.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <GLES3/gl31.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <netinet/tcp.h>
+#include <poll.h>
+#include <unistd.h>
+#include <atomic>
+#include <memory>
+#include "cast.hpp"
+#include "latency.hpp"
+#include <optional>
+
+namespace {
+using namespace cast;
+#define INFO(...) __android_log_print(ANDROID_LOG_INFO,"ClueVBC2",__VA_ARGS__)
+std::atomic<bool> cancelled{};
+struct Socket {
+    int fd;
+    explicit Socket(int value):fd(value){if(fd<0)throw std::runtime_error("Open socket");}
+    Socket(const Socket&)=delete;
+    ~Socket(){close(fd);}
+    void ready(int event,int64_t deadline){
+        pollfd q{fd,short(event),0};
+        while(!cancelled && now()<deadline){
+            int n=poll(&q,1,100);
+            if(n>0 && (q.revents&event))return;
+            if(n<0 && errno==EINTR)continue;
+            if(n)break;
+        }
+        throw std::runtime_error("Session cancelled, disconnected or timed out");
+    }
+    void read(void* data,size_t size){
+        auto p=static_cast<uint8_t*>(data);
+        auto deadline=now()+3500000000LL;
+        while(size){
+            auto n=recv(fd,p,size,MSG_DONTWAIT);
+            if(n<0 && (errno==EAGAIN||errno==EINTR)){ready(POLLIN,deadline);continue;}
+            if(n<=0||cancelled)throw std::runtime_error("Stream closed");
+            p+=n;size-=n;
+        }
+    }
+    template<class T> void sendValue(const T& obj){
+        auto p=reinterpret_cast<const uint8_t*>(&obj);
+        size_t size=sizeof obj;
+        auto deadline=now()+500000000;
+        while(size){
+            auto n=send(fd,p,size,MSG_NOSIGNAL|MSG_DONTWAIT);
+            if(n<0 && (errno==EAGAIN||errno==EINTR)){ready(POLLOUT,deadline);continue;}
+            if(n<=0||cancelled)throw std::runtime_error("Ack failed");
+            p+=n;size-=n;
+        }
+    }
+    void sync(){
+        for(int i=0;i<probes;i++){
+            Probe p{};
+            read(&p.sent,sizeof p.sent);
+            p.received=now();
+            p.reply=now();
+            sendValue(p);
+        }
+    }
+};
+
+GLuint shader(GLenum type,const char* code){
+    GLuint sh=glCreateShader(type);
+    glShaderSource(sh,1,&code,nullptr);
+    glCompileShader(sh);
+    GLint ok=0;
+    glGetShaderiv(sh,GL_COMPILE_STATUS,&ok);
+    if(!ok){
+        char log[1024]{};
+        glGetShaderInfoLog(sh,sizeof log,nullptr,log);
+        throw std::runtime_error(log);
+    }
+    return sh;
+}
+
+struct Picture {
+    AHardwareBuffer* ahb[2]{};
+    GLuint storage[2]{},program{};
+    ~Picture(){
+        if(program)glDeleteProgram(program);
+        glDeleteBuffers(2,storage);
+        for(auto b:ahb)if(b)AHardwareBuffer_release(b);
+    }
+    void init(){
+        GLint viewport[4]{};
+        glGetIntegerv(GL_VIEWPORT,viewport);
+        INFO("GL %s window=%dx%d",glGetString(GL_RENDERER),viewport[2],viewport[3]);
+        if(viewport[2]!=width||viewport[3]!=height)throw std::runtime_error("Expected landscape 3040x1904");
+        using External=void(*)(GLenum,GLintptr,GLsizeiptr,EGLClientBuffer,GLbitfield);
+        auto shared=reinterpret_cast<External>(eglGetProcAddress("glBufferStorageExternalEXT"));
+        auto native=reinterpret_cast<PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC>(
+            eglGetProcAddress("eglGetNativeClientBufferANDROID"));
+        if(!shared||!native)throw std::runtime_error("Missing external buffer extensions");
+        AHardwareBuffer_Desc desc{};
+        desc.width=(rawSize+4095)&~4095u;desc.height=1;desc.layers=1;
+        desc.format=AHARDWAREBUFFER_FORMAT_BLOB;
+        desc.usage=AHARDWAREBUFFER_USAGE_GPU_DATA_BUFFER;
+        glGenBuffers(2,storage);
+        for(int i=0;i<2;i++){
+            if(AHardwareBuffer_allocate(&desc,&ahb[i])!=0)throw std::runtime_error("Allocate shared storage");
+            glBindBuffer(GL_SHADER_STORAGE_BUFFER,storage[i]);
+            shared(GL_SHADER_STORAGE_BUFFER,0,rawSize,native(ahb[i]),0);
+        }
+        if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("GL external storage unavailable");
+        program=glCreateProgram();
+        GLuint vs=shader(GL_VERTEX_SHADER,R"(#version 310 es
+void main(){
+    vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+    gl_Position=vec4(p*2.0-1.0,0.0,1.0);
+})");
+        GLuint fs=shader(GL_FRAGMENT_SHADER,R"(#version 310 es
+precision highp float;
+precision highp int;
+layout(std430,binding=0) readonly buffer I420 {uint data[];};
+layout(location=0) out vec4 rgb;
+void main(){
+    ivec2 p=ivec2(gl_FragCoord.xy);
+    p.y=1903-p.y;
+    uint y=data[760*p.y+(p.x>>2)]>>((p.x&3)*8);
+    int offset=760*1904+380*(p.y>>1)+(p.x>>3);
+    int shift=(p.x&6)*4;
+    uint u=(data[offset]>>shift)&255u;
+    uint v=(data[offset+380*952]>>shift)&255u;
+    float l=(float(y&255u)-16.0)/219.0;
+    vec2 c=(vec2(u,v)-128.0)/224.0;
+    rgb=vec4(l+1.5748*c.y,l-0.187324*c.x-0.468124*c.y,l+1.8556*c.x,1.0);
+})");
+        glAttachShader(program,vs);glAttachShader(program,fs);
+        glLinkProgram(program);
+        glDeleteShader(vs);glDeleteShader(fs);
+        GLint ok=0;glGetProgramiv(program,GL_LINK_STATUS,&ok);
+        if(!ok)throw std::runtime_error("GL link failed");
+        glUseProgram(program);
+    }
+    void draw(Ack& a){
+        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+        glDrawArrays(GL_TRIANGLES,0,3);
+        GLsync sync=glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE,0);
+        glFlush();
+        a.submitted=now();
+        if(!sync||glGetError()!=GL_NO_ERROR)throw std::runtime_error("GL draw failed");
+        auto result=glClientWaitSync(sync,0,50000000);
+        a.completed=now();
+        glDeleteSync(sync);
+        if(result!=GL_ALREADY_SIGNALED && result!=GL_CONDITION_SATISFIED)
+            throw std::runtime_error("Missed GPU fence, refusing to overwrite shared buffer");
+    }
+};
+void receive(JNIEnv* env,const char* path,const char* host,const char* ticket,int port,jobject trace){
+    DecodeThread thread;
+    cpu_set_t allowedCpus{};
+    sched_getaffinity(0,sizeof(allowedCpus),&allowedCpus);
+    INFO("thread cpu=%d allowed=%d",sched_getcpu(),CPU_COUNT(&allowedCpus));
+    Picture pic;
+    pic.init();
+    Engine vk;
+    vk.openFront(path,pic.ahb[0],pic.ahb[1]);
+    Decoder decoder(vk);
+    std::vector<uint8_t> payload(intraCapacity),last(rawSize);
+    jmethodID record=env->GetMethodID(env->GetObjectClass(trace),"record","(JJJJ)V");
+    if(!record)throw std::runtime_error("Missing Clue trace recorder");
+    Socket listener(socket(AF_INET,SOCK_STREAM,0));
+    sockaddr_in addr{},peer{};
+    addr.sin_family=AF_INET;addr.sin_port=htons(port);
+    in_addr allowed{};
+    if(inet_pton(AF_INET,host,&allowed)!=1)throw std::runtime_error("Missing host address");
+    if(allowed.s_addr==htonl(INADDR_LOOPBACK))addr.sin_addr=allowed;
+    int on=1;
+    setsockopt(listener.fd,SOL_SOCKET,SO_REUSEADDR,&on,sizeof on);
+    if(bind(listener.fd,(sockaddr*)&addr,sizeof addr)||listen(listener.fd,1))throw std::runtime_error("Bind");
+    INFO("ready port=%d profile=CCL2",port);
+    listener.ready(POLLIN,30000000000LL+now());
+    socklen_t len=sizeof peer;
+    Socket wire(accept(listener.fd,(sockaddr*)&peer,&len));
+    if(peer.sin_addr.s_addr!=allowed.s_addr)throw std::runtime_error("Unexpected peer");
+    setsockopt(wire.fd,IPPROTO_TCP,TCP_NODELAY,&on,sizeof on);
+    Hello h{};
+    wire.read(&h,sizeof h);
+    if(h.version!=profile||h.width!=width||h.height!=height||h.fps!=vibe::fps||
+       !h.count||h.count>maxSeconds*vibe::fps||std::strlen(ticket)!=32||std::memcmp(ticket,h.ticket,32))
+        throw std::runtime_error("Rejected session");
+    wire.sendValue(profile);
+    wire.sync();
+    INFO("stream frames=%u",h.count);
+    for(uint32_t i=0;i<h.count;i++){
+        Header head{};
+        wire.read(&head,sizeof head);
+        checkHeader(head,i);
+        wire.read(payload.data(),head.bytes);
+        Ack a{i,now()};
+        decoder.receive({head,Data(payload.data(),head.bytes)});
+        a.decoded=now();
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,pic.storage[vk.planarIndex()]);
+        pic.draw(a);
+        wire.sendValue(a);
+        env->CallVoidMethod(trace,record,a.decoded,a.decoded,a.submitted,a.completed);
+        if(env->ExceptionCheck())return;
+    }
+    wire.sync();
+    vk.download(last);
+    wire.sendValue(digest(last));
+    INFO("presented=%u",h.count);
+}
+struct Utf {
+    JNIEnv* env;
+    jstring s;
+    const char* text;
+    Utf(JNIEnv* e,jstring str):env(e),s(str),text(e->GetStringUTFChars(str,nullptr)){}
+    ~Utf(){if(text)env->ReleaseStringUTFChars(s,text);}
+};
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_clue_video_Vbc2Activity_play(
+        JNIEnv* env,jclass,jstring shaders,jstring host,jstring ticket,jint port,jobject trace){
+    try{
+        cancelled=false;
+        Utf path(env,shaders),ip(env,host),key(env,ticket);
+        if(path.text && ip.text && key.text)receive(env,path.text,ip.text,key.text,port,trace);
+    }catch(const std::exception& e){
+        if(!env->ExceptionCheck())env->ThrowNew(env->FindClass("java/lang/IllegalStateException"),e.what());
+    }
+}
+extern "C" JNIEXPORT void JNICALL Java_com_clue_video_Vbc2Activity_stopNative(JNIEnv*,jclass){
+    cancelled=true;
+}
+
+namespace {
+// One instance lives on the EGL owner thread. Never accept a delta after
+// loss until an independent picture has re-established the reference.
+struct GameReceiver {
+    Picture pic;
+    Engine vk;
+    std::optional<Decoder> decoder;
+    std::vector<uint8_t> payload = std::vector<uint8_t>(intraCapacity);
+    uint32_t expected{}, local{};
+
+    explicit GameReceiver(const char* dir) {
+        pic.init();
+        vk.openFront(dir,pic.ahb[0],pic.ahb[1]);
+    }
+
+    bool submit(JNIEnv* env,jbyteArray data,jint size) {
+        Header h{};
+        if(size < int(sizeof h) || size > int(sizeof h + intraCapacity) ||
+           size > env->GetArrayLength(data)) return false;
+        env->GetByteArrayRegion(data,0,sizeof h,reinterpret_cast<jbyte*>(&h));
+        if(h.version!=magic || h.bytes!=size-sizeof h || h.kind<Motion || h.kind>Intra) return false;
+        if(!decoder || h.index!=expected) {
+            if(h.kind==Motion) return false;
+            decoder.emplace(vk);
+            local=0;
+        }
+        expected=h.index+1;
+        // The file decoder counts from zero. Keep the wire index check above
+        // independent of this counter across keyframe recovery and host rebuilds.
+        h.index=local;
+        env->GetByteArrayRegion(data,sizeof h,h.bytes,reinterpret_cast<jbyte*>(payload.data()));
+        try {
+            decoder->receive({h,Data(payload.data(),h.bytes)});
+        } catch(const std::exception&) {
+            decoder.reset();
+            return false;
+        }
+        ++local;
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,pic.storage[vk.planarIndex()]);
+        Ack ack{};
+        pic.draw(ack);
+        return true;
+    }
+};
+}
+
+extern "C" JNIEXPORT jlong JNICALL Java_com_clue_video_VibeRenderer_open(
+        JNIEnv* env,jclass,jstring dir) {
+    try {
+        Utf path(env,dir);
+        if(path.text) return reinterpret_cast<jlong>(new GameReceiver(path.text));
+    } catch(const std::exception& e) { INFO("Open failed: %s",e.what()); }
+    return 0;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_clue_video_VibeRenderer_decode(
+        JNIEnv* env,jclass,jlong handle,jbyteArray data,jint length) {
+    try {
+        return reinterpret_cast<GameReceiver*>(handle)->submit(env,data,length);
+    } catch(const std::exception& e) {
+        if(!env->ExceptionCheck()) env->ThrowNew(env->FindClass("java/lang/IllegalStateException"),e.what());
+        return JNI_FALSE;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_clue_video_VibeRenderer_close(
+        JNIEnv*,jclass,jlong handle) {
+    delete reinterpret_cast<GameReceiver*>(handle);
+}

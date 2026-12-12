@@ -116,7 +116,9 @@ public final class GamePage extends PageKit.Overlay {
 
     // The customise section stays open per item while the app runs, as in the mockup
     private static final HashMap<String, Boolean> customiseOpen = new HashMap<>();
-    private static final int[] BITRATES_KBPS = {60000, 80000, 120000, 150000};
+    private static final int[] BITRATES_KBPS = com.limelight.BuildConfig.VBC2
+            ? new int[]{60000, 80000, 120000, 150000, 300000}
+            : new int[]{60000, 80000, 120000, 150000};
 
     private final Item item;
     private final Callbacks cb;

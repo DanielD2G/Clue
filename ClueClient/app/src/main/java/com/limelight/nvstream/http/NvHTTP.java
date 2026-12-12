@@ -562,6 +562,11 @@ public class NvHTTP {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
     }
 
+    // CLUE: only the paired host can advertise the VBC2 transport extension.
+    public int getVbc2Version(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "ClueVbc2Version", false));
+    }
+
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "GfeVersion", false);

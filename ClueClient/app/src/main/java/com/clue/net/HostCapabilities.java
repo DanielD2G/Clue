@@ -65,6 +65,13 @@ public final class HostCapabilities {
         }
     }
 
+    /** VBC2 v1 requires opaque whole-frame transport and the fixed SDR test profile. */
+    public static boolean vibeCodec(int version, int serverCodecs, int width, int height,
+                                    int fps, int kbps, boolean hdr) {
+        return version == 1 && (serverCodecs & 0x10000) != 0 && !hdr &&
+                width == 3040 && height == 1904 && fps == 165 && kbps == 300000;
+    }
+
     public boolean hasControlMessage(int id) {
         return Arrays.binarySearch(controlMessages, id) >= 0;
     }

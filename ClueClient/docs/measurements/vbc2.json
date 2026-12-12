@@ -1,0 +1,435 @@
+{
+  "wifi_control": {
+    "frames": 20625,
+    "duration_s": 125.715,
+    "effective_fps": 164.054,
+    "display_hz": [
+      165.0
+    ],
+    "transport": "wifi-tcp",
+    "final_nv12": "cf52241dc3e91304",
+    "clock_best_rtt_ms": [
+      3.19254,
+      2.85255
+    ],
+    "decode_sub_ms": 6898,
+    "device_over_period": 6,
+    "peak_video_mbps": 210.518816,
+    "peak_model_mbps": 284.18552,
+    "stages_ms": {
+      "prepare": {
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "encode": {
+        "mean": 0.53054,
+        "p50": 0.499,
+        "p95": 1.3484,
+        "p99": 1.9071,
+        "max": 10.6183
+      },
+      "send_to_receive_est": {
+        "mean": 3.71073,
+        "p50": 3.44699,
+        "p95": 5.36285,
+        "p99": 7.10166,
+        "max": 112.18414
+      },
+      "decode": {
+        "mean": 1.12003,
+        "p50": 1.13943,
+        "p95": 1.4125,
+        "p99": 1.89583,
+        "max": 20.6262
+      },
+      "draw_submission": {
+        "mean": 0.07713,
+        "p50": 0.0713,
+        "p95": 0.11641,
+        "p99": 0.13318,
+        "max": 1.38333
+      },
+      "draw_observed": {
+        "mean": 0.65213,
+        "p50": 0.65396,
+        "p95": 0.74927,
+        "p99": 0.84531,
+        "max": 2.06713
+      },
+      "device": {
+        "mean": 1.77216,
+        "p50": 1.80724,
+        "p95": 2.11609,
+        "p99": 2.59276,
+        "max": 22.61359
+      },
+      "encode_to_gpu_est": {
+        "mean": 6.01343,
+        "p50": 5.76807,
+        "p95": 7.97964,
+        "p99": 9.84755,
+        "max": 128.12753
+      },
+      "sample_to_gpu_est": {
+        "mean": 6.01343,
+        "p50": 5.76807,
+        "p95": 7.97964,
+        "p99": 9.84755,
+        "max": 128.12753
+      },
+      "fence_interval": {
+        "mean": 6.09557,
+        "p50": 6.00281,
+        "p95": 9.17203,
+        "p99": 11.80312,
+        "max": 128.11375
+      }
+    },
+    "surface": {
+      "snapshots": 9,
+      "device_observations": 9,
+      "unique_layer_buffer_frame": 1,
+      "timeline_samples": 315,
+      "sampled_seconds": 123.526,
+      "video_transactions": 0,
+      "stable": true
+    },
+    "session": {
+      "target_fps": 165,
+      "frames": 20625,
+      "transport": "wifi-tcp",
+      "source": "F9127883C0337BE8475204CCEB95FE73419FA9B1EC943653816142FAF6C4D794",
+      "sender": "4FA9926AF118B6B4824B339DC2F1347414855D4E4F421E08DDF08496B4E066B0",
+      "apk": "73DEA75600A8383521D0BD4D2E2C084692FDC90F7BDD69DDE62F9E76A3F9D05F"
+    },
+    "samples_sha256": "777f1e30e15595effff7b899aa0a62101cd1e9340fdcffebd15c24b4ccf7ae3f"
+  },
+  "wifi_low_latency": {
+    "frames": 20625,
+    "duration_s": 125.245,
+    "effective_fps": 164.669,
+    "display_hz": [
+      165.0
+    ],
+    "transport": "wifi-tcp",
+    "final_nv12": "db780c3c670b2d7c",
+    "clock_best_rtt_ms": [
+      2.92905,
+      2.6671
+    ],
+    "decode_sub_ms": 7188,
+    "device_over_period": 2,
+    "peak_video_mbps": 210.520224,
+    "peak_model_mbps": 284.18552,
+    "stages_ms": {
+      "prepare": {
+        "mean": 0.0001,
+        "p50": 0.0001,
+        "p95": 0.0001,
+        "p99": 0.0002,
+        "max": 0.0006
+      },
+      "encode": {
+        "mean": 0.39762,
+        "p50": 0.4346,
+        "p95": 0.5904,
+        "p99": 0.8031,
+        "max": 4.455
+      },
+      "send_to_receive_est": {
+        "mean": 3.51076,
+        "p50": 3.2685,
+        "p95": 4.89814,
+        "p99": 6.29883,
+        "max": 122.83275
+      },
+      "decode": {
+        "mean": 1.10442,
+        "p50": 1.11948,
+        "p95": 1.4038,
+        "p99": 1.88437,
+        "max": 17.41656
+      },
+      "draw_submission": {
+        "mean": 0.09145,
+        "p50": 0.08411,
+        "p95": 0.11693,
+        "p99": 0.14089,
+        "max": 0.9387
+      },
+      "draw_observed": {
+        "mean": 0.66332,
+        "p50": 0.66479,
+        "p95": 0.74922,
+        "p99": 0.82667,
+        "max": 2.46531
+      },
+      "device": {
+        "mean": 1.76774,
+        "p50": 1.79823,
+        "p95": 2.11281,
+        "p99": 2.58135,
+        "max": 19.12136
+      },
+      "encode_to_gpu_est": {
+        "mean": 5.67612,
+        "p50": 5.488,
+        "p95": 7.20235,
+        "p99": 9.10881,
+        "max": 130.67975
+      },
+      "sample_to_gpu_est": {
+        "mean": 5.67622,
+        "p50": 5.4881,
+        "p95": 7.20235,
+        "p99": 9.10891,
+        "max": 130.67985
+      },
+      "fence_interval": {
+        "mean": 6.07278,
+        "p50": 6.02213,
+        "p95": 8.29604,
+        "p99": 11.46349,
+        "max": 128.53719
+      }
+    },
+    "surface": {
+      "snapshots": 9,
+      "device_observations": 9,
+      "unique_layer_buffer_frame": 1,
+      "timeline_samples": 315,
+      "sampled_seconds": 123.188,
+      "video_transactions": 0,
+      "stable": true
+    },
+    "session": {
+      "target_fps": 165,
+      "frames": 20625,
+      "transport": "wifi-tcp",
+      "source": "F9127883C0337BE8475204CCEB95FE73419FA9B1EC943653816142FAF6C4D794",
+      "sender": "13D67110AF5793E09152EDBA525D85BF822E4B1AB37D4A553715D8A107FA889C",
+      "apk": "BC6000DE2E82DB41DC725581D7DB699587E02622653DAA738207B7C38575FC44"
+    },
+    "samples_sha256": "c02e4c03c4f16a6aa5f760275883051259f3f415a51e9f7c181542f49ec21105"
+  },
+  "usb_desktop": {
+    "frames": 1320,
+    "duration_s": 7.992,
+    "effective_fps": 165.044,
+    "display_hz": [
+      165.0
+    ],
+    "transport": "adb",
+    "final_nv12": "ec7ad311221b96a5",
+    "clock_best_rtt_ms": [
+      0.39194,
+      0.5521
+    ],
+    "decode_sub_ms": 1245,
+    "device_over_period": 0,
+    "peak_video_mbps": 30.13824,
+    "peak_model_mbps": 44.02248,
+    "stages_ms": {
+      "prepare": {
+        "mean": 0.7311,
+        "p50": 0.939,
+        "p95": 1.3476,
+        "p99": 1.5397,
+        "max": 1.8044
+      },
+      "encode": {
+        "mean": 0.2656,
+        "p50": 0.1717,
+        "p95": 1.2469,
+        "p99": 1.6152,
+        "max": 2.2859
+      },
+      "send_to_receive_est": {
+        "mean": 0.68139,
+        "p50": 0.55896,
+        "p95": 1.21253,
+        "p99": 2.51665,
+        "max": 8.15217
+      },
+      "decode": {
+        "mean": 0.8502,
+        "p50": 0.86766,
+        "p95": 1.00708,
+        "p99": 1.08505,
+        "max": 1.55901
+      },
+      "draw_submission": {
+        "mean": 0.05836,
+        "p50": 0.05594,
+        "p95": 0.06854,
+        "p99": 0.11896,
+        "max": 0.79802
+      },
+      "draw_observed": {
+        "mean": 0.48245,
+        "p50": 0.48031,
+        "p95": 0.51172,
+        "p99": 0.54849,
+        "max": 1.27505
+      },
+      "device": {
+        "mean": 1.33265,
+        "p50": 1.35073,
+        "p95": 1.49474,
+        "p99": 1.56109,
+        "max": 2.83406
+      },
+      "encode_to_gpu_est": {
+        "mean": 2.27963,
+        "p50": 2.13593,
+        "p95": 3.36591,
+        "p99": 4.24848,
+        "max": 9.7042
+      },
+      "sample_to_gpu_est": {
+        "mean": 3.01073,
+        "p50": 2.96838,
+        "p95": 3.8473,
+        "p99": 4.9719,
+        "max": 10.7757
+      },
+      "fence_interval": {
+        "mean": 6.05899,
+        "p50": 6.08182,
+        "p95": 7.18432,
+        "p99": 7.70807,
+        "max": 13.76958
+      }
+    },
+    "surface": {
+      "snapshots": 1,
+      "device_observations": 1,
+      "unique_layer_buffer_frame": 1,
+      "timeline_samples": 14,
+      "sampled_seconds": 5.166,
+      "video_transactions": 0,
+      "stable": false
+    },
+    "session": {
+      "target_fps": 165,
+      "frames": 1320,
+      "transport": "adb",
+      "source": "dxgi-primary",
+      "sender": "13D67110AF5793E09152EDBA525D85BF822E4B1AB37D4A553715D8A107FA889C",
+      "apk": "73DEA75600A8383521D0BD4D2E2C084692FDC90F7BDD69DDE62F9E76A3F9D05F"
+    },
+    "samples_sha256": "539c5a355cab6edd962c46f477ded093149669ddb353ebc9723bd0e28b43edc2",
+    "desktop_updates": 961
+  },
+  "usb_visual": {
+    "frames": 3465,
+    "duration_s": 20.979,
+    "effective_fps": 165.117,
+    "display_hz": [
+      165.0
+    ],
+    "transport": "adb",
+    "final_nv12": "cf39b7e8ebfd00d",
+    "clock_best_rtt_ms": [
+      0.4114,
+      0.43715
+    ],
+    "decode_sub_ms": 1583,
+    "device_over_period": 1,
+    "peak_video_mbps": 210.523648,
+    "peak_model_mbps": 284.197792,
+    "stages_ms": {
+      "prepare": {
+        "mean": 0.0001,
+        "p50": 0.0001,
+        "p95": 0.0001,
+        "p99": 0.0002,
+        "max": 0.0111
+      },
+      "encode": {
+        "mean": 0.41352,
+        "p50": 0.4513,
+        "p95": 0.6545,
+        "p99": 0.8263,
+        "max": 3.3279
+      },
+      "send_to_receive_est": {
+        "mean": 1.19613,
+        "p50": 1.09878,
+        "p95": 1.84281,
+        "p99": 3.94439,
+        "max": 12.98988
+      },
+      "decode": {
+        "mean": 1.0396,
+        "p50": 1.0226,
+        "p95": 1.3276,
+        "p99": 1.90453,
+        "max": 15.56995
+      },
+      "draw_submission": {
+        "mean": 0.05624,
+        "p50": 0.05573,
+        "p95": 0.09484,
+        "p99": 0.1201,
+        "max": 0.61682
+      },
+      "draw_observed": {
+        "mean": 0.59659,
+        "p50": 0.61474,
+        "p95": 0.71344,
+        "p99": 0.74036,
+        "max": 1.69083
+      },
+      "device": {
+        "mean": 1.63619,
+        "p50": 1.65359,
+        "p95": 1.99578,
+        "p99": 2.51719,
+        "max": 17.01849
+      },
+      "encode_to_gpu_est": {
+        "mean": 3.24584,
+        "p50": 3.22281,
+        "p95": 4.17291,
+        "p99": 6.2863,
+        "max": 19.41737
+      },
+      "sample_to_gpu_est": {
+        "mean": 3.24594,
+        "p50": 3.22291,
+        "p95": 4.17301,
+        "p99": 6.2864,
+        "max": 19.41737
+      },
+      "fence_interval": {
+        "mean": 6.05632,
+        "p50": 6.04531,
+        "p95": 7.04271,
+        "p99": 10.83797,
+        "max": 17.06531
+      }
+    },
+    "surface": {
+      "snapshots": 2,
+      "device_observations": 2,
+      "unique_layer_buffer_frame": 1,
+      "timeline_samples": 48,
+      "sampled_seconds": 18.484,
+      "video_transactions": 0,
+      "stable": true
+    },
+    "session": {
+      "target_fps": 165,
+      "frames": 3465,
+      "transport": "adb",
+      "source": "F9127883C0337BE8475204CCEB95FE73419FA9B1EC943653816142FAF6C4D794",
+      "sender": "13D67110AF5793E09152EDBA525D85BF822E4B1AB37D4A553715D8A107FA889C",
+      "apk": "BC6000DE2E82DB41DC725581D7DB699587E02622653DAA738207B7C38575FC44"
+    },
+    "samples_sha256": "1bde6a600444b0373105eb1d78dcb754e7edddc601e15be96e6f19cdde17163d"
+  }
+}

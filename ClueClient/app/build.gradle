@@ -41,6 +41,7 @@ android {
     namespace 'com.limelight'
 
     defaultConfig {
+        buildConfigField "boolean", "VBC2", "false"
         minSdk 26
         targetSdk 36
 
@@ -92,7 +93,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
-            resValue "string", "app_label", "Clue (Debug)"
+            resValue "string", "app_label", project.hasProperty('vbc2') ? "Clue (VBC2)" : "Clue (Debug)"
         }
         release {
             // To whomever is releasing/using an APK in release mode with
@@ -148,6 +149,19 @@ android {
         sourceSets {
             debug.manifest.srcFile 'src/gameCategory/AndroidManifest.xml'
             release.manifest.srcFile 'src/gameCategory/AndroidManifest.xml'
+        }
+    }
+
+    // CLUE: the paired client stays installed. Only the opt-in debug package
+    // contains the experimental receiver, assets and native library.
+    if (project.hasProperty('vbc2')) {
+        buildTypes.debug.applicationIdSuffix '.debug.vbc2'
+        buildTypes.debug.buildConfigField 'boolean', 'VBC2', 'true'
+        sourceSets.debug {
+            java.srcDir 'src/vbc2/java'
+            manifest.srcFile 'src/vbc2/AndroidManifest.xml'
+            jniLibs.srcDir 'build/vbc2-native/libs'
+            assets.srcDir 'build/vbc2-native/assets'
         }
     }
 
