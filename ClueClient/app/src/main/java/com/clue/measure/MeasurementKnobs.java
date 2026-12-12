@@ -8,6 +8,7 @@ import android.preference.PreferenceManager;
 import com.clue.audio.ClueAudio;
 import com.clue.defaults.ClueDefaults;
 import com.clue.video.PresentPolicy;
+import com.limelight.BuildConfig;
 import com.limelight.preferences.PreferenceConfiguration;
 
 import java.util.Arrays;
@@ -31,6 +32,8 @@ public final class MeasurementKnobs {
     public static final String PRESENT = "clue_present";
     /** --ez clue_async_decode &lt;bool&gt;, the async MediaCodec output path. */
     public static final String ASYNC_DECODE = "clue_async_decode";
+    /** --ei clue_front_buffer 2 (immediate) or 3 (GPU probe), one debug stream only. */
+    public static final String FRONT_BUFFER = "clue_front_buffer";
     /** --ei clue_bitrate_kbps &lt;kbps&gt;, stored as the bitrate setting. */
     public static final String BITRATE_KBPS = "clue_bitrate_kbps";
     /** --es clue_video_format &lt;value&gt;, stored as the codec setting. */
@@ -88,6 +91,7 @@ public final class MeasurementKnobs {
                 return intent.getBooleanExtra(key, defaultValue);
             }
         }, editor);
+        if (BuildConfig.DEBUG) intent.removeExtra(FRONT_BUFFER);
         if (changed) {
             editor.apply();
         }
@@ -127,6 +131,10 @@ public final class MeasurementKnobs {
             editor.putBoolean(ASYNC_DECODE, extras.getBoolean(ASYNC_DECODE, false));
             changed = true;
         }
+        if (BuildConfig.DEBUG && extras.has(FRONT_BUFFER)) {
+            editor.putInt(FRONT_BUFFER, extras.getInt(FRONT_BUFFER, 0));
+            changed = true;
+        }
 
         int kbps = extras.getInt(BITRATE_KBPS, 0);
         if (kbps >= MIN_BITRATE_KBPS && kbps <= ClueDefaults.MAX_BITRATE_KBPS) {
@@ -144,6 +152,14 @@ public final class MeasurementKnobs {
             changed = true;
         }
         return changed;
+    }
+
+    /** Consume the request even if the stream turns out to be ineligible. */
+    public static int takeFrontBuffer(SharedPreferences prefs) {
+        if (!BuildConfig.DEBUG || !prefs.contains(FRONT_BUFFER)) return 0;
+        int mode = prefs.getInt(FRONT_BUFFER, 0);
+        prefs.edit().remove(FRONT_BUFFER).apply();
+        return mode;
     }
 
     /** The presenter variant for the next stream. */

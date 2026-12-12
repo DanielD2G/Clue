@@ -3,7 +3,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 
 /**
  * Analyzes a Clue session trace folder (frames.csv, input.csv, summary.txt).
@@ -139,6 +142,117 @@ public class TraceAnalyze {
         }
     }
 
+    /** Verify continuous GL submissions and match them to codec releases. */
+    static boolean checkFrontBuffer(List<String> frames, List<String> draws, Properties summary,
+                                    boolean verbose) {
+        boolean probe = "3".equals(summary.getProperty("frontBufferMode"));
+        Map<Long, Long> releases = new HashMap<>();
+        Map<Long, Long> captures = new HashMap<>();
+        for (int i = 1; i < frames.size(); i++) {
+            String[] f = frames.get(i).split(",");
+            long release = Long.parseLong(f[6]);
+            if (release > 0) {
+                long decoded = Long.parseLong(f[5]);
+                if (decoded <= 0 || decoded > release || Long.parseLong(f[7]) != 0 ||
+                        Long.parseLong(f[8]) != 0 || releases.put(release, decoded) != null) {
+                    return false;
+                }
+                // Older traces and hosts without captureTiming have no capture timestamp.
+                long captureUs = f.length > 9 ? Long.parseLong(f[9]) : 0;
+                if (captureUs > 0) captures.put(release, captureUs * 1000L);
+            }
+        }
+        Stage acquire = new Stage("release->texture");
+        Stage submit = new Stage("release->GL submit");
+        Stage fence = new Stage("release->GPU fence");
+        Stage outputToSubmit = new Stage("decoder output->GL submit");
+        Stage outputToFence = new Stage("decoder output->GPU fence");
+        Stage captureToSubmit = new Stage("capture->GL submit");
+        Stage captureToFence = new Stage("capture->GPU fence");
+        Stage spacing = new Stage("GL submit interval");
+        long first = 0, previous = 0;
+        for (int i = 1; i < draws.size(); i++) {
+            String[] f = draws.get(i).split(",");
+            long r = Long.parseLong(f[0]), a = Long.parseLong(f[1]);
+            long s = Long.parseLong(f[2]), done = Long.parseLong(f[3]);
+            Long decoded = releases.remove(r);
+            if (decoded == null || a < r || s < a || s <= previous ||
+                    (done != 0 && (!probe || done < s))) return false;
+            acquire.add((a - r) / 1e6);
+            submit.add((s - r) / 1e6);
+            outputToSubmit.add((s - decoded) / 1e6);
+            Long captured = captures.remove(r);
+            if (captured != null) captureToSubmit.add((s - captured) / 1e6);
+            if (done != 0) {
+                fence.add((done - r) / 1e6);
+                outputToFence.add((done - decoded) / 1e6);
+                if (captured != null) captureToFence.add((done - captured) / 1e6);
+            }
+            if (previous > 0) spacing.add((s - previous) / 1e6);
+            else first = s;
+            previous = s;
+        }
+        double duration = (previous - first) / 1e9;
+        if (verbose) {
+            System.out.println(acquire.row());
+            System.out.println(submit.row());
+            System.out.println(outputToSubmit.row());
+            boolean hasCapture = !captureToSubmit.values.isEmpty() || captureToSubmit.negative > 0;
+            if (hasCapture) System.out.println(captureToSubmit.row());
+            if (probe) {
+                System.out.println(fence.row());
+                System.out.println(outputToFence.row());
+                if (hasCapture) System.out.println(captureToFence.row());
+            }
+            System.out.println(spacing.row());
+            System.out.printf("GL span=%.3f s, releases without draw=%d. Panel time unavailable.%n",
+                    duration, releases.size());
+        }
+        // At shutdown one last image may be between the texture and the GL thread.
+        int skipped = Integer.parseInt(summary.getProperty("frontBufferGpuDrops", "-1"));
+        int timeouts = Integer.parseInt(summary.getProperty("frontBufferFenceTimeouts", "-1"));
+        return duration >= 120 && spacing.pct(1) < 1000 && "active".equals(summary.getProperty("frontBufferState"))
+                && (probe || "2".equals(summary.getProperty("frontBufferMode")))
+                && "1".equals(summary.getProperty("frontBufferSwaps"))
+                && "0".equals(summary.getProperty("frontBufferTraceOverflow"))
+                && Integer.toString(submit.values.size()).equals(summary.getProperty("frontBufferDraws"))
+                && skipped >= 0 && releases.size() >= skipped && releases.size() <= skipped + 1
+                && (probe ? !fence.values.isEmpty() && fence.values.size() + timeouts == submit.values.size()
+                          : timeouts == 0);
+    }
+
+    static boolean testFrontBuffer() {
+        Properties meta = new Properties();
+        meta.setProperty("frontBufferState", "active");
+        meta.setProperty("frontBufferMode", "3");
+        meta.setProperty("frontBufferSwaps", "1");
+        meta.setProperty("frontBufferTraceOverflow", "0");
+        meta.setProperty("frontBufferGpuDrops", "0");
+        meta.setProperty("frontBufferFenceTimeouts", "1");
+        List<String> frames = new ArrayList<>(), draws = new ArrayList<>(), fast = new ArrayList<>();
+        frames.add("header");
+        draws.add("header");
+        fast.add("header");
+        for (int i = 0; i <= 7200; i++) {
+            long r = 5 + i * 1_000_000_000L / 60;
+            frames.add(i + ",1,2,0,3,4," + r + ",0,0");
+            String prefix = r + "," + (r + 1) + "," + (r + 2) + ",";
+            draws.add(prefix + (i == 0 ? 0 : r + 3));
+            fast.add(prefix + "0");
+        }
+        meta.setProperty("frontBufferDraws", "7201");
+        if (!checkFrontBuffer(frames, draws, meta, false)
+                || checkFrontBuffer(frames, draws.subList(0, 1), meta, false)
+                || checkFrontBuffer(frames, fast, meta, false)) return false;
+        draws.set(3, draws.get(2));
+        if (checkFrontBuffer(frames, draws, meta, false)) return false;
+        meta.setProperty("frontBufferMode", "2");
+        meta.setProperty("frontBufferFenceTimeouts", "0");
+        if (!checkFrontBuffer(frames, fast, meta, false)) return false;
+        meta.setProperty("frontBufferState", "decoder-fallback");
+        return !checkFrontBuffer(frames, fast, meta, false);
+    }
+
     static int selftest() {
         List<String> frames = List.of(
                 "frame,firstPacketUs,completeUs,hostLatency01ms,decodeInNs,decodeOutNs,releaseNs,targetVsyncNs,presentNs",
@@ -149,6 +263,7 @@ public class TraceAnalyze {
         List<String> input = List.of("type,eventNs,sentNs", "1,1000000,3000000", "2,5,0");
         Result r = analyze(frames, input, 8.333);
         boolean ok = true;
+        if (!testFrontBuffer()) { System.out.println("FAIL front buffer trace"); ok = false; }
         if (r.net.negative != 1) { System.out.println("FAIL negativeDeltasAreReportedNotAveraged: negative=" + r.net.negative); ok = false; }
         if (r.net.values.size() != 2) { System.out.println("FAIL net count " + r.net.values.size()); ok = false; }
         if (Math.abs(r.net.pct(0.5) - 1.0) > 1e-9) { System.out.println("FAIL net p50 " + r.net.pct(0.5)); ok = false; }
@@ -207,7 +322,17 @@ public class TraceAnalyze {
         if (Files.exists(summary)) {
             Files.readAllLines(summary, StandardCharsets.UTF_8).forEach(l -> System.out.println("  " + l));
         }
-        print(analyze(Files.readAllLines(dir.resolve("frames.csv"), StandardCharsets.UTF_8),
-                Files.readAllLines(dir.resolve("input.csv"), StandardCharsets.UTF_8), vsyncMs));
+        List<String> frames = Files.readAllLines(dir.resolve("frames.csv"), StandardCharsets.UTF_8);
+        print(analyze(frames, Files.readAllLines(dir.resolve("input.csv"), StandardCharsets.UTF_8), vsyncMs));
+        Path front = dir.resolve("frontbuffer.csv");
+        if (Files.exists(front)) {
+            Properties meta = new Properties();
+            try (var reader = Files.newBufferedReader(summary)) {
+                meta.load(reader);
+            }
+            boolean ok = checkFrontBuffer(frames, Files.readAllLines(front), meta, true);
+            System.out.println(ok ? "Front buffer trace verified. Check the SF overlay separately."
+                    : "INCONCLUSIVE: short, incomplete or mixed front buffer trace");
+        }
     }
 }

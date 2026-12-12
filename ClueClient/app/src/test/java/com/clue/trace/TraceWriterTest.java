@@ -51,6 +51,37 @@ public class TraceWriterTest {
         assertTrue(summary.contains("audioPacketsDropped=4"));
         assertTrue(summary.contains("audioOutputLatencyUs=-1"));
         assertTrue(summary.contains("ptsMisses=0"));
+        assertFalse(new File(dir, "frontbuffer.csv").exists());
+    }
+
+    @Test
+    public void gpuRowsNeverBecomePresentTimestampsAndOverflowIsReported() throws Exception {
+        File dir = tmp.newFolder("front");
+        FrameTrace ft = new FrameTrace(8);
+        ft.onReceived(8, 10, 11, 0);
+        ft.onDecodeInput(8, 123, 12000);
+        ft.onRelease(123, 18000, 0);
+        SessionCounters counters = new SessionCounters();
+        FrontBufferTrace trace = new FrontBufferTrace(3, 2);
+        counters.frontBuffer = trace;
+        trace.state = "active";
+        trace.swaps = 1;
+        trace.record(18000, 19000, 20000, 21000);
+        trace.record(28000, 29000, 30000, 0);
+        trace.timeouts++;
+        trace.record(38000, 39000, 40000, 41000);
+        assertTrue(TraceWriter.write(ft, new InputTrace(8), counters, dir, Collections.emptyMap()));
+        List<String> rows = Files.readAllLines(new File(dir, "frontbuffer.csv").toPath());
+        assertEquals(3, rows.size());
+        assertEquals("18000,19000,20000,21000", rows.get(1));
+        assertEquals("28000,29000,30000,0", rows.get(2));
+        assertEquals("8,10,11,0,12000,0,18000,0,0,0",
+                Files.readAllLines(new File(dir, "frames.csv").toPath()).get(1));
+        List<String> summary = Files.readAllLines(new File(dir, "summary.txt").toPath());
+        assertTrue(summary.contains("frontBufferTraceOverflow=1"));
+        assertTrue(summary.contains("frontBufferFenceTimeouts=1"));
+        assertTrue(summary.contains("frontBufferDraws=3"));
+        assertTrue(summary.contains("frontBufferSwaps=1"));
     }
 
     @Test

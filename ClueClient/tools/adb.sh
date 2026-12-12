@@ -17,6 +17,10 @@ fi
 # also needs CLUE_ALLOW_RELEASE=1; clue_require_drivable stops the script otherwise.
 export CLUE_PACKAGE="${CLUE_PACKAGE:-com.clue.client.debug}"
 clue_require_drivable() {
+  if [ -n "${CLUE_FRONT_BUFFER:-}" ] && [ "$CLUE_PACKAGE" != com.clue.client.debug ]; then
+    echo "Front buffer tests require com.clue.client.debug" >&2
+    exit 2
+  fi
   if [ "$CLUE_PACKAGE" = com.clue.client ] && [ "${CLUE_ALLOW_RELEASE:-}" != 1 ]; then
     echo "Refusing to force-stop or launch com.clue.client (the release app) without CLUE_ALLOW_RELEASE=1" >&2
     exit 2

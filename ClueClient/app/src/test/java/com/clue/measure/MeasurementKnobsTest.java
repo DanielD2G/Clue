@@ -16,6 +16,14 @@ import java.util.Map;
 import java.util.Set;
 
 public class MeasurementKnobsTest {
+    @Test
+    public void frontBufferIsDebugOnlyAndConsumedOnce() {
+        FakePrefs prefs = new FakePrefs();
+        MapExtras launch = new MapExtras().with(MeasurementKnobs.FRONT_BUFFER, 3);
+        assertEquals(com.limelight.BuildConfig.DEBUG, MeasurementKnobs.store(launch, prefs));
+        assertEquals(com.limelight.BuildConfig.DEBUG ? 3 : 0, MeasurementKnobs.takeFrontBuffer(prefs));
+        assertEquals(0, MeasurementKnobs.takeFrontBuffer(prefs));
+    }
 
     /** Launch extras backed by a map, as am start would deliver them. */
     private static final class MapExtras implements MeasurementKnobs.Extras {
