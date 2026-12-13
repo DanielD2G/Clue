@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clue_vbc2_offer">Este PC ofrece VibeCodec en 3040 × 1904, 165 FPS, 300 Mbps y SDR</string>
+    <string name="clue_vbc2_missing">VBC2 no disponible</string>
+    <string name="clue_vbc2_unavailable">VibeCodec no está disponible. Elegí otro códec de video en los ajustes de transmisión.</string>
+    <string name="clue_vbc2_active">VibeCodec (VBC2) activo</string>
+</resources>

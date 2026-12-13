@@ -109,7 +109,18 @@ final class ClueSettingsSpec {
             R.string.clue_settings_codec_hevc, R.string.clue_settings_codec_av1};
     static final String[] CODEC_VALUES = {"auto", "neverh265", "forceh265", "forceav1"};
 
-    static List<Section> build() {
+    static final String VBC2 = "vbc2";
+
+    static Row videoCodec(boolean offered) {
+        if (!offered) return choice(KEY_CODEC, R.string.clue_settings_codec, 0, CODEC_LABELS, CODEC_VALUES);
+        int[] labels = Arrays.copyOf(CODEC_LABELS, CODEC_LABELS.length + 1);
+        String[] values = Arrays.copyOf(CODEC_VALUES, CODEC_VALUES.length + 1);
+        labels[CODEC_LABELS.length] = R.string.clue_vbc2_name;
+        values[CODEC_VALUES.length] = VBC2;
+        return choice(KEY_CODEC, R.string.clue_settings_codec, R.string.clue_vbc2_offer, labels, values);
+    }
+
+    static List<Section> build(boolean offersVbc2) {
         List<Section> s = new ArrayList<>();
         s.add(new Section("stream", R.string.clue_settings_stream, R.drawable.clue_ic_tune, R.string.clue_settings_stream_line, true,
                 new Group(R.string.clue_settings_group_picture,
@@ -117,7 +128,7 @@ final class ClueSettingsSpec {
                         choice(KEY_FPS, R.string.clue_settings_fps, 0, null, null),
                         // 5 Mbps per press, as the mockup's slider
                         slider(KEY_BITRATE, R.string.clue_settings_bitrate, R.string.clue_settings_bitrate_sub, 5000),
-                        choice(KEY_CODEC, R.string.clue_settings_codec, 0, CODEC_LABELS, CODEC_VALUES),
+                        videoCodec(offersVbc2),
                         sw("checkbox_stretch_video", R.string.clue_settings_stretch, R.string.clue_settings_stretch_sub)),
                 new Group(R.string.clue_settings_group_colour,
                         sw("checkbox_enable_hdr", R.string.clue_settings_hdr, R.string.clue_settings_hdr_sub),

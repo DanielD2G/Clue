@@ -28,6 +28,7 @@ public class StreamConfiguration {
     private int colorSpace;
     private boolean persistGamepadsAfterDisconnect;
     private boolean automaticFec; // CLUE
+    private boolean vbc2; // CLUE: opt-in for this host only
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -84,6 +85,11 @@ public class StreamConfiguration {
         }
 
         // CLUE: let a host that supports it tune video FEC from our loss reports
+        public StreamConfiguration.Builder setVbc2(boolean enabled) {
+            config.vbc2 = enabled;
+            return this;
+        }
+
         public StreamConfiguration.Builder setAutomaticFec(boolean value) {
             config.automaticFec = value;
             return this;
@@ -189,6 +195,10 @@ public class StreamConfiguration {
 
     public boolean getPersistGamepadsAfterDisconnect() {
         return persistGamepadsAfterDisconnect;
+    }
+
+    public boolean isVbc2() {
+        return vbc2;
     }
 
     public boolean getAutomaticFec() {

@@ -418,6 +418,12 @@ public class NvHTTP {
         details.remoteAddress = makeTuple(getXmlString(serverInfo, "ExternalIP", false), details.externalPort);
 
         details.pairState = getPairState(serverInfo);
+        // CLUE: only advertise the explicit codec choice on a paired PC that offers its transport.
+        if (com.limelight.BuildConfig.VBC2 && details.pairState == PairingManager.PairState.PAIRED) {
+            int version = getVbc2Version(serverInfo);
+            details.offersVbc2 = version == 1 && com.clue.net.HostCapabilities.offersVbc2(
+                    version, (int) getServerCodecModeSupport(serverInfo));
+        }
         details.runningGameId = getCurrentGame(serverInfo);
         // CLUE: upstream flagged GFE hosts here (state containing MJOLNIR); the flag is removed
 

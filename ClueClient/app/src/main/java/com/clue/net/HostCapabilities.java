@@ -65,11 +65,20 @@ public final class HostCapabilities {
         }
     }
 
+    public static boolean offersVbc2(int version, int serverCodecs) {
+        return version == 1 && (serverCodecs & 0x10000) != 0;
+    }
+
+    public static final int VBC2_WIDTH = 3040;
+    public static final int VBC2_HEIGHT = 1904;
+    public static final int VBC2_FPS = 165;
+    public static final int VBC2_KBPS = 300000;
+
     /** VBC2 v1 requires opaque whole-frame transport and the fixed SDR test profile. */
     public static boolean vibeCodec(int version, int serverCodecs, int width, int height,
                                     int fps, int kbps, boolean hdr) {
-        return version == 1 && (serverCodecs & 0x10000) != 0 && !hdr &&
-                width == 3040 && height == 1904 && fps == 165 && kbps == 300000;
+        return offersVbc2(version, serverCodecs) && !hdr && width == VBC2_WIDTH &&
+                height == VBC2_HEIGHT && fps == VBC2_FPS && kbps == VBC2_KBPS;
     }
 
     public boolean hasControlMessage(int id) {

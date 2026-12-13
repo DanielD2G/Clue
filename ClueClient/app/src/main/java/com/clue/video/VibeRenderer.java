@@ -106,6 +106,11 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     received.run();
                     first = false;
                     Log.i(TAG, "First paired VBC2 frame presented");
+                    // One confirmation per stream, only after a real VBC2 record reaches the display.
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        if (!stopped) android.widget.Toast.makeText(context, com.limelight.R.string.clue_vbc2_active,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    });
                 }
             }
         } catch (InterruptedException e) {

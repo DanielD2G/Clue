@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Build;
 import android.preference.ListPreference;
 
+import com.clue.defaults.Vbc2Profile;
+import com.clue.net.HostCapabilities;
 import com.clue.settings.ClueSettingsPage.RowView;
 import com.limelight.R;
 import com.limelight.preferences.SeekBarPreference;
@@ -17,8 +19,30 @@ import java.util.Locale;
 final class RowText {
     private final Activity a;
 
+    final String pc;
+    final boolean offersVbc2;
+    boolean vbc2;
+
     RowText(Activity a) {
         this.a = a;
+        pc = a.getIntent().getStringExtra(Vbc2Profile.HOST);
+        offersVbc2 = pc != null && a.getIntent().getBooleanExtra(Vbc2Profile.OFFERED, false);
+        vbc2 = Vbc2Profile.selected(a, pc);
+    }
+
+    private String vbc2Label() {
+        return a.getString(offersVbc2 ? R.string.clue_vbc2_name : R.string.clue_vbc2_missing);
+    }
+
+    String choiceValue(RowView rv) {
+        if (vbc2) {
+            switch (rv.row.key) {
+                case ClueSettingsSpec.KEY_CODEC: return ClueSettingsSpec.VBC2;
+                case ClueSettingsSpec.KEY_RESOLUTION: return HostCapabilities.VBC2_WIDTH + "x" + HostCapabilities.VBC2_HEIGHT;
+                case ClueSettingsSpec.KEY_FPS: return Integer.toString(HostCapabilities.VBC2_FPS);
+            }
+        }
+        return ((ListPreference) rv.pref).getValue();
     }
 
     static String sliderText(SeekBarPreference sp, int v) {
@@ -112,7 +136,8 @@ final class RowText {
             String name = l.get(0).getDisplayName(l.get(0));
             return name.isEmpty() ? name : name.substring(0, 1).toUpperCase(l.get(0)) + name.substring(1);
         }
-        String value = ((ListPreference) rv.pref).getValue();
+        if (vbc2 && ClueSettingsSpec.KEY_CODEC.equals(rv.row.key)) return vbc2Label();
+        String value = choiceValue(rv);
         if (ClueSettingsSpec.KEY_RESOLUTION.equals(rv.row.key)) {
             return resolutionText(value); // the pill drops "(this screen)", as the mockup's shortRes
         }
@@ -122,6 +147,12 @@ final class RowText {
 
     // "2560 x 1600 · 120 FPS · 80 Mbps · HEVC", from the real preferences
     String summary(ClueSettingsPage.Host host) {
+        if (vbc2) {
+            return a.getString(R.string.clue_settings_summary_line,
+                    a.getString(R.string.clue_settings_resolution_value, HostCapabilities.VBC2_WIDTH, HostCapabilities.VBC2_HEIGHT),
+                    a.getString(R.string.clue_settings_fps_value, Integer.toString(HostCapabilities.VBC2_FPS)),
+                    a.getString(R.string.clue_gp_mbps, HostCapabilities.VBC2_KBPS / 1000), vbc2Label());
+        }
         ListPreference res = (ListPreference) host.find(ClueSettingsSpec.KEY_RESOLUTION);
         ListPreference fps = (ListPreference) host.find(ClueSettingsSpec.KEY_FPS);
         SeekBarPreference bitrate = (SeekBarPreference) host.find(ClueSettingsSpec.KEY_BITRATE);

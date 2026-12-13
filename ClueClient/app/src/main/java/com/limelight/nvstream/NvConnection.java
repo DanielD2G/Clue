@@ -44,7 +44,6 @@ public class NvConnection {
     private LimelightCryptoProvider cryptoProvider;
     private String uniqueId;
     private ConnectionContext context;
-    private int clueVbc2Version; // CLUE: scoped to this paired serverinfo exchange.
     private static Semaphore connectionAllowed = new Semaphore(1);
     private final boolean isMonkey;
     private final Context appContext;
@@ -256,8 +255,6 @@ public class NvConnection {
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
-        // CLUE: leave ordinary builds and hosts on the stock negotiation path.
-        if (com.limelight.BuildConfig.VBC2) clueVbc2Version = h.getVbc2Version(serverInfo);
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {
@@ -281,6 +278,17 @@ public class NvConnection {
             // Take what the client wanted
             context.negotiatedWidth = context.streamConfig.getWidth();
             context.negotiatedHeight = context.streamConfig.getHeight();
+        }
+
+        // CLUE: re-check the paired host before launching or resuming anything. A stale
+        // selection must never silently stream a different codec at the test bitrate.
+        StreamConfiguration cfg = context.streamConfig;
+        if (cfg.isVbc2() && (!com.clue.defaults.Vbc2Profile.supported() ||
+                !com.clue.net.HostCapabilities.vibeCodec(h.getVbc2Version(serverInfo),
+                        context.serverCodecModeSupport, context.negotiatedWidth, context.negotiatedHeight,
+                        cfg.getRefreshRate(), cfg.getBitrate(), context.negotiatedHdr))) {
+            context.connListener.displayMessage(appContext.getString(com.limelight.R.string.clue_vbc2_unavailable));
+            return false;
         }
 
         // We will perform some connection type detection if the caller asked for it
@@ -401,6 +409,12 @@ public class NvConnection {
                 String appName = context.streamConfig.getApp().getAppName();
 
                 context.connListener.stageStarting(appName);
+                if (context.streamConfig.isVbc2() &&
+                        !(videoDecoderRenderer instanceof com.limelight.binding.video.MediaCodecDecoderRenderer)) {
+                    connectionListener.displayMessage(appContext.getString(com.limelight.R.string.clue_vbc2_unavailable));
+                    connectionListener.stageFailed(appName, 0, 0);
+                    return;
+                }
 
                 try {
                     if (!startApp()) {
@@ -436,21 +450,11 @@ public class NvConnection {
                 // Moonlight-core is not thread-safe with respect to connection start and stop, so
                 // we must not invoke that functionality in parallel.
                 synchronized (MoonBridge.class) {
-                    // CLUE: the custom build opts into VBC2 only for a paired, matching host.
-                    StreamConfiguration cfg = context.streamConfig;
-                    boolean useVbc2 = com.limelight.BuildConfig.VBC2 && Build.VERSION.SDK_INT >= 33 &&
-                            Build.MODEL.endsWith("TB323FU") &&
-                            videoDecoderRenderer instanceof com.limelight.binding.video.MediaCodecDecoderRenderer &&
-                            com.clue.net.HostCapabilities.vibeCodec(clueVbc2Version, context.serverCodecModeSupport,
-                                    context.negotiatedWidth, context.negotiatedHeight, cfg.getRefreshRate(),
-                                    cfg.getBitrate(), context.negotiatedHdr);
+                    boolean useVbc2 = context.streamConfig.isVbc2();
                     VideoDecoderRenderer renderer = useVbc2 ?
                             ((com.limelight.binding.video.MediaCodecDecoderRenderer) videoDecoderRenderer).vibeRenderer() :
                             videoDecoderRenderer;
-                    if (com.limelight.BuildConfig.VBC2) {
-                        LimeLog.info(useVbc2 ? "Requesting VBC2 via paired RTSP" :
-                                "VBC2 inactive: check host capability, device, SDR, resolution, rate and bitrate");
-                    }
+                    if (useVbc2) LimeLog.info("Requesting VBC2 via paired RTSP");
                     MoonBridge.setupBridge(renderer, audioRenderer, connectionListener);
                     if (com.limelight.BuildConfig.VBC2) com.clue.video.VibeRenderer.request(useVbc2);
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
@@ -460,7 +464,7 @@ public class NvConnection {
                             context.streamConfig.getRefreshRate(), context.streamConfig.getBitrate(),
                             context.negotiatedPacketSize, context.negotiatedRemoteStreaming,
                             context.streamConfig.getAudioConfiguration().toInt(),
-                            useVbc2 ? MoonBridge.VIDEO_FORMAT_AV1_MAIN8 : context.streamConfig.getSupportedVideoFormats(),
+                            context.streamConfig.getSupportedVideoFormats(),
                             context.streamConfig.getClientRefreshRateX100(),
                             context.riKey.getEncoded(), ib.array(),
                             useVbc2 ? renderer.getCapabilities() : context.videoCapabilities,

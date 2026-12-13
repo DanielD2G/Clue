@@ -52,6 +52,11 @@
     <string name="clue_settings_fps">Frame rate</string>
     <string name="clue_settings_bitrate">Bitrate</string>
     <string name="clue_settings_bitrate_sub">Higher looks sharper and needs a faster network</string>
+    <string name="clue_vbc2_name" translatable="false">VibeCodec (VBC2)</string>
+    <string name="clue_vbc2_offer">This PC offers VibeCodec at 3040 × 1904, 165 FPS, 300 Mbps, SDR</string>
+    <string name="clue_vbc2_missing">VBC2 unavailable</string>
+    <string name="clue_vbc2_unavailable">VibeCodec is unavailable. Select another video codec in Stream settings.</string>
+    <string name="clue_vbc2_active">VibeCodec (VBC2) active</string>
     <string name="clue_settings_codec">Video codec</string>
     <string name="clue_settings_codec_auto">Automatic</string>
     <string name="clue_settings_codec_h264" translatable="false">H.264</string>

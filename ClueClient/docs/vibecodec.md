@@ -18,9 +18,9 @@ The Windows script runs a 165-frame D3D11 capture-texture test with a forced ref
 
 1. Use one test host at a time. Keep the usual host stopped while testing a host that shares its ports or drivers. Enable AV1 support on the RTX. Use SDR capture and disable HDR on the Windows display.
 2. Open **Clue (VBC2)** on the Legion Tab TB323FU with Android 13 or newer. Pair the separate debug app with the test host. Allow 165 Hz for this package in the tablet's display settings.
-3. Select 3040 × 1904, 165 fps, 300 Mbps and SDR. Avoid frame-rate caps, resolution overrides, HDR, 4:4:4, automatic FEC and live profile changes. Start with Desktop. The per-game bitrate menu in this build also offers 300 Mbps.
-4. Check `adb logcat -s ClueVBC2` for `First paired VBC2 frame presented`. The host log must also identify VBC2. AV1 in a generic overlay only describes the packet framing. Check picture updates, controller input, audio, recovery after loss and disconnect.
-5. Reconnect at 150 Mbps to exercise the normal path. Removing the adapter folder while the test host is stopped and restarting also disables VBC2. The usual Clue app keeps its own settings and pairing.
+3. In **Settings → Stream → Video codec**, choose **VibeCodec (VBC2)**. The entry requires a paired PC advertising VBC2 v1 and AV1 Main8. It applies 3040 × 1904, 165 FPS, 300 Mbps and SDR for this PC while selected, leaving saved settings and per-game overrides intact. Start with Desktop. Avoid live profile changes.
+4. Look for **VibeCodec (VBC2) active** after the first frame. For diagnostics, check `adb logcat -s ClueVBC2` for `First paired VBC2 frame presented` and the host log for `VBC2 encoder active`. AV1 in a generic overlay only describes the packet framing. Check picture updates, controller input, audio, recovery after loss and disconnect.
+5. Choose **Automatic** or another codec to return to ordinary streaming. Setting 300 Mbps alone never enables VBC2. If the host stops offering the selected codec, Clue asks you to choose another codec before launching.
 
 ## Wire contract and limits
 

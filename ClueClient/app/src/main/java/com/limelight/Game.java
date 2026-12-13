@@ -299,6 +299,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // CLUE: this game's own stream settings from the game page, over the main ones
         com.clue.defaults.GameOverrides.apply(this, prefConfig, getIntent().getStringExtra(EXTRA_PC_UUID),
                 getIntent().getIntExtra(EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID));
+        boolean vbc2 = com.clue.defaults.Vbc2Profile.selected(this, getIntent().getStringExtra(EXTRA_PC_UUID));
+        if (vbc2) com.clue.defaults.Vbc2Profile.apply(prefConfig);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         // CLUE: always landscape (see setPreferredOrientationForCurrentDisplay)
@@ -550,7 +552,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .enableLocalAudioPlayback(prefConfig.playHostAudio)
                 .setMaxPacketSize(1392)
                 .setRemoteConfiguration(StreamConfiguration.STREAM_CFG_AUTO) // NvConnection will perform LAN and VPN detection
-                .setSupportedVideoFormats(supportedVideoFormats)
+                .setSupportedVideoFormats(vbc2 ? MoonBridge.VIDEO_FORMAT_AV1_MAIN8 : supportedVideoFormats)
+                .setVbc2(vbc2)
                 .setAttachedGamepadMask(gamepadMask)
                 .setClientRefreshRateX100((int)(displayRefreshRate * 100))
                 .setAudioConfiguration(prefConfig.audioConfiguration)
