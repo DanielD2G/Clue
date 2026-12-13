@@ -5,7 +5,6 @@ import android.os.Build;
 import android.preference.ListPreference;
 
 import com.clue.defaults.Vbc2Profile;
-import com.clue.net.HostCapabilities;
 import com.clue.settings.ClueSettingsPage.RowView;
 import com.limelight.R;
 import com.limelight.preferences.SeekBarPreference;
@@ -35,13 +34,7 @@ final class RowText {
     }
 
     String choiceValue(RowView rv) {
-        if (vbc2) {
-            switch (rv.row.key) {
-                case ClueSettingsSpec.KEY_CODEC: return ClueSettingsSpec.VBC2;
-                case ClueSettingsSpec.KEY_RESOLUTION: return HostCapabilities.VBC2_WIDTH + "x" + HostCapabilities.VBC2_HEIGHT;
-                case ClueSettingsSpec.KEY_FPS: return Integer.toString(HostCapabilities.VBC2_FPS);
-            }
-        }
+        if (vbc2 && ClueSettingsSpec.KEY_CODEC.equals(rv.row.key)) return ClueSettingsSpec.VBC2;
         return ((ListPreference) rv.pref).getValue();
     }
 
@@ -147,12 +140,6 @@ final class RowText {
 
     // "2560 x 1600 · 120 FPS · 80 Mbps · HEVC", from the real preferences
     String summary(ClueSettingsPage.Host host) {
-        if (vbc2) {
-            return a.getString(R.string.clue_settings_summary_line,
-                    a.getString(R.string.clue_settings_resolution_value, HostCapabilities.VBC2_WIDTH, HostCapabilities.VBC2_HEIGHT),
-                    a.getString(R.string.clue_settings_fps_value, Integer.toString(HostCapabilities.VBC2_FPS)),
-                    a.getString(R.string.clue_gp_mbps, HostCapabilities.VBC2_KBPS / 1000), vbc2Label());
-        }
         ListPreference res = (ListPreference) host.find(ClueSettingsSpec.KEY_RESOLUTION);
         ListPreference fps = (ListPreference) host.find(ClueSettingsSpec.KEY_FPS);
         SeekBarPreference bitrate = (SeekBarPreference) host.find(ClueSettingsSpec.KEY_BITRATE);
@@ -165,6 +152,6 @@ final class RowText {
             int i = indexOf(ClueSettingsSpec.CODEC_VALUES, codec.getValue());
             c = a.getString(ClueSettingsSpec.CODEC_LABELS[Math.max(0, i)]);
         }
-        return a.getString(R.string.clue_settings_summary_line, r, f, b, c);
+        return a.getString(R.string.clue_settings_summary_line, r, f, b, vbc2 ? vbc2Label() : c);
     }
 }

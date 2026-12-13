@@ -394,8 +394,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private volatile boolean clueReceivedVideo;
 
     // CLUE: use the same game surface and first-picture signal for a negotiated VBC2 stream.
-    public VideoDecoderRenderer vibeRenderer() {
-        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(),
+    public VideoDecoderRenderer vibeRenderer(int kbps) {
+        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(), kbps,
                 () -> clueReceivedVideo = true, perfListener);
     }
 

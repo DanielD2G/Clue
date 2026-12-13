@@ -1,13 +1,18 @@
 package com.clue.video;
 
 /**
- * The bitstream is fixed at 165. A slower display must not throttle reference
+ * A slower display must not throttle reference
  * decoding. Pace just the GL posts and always use the latest decoded buffer.
  */
 final class Vbc2Cadence {
-    private volatile long periodNs = 6_060_606L;
+    private volatile long periodNs;
+    private long sourceNs;
     private long nextNs;
     private long drainUntilNs;
+
+    void setSourceRate(int fps) {
+        periodNs = sourceNs = Math.round(1e9 / fps);
+    }
 
     void setDisplayRate(float hz) {
         if (hz >= 24 && hz <= 240) periodNs = Math.round(1e9 / hz);
@@ -15,7 +20,7 @@ final class Vbc2Cadence {
 
     long remainingNs(long now) {
         // No ordinary hold when the display keeps up with the stream.
-        long due = periodNs <= 6_080_000L ? drainUntilNs : Math.max(nextNs, drainUntilNs);
+        long due = periodNs <= sourceNs + sourceNs / 300 ? drainUntilNs : Math.max(nextNs, drainUntilNs);
         return Math.max(0, due - now);
     }
 

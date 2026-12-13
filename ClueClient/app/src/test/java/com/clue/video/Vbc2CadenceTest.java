@@ -8,6 +8,7 @@ public class Vbc2CadenceTest {
     @Test
     public void slowerPanelConsumesLatestDecodedFrameAndFlushesTheLastOne() {
         Vbc2Cadence cadence = new Vbc2Cadence();
+        cadence.setSourceRate(165);
         cadence.setDisplayRate(120.00001f);
         long t = 1_000_000_000L;
         int next = 0, newest = -1, last = -1, posts = 0;
@@ -37,6 +38,7 @@ public class Vbc2CadenceTest {
     @Test
     public void matchingPanelDoesNotHoldFramesAfterModeChange() {
         Vbc2Cadence cadence = new Vbc2Cadence();
+        cadence.setSourceRate(165);
         cadence.setDisplayRate(120f);
         cadence.posted(2_000_000_000L, 2_000_000_000L + 1_000_000L);
         assertEquals(8_333_333L, cadence.remainingNs(2_000_000_000L));
@@ -49,6 +51,7 @@ public class Vbc2CadenceTest {
     @Test
     public void blockedWindowGetsOneRefreshToDrainEvenAt165Hz() {
         Vbc2Cadence cadence = new Vbc2Cadence();
+        cadence.setSourceRate(165);
         cadence.setDisplayRate(165);
         cadence.posted(1_000_000_000L, 1_005_000_000L);
         assertEquals(6_060_606L, cadence.remainingNs(1_005_000_000L));
@@ -58,8 +61,21 @@ public class Vbc2CadenceTest {
     }
 
     @Test
+    public void negotiatedSourceRateControlsPacing() {
+        Vbc2Cadence cadence = new Vbc2Cadence();
+        cadence.setSourceRate(60);
+        cadence.setDisplayRate(90);
+        cadence.posted(1_000_000_000L, 1_001_000_000L);
+        assertEquals(0, cadence.remainingNs(1_001_000_000L));
+        cadence.setDisplayRate(30);
+        cadence.posted(2_000_000_000L, 2_001_000_000L);
+        assertEquals(32_333_333L, cadence.remainingNs(2_001_000_000L));
+    }
+
+    @Test
     public void latePostsDoNotAccumulateAfterIdle() {
         Vbc2Cadence cadence = new Vbc2Cadence();
+        cadence.setSourceRate(165);
         cadence.setDisplayRate(120f);
         cadence.posted(1_000_000_000L, 1_000_000_000L + 1_000_000L);
         assertEquals(0, cadence.remainingNs(3_000_000_000L));

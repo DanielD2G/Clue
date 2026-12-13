@@ -784,8 +784,7 @@ public final class GamePage extends PageKit.Overlay {
 
     private void paintSettings(boolean animate) {
         Context c = activity;
-        boolean r = !main.vbc2 && ov.hasResolution(), b = !main.vbc2 && ov.hasBitrate(), custom = r || b;
-        customise.root.setVisibility(main.vbc2 ? GONE : VISIBLE);
+        boolean r = ov.hasResolution(), b = ov.hasBitrate(), custom = r || b;
         int w = r ? ov.width : main.width, h = r ? ov.height : main.height, fps = r ? ov.fps : main.fps;
         int kbps = b ? ov.bitrateKbps : main.bitrateKbps;
         String resText = c.getString(R.string.clue_gp_resolution_only, w, h);
@@ -802,7 +801,7 @@ public final class GamePage extends PageKit.Overlay {
         bit.setSub(b ? customText : mainText);
         bit.setValue(bitText);
 
-        boolean opened = !main.vbc2 && (isOpen() || custom);
+        boolean opened = isOpen() || custom;
         boolean wasOn = sub.getVisibility() == VISIBLE;
         sub.setVisibility(opened ? VISIBLE : GONE);
         boolean resetWasShown = reset.root.getVisibility() == VISIBLE;

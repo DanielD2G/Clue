@@ -511,7 +511,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         // Set to the optimal mode for streaming
-        float displayRefreshRate = prepareDisplayForRendering();
+        float displayRefreshRate = prepareDisplayForRendering(vbc2);
         LimeLog.info("Display refresh rate: "+displayRefreshRate);
 
         // If the user requested frame pacing using a capped FPS, we will need to change our
@@ -842,7 +842,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS;
     }
 
-    private float prepareDisplayForRendering() {
+    private float prepareDisplayForRendering(boolean vbc2) {
         Display display = getWindowManager().getDefaultDisplay();
         WindowManager.LayoutParams windowLayoutParams = getWindow().getAttributes();
         float displayRefreshRate;
@@ -958,11 +958,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         displayRefreshRate = bestMode.getRefreshRate();
 
-        if (prefConfig.stretchVideo) {
-            // Set the surface to the size of the video
+        if (prefConfig.stretchVideo || vbc2) {
+            // Keep the EGL buffer pixel-exact, including when the view is letterboxed.
             streamView.getHolder().setFixedSize(prefConfig.width, prefConfig.height);
         }
-        else {
+        if (!prefConfig.stretchVideo) {
             // Set the surface to scale based on the aspect ratio of the stream
             streamView.setDesiredAspectRatio((double)prefConfig.width / (double)prefConfig.height);
         }

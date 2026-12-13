@@ -26,7 +26,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
 
     // Serialized by NvConnection's MoonBridge lock. Lives in moonlight-core.
     public static native void request(boolean enabled);
-    private static native long open(String shaders);
+    private static native long open(String shaders, int width, int height, int fps, int kbps);
     // Returns CLOCK_MONOTONIC at Vulkan completion, or zero for a broken reference.
     private static native long decode(long state, byte[] record, int length);
     private static native void drawLatest(long state);
@@ -50,8 +50,12 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     private volatile boolean needRefresh;
     private Thread thread;
 
-    public VibeRenderer(Context context, Surface surface, Runnable received,
+    private final int kbps;
+    private int width, height, fps;
+
+    public VibeRenderer(Context context, Surface surface, int kbps, Runnable received,
                         com.limelight.binding.video.PerfOverlayListener listener) {
+        this.kbps = kbps;
         meter = new Vbc2Meter(listener);
         this.context = context;
         this.surface = surface;
@@ -59,8 +63,12 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     }
 
     @Override public int setup(int format, int width, int height, int fps) {
-        if (format != MoonBridge.VIDEO_FORMAT_AV1_MAIN8 || width != 3040 ||
-                height != 1904 || fps != 165 || !surface.isValid()) return -1;
+        if (format != MoonBridge.VIDEO_FORMAT_AV1_MAIN8 || !surface.isValid() ||
+                !com.clue.net.HostCapabilities.validVbc2Profile(width, height, fps, kbps)) return -1;
+        this.width = width;
+        this.height = height;
+        this.fps = fps;
+        cadence.setSourceRate(fps);
         thread = new Thread(this::render, "Clue VBC2");
         thread.start();
         try {
@@ -115,7 +123,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     }
 
     private void draw(File dir, Runnable post) {
-        long state = open(dir.getAbsolutePath());
+        long state = open(dir.getAbsolutePath(), width, height, fps, kbps);
         if (state == 0) throw new IllegalStateException("Vulkan initialization failed");
         try {
             byte[] active = new byte[MAX_RECORD];
@@ -123,7 +131,8 @@ public final class VibeRenderer extends VideoDecoderRenderer {
             boolean first = true;
             long inNs = 0, decodedNs = 0;
             int decodedCount = 0, postedCount = 0;
-            Log.i(TAG, "Paired VBC2: EGL back buffer, swap interval 0");
+            Log.i(TAG, "Paired VBC2 v2 " + width + "x" + height + " " + fps + " FPS " + kbps +
+                    " kbps, EGL back buffer, swap interval 0");
             running = true;
             ready.countDown();
             while (!stopped) {
@@ -211,7 +220,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
             if (length != 0) return MoonBridge.DR_NEED_IDR;
             if (needRefresh) {
                 needRefresh = false;
-                if (data[8] != 4 && data[8] != 5) return MoonBridge.DR_NEED_IDR;
+                if (data[8] != 5) return MoonBridge.DR_NEED_IDR;
             }
             pendingInfo.set(frame, receive, enqueue, capture, latency, lost);
             System.arraycopy(data, 0, pending, 0, bytes);

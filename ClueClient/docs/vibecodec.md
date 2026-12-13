@@ -1,12 +1,12 @@
 # VibeCodec on the Legion Tab
 
-Use [VibeCodec at 53811f6](https://github.com/DanielD2G/VibeCodec/tree/53811f6ab9ff65efeb6e22edb2b2c3591127190c) and the `codex/vibecodec-support` branches of Clue and the host. The Windows adapter is built in the ClueHost checkout and works with either host. Keep Clue, ClueHost, ClueLight and VibeCodec in sibling directories.
+Use [VibeCodec at 86613f1](https://github.com/DanielD2G/VibeCodec/tree/86613f15947c156e0eb4b7b8b77e8dd089d0e498) and the `codex/vibecodec-support` branches of Clue and the host. The Windows adapter is built in the ClueHost checkout and works with either host. Keep Clue, ClueHost, ClueLight and VibeCodec in sibling directories.
 
 Run these commands in PowerShell from the directory containing the checkouts. Use the regular build prerequisites for the host and Clue, plus MSYS2 UCRT64 at `C:\msys64`, GCC with C++20 support, Ninja, CMake, Python 3.10+ and a Vulkan-capable RTX.
 
 ```powershell
 git clone https://github.com/DanielD2G/VibeCodec.git
-git -C VibeCodec checkout --detach 53811f6ab9ff65efeb6e22edb2b2c3591127190c
+git -C VibeCodec checkout --detach 86613f15947c156e0eb4b7b8b77e8dd089d0e498
 .\ClueHost\tools\clue\vibecodec\build.ps1 -Codec .\VibeCodec
 .\Clue\ClueClient\tools\build-vbc2.ps1 -Codec .\VibeCodec
 adb install -r .\Clue\ClueClient\app\build\outputs\apk\debug\app-debug.apk
@@ -17,10 +17,14 @@ The Windows script runs a 165-frame D3D11 capture-texture test with a forced ref
 ## First paired stream
 
 1. Use one test host at a time. Keep the usual host stopped while testing a host that shares its ports or drivers. Enable AV1 support on the RTX. Use SDR capture and disable HDR on the Windows display.
-2. Open **Clue (VBC2)** on the Legion Tab TB323FU with Android 13 or newer. Pair the separate debug app with the test host. Allow 165 Hz for this package in the tablet's display settings.
-3. In **Settings → Stream → Video codec**, choose **VibeCodec (VBC2)**. The entry requires a paired PC advertising VBC2 v1 and AV1 Main8. It applies 3040 × 1904, 165 FPS, 300 Mbps and SDR for this PC while selected, leaving saved settings and per-game overrides intact. Start with Desktop. Avoid live profile changes.
-4. Look for **VibeCodec (VBC2) active** after the first frame. For diagnostics, check `adb logcat -s ClueVBC2` for `First paired VBC2 frame presented` and the host log for `VBC2 encoder active`. AV1 in a generic overlay only describes the packet framing. Check picture updates, controller input, audio, recovery after loss and disconnect.
-5. Choose **Automatic** or another codec to return to ordinary streaming. Setting 300 Mbps alone never enables VBC2. If the host stops offering the selected codec, Clue asks you to choose another codec before launching.
+2. Open **Clue (VBC2)** on the Legion Tab TB323FU with Android 13 or newer. Pair the separate debug app with the test host. Allow the desired refresh rate for this package in the tablet's display settings.
+3. In **Settings → Stream → Video codec**, choose **VibeCodec (VBC2)**. Set resolution, FPS and bitrate as usual. Clue respects per-game overrides. Start with Desktop and reconnect to change profiles.
+4. Confirm **VibeCodec (VBC2) active** after the first frame. The frame meter identifies VBC2 and the ClueVBC2 log shows the negotiated profile. Check audio, controls, recovery after packet loss and disconnect.
+5. Choose **Automatic** or a different codec to return to ordinary streaming. Changing the bitrate alone keeps VBC2 selected. A missing or outdated adapter stops launch until the user chooses another codec or restores the matching host.
+
+## Profile limits
+
+Use 8-bit SDR, even dimensions starting at 320 × 180, up to 4096 pixels per axis and 8192 tiles of 32 × 32. The allowed range is 24–240 FPS and 10–300 Mbps, subject to a resolution-dependent minimum. At 3040 × 1904 and 165 FPS the minimum is 83 Mbps on the whole-Mbps slider. That floor only ensures recovery fits. For more detail per pixel try 2560 × 1600 at 120 FPS and 300 Mbps. Actual device throughput requires a paired test.
 
 ## Frame meter and display
 
@@ -30,6 +34,6 @@ The meter counts successful posts. In the paired VBC2 frame trace, decode output
 
 ## Wire contract and limits
 
-A paired host with the adapter advertises `ClueVbc2Version=1` alongside its AV1 Main8 transport capability. Only the matching debug client requests `a=x-clue-vbc2:1` in RTSP ANNOUNCE. Version 1 uses the existing whole-picture AV1 packetizer for its exact lengths, frame types, FEC, and negotiated encryption. The payload is a complete VBC2 record. An independent palette or intra record resets the reference after loss. A stock AV1 request still receives AV1.
+A paired host with the matching adapter advertises `ClueVbc2Version=2` alongside AV1 Main8. The opt-in debug client requests `a=x-clue-vbc2:2` in RTSP ANNOUNCE. Both sides reject mismatched profiles and previous versions. The existing AV1 packetizer transports opaque VBF2 records with the negotiated FEC and encryption. An independent picture resets the reference after loss. A stock AV1 request still receives AV1.
 
-The codec uses a fixed 300 Mbps link model. Real RTP overhead, retransmissions and dynamic rate changes have not been validated against that model. Native 8-bit BGRA/RGBA captures are supported. A separately composited hardware pointer may be absent. This is a paired streaming experiment. Timing from the separate TCP benchmark does not measure this path.
+The [streaming specification](https://github.com/DanielD2G/VibeCodec/blob/86613f15947c156e0eb4b7b8b77e8dd089d0e498/STREAM.md) documents the rate model and offline checks. Actual network overhead, retransmissions and real-time performance need verification. Use native 8-bit BGRA/RGBA capture. A separately composited hardware pointer may be absent. Standalone TCP measurements cover a different path.

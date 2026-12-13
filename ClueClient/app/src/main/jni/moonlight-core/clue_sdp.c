@@ -21,7 +21,7 @@ char* getSdpPayloadForStreamConfig(int version, int* length) {
         free(stock);
         return NULL;
     }
-    static const char attribute[] = "a=x-clue-vbc2:1\r\n";
+    static const char attribute[] = "a=x-clue-vbc2:2\r\n";
     // Insert with the other attributes, before the stock timing/media tail.
     char* tail = strstr(stock, "t=0 0\r\nm=video ");
     if (!tail) {

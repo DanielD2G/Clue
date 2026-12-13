@@ -281,8 +281,17 @@ public class NvConnection {
         }
 
         // CLUE: re-check the paired host before launching or resuming anything. A stale
-        // selection must never silently stream a different codec at the test bitrate.
+        // selection must never silently stream a different codec at the requested bitrate.
         StreamConfiguration cfg = context.streamConfig;
+        if (cfg.isVbc2() && !com.clue.net.HostCapabilities.validVbc2Profile(
+                context.negotiatedWidth, context.negotiatedHeight, cfg.getRefreshRate(), cfg.getBitrate())) {
+            int minimum = com.clue.net.HostCapabilities.vbc2MinimumKbps(
+                    context.negotiatedWidth, context.negotiatedHeight, cfg.getRefreshRate());
+            context.connListener.displayMessage(minimum > 0
+                    ? appContext.getString(com.limelight.R.string.clue_vbc2_rate, (minimum + 999) / 1000)
+                    : appContext.getString(com.limelight.R.string.clue_vbc2_size));
+            return false;
+        }
         if (cfg.isVbc2() && (!com.clue.defaults.Vbc2Profile.supported() ||
                 !com.clue.net.HostCapabilities.vibeCodec(h.getVbc2Version(serverInfo),
                         context.serverCodecModeSupport, context.negotiatedWidth, context.negotiatedHeight,
@@ -452,7 +461,7 @@ public class NvConnection {
                 synchronized (MoonBridge.class) {
                     boolean useVbc2 = context.streamConfig.isVbc2();
                     VideoDecoderRenderer renderer = useVbc2 ?
-                            ((com.limelight.binding.video.MediaCodecDecoderRenderer) videoDecoderRenderer).vibeRenderer() :
+                            ((com.limelight.binding.video.MediaCodecDecoderRenderer) videoDecoderRenderer).vibeRenderer(context.streamConfig.getBitrate()) :
                             videoDecoderRenderer;
                     if (useVbc2) LimeLog.info("Requesting VBC2 via paired RTSP");
                     MoonBridge.setupBridge(renderer, audioRenderer, connectionListener);

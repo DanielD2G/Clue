@@ -66,19 +66,28 @@ public final class HostCapabilities {
     }
 
     public static boolean offersVbc2(int version, int serverCodecs) {
-        return version == 1 && (serverCodecs & 0x10000) != 0;
+        return version == 2 && (serverCodecs & 0x10000) != 0;
     }
 
-    public static final int VBC2_WIDTH = 3040;
-    public static final int VBC2_HEIGHT = 1904;
-    public static final int VBC2_FPS = 165;
-    public static final int VBC2_KBPS = 300000;
+    /** Mirrors VibeCodec Profile::make, including padding, parity and burst reserve. */
+    public static int vbc2MinimumKbps(int width, int height, int fps) {
+        if (width < 320 || height < 180 || width > 4096 || height > 4096 ||
+                ((width | height) & 1) != 0 || fps < 24 || fps > 240) return -1;
+        int tiles = ((width + 31) / 32) * ((height + 31) / 32);
+        if (tiles > 8192) return -1;
+        int shards = (36 + 8 * tiles + 8 + 1383) / 1384;
+        int wire = 1534 * (shards + Math.max(2, (shards + 4) / 5));
+        return Math.max(10000, 1500 + (wire * (fps + 1) + 124) / 125);
+    }
 
-    /** VBC2 v1 requires opaque whole-frame transport and the fixed SDR test profile. */
+    public static boolean validVbc2Profile(int width, int height, int fps, int kbps) {
+        int minimum = vbc2MinimumKbps(width, height, fps);
+        return minimum > 0 && kbps >= minimum && kbps <= 300000;
+    }
+
     public static boolean vibeCodec(int version, int serverCodecs, int width, int height,
                                     int fps, int kbps, boolean hdr) {
-        return offersVbc2(version, serverCodecs) && !hdr && width == VBC2_WIDTH &&
-                height == VBC2_HEIGHT && fps == VBC2_FPS && kbps == VBC2_KBPS;
+        return offersVbc2(version, serverCodecs) && !hdr && validVbc2Profile(width, height, fps, kbps);
     }
 
     public boolean hasControlMessage(int id) {

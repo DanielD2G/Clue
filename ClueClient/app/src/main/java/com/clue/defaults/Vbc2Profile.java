@@ -4,13 +4,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-import com.clue.net.HostCapabilities;
 import com.limelight.BuildConfig;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
 
-/** One explicit codec choice per PC. The fixed profile never overwrites ordinary stream settings. */
+/** One explicit codec choice per PC. Use the selected stream settings. */
 public final class Vbc2Profile {
     public static final String HOST = "com.clue.vbc2.host";
     public static final String OFFERED = "com.clue.vbc2.offered";
@@ -45,13 +44,6 @@ public final class Vbc2Profile {
 
     /** Apply after per-game overrides, only to the in-memory configuration for this connection. */
     public static void apply(PreferenceConfiguration p) {
-        p.width = HostCapabilities.VBC2_WIDTH;
-        p.height = HostCapabilities.VBC2_HEIGHT;
-        p.fps = HostCapabilities.VBC2_FPS;
-        p.bitrate = HostCapabilities.VBC2_KBPS;
-        // On the native panel use SurfaceHolder.setFixedSize. StreamView's aspect-ratio
-        // calculation otherwise truncates 3040 / (3040.0 / 1904) to a 1903-row EGL window.
-        p.stretchVideo = true;
         p.enableHdr = false;
         p.automaticFec = false;
         p.framePacing = PreferenceConfiguration.FRAME_PACING_CLUE;

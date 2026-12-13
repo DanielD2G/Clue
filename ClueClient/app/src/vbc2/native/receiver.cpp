@@ -14,7 +14,7 @@
 #include <memory>
 #include "cast.hpp"
 #include "latency.hpp"
-#include <optional>
+#include "stream.hpp"
 
 namespace {
 using namespace cast;
@@ -89,25 +89,25 @@ struct Picture {
         glDeleteBuffers(2,storage);
         for(auto b:ahb)if(b)AHardwareBuffer_release(b);
     }
-    void init(){
+    void init(const vbc2::Profile& cfg=vbc2::Profile{}){
         GLint viewport[4]{};
         glGetIntegerv(GL_VIEWPORT,viewport);
         INFO("GL %s window=%dx%d",glGetString(GL_RENDERER),viewport[2],viewport[3]);
-        if(viewport[2]!=width||viewport[3]!=height)throw std::runtime_error("Expected landscape 3040x1904");
+        if(viewport[2]<=0||viewport[3]<=0)throw std::runtime_error("Empty video surface");
         using External=void(*)(GLenum,GLintptr,GLsizeiptr,EGLClientBuffer,GLbitfield);
         auto shared=reinterpret_cast<External>(eglGetProcAddress("glBufferStorageExternalEXT"));
         auto native=reinterpret_cast<PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC>(
             eglGetProcAddress("eglGetNativeClientBufferANDROID"));
         if(!shared||!native)throw std::runtime_error("Missing external buffer extensions");
         AHardwareBuffer_Desc desc{};
-        desc.width=(rawSize+4095)&~4095u;desc.height=1;desc.layers=1;
+        desc.width=(cfg.rawSize()+4095)&~4095u;desc.height=1;desc.layers=1;
         desc.format=AHARDWAREBUFFER_FORMAT_BLOB;
         desc.usage=AHARDWAREBUFFER_USAGE_GPU_DATA_BUFFER;
         glGenBuffers(2,storage);
         for(int i=0;i<2;i++){
             if(AHardwareBuffer_allocate(&desc,&ahb[i])!=0)throw std::runtime_error("Allocate shared storage");
             glBindBuffer(GL_SHADER_STORAGE_BUFFER,storage[i]);
-            shared(GL_SHADER_STORAGE_BUFFER,0,rawSize,native(ahb[i]),0);
+            shared(GL_SHADER_STORAGE_BUFFER,0,cfg.rawSize(),native(ahb[i]),0);
         }
         if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("GL external storage unavailable");
         program=glCreateProgram();
@@ -121,16 +121,19 @@ precision highp float;
 precision highp int;
 layout(std430,binding=0) readonly buffer I420 {uint data[];};
 layout(location=0) out vec4 rgb;
+uniform ivec2 visible;
+uniform vec2 scale;
+uniform int pitch, plane;
 vec2 chroma(ivec2 p){
-    int offset=760*1904+380*p.y+(p.x>>2);
+    int offset=plane+(pitch/2)*p.y+(p.x>>2);
     int shift=(p.x&3)*8;
-    return vec2((data[offset]>>shift)&255u,(data[offset+380*952]>>shift)&255u);
+    return vec2((data[offset]>>shift)&255u,(data[offset+plane/4]>>shift)&255u);
 }
 vec2 reconstruct(ivec2 p){
     // The encoder averages 2x2 RGB samples. Their center is a quarter chroma
     // sample away on each axis. Interpolate here, never in the prediction buffer.
     ivec2 a=p>>1;
-    ivec2 b=clamp(a+(p&1)*2-1,ivec2(0),ivec2(1519,951));
+    ivec2 b=clamp(a+(p&1)*2-1,ivec2(0),visible/2-1);
     vec2 center=chroma(a);
     vec2 x=chroma(ivec2(b.x,a.y)),y=chroma(ivec2(a.x,b.y)),xy=chroma(b);
     vec2 filtered=(9.0*center+3.0*(x+y)+xy)*(1.0/16.0);
@@ -139,9 +142,9 @@ vec2 reconstruct(ivec2 p){
     return mix(filtered,center,smoothstep(12.0,32.0,max(delta.x,delta.y)));
 }
 void main(){
-    ivec2 p=ivec2(gl_FragCoord.xy);
-    p.y=1903-p.y;
-    uint y=data[760*p.y+(p.x>>2)]>>((p.x&3)*8);
+    ivec2 p=min(ivec2(gl_FragCoord.xy*scale),visible-1);
+    p.y=visible.y-1-p.y;
+    uint y=data[pitch*p.y+(p.x>>2)]>>((p.x&3)*8);
     float l=(float(y&255u)-16.0)/219.0;
     vec2 c=(reconstruct(p)-128.0)/224.0;
     rgb=vec4(l+1.5748*c.y,l-0.187324*c.x-0.468124*c.y,l+1.8556*c.x,1.0);
@@ -152,6 +155,10 @@ void main(){
         GLint ok=0;glGetProgramiv(program,GL_LINK_STATUS,&ok);
         if(!ok)throw std::runtime_error("GL link failed");
         glUseProgram(program);
+        glUniform2i(glGetUniformLocation(program,"visible"),cfg.width,cfg.height);
+        glUniform2f(glGetUniformLocation(program,"scale"),float(cfg.width)/viewport[2],float(cfg.height)/viewport[3]);
+        glUniform1i(glGetUniformLocation(program,"pitch"),cfg.stride/4);
+        glUniform1i(glGetUniformLocation(program,"plane"),cfg.area()/4);
     }
     void draw(Ack& a){
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
@@ -251,12 +258,11 @@ namespace {
 struct GameReceiver {
     Picture pic;
     Engine vk;
-    std::optional<Decoder> decoder;
+    vbc2::StreamDecoder decoder;
     std::vector<uint8_t> payload = std::vector<uint8_t>(intraCapacity);
-    uint32_t expected{}, local{};
 
-    explicit GameReceiver(const char* dir) {
-        pic.init();
+    GameReceiver(const char* dir,const vbc2::Profile& cfg):vk(cfg),decoder(vk) {
+        pic.init(cfg);
         vk.openFront(dir,pic.ahb[0],pic.ahb[1]);
     }
 
@@ -265,24 +271,14 @@ struct GameReceiver {
         if(size < int(sizeof h) || size > int(sizeof h + intraCapacity) ||
            size > env->GetArrayLength(data)) return 0;
         env->GetByteArrayRegion(data,0,sizeof h,reinterpret_cast<jbyte*>(&h));
-        if(h.version!=magic || h.bytes!=size-sizeof h || h.kind<Motion || h.kind>Intra) return 0;
-        if(!decoder || h.index!=expected) {
-            if(h.kind==Motion) return 0;
-            decoder.emplace(vk);
-            local=0;
-        }
-        expected=h.index+1;
-        // The file decoder counts from zero. Keep the wire index check above
-        // independent of this counter across keyframe recovery and host rebuilds.
-        h.index=local;
+        if(h.bytes!=size-sizeof h) return 0;
         env->GetByteArrayRegion(data,sizeof h,h.bytes,reinterpret_cast<jbyte*>(payload.data()));
         try {
-            decoder->receive({h,Data(payload.data(),h.bytes)});
+            decoder.receive({h,Data(payload.data(),h.bytes)});
         } catch(const std::exception&) {
-            decoder.reset();
+            // The renderer requests a fresh reference on the next packet.
             return 0;
         }
-        ++local;
         return now();
     }
 
@@ -297,10 +293,10 @@ struct GameReceiver {
 }
 
 extern "C" JNIEXPORT jlong JNICALL Java_com_clue_video_VibeRenderer_open(
-        JNIEnv* env,jclass,jstring dir) {
+        JNIEnv* env,jclass,jstring dir,jint w,jint h,jint fps,jint kbps) {
     try {
         Utf path(env,dir);
-        if(path.text) return reinterpret_cast<jlong>(new GameReceiver(path.text));
+        if(path.text) return reinterpret_cast<jlong>(new GameReceiver(path.text,vbc2::Profile::make(w,h,fps,kbps)));
     } catch(const std::exception& e) { INFO("Open failed: %s",e.what()); }
     return 0;
 }

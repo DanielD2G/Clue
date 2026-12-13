@@ -28,14 +28,22 @@ public class Vbc2SelectorTest {
         assertFalse(snapshot.offersVbc2);
     }
 
-    @Test public void fixedProfileMatchesTheNegotiationGate() {
+    @Test public void retainsPerGameSettingsAndMatchesTheNegotiationGate() {
         PreferenceConfiguration p = new PreferenceConfiguration();
+        p.width = 1920;
+        p.height = 1080;
+        p.fps = 120;
+        p.stretchVideo = false;
         p.bitrate = 80000;
         p.enableHdr = true;
         p.automaticFec = true;
         Vbc2Profile.apply(p);
-        assertTrue(HostCapabilities.vibeCodec(1, 0x10000, p.width, p.height, p.fps, p.bitrate, p.enableHdr));
-        assertTrue(p.stretchVideo); // fixed-size SurfaceHolder for the native renderer
+        assertTrue(HostCapabilities.vibeCodec(2, 0x10000, p.width, p.height, p.fps, p.bitrate, p.enableHdr));
+        assertEquals(1920, p.width);
+        assertEquals(1080, p.height);
+        assertEquals(120, p.fps);
+        assertEquals(80000, p.bitrate);
+        assertFalse(p.stretchVideo);
         assertFalse(p.automaticFec);
         assertEquals(PreferenceConfiguration.FRAME_PACING_CLUE, p.framePacing);
     }
