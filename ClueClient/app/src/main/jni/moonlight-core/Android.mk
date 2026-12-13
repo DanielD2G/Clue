@@ -64,6 +64,10 @@ endif
 
 LOCAL_LDLIBS := -llog -ldl # CLUE: -ldl to load libaaudio.so (API 26+) at runtime
 
+# CLUE: import the linear front buffer into GL in every build variant.
+LOCAL_SRC_FILES += clue_front_buffer.c
+LOCAL_LDLIBS += -landroid -lEGL
+
 LOCAL_STATIC_LIBRARIES := libopus libcrypto cpufeatures
 LOCAL_LDFLAGS += -Wl,--exclude-libs,ALL
 

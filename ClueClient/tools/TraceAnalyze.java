@@ -211,9 +211,11 @@ public class TraceAnalyze {
         // At shutdown one last image may be between the texture and the GL thread.
         int skipped = Integer.parseInt(summary.getProperty("frontBufferGpuDrops", "-1"));
         int timeouts = Integer.parseInt(summary.getProperty("frontBufferFenceTimeouts", "-1"));
+        boolean linear = "4".equals(summary.getProperty("frontBufferMode"));
         return duration >= 120 && spacing.pct(1) < 1000 && "active".equals(summary.getProperty("frontBufferState"))
-                && (probe || "2".equals(summary.getProperty("frontBufferMode")))
-                && "1".equals(summary.getProperty("frontBufferSwaps"))
+                && (linear || probe || "2".equals(summary.getProperty("frontBufferMode")))
+                && (linear ? "0" : "1").equals(summary.getProperty("frontBufferSwaps"))
+                && (linear ? "1" : "0").equals(summary.getProperty("frontBufferLayerSubmissions", "0"))
                 && "0".equals(summary.getProperty("frontBufferTraceOverflow"))
                 && Integer.toString(submit.values.size()).equals(summary.getProperty("frontBufferDraws"))
                 && skipped >= 0 && releases.size() >= skipped && releases.size() <= skipped + 1
@@ -248,6 +250,12 @@ public class TraceAnalyze {
         if (checkFrontBuffer(frames, draws, meta, false)) return false;
         meta.setProperty("frontBufferMode", "2");
         meta.setProperty("frontBufferFenceTimeouts", "0");
+        if (!checkFrontBuffer(frames, fast, meta, false)) return false;
+        meta.setProperty("frontBufferMode", "4");
+        if (checkFrontBuffer(frames, fast, meta, false)) return false;
+        meta.setProperty("frontBufferSwaps", "0");
+        if (checkFrontBuffer(frames, fast, meta, false)) return false;
+        meta.setProperty("frontBufferLayerSubmissions", "1");
         if (!checkFrontBuffer(frames, fast, meta, false)) return false;
         meta.setProperty("frontBufferState", "decoder-fallback");
         return !checkFrontBuffer(frames, fast, meta, false);

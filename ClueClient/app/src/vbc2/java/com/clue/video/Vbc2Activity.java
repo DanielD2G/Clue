@@ -22,9 +22,10 @@ import java.io.InputStream;
 public final class Vbc2Activity extends Activity implements SurfaceHolder.Callback {
     private static final String TAG = "ClueVBC2";
     private static native void play(String shaders, String host, String ticket, int port,
-                                    FrontBufferTrace trace);
+                                    FrontBufferTrace trace, String vertex);
     private static native void stopNative();
     private volatile boolean stopping;
+    private SurfaceView view;
     private Thread owner;
     private WifiManager.WifiLock wifi;
 
@@ -55,6 +56,7 @@ public final class Vbc2Activity extends Activity implements SurfaceHolder.Callba
             finish();
             return;
         }
+        System.loadLibrary("moonlight-core");
         System.loadLibrary("clue_vbc2");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setDecorFitsSystemWindows(false);
@@ -65,7 +67,7 @@ public final class Vbc2Activity extends Activity implements SurfaceHolder.Callba
         }
         attrs.preferredRefreshRate = 165;
         getWindow().setAttributes(attrs);
-        SurfaceView view = new SurfaceView(this);
+        view = new SurfaceView(this);
         view.getHolder().addCallback(this);
         setContentView(view);
         getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
@@ -83,9 +85,10 @@ public final class Vbc2Activity extends Activity implements SurfaceHolder.Callba
             return;
         }
         if (!"127.0.0.1".equals(ip)) holdLowLatencyWifi();
+        LinearFrontBuffer target = LinearFrontBuffer.snapshot(view, 165);
         owner = new Thread(() -> {
             Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
-            FrontBufferTrace trace = new FrontBufferTrace(FrontBufferFrames.PROBE, 165 * 300);
+            FrontBufferTrace trace = new FrontBufferTrace(165 * 300);
             try {
                 File dir = new File(getFilesDir(), "shaders");
                 if (!dir.isDirectory() && !dir.mkdir()) throw new IllegalStateException("No shader directory");
@@ -96,11 +99,11 @@ public final class Vbc2Activity extends Activity implements SurfaceHolder.Callba
                     }
                 }
                 if (stopping) return;
-                FrontBufferSink.runDirect(output, trace, () -> {
-                    Log.i(TAG, "frontBufferState=" + trace.state + " swaps=" + trace.swaps);
-                    if (!stopping) play(dir.getAbsolutePath(), ip, ticket, port, trace);
+                FrontBufferSink.runDirect(output, trace, target, () -> {
+                    Log.i(TAG, "frontBufferState=" + trace.state + " layers=" + trace.layerSubmissions);
+                    if (!stopping) play(dir.getAbsolutePath(), ip, ticket, port, trace, VibeRenderer.vertexShader(target));
                 });
-                Log.i(TAG, "complete swaps=" + trace.swaps + " timeouts=" + trace.timeouts);
+                Log.i(TAG, "complete layers=" + trace.layerSubmissions);
             } catch (Exception | LinkageError e) {
                 Log.e(TAG, "Receiver stopped", e);
             } finally {

@@ -1,14 +1,13 @@
 package com.clue.video;
 
 import android.content.Context;
-import android.hardware.display.DisplayManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
-import android.view.Display;
 import android.util.Log;
 import android.view.Surface;
 
+import com.clue.trace.FrontBufferTrace;
 import com.clue.trace.TraceSession;
 import com.limelight.nvstream.av.video.VideoDecoderRenderer;
 import com.limelight.nvstream.jni.MoonBridge;
@@ -26,7 +25,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
 
     // Serialized by NvConnection's MoonBridge lock. Lives in moonlight-core.
     public static native void request(boolean enabled);
-    private static native long open(String shaders, int width, int height, int fps, int kbps);
+    private static native long open(String shaders, String vertex, int width, int height, int fps, int kbps);
     // Returns CLOCK_MONOTONIC at Vulkan completion, or zero for a broken reference.
     private static native long decode(long state, byte[] record, int length);
     private static native void drawLatest(long state);
@@ -40,7 +39,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     private byte[] pending = new byte[MAX_RECORD];
     private int length;
     private final Vbc2Meter meter;
-    private final Vbc2Cadence cadence = new Vbc2Cadence();
+    private final CluePresenter presenter;
     private Vbc2Meter.Frame pendingInfo = new Vbc2Meter.Frame();
     private int lastFrame;
     private boolean haveFrame;
@@ -53,12 +52,13 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     private final int kbps;
     private int width, height, fps;
 
-    public VibeRenderer(Context context, Surface surface, int kbps, Runnable received,
+    public VibeRenderer(Context context, Surface surface, CluePresenter presenter, int kbps, Runnable received,
                         com.limelight.binding.video.PerfOverlayListener listener) {
         this.kbps = kbps;
         meter = new Vbc2Meter(listener);
         this.context = context;
         this.surface = surface;
+        this.presenter = presenter;
         this.received = received;
     }
 
@@ -68,7 +68,6 @@ public final class VibeRenderer extends VideoDecoderRenderer {
         this.width = width;
         this.height = height;
         this.fps = fps;
-        cadence.setSourceRate(fps);
         thread = new Thread(this::render, "Clue VBC2");
         thread.start();
         try {
@@ -93,25 +92,11 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     for (int n; (n = in.read(buffer)) != -1;) out.write(buffer, 0, n);
                 }
             }
-            DisplayManager displays = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-            DisplayManager.DisplayListener listener = new DisplayManager.DisplayListener() {
-                @Override public void onDisplayAdded(int id) {}
-                @Override public void onDisplayRemoved(int id) {}
-                @Override public void onDisplayChanged(int id) {
-                    if (id != Display.DEFAULT_DISPLAY) return;
-                    Display display = displays.getDisplay(id);
-                    if (display != null) cadence.setDisplayRate(display.getRefreshRate());
-                }
-            };
-            displays.registerDisplayListener(listener, new Handler(Looper.getMainLooper()));
-            try {
-                listener.onDisplayChanged(Display.DEFAULT_DISPLAY);
-                if (!stopped) FrontBufferSink.runBuffered(surface, post -> draw(dir, post));
-            } finally {
-                displays.unregisterDisplayListener(listener);
-            }
+            LinearFrontBuffer target = presenter.vbc2Target(fps);
+            if (!stopped) FrontBufferSink.runDirect(surface, new FrontBufferTrace(0), target,
+                    () -> draw(dir, vertexShader(target)));
         } catch (IllegalStateException e) {
-            // Android can revoke the window after the validity check and before swap.
+            // Android can revoke the parent surface while the decoder is drawing.
             if (stopped || !surface.isValid()) Log.i(TAG, "Paired VBC2 surface closed");
             else Log.e(TAG, "VBC2 receiver stopped", e);
         } catch (Exception | LinkageError e) {
@@ -122,71 +107,53 @@ public final class VibeRenderer extends VideoDecoderRenderer {
         }
     }
 
-    private void draw(File dir, Runnable post) {
-        long state = open(dir.getAbsolutePath(), width, height, fps, kbps);
+    // The shared front buffer applies the parent transform in the vertex shader.
+    // I420 is stored top row first, independently of the panel orientation.
+    static String vertexShader(LinearFrontBuffer target) {
+        return "#version 310 es\n" +
+                "out highp vec2 sampleUV; void main() {\n" +
+                "vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);\n" +
+                "gl_Position = vec4(" + target.position() + " * 2.0 - 1.0, 0.0, 1.0);\n" +
+                "sampleUV = vec2(p.x, 1.0 - p.y); }";
+    }
+
+    private void draw(File dir, String vertex) {
+        long state = open(dir.getAbsolutePath(), vertex, width, height, fps, kbps);
         if (state == 0) throw new IllegalStateException("Vulkan initialization failed");
         try {
             byte[] active = new byte[MAX_RECORD];
             Vbc2Meter.Frame info = new Vbc2Meter.Frame();
             boolean first = true;
-            long inNs = 0, decodedNs = 0;
-            int decodedCount = 0, postedCount = 0;
+            int completed = 0;
             Log.i(TAG, "Paired VBC2 v3 " + width + "x" + height + " " + fps + " FPS " + kbps +
-                    " kbps, EGL back buffer, swap interval 0");
+                    " kbps, linear front buffer");
             running = true;
             ready.countDown();
-            while (!stopped) {
+            while (!stopped && surface.isValid()) {
                 int bytes;
                 synchronized (lock) {
-                    while (!stopped && length == 0) {
-                        if (decodedNs == 0) {
-                            lock.wait(100);
-                        } else {
-                            // A packet wakes us immediately. Also flush the final picture if
-                            // the host goes idle before another record arrives.
-                            long waitNs = cadence.remainingNs(System.nanoTime());
-                            if (waitNs == 0) break;
-                            lock.wait(waitNs / 1_000_000L, (int) (waitNs % 1_000_000L));
-                        }
-                    }
-                    if (stopped) break;
+                    while (!stopped && length == 0 && surface.isValid()) lock.wait(100);
+                    if (stopped || !surface.isValid()) break;
+                    byte[] temp = active;
+                    active = pending;
+                    pending = temp;
+                    Vbc2Meter.Frame previous = info;
+                    info = pendingInfo;
+                    pendingInfo = previous;
                     bytes = length;
-                    if (bytes != 0) {
-                        byte[] temp = active;
-                        active = pending;
-                        pending = temp;
-                        Vbc2Meter.Frame previous = info;
-                        info = pendingInfo;
-                        pendingInfo = previous;
-                        length = 0;
-                    }
+                    length = 0;
                 }
-                if (bytes != 0) {
-                    inNs = System.nanoTime();
-                    decodedNs = decode(state, active, bytes);
-                    if (decodedNs == 0) {
-                        needRefresh = true;
-                        continue;
-                    }
-                    decodedCount++;
+                long inNs = System.nanoTime();
+                long decodedNs = decode(state, active, bytes);
+                if (decodedNs == 0) {
+                    needRefresh = true;
+                    continue;
                 }
-                if (stopped) break;
-                long drawStartNs = System.nanoTime();
-                if (cadence.remainingNs(drawStartNs) > 0) continue;
-                // Never discard compressed deltas to catch up with the display.
-                // A newer record can replace this image only after Vulkan decodes it.
-                synchronized (lock) {
-                    if (length != 0) continue;
-                }
-                drawLatest(state);
-                long readyNs = System.nanoTime();
                 if (stopped || !surface.isValid()) break;
-                post.run();
-                long postedNs = System.nanoTime();
-                cadence.posted(drawStartNs, postedNs);
-                postedCount++;
-                meter.presented(TraceSession.activeFrames(), info, inNs, decodedNs, readyNs, postedNs);
-                decodedNs = 0;
+                drawLatest(state);
+                if (stopped || !surface.isValid()) break;
+                meter.presented(TraceSession.activeFrames(), info, inNs, decodedNs, System.nanoTime());
+                completed++;
                 if (first) {
                     received.run();
                     first = false;
@@ -198,7 +165,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     });
                 }
             }
-            Log.i(TAG, "Paired VBC2 decoded=" + decodedCount + " posted=" + postedCount);
+            Log.i(TAG, "Paired VBC2 completed draws=" + completed);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {

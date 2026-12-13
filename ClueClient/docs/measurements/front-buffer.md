@@ -1,29 +1,67 @@
 # Front-buffer video on the Legion Tab
 
-The experiment targets **zero new SurfaceFlinger video buffers per decoded frame**
-after setup. The old 17.13 ms median covered queue to present at 165 Hz.
+Debug and release both start the linear front buffer on every supported
+full-screen 8-bit SDR connection on Android 13 or later. This works with
+every pacing preset, with or without tracing. No launch option is needed.
+Direct output retains the selected pacing when the surface, format or
+hardware is incompatible. Multi-window, PiP, HDR, setup failure and a
+stalled consumer can trigger direct output or decoder recovery.
+
+The goal is **zero new SurfaceFlinger video buffers per decoded frame**
+after setup. The original 17.13 ms median covered queue to present at 165 Hz.
 When a single buffer stays on screen, that metric is unavailable. GPU writes,
-scanout, pixel response and possible tearing still matter.
+scanout and pixel response still take time.
 
-The release app and unarmed debug sessions keep the normal presenter. The
-debug launcher consumes `clue_front_buffer` at the next codec setup. Use
-`--es clue_pacing clue` with one of these integer values.
+## Linear scanout
 
-| Value | Behavior |
-| --- | --- |
-| 0 | Ordinary MediaCodec to SurfaceView baseline |
-| 2 | Immediate front-buffer draw with a nonblocking check of the previous GPU fence |
-| 3 | Same path with a bounded 4 ms fence probe on the GL thread |
+MediaCodec releases each accepted frame to a SurfaceTexture. The GL thread
+samples the texture into the shared buffer and flushes immediately. There
+is one pending slot. A busy slot or an unsignaled GPU fence causes a counted
+drop. There is no per-image swap, vsync target or blocking fence wait.
 
-Use full-screen 8-bit SDR, API 33 or newer, and tracing enabled. The window
-must support mutable rendering and auto-refresh. Setup checks the EGL context
-after swapping one black buffer, as specified by
-[EGL_KHR_mutable_render_buffer](https://registry.khronos.org/EGL/extensions/KHR/EGL_KHR_mutable_render_buffer.txt).
-Each codec output then goes to a SurfaceTexture with its release timestamp.
-The GL thread samples the texture into the shared buffer and flushes. No
-per-image swap, VSync target, or blocking GPU wait occurs in mode 2.
-One slot limits pending textures. A busy slot or GPU causes a counted drop.
-PiP, HDR, EGL failure or a stalled consumer trigger direct output or codec recovery.
+`LinearFrontBuffer` uses a dedicated `ClueLinearFront` SurfaceControl attached to the
+SurfaceView. It sets the buffer once. The display transform hint determines
+the storage orientation. GL pre-rotates the video and the layer applies the
+inverse transform. EGL uses a 1 × 1 pbuffer for the context and draws into
+the imported full-size HardwareBuffer. The CPU never copies video pixels.
+
+Clue requests front-buffer, overlay and CPU-readable usage. Confirm
+the allocation on each device. An allocator may still choose another layout.
+On the Legion the original video plane reported `RGBA_8888_UBWC` and
+`compressed: true`. After switching to linear storage the video plane reported
+`RGBA_8888` and `compressed: false`. The separate Game UI layer kept UBWC.
+Colored blocks during motion in dark areas were no longer reported after
+the switch. This was a visual check, with no controlled power or timing
+comparison. The shared buffer can still tear while the display scans it.
+
+## Gameplay check on December 13, 2026
+
+The runs below predate automatic startup. The trace numbers identify the
+old implementations. Mode 2 drew immediately into an EGL window. Mode 3
+added a bounded GPU fence probe. Mode 4 identifies the linear buffer and
+remains in trace metadata for compatibility.
+
+The Legion ran HEVC SDR at 3040 × 1904 with a 165 Hz display and 300 Mbps
+requested in both sessions. The game scenes and incoming frame rates differed.
+These observations describe the two sessions. A repeatable benchmark is
+needed to isolate the effect of the storage layout.
+
+| 120 s steady window | Mode 2, UBWC | Mode 4, linear |
+| --- | ---: | ---: |
+| Decoder outputs | 18,401 | 17,784 |
+| GL submissions | 18,378 | 17,472 |
+| Skipped while the GPU was busy | 23 (0.125%) | 312 (1.754%) |
+| Decoder output to GL submission, median | 0.81 ms | 0.63 ms |
+| Host capture to GL submission, median | 12.63 ms | 12.52 ms |
+| Host capture to GL submission, p99 | 17.57 ms | 18.10 ms |
+
+The same uncompressed DEVICE buffer stayed on the layer and 51 FrameTimeline
+samples showed zero video transactions. The 139.5 s linear trace recorded one layer submission, zero
+window swaps and 388 busy-GPU skips in 20,768 decoder outputs. All were
+isolated. Of those skips, 296 followed a decoder output less than 3 ms
+earlier. The EGL window run had 96 busy-GPU skips in 63,730 releases.
+These modes measure submission only. GPU completion, optical latency and
+energy consumption were not measured in these sessions.
 
 ## Reproduce a comparison
 
@@ -33,29 +71,30 @@ pairing. Run the same moving scene, encoder, network and refresh rate for all
 passes. Record actual panel Hz from the trace. The device can cap the debug
 app at 120 Hz even with a 165 fps stream.
 
-From Git Bash in `ClueClient`, with the motion scene running on Desktop,
-run the following on an idle test host. The scripts launch the debug client
-and quit the host app between passes.
+Use a direct-output build from the baseline commit and a build from this
+branch in alternating passes. From Git Bash in `ClueClient`, run the command
+for each installed build with the motion scene running on an idle host.
+The script launches the debug client, identifies the path from the trace
+and quits the host app after sampling.
 
 ```bash
-for mode in 0 2 0 2 3; do
-  CLUE_FPS=165 CLUE_BITRATE_KBPS=150000 CLUE_VIDEO_FORMAT=forceh265 \
-    CLUE_FRONT_BUFFER="$mode" bash tools/measure.sh clue 125 "front-$mode" || break
-done
+CLUE_FPS=165 CLUE_BITRATE_KBPS=150000 CLUE_VIDEO_FORMAT=forceh265 \
+  bash tools/measure.sh clue 125 legion
 ```
 
 For a host with a dedicated motion app, set `CLUE_APP` to that app's name.
 Keep each measurement at least 120 seconds and extend it if the beat warning
-requires more time. Use mode 3 for diagnostics separately from the A/B pair.
+requires more time. Enable tracing for measurement.
 
 ## Read the result
 
 * `overlay.txt` records layer identity, buffer ID, frame number, DEVICE
   composition at both ends and video transactions in the sampled FrameTimeline
-  dumps. A constant buffer and zero observed video transactions are evidence
-  for the bypass. FrameTimeline samples overlap. Counts are observations,
-  not unique frames. Missing evidence is inconclusive.
-* `summary.txt` must show `frontBufferState=active` and `frontBufferSwaps=1`.
+  dumps. It checks that the layer owner's front buffer is uncompressed.
+  A constant buffer and zero observed video transactions are evidence
+  for the bypass. FrameTimeline samples overlap. Missing evidence is inconclusive.
+* `summary.txt` must show `frontBufferState=active`, `frontBufferSwaps=0` and
+  `frontBufferLayerSubmissions=1`.
   Inspect pending drops, GPU drops, trace overflow and timeouts. Compare draw
   rate and interval tails with the stream rate and baseline before judging motion.
 * `frontbuffer.csv` joins to `frames.csv` by `releaseNs`. In the shared path
@@ -64,9 +103,7 @@ requires more time. Use mode 3 for diagnostics separately from the A/B pair.
   from decode output when accounting for this difference.
 * `java tools/TraceAnalyze.java <session>` checks the join, at least 120 s
   of submissions, intervals below one second and a single active path. The
-  mode 2 submit metric ends at GL flush. Mode 3 reports when the CPU observed
-  the completion fence. Zero fence timestamps are unobserved, excluded from
-  percentiles and counted as timeouts in mode 3. The texture callback never
+  submit metric ends at GL flush. The texture callback never
   supplies a panel presentation time. Ignore the in-app latency total when
   the display timestamp is missing. It omits the unmeasured display work.
 * Film a changing frame counter and a common reference with a high-speed

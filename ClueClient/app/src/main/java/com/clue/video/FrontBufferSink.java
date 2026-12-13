@@ -21,18 +21,15 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Debug SDR presenter. MediaCodec feeds an external texture. The display keeps
+ * Linear SDR presenter. MediaCodec feeds an external texture. The display keeps
  * scanning the same window buffer while the GPU writes to it, so tearing is possible.
- * Only the initial black buffer is swapped. No display deadline gates a video frame.
+ * The layer is submitted just once. No display deadline gates a video frame.
  */
 public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableListener, Runnable {
-    private static final int MUTABLE_RENDER_BUFFER_BIT_KHR = 0x1000;
-    private static final int FRONT_BUFFER_AUTO_REFRESH_ANDROID = 0x314c;
-    private static final long PROBE_TIMEOUT_NS = 4_000_000L;
-
     private final FrontBufferFrames frames = new FrontBufferFrames();
     private final FrontBufferTrace trace;
     private final Surface output;
+    private final LinearFrontBuffer linear;
     private final Runnable fallback;
     private final Thread thread = new Thread(this, "Clue front buffer");
     private final CountDownLatch ready = new CountDownLatch(1);
@@ -42,21 +39,22 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
     private SurfaceTexture texture;
     private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
     private EGLContext context = EGL14.EGL_NO_CONTEXT;
-    private EGLSurface window = EGL14.EGL_NO_SURFACE;
+    private EGLSurface pbuffer = EGL14.EGL_NO_SURFACE;
     private final float[] matrix = new float[16];
     private int transform;
     private long fence;
     private long submittedNs;
 
-    private FrontBufferSink(Surface output, FrontBufferTrace trace, Runnable fallback) {
+    private FrontBufferSink(Surface output, FrontBufferTrace trace, Runnable fallback, LinearFrontBuffer target) {
         this.output = output;
+        this.linear = target;
         this.trace = trace;
         this.fallback = fallback;
     }
 
-    /** Setup only. On failure disconnect EGL before the ordinary codec claims the window. */
-    public static FrontBufferSink open(Surface output, FrontBufferTrace trace, Runnable fallback) {
-        FrontBufferSink sink = new FrontBufferSink(output, trace, fallback);
+    /** Setup only. Tear down a failed child layer before using direct output. */
+    static FrontBufferSink open(Surface output, FrontBufferTrace trace, Runnable fallback, LinearFrontBuffer target) {
+        FrontBufferSink sink = new FrontBufferSink(output, trace, fallback, target);
         sink.thread.start();
         try {
             if (sink.ready.await(1500, TimeUnit.MILLISECONDS) && sink.input != null && !sink.stopped) {
@@ -80,10 +78,10 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
             init();
             if (stopped) return;
             trace.state = "active";
-            LimeLog.info("Clue front buffer active, mode " + trace.mode);
+            LimeLog.info("Clue linear front buffer active");
             ready.countDown();
             Looper.loop();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | UnsatisfiedLinkError e) {
             LimeLog.warning("Clue front buffer unavailable: " + e);
             if (ready.getCount() == 0 && !stopped) fail();
         } finally {
@@ -133,58 +131,26 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         if (!success) throw new IllegalStateException(operation + ", EGL error " + EGL14.eglGetError());
     }
 
-    /** A native decoder can draw directly on the same mutable EGL window.
-     * Its caller owns the render thread and must bound every GPU wait. */
-    public static void runDirect(Surface output, FrontBufferTrace trace, Runnable render) {
-        FrontBufferSink sink = new FrontBufferSink(output, trace, null);
+    /** The native VBC2 decoder owns the GL thread and supplies its own shaders. */
+    static void runDirect(Surface output, FrontBufferTrace trace, LinearFrontBuffer target, Runnable draw) {
+        if (target == null) throw new IllegalStateException("Missing linear front buffer parent");
+        FrontBufferSink sink = new FrontBufferSink(output, trace, null, target);
         try {
-            sink.initWindow(true);
-            sink.enableFrontBuffer();
+            sink.initContext();
+            sink.showLayer();
             trace.state = "active";
-            render.run();
+            draw.run();
         } finally {
             sink.destroy();
         }
     }
 
-    interface BufferedLoop {
-        void render(Runnable post);
-    }
-
-    /** For paired streams keep scanout and GL writes in separate buffers. Post
-     * complete frames as soon as they are ready, without a Java vsync queue. */
-    static void runBuffered(Surface output, BufferedLoop loop) {
-        FrontBufferSink sink = new FrontBufferSink(output, null, null);
-        try {
-            sink.initWindow(false);
-            int[] mode = new int[1];
-            require(EGL14.eglQuerySurface(sink.display, sink.window, EGL14.EGL_RENDER_BUFFER, mode, 0)
-                    && mode[0] == EGL14.EGL_BACK_BUFFER, "back buffer");
-            require(EGL14.eglSwapInterval(sink.display, 0), "asynchronous swap");
-            loop.render(sink::postFrame);
-        } finally {
-            sink.destroy();
-        }
-    }
-
-    private void postFrame() {
-        // Mark the frame due now. Android can supersede an older due buffer
-        // when multiple frames reach the compositor before the same refresh.
-        EGLExt.eglPresentationTimeANDROID(display, window, System.nanoTime());
-        require(EGL14.eglSwapBuffers(display, window), "post complete frame");
-    }
-
-    private void initWindow(boolean front) {
+    private void initContext() {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         int[] result = new int[2];
         require(EGL14.eglInitialize(display, result, 0, result, 1), "initialize");
-        if (front) {
-            String ext = " " + EGL14.eglQueryString(display, EGL14.EGL_EXTENSIONS) + " ";
-            require(ext.contains(" EGL_KHR_mutable_render_buffer ") &&
-                    ext.contains(" EGL_ANDROID_front_buffer_auto_refresh "), "missing shared buffer extensions");
-        }
         int[] attrs = {
-                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT | (front ? MUTABLE_RENDER_BUFFER_BIT_KHR : 0),
+                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
                 EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
                 EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
                 EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE};
@@ -195,19 +161,16 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
                 new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE}, 0);
         require(!EGL14.EGL_NO_CONTEXT.equals(context), "create context");
         require(!stopped && output.isValid(), "invalid surface");
-        window = EGL14.eglCreateWindowSurface(display, configs[0], output, new int[]{EGL14.EGL_NONE}, 0);
-        require(!EGL14.EGL_NO_SURFACE.equals(window), "create window");
-        require(EGL14.eglMakeCurrent(display, window, window, context), "make current");
-        require(EGL14.eglQuerySurface(display, window, EGL14.EGL_WIDTH, result, 0) &&
-                EGL14.eglQuerySurface(display, window, EGL14.EGL_HEIGHT, result, 1)
-                && result[0] > 0 && result[1] > 0, "window size");
-        GLES30.glViewport(0, 0, result[0], result[1]);
+        pbuffer = EGL14.eglCreatePbufferSurface(display, configs[0],
+                new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
+        require(!EGL14.EGL_NO_SURFACE.equals(pbuffer), "create pbuffer");
+        require(EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context), "make current");
     }
 
     private void init() {
-        initWindow(true);
-        int[] result = new int[1];
+        initContext();
         initProgram();
+        int[] result = new int[1];
         GLES30.glGenTextures(1, result, 0);
         int target = GLES11Ext.GL_TEXTURE_EXTERNAL_OES;
         GLES30.glBindTexture(target, result[0]);
@@ -216,24 +179,22 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         texture = new SurfaceTexture(result[0]);
         // Created on the GL looper, which also owns all updateTexImage calls.
         texture.setOnFrameAvailableListener(this, new Handler(looper));
-        enableFrontBuffer();
+        showLayer();
         input = new Surface(texture);
     }
 
-    private void enableFrontBuffer() {
-        int[] result = new int[1];
-        require(EGL14.eglSurfaceAttrib(display, window, EGL14.EGL_RENDER_BUFFER,
-                EGL14.EGL_SINGLE_BUFFER), "single buffer");
-        require(EGL14.eglSurfaceAttrib(display, window, FRONT_BUFFER_AUTO_REFRESH_ANDROID,
-                EGL14.EGL_TRUE), "auto refresh");
+    private void showLayer() {
+        linear.bind();
         GLES30.glClearColor(0, 0, 0, 1);
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT);
         require(GLES30.glGetError() == GLES30.GL_NO_ERROR, "GL init");
-        // The switch takes effect on this swap. Query the actual context, not just the request.
-        require(EGL14.eglSwapBuffers(display, window), "initial swap");
-        trace.swaps++;
-        require(EGL14.eglQueryContext(display, context, EGL14.EGL_RENDER_BUFFER, result, 0)
-                && result[0] == EGL14.EGL_SINGLE_BUFFER, "single buffer inactive");
+        // Only at setup. Do not expose uninitialized pixels to the display.
+        fence = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        GLES30.glFlush();
+        require(fence != 0 && completed(100_000_000L), "initial clear");
+        require(!stopped && output.isValid(), "surface lost during setup");
+        linear.show();
+        trace.layerSubmissions++;
     }
 
     private void initProgram() {
@@ -242,7 +203,7 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         attach(program, GLES30.GL_VERTEX_SHADER, "#version 300 es\n" +
                 "uniform mat4 transform; out vec2 uv; void main() {\n" +
                 "vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);\n" +
-                "gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n" +
+                "gl_Position = vec4(" + linear.position() + " * 2.0 - 1.0, 0.0, 1.0);\n" +
                 "uv = (transform * vec4(p, 0.0, 1.0)).xy; }");
         attach(program, GLES30.GL_FRAGMENT_SHADER, "#version 300 es\n" +
                 "#extension GL_OES_EGL_image_external_essl3 : require\n" +
@@ -291,12 +252,7 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
             fail();
             return;
         }
-        long observedNs = 0;
-        if (trace.mode == FrontBufferFrames.PROBE) {
-            if (completed(PROBE_TIMEOUT_NS)) observedNs = System.nanoTime();
-            else trace.timeouts++;
-        }
-        trace.record(releaseNs, acquiredNs, submittedNs, observedNs);
+        trace.record(releaseNs, acquiredNs, submittedNs);
     }
 
     private boolean completed(long timeoutNs) {
@@ -309,12 +265,17 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
     }
 
     private void destroy() {
+        try {
+            linear.close();
+        } catch (RuntimeException e) {
+            LimeLog.warning("Clue front layer teardown: " + e);
+        }
         if (input != null) input.release();
         if (texture != null) texture.release();
         if (EGL14.EGL_NO_DISPLAY.equals(display)) return;
         if (fence != 0) GLES30.glDeleteSync(fence);
         EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-        if (!EGL14.EGL_NO_SURFACE.equals(window)) EGL14.eglDestroySurface(display, window);
+        if (!EGL14.EGL_NO_SURFACE.equals(pbuffer)) EGL14.eglDestroySurface(display, pbuffer);
         if (!EGL14.EGL_NO_CONTEXT.equals(context)) EGL14.eglDestroyContext(display, context);
         EGL14.eglTerminate(display);
         EGL14.eglReleaseThread();

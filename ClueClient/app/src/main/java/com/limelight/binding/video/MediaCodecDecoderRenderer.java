@@ -285,6 +285,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public void setRenderTarget(SurfaceHolder renderTarget) {
         this.renderTarget = renderTarget;
+        // CLUE: snapshot the SurfaceView parent and bounds on the UI thread for linear scanout.
+        cluePresenter.setFrontBufferParent(activity.findViewById(R.id.surfaceView), renderTarget, prefs.fps);
     }
 
     public MediaCodecDecoderRenderer(Activity activity, PreferenceConfiguration prefs,
@@ -395,7 +397,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     // CLUE: use the same game surface and first-picture signal for a negotiated VBC2 stream.
     public VideoDecoderRenderer vibeRenderer(int kbps) {
-        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(), kbps,
+        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(), cluePresenter, kbps,
                 () -> clueReceivedVideo = true, perfListener);
     }
 
@@ -555,7 +557,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             videoDecoder.setCallback(clueAsyncCallback, choreographerHandler);
         }
 
-        // CLUE: only one producer can own the window. EGL owns it in front-buffer mode.
+        // CLUE: use the texture for linear scanout or the SurfaceView for direct fallback.
         videoDecoder.configure(format, cluePresenter.decoderSurface(renderTarget.getSurface()), null, 0);
 
         configuredFormat = format;
@@ -751,20 +753,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             clueEnsureChoreographerThread();
         }
 
-        // CLUE: a failed setup may never receive cleanup() from the native caller.
-        if (BuildConfig.DEBUG) {
-            int mode = com.clue.measure.MeasurementKnobs.takeFrontBuffer(
-                    android.preference.PreferenceManager.getDefaultSharedPreferences(activity));
-            if (mode != 0) {
-                cluePresenter.openFrontBuffer(renderTarget.getSurface(), mode, clueMode(),
-                        foreground && !activity.isInMultiWindowMode(),
-                        clueHdrRequested || currentHdrMetadata != null ||
-                                (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, this::clueRequestDirect);
-                if (stopping || !foreground || currentHdrMetadata != null) cluePresenter.closeFrontBuffer(true);
-            }
-        }
+        // CLUE: start every stream on the linear presenter. A failed setup may never receive cleanup().
         boolean configured = false;
         try {
+            cluePresenter.openFrontBuffer(renderTarget.getSurface(), foreground && !activity.isInMultiWindowMode(),
+                    clueHdrRequested || currentHdrMetadata != null ||
+                            (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, this::clueRequestDirect);
+            if (stopping || !foreground || currentHdrMetadata != null) cluePresenter.closeFrontBuffer(true);
             int result = initializeDecoder(false);
             configured = result == 0;
             return result;
@@ -1251,8 +1246,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                             numFramesOut++;
 
-                            // Render the latest frame now if frame pacing isn't in balanced mode
-                            if (prefs.framePacing != PreferenceConfiguration.FRAME_PACING_BALANCED) {
+                            // CLUE: every pacing preset releases to the shared texture immediately.
+                            boolean usePresenter = cluePresenter.usesFrontBuffer() || clueMode();
+                            if (usePresenter || prefs.framePacing != PreferenceConfiguration.FRAME_PACING_BALANCED) {
                                 // Get the last output buffer in the queue
                                 while ((outIndex = videoDecoder.dequeueOutputBuffer(info, 0)) >= 0) {
                                     videoDecoder.releaseOutputBuffer(lastIndex, false);
@@ -1266,15 +1262,15 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                     cluePresenter.onDecodeOutput(clueFt, presentationTimeUs);
                                 }
 
-                                if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
+                                if (usePresenter) {
+                                    // CLUE: release and trace through the same path as the async callback.
+                                    if (!cluePresenter.release(videoDecoder, lastIndex, presentationTimeUs, clueFt)) continue;
+                                }
+                                else if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
                                         prefs.framePacing == PreferenceConfiguration.FRAME_PACING_CAP_FPS) {
                                     // In max smoothness or cap FPS mode, we want to never drop frames
                                     // Use a PTS that will cause this frame to never be dropped
                                     videoDecoder.releaseOutputBuffer(lastIndex, 0);
-                                }
-                                else if (clueMode()) {
-                                    // CLUE: release and trace through the same path as the async callback.
-                                    if (!cluePresenter.release(videoDecoder, lastIndex, presentationTimeUs, clueFt)) continue;
                                 }
                                 else {
                                     // Use a PTS that will cause this frame to be dropped if another comes in within
@@ -1283,7 +1279,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                 }
 
                                 // CLUE: the other modes have no presenter target.
-                                if (clueFt != null && !clueMode()) {
+                                if (clueFt != null && !usePresenter) {
                                     clueFt.onRelease(presentationTimeUs, System.nanoTime(), 0);
                                 }
 

@@ -89,7 +89,7 @@ struct Picture {
         glDeleteBuffers(2,storage);
         for(auto b:ahb)if(b)AHardwareBuffer_release(b);
     }
-    void init(const vbc2::Profile& cfg=vbc2::Profile{}){
+    void init(const char* vertex,const vbc2::Profile& cfg=vbc2::Profile{}){
         GLint viewport[4]{};
         glGetIntegerv(GL_VIEWPORT,viewport);
         INFO("GL %s window=%dx%d",glGetString(GL_RENDERER),viewport[2],viewport[3]);
@@ -111,18 +111,14 @@ struct Picture {
         }
         if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("GL external storage unavailable");
         program=glCreateProgram();
-        GLuint vs=shader(GL_VERTEX_SHADER,R"(#version 310 es
-void main(){
-    vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
-    gl_Position=vec4(p*2.0-1.0,0.0,1.0);
-})");
+        GLuint vs=shader(GL_VERTEX_SHADER,vertex);
         GLuint fs=shader(GL_FRAGMENT_SHADER,R"(#version 310 es
 precision highp float;
 precision highp int;
 layout(std430,binding=0) readonly buffer I420 {uint data[];};
 layout(location=0) out vec4 rgb;
 uniform ivec2 visible;
-uniform vec2 scale;
+in highp vec2 sampleUV;
 uniform int pitch, plane;
 vec2 chroma(ivec2 p){
     int offset=plane+(pitch/2)*p.y+(p.x>>2);
@@ -142,8 +138,7 @@ vec2 reconstruct(ivec2 p){
     return mix(filtered,center,smoothstep(12.0,32.0,max(delta.x,delta.y)));
 }
 void main(){
-    ivec2 p=min(ivec2(gl_FragCoord.xy*scale),visible-1);
-    p.y=visible.y-1-p.y;
+    ivec2 p=clamp(ivec2(sampleUV*vec2(visible)),ivec2(0),visible-1);
     uint y=data[pitch*p.y+(p.x>>2)]>>((p.x&3)*8);
     float l=(float(y&255u)-16.0)/219.0;
     vec2 c=(reconstruct(p)-128.0)/224.0;
@@ -156,7 +151,6 @@ void main(){
         if(!ok)throw std::runtime_error("GL link failed");
         glUseProgram(program);
         glUniform2i(glGetUniformLocation(program,"visible"),cfg.width,cfg.height);
-        glUniform2f(glGetUniformLocation(program,"scale"),float(cfg.width)/viewport[2],float(cfg.height)/viewport[3]);
         glUniform1i(glGetUniformLocation(program,"pitch"),cfg.stride/4);
         glUniform1i(glGetUniformLocation(program,"plane"),cfg.area()/4);
     }
@@ -174,18 +168,18 @@ void main(){
             throw std::runtime_error("Missed GPU fence, refusing to overwrite shared buffer");
     }
 };
-void receive(JNIEnv* env,const char* path,const char* host,const char* ticket,int port,jobject trace){
+void receive(JNIEnv* env,const char* path,const char* host,const char* ticket,int port,jobject trace,const char* vertex){
     DecodeThread thread;
     cpu_set_t allowedCpus{};
     sched_getaffinity(0,sizeof(allowedCpus),&allowedCpus);
     INFO("thread cpu=%d allowed=%d",sched_getcpu(),CPU_COUNT(&allowedCpus));
     Picture pic;
-    pic.init();
+    pic.init(vertex);
     Engine vk;
     vk.openFront(path,pic.ahb[0],pic.ahb[1]);
     Decoder decoder(vk);
     std::vector<uint8_t> payload(intraCapacity),last(rawSize);
-    jmethodID record=env->GetMethodID(env->GetObjectClass(trace),"record","(JJJJ)V");
+    jmethodID record=env->GetMethodID(env->GetObjectClass(trace),"record","(JJJ)V");
     if(!record)throw std::runtime_error("Missing Clue trace recorder");
     Socket listener(socket(AF_INET,SOCK_STREAM,0));
     sockaddr_in addr{},peer{};
@@ -221,7 +215,7 @@ void receive(JNIEnv* env,const char* path,const char* host,const char* ticket,in
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,pic.storage[vk.planarIndex()]);
         pic.draw(a);
         wire.sendValue(a);
-        env->CallVoidMethod(trace,record,a.decoded,a.decoded,a.submitted,a.completed);
+        env->CallVoidMethod(trace,record,a.decoded,a.decoded,a.submitted);
         if(env->ExceptionCheck())return;
     }
     wire.sync();
@@ -239,11 +233,11 @@ struct Utf {
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_clue_video_Vbc2Activity_play(
-        JNIEnv* env,jclass,jstring shaders,jstring host,jstring ticket,jint port,jobject trace){
+        JNIEnv* env,jclass,jstring shaders,jstring host,jstring ticket,jint port,jobject trace,jstring vertex){
     try{
         cancelled=false;
-        Utf path(env,shaders),ip(env,host),key(env,ticket);
-        if(path.text && ip.text && key.text)receive(env,path.text,ip.text,key.text,port,trace);
+        Utf path(env,shaders),ip(env,host),key(env,ticket),vs(env,vertex);
+        if(path.text && ip.text && key.text && vs.text)receive(env,path.text,ip.text,key.text,port,trace,vs.text);
     }catch(const std::exception& e){
         if(!env->ExceptionCheck())env->ThrowNew(env->FindClass("java/lang/IllegalStateException"),e.what());
     }
@@ -261,8 +255,8 @@ struct GameReceiver {
     vbc2::StreamDecoder decoder;
     std::vector<uint8_t> payload = std::vector<uint8_t>(intraCapacity);
 
-    GameReceiver(const char* dir,const vbc2::Profile& cfg):vk(cfg),decoder(vk) {
-        pic.init(cfg);
+    GameReceiver(const char* dir,const char* vertex,const vbc2::Profile& cfg):vk(cfg),decoder(vk) {
+        pic.init(vertex,cfg);
         vk.openFront(dir,pic.ahb[0],pic.ahb[1]);
     }
 
@@ -293,10 +287,10 @@ struct GameReceiver {
 }
 
 extern "C" JNIEXPORT jlong JNICALL Java_com_clue_video_VibeRenderer_open(
-        JNIEnv* env,jclass,jstring dir,jint w,jint h,jint fps,jint kbps) {
+        JNIEnv* env,jclass,jstring dir,jstring vertex,jint w,jint h,jint fps,jint kbps) {
     try {
-        Utf path(env,dir);
-        if(path.text) return reinterpret_cast<jlong>(new GameReceiver(path.text,vbc2::Profile::make(w,h,fps,kbps)));
+        Utf path(env,dir),vs(env,vertex);
+        if(path.text && vs.text) return reinterpret_cast<jlong>(new GameReceiver(path.text,vs.text,vbc2::Profile::make(w,h,fps,kbps)));
     } catch(const std::exception& e) { INFO("Open failed: %s",e.what()); }
     return 0;
 }

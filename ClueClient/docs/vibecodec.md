@@ -28,9 +28,9 @@ Use 8-bit SDR, even dimensions starting at 320 × 180, up to 4096 pixels per axi
 
 ## Frame meter and display
 
-The full meter and the quick menu label the negotiated stream **VBC2**. The paired client draws to an EGL back buffer, waits for the GL fence and posts one complete frame with swap interval zero. When Android selects a lower refresh rate, Clue decodes the reference chain at the source rate and posts the newest available picture at the display rate. The final picture is posted even if the host goes idle. The standalone TCP diagnostic still uses a single front buffer.
+The full meter and quick menu label the negotiated stream **VBC2**. The paired client draws each decoded picture directly into the same type of linear RGBA front buffer used by Clue's SDR presenter. The native renderer shares the panel transform and submits the layer once. The standalone TCP receiver uses this path too. Use a full-screen session on a supported tablet.
 
-The meter counts successful posts. In the paired VBC2 frame trace, decode output marks Vulkan completion, release marks GL completion and present marks the return from the EGL swap. These timestamps do not measure panel scanout. The first one-second sample is logged under **ClueVBC2** even when per-frame tracing is disabled.
+The meter counts completed draws. In the paired VBC2 trace, decode output and release mark Vulkan completion. Present marks the GL fence returning. These timestamps do not measure physical panel scanout.
 
 ## Wire contract and limits
 
