@@ -22,8 +22,14 @@ The Windows script runs a 165-frame D3D11 capture-texture test with a forced ref
 4. Look for **VibeCodec (VBC2) active** after the first frame. For diagnostics, check `adb logcat -s ClueVBC2` for `First paired VBC2 frame presented` and the host log for `VBC2 encoder active`. AV1 in a generic overlay only describes the packet framing. Check picture updates, controller input, audio, recovery after loss and disconnect.
 5. Choose **Automatic** or another codec to return to ordinary streaming. Setting 300 Mbps alone never enables VBC2. If the host stops offering the selected codec, Clue asks you to choose another codec before launching.
 
+## Frame meter and display
+
+The full meter and the quick menu label the negotiated stream **VBC2**. The paired client draws to an EGL back buffer, waits for the GL fence and posts one complete frame with swap interval zero. The standalone TCP diagnostic still uses a single front buffer.
+
+The meter counts successful posts. In the paired VBC2 frame trace, decode output marks Vulkan completion, release marks GL completion and present marks the return from the EGL swap. These timestamps do not measure panel scanout. The first one-second sample is logged under **ClueVBC2** even when per-frame tracing is disabled.
+
 ## Wire contract and limits
 
 A paired host with the adapter advertises `ClueVbc2Version=1` alongside its AV1 Main8 transport capability. Only the matching debug client requests `a=x-clue-vbc2:1` in RTSP ANNOUNCE. Version 1 uses the existing whole-picture AV1 packetizer for its exact lengths, frame types, FEC, and negotiated encryption. The payload is a complete VBC2 record. An independent palette or intra record resets the reference after loss. A stock AV1 request still receives AV1.
 
-The codec uses a fixed 300 Mbps link model. Real RTP overhead, retransmissions and dynamic rate changes have not been validated against that model. Native 8-bit BGRA/RGBA captures are supported. A separately composited hardware pointer may be absent. The single-buffer renderer can tear. This is a paired streaming experiment. Timing from the separate TCP benchmark does not measure this path.
+The codec uses a fixed 300 Mbps link model. Real RTP overhead, retransmissions and dynamic rate changes have not been validated against that model. Native 8-bit BGRA/RGBA captures are supported. A separately composited hardware pointer may be absent. This is a paired streaming experiment. Timing from the separate TCP benchmark does not measure this path.

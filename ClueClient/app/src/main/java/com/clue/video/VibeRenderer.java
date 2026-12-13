@@ -5,7 +5,7 @@ import android.os.Process;
 import android.util.Log;
 import android.view.Surface;
 
-import com.clue.trace.FrontBufferTrace;
+import com.clue.trace.TraceSession;
 import com.limelight.nvstream.av.video.VideoDecoderRenderer;
 import com.limelight.nvstream.jni.MoonBridge;
 
@@ -79,8 +79,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     for (int n; (n = in.read(buffer)) != -1;) out.write(buffer, 0, n);
                 }
             }
-            if (!stopped) FrontBufferSink.runDirect(surface,
-                    new FrontBufferTrace(FrontBufferFrames.PROBE, 1), () -> draw(dir));
+            if (!stopped) FrontBufferSink.runBuffered(surface, post -> draw(dir, post));
         } catch (Exception | LinkageError e) {
             Log.e(TAG, "VBC2 receiver stopped", e);
         } finally {
@@ -89,13 +88,14 @@ public final class VibeRenderer extends VideoDecoderRenderer {
         }
     }
 
-    private void draw(File dir) {
+    private void draw(File dir, Runnable post) {
         long state = open(dir.getAbsolutePath());
         if (state == 0) throw new IllegalStateException("Vulkan initialization failed");
         try {
             byte[] active = new byte[MAX_RECORD];
             Vbc2Meter.Frame info = new Vbc2Meter.Frame();
             boolean first = true;
+            Log.i(TAG, "Paired VBC2: EGL back buffer, swap interval 0");
             running = true;
             ready.countDown();
             while (!stopped) {
@@ -118,7 +118,10 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     needRefresh = true;
                     continue;
                 }
-                meter.presented(com.clue.trace.TraceSession.activeFrames(), info, inNs, decodedNs, System.nanoTime());
+                if (stopped) break;
+                long readyNs = System.nanoTime();
+                post.run();
+                meter.presented(TraceSession.activeFrames(), info, inNs, decodedNs, readyNs, System.nanoTime());
                 if (first) {
                     received.run();
                     first = false;

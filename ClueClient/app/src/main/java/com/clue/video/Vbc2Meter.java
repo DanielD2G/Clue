@@ -4,8 +4,8 @@ import com.clue.trace.FrameTrace;
 import com.limelight.binding.video.PerfOverlayListener;
 
 /**
- * One producer on the front-buffer thread. Count completed draws, including the GL fence,
- * independently of arrival rate. No vsync callbacks exist for this single-buffer path.
+ * One producer on the GL thread. Count successful posts independently of arrival
+ * rate. A post is a completed draw handed to Android, not a physical scanout time.
  */
 final class Vbc2Meter {
     private final PerfOverlayListener listener;
@@ -35,13 +35,13 @@ final class Vbc2Meter {
         }
     }
 
-    void presented(FrameTrace trace, Frame frame, long inNs, long decodedNs, long presentedNs) {
+    void presented(FrameTrace trace, Frame frame, long inNs, long decodedNs, long readyNs, long presentedNs) {
         if (trace != null) {
             long pts = inNs / 1000L;
             trace.onReceived(frame.number, frame.receiveUs, frame.completeUs, frame.hostTenthsMs, frame.captureUs);
             trace.onDecodeInput(frame.number, pts, inNs);
             trace.onDecodeOutput(pts, decodedNs);
-            trace.onRelease(pts, decodedNs, 0);
+            trace.onRelease(pts, readyNs, 0);
             trace.onPresented(pts, presentedNs);
         }
         if (startNs == 0) {

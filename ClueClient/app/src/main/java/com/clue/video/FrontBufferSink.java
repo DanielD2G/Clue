@@ -138,7 +138,7 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
     public static void runDirect(Surface output, FrontBufferTrace trace, Runnable render) {
         FrontBufferSink sink = new FrontBufferSink(output, trace, null);
         try {
-            sink.initWindow();
+            sink.initWindow(true);
             sink.enableFrontBuffer();
             trace.state = "active";
             render.run();
@@ -147,15 +147,41 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         }
     }
 
-    private void initWindow() {
+    interface BufferedLoop {
+        void render(Runnable post);
+    }
+
+    /** For paired streams keep scanout and GL writes in separate buffers. Post
+     * complete frames as soon as they are ready, without a Java vsync queue. */
+    static void runBuffered(Surface output, BufferedLoop loop) {
+        FrontBufferSink sink = new FrontBufferSink(output, null, null);
+        try {
+            sink.initWindow(false);
+            int[] mode = new int[1];
+            require(EGL14.eglQuerySurface(sink.display, sink.window, EGL14.EGL_RENDER_BUFFER, mode, 0)
+                    && mode[0] == EGL14.EGL_BACK_BUFFER, "back buffer");
+            require(EGL14.eglSwapInterval(sink.display, 0), "asynchronous swap");
+            loop.render(sink::postFrame);
+        } finally {
+            sink.destroy();
+        }
+    }
+
+    private void postFrame() {
+        require(EGL14.eglSwapBuffers(display, window), "post complete frame");
+    }
+
+    private void initWindow(boolean front) {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         int[] result = new int[2];
         require(EGL14.eglInitialize(display, result, 0, result, 1), "initialize");
-        String ext = " " + EGL14.eglQueryString(display, EGL14.EGL_EXTENSIONS) + " ";
-        require(ext.contains(" EGL_KHR_mutable_render_buffer ") &&
-                ext.contains(" EGL_ANDROID_front_buffer_auto_refresh "), "missing shared buffer extensions");
+        if (front) {
+            String ext = " " + EGL14.eglQueryString(display, EGL14.EGL_EXTENSIONS) + " ";
+            require(ext.contains(" EGL_KHR_mutable_render_buffer ") &&
+                    ext.contains(" EGL_ANDROID_front_buffer_auto_refresh "), "missing shared buffer extensions");
+        }
         int[] attrs = {
-                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT | MUTABLE_RENDER_BUFFER_BIT_KHR,
+                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT | (front ? MUTABLE_RENDER_BUFFER_BIT_KHR : 0),
                 EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
                 EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
                 EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE};
@@ -176,7 +202,7 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
     }
 
     private void init() {
-        initWindow();
+        initWindow(true);
         int[] result = new int[1];
         initProgram();
         GLES30.glGenTextures(1, result, 0);
