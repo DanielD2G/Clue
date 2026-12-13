@@ -28,6 +28,7 @@ public class FrameMeterHudTest {
         assertEquals("HEVC 10", FrameMeterHud.codecLabel(MoonBridge.VIDEO_FORMAT_H265_MAIN10));
         assertEquals("AV1", FrameMeterHud.codecLabel(MoonBridge.VIDEO_FORMAT_AV1_MAIN8));
         assertEquals("AV1 10", FrameMeterHud.codecLabel(MoonBridge.VIDEO_FORMAT_AV1_MAIN10));
+        assertEquals("VBC2", FrameMeterHud.codecLabel(com.limelight.binding.video.PerfOverlayListener.FORMAT_VBC2));
         assertEquals("—", FrameMeterHud.codecLabel(0));
     }
 }

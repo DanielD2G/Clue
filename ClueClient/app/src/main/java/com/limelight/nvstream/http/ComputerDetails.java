@@ -75,6 +75,7 @@ public class ComputerDetails {
     public PairingManager.PairState pairState;
     public int runningGameId;
     public String rawAppList;
+    public boolean offersVbc2; // CLUE: only from the latest paired serverinfo, never persisted
 
     // CLUE: Apollo server commands (from Artemis); null or empty on Sunshine/GFE
     public java.util.List<String> serverCommands;
@@ -152,6 +153,7 @@ public class ComputerDetails {
         this.pairState = details.pairState;
         this.runningGameId = details.runningGameId;
         this.rawAppList = details.rawAppList;
+        this.offersVbc2 = details.offersVbc2; // CLUE
         this.serverCommands = details.serverCommands; // CLUE
 
         // CLUE: remember LAN addresses instead of only keeping the latest one

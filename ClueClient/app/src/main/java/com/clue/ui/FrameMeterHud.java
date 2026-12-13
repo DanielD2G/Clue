@@ -26,7 +26,8 @@ public final class FrameMeterHud {
     private final FrameMeterView meter;
     private final PreferenceConfiguration prefs;
     private boolean full;
-    private int videoFormat = -1;
+    private volatile int videoFormat = -1;
+    private boolean reportedVbc2;
 
     public FrameMeterHud(Activity activity, FrameMeterView meter, PreferenceConfiguration prefs) {
         this.activity = activity;
@@ -69,6 +70,11 @@ public final class FrameMeterHud {
     public void onDecoderNumbers(float lossPct, float fps, float decodeMs, float hostLatencyMs,
                                  int videoFormat) {
         meter.setDecoderNumbers(lossPct, fps, decodeMs, hostLatencyMs);
+        if (!reportedVbc2 && videoFormat == com.limelight.binding.video.PerfOverlayListener.FORMAT_VBC2 && fps > 0) {
+            reportedVbc2 = true;
+            activity.runOnUiThread(() -> android.util.Log.i("ClueVBC2",
+                    "Frame meter: " + fps + " fps, decode " + decodeMs + " ms, host " + hostLatencyMs + " ms"));
+        }
         if (videoFormat != this.videoFormat) {
             this.videoFormat = videoFormat;
             final String codec = codecLabel(videoFormat);
@@ -116,6 +122,7 @@ public final class FrameMeterHud {
 
     /** The short codec name the meter and the quick menu show, such as "HEVC 10". */
     static String codecLabel(int videoFormat) {
+        if (videoFormat == com.limelight.binding.video.PerfOverlayListener.FORMAT_VBC2) return "VBC2";
         boolean tenBit = (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
             return "H.264";

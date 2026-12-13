@@ -116,7 +116,9 @@ public final class GamePage extends PageKit.Overlay {
 
     // The customise section stays open per item while the app runs, as in the mockup
     private static final HashMap<String, Boolean> customiseOpen = new HashMap<>();
-    private static final int[] BITRATES_KBPS = {60000, 80000, 120000, 150000};
+    private static final int[] BITRATES_KBPS = com.limelight.BuildConfig.VBC2
+            ? new int[]{60000, 80000, 120000, 150000, 300000}
+            : new int[]{60000, 80000, 120000, 150000};
 
     private final Item item;
     private final Callbacks cb;
@@ -180,7 +182,7 @@ public final class GamePage extends PageKit.Overlay {
         this.pcName = item.pcName != null ? item.pcName : "";
         this.pcState = item.pcState;
         this.fav = item.favourite;
-        this.main = MainSettings.read(activity);
+        this.main = MainSettings.read(activity, item.pcUuid);
         this.resolutions = resolutionChoices(activity);
         this.ov = GameOverrides.get(activity, item.pcUuid, item.appId);
         if (ov.hasResolution() && indexOfResolution() < 0) {
@@ -1046,13 +1048,21 @@ public final class GamePage extends PageKit.Overlay {
         int width, height, fps, bitrateKbps;
         String codec;
 
-        static MainSettings read(Context c) {
+        boolean vbc2;
+
+        static MainSettings read(Context c, String pcUuid) {
             PreferenceConfiguration p = PreferenceConfiguration.readPreferences(c);
             MainSettings m = new MainSettings();
+            m.vbc2 = com.clue.defaults.Vbc2Profile.selected(c, pcUuid);
+            if (m.vbc2) com.clue.defaults.Vbc2Profile.apply(p);
             m.width = p.width;
             m.height = p.height;
             m.fps = p.fps;
             m.bitrateKbps = p.bitrate;
+            if (m.vbc2) {
+                m.codec = c.getString(R.string.clue_vbc2_name);
+                return m;
+            }
             switch (p.videoFormat) {
                 case FORCE_AV1:
                     m.codec = "AV1";

@@ -47,6 +47,11 @@ final class LinearFrontBuffer {
         this.fps = fps;
     }
 
+    // Reuse the UI-thread snapshot, with a fresh allocation for each native session.
+    LinearFrontBuffer forStream(int sourceFps) {
+        return new LinearFrontBuffer(parent, hint, width, height, sourceFps);
+    }
+
     // Framebuffer row zero is the first scanline. Flip GL's Y and pre-rotate once.
     String position() {
         switch (hint) {

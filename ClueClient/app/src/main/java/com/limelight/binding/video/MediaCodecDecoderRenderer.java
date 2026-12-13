@@ -395,6 +395,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     // CLUE: set once the first complete frame arrived; read by Game's automatic reconnect
     private volatile boolean clueReceivedVideo;
 
+    // CLUE: use the same game surface and first-picture signal for a negotiated VBC2 stream.
+    public VideoDecoderRenderer vibeRenderer(int kbps) {
+        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(), cluePresenter, kbps,
+                () -> clueReceivedVideo = true, perfListener);
+    }
+
     public boolean hasReceivedVideo() {
         return clueReceivedVideo;
     }

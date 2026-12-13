@@ -131,7 +131,21 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         if (!success) throw new IllegalStateException(operation + ", EGL error " + EGL14.eglGetError());
     }
 
-    private void init() {
+    /** The native VBC2 decoder owns the GL thread and supplies its own shaders. */
+    static void runDirect(Surface output, FrontBufferTrace trace, LinearFrontBuffer target, Runnable draw) {
+        if (target == null) throw new IllegalStateException("Missing linear front buffer parent");
+        FrontBufferSink sink = new FrontBufferSink(output, trace, null, target);
+        try {
+            sink.initContext();
+            sink.showLayer();
+            trace.state = "active";
+            draw.run();
+        } finally {
+            sink.destroy();
+        }
+    }
+
+    private void initContext() {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         int[] result = new int[2];
         require(EGL14.eglInitialize(display, result, 0, result, 1), "initialize");
@@ -151,7 +165,12 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
                 new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
         require(!EGL14.EGL_NO_SURFACE.equals(pbuffer), "create pbuffer");
         require(EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context), "make current");
+    }
+
+    private void init() {
+        initContext();
         initProgram();
+        int[] result = new int[1];
         GLES30.glGenTextures(1, result, 0);
         int target = GLES11Ext.GL_TEXTURE_EXTERNAL_OES;
         GLES30.glBindTexture(target, result[0]);
@@ -160,6 +179,11 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         texture = new SurfaceTexture(result[0]);
         // Created on the GL looper, which also owns all updateTexImage calls.
         texture.setOnFrameAvailableListener(this, new Handler(looper));
+        showLayer();
+        input = new Surface(texture);
+    }
+
+    private void showLayer() {
         linear.bind();
         GLES30.glClearColor(0, 0, 0, 1);
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT);
@@ -171,7 +195,6 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
         require(!stopped && output.isValid(), "surface lost during setup");
         linear.show();
         trace.layerSubmissions++;
-        input = new Surface(texture);
     }
 
     private void initProgram() {

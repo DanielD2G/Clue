@@ -251,7 +251,7 @@ public class NvConnection {
             return false;
         }
 
-        context.serverCodecModeSupport = (int)h.getServerCodecModeSupport(serverInfo);
+        context.serverCodecModeSupport = (int)NvHTTP.getServerCodecModeSupport(serverInfo);
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
@@ -278,6 +278,26 @@ public class NvConnection {
             // Take what the client wanted
             context.negotiatedWidth = context.streamConfig.getWidth();
             context.negotiatedHeight = context.streamConfig.getHeight();
+        }
+
+        // CLUE: re-check the paired host before launching or resuming anything. A stale
+        // selection must never silently stream a different codec at the requested bitrate.
+        StreamConfiguration cfg = context.streamConfig;
+        if (cfg.isVbc2() && !com.clue.net.HostCapabilities.validVbc2Profile(
+                context.negotiatedWidth, context.negotiatedHeight, cfg.getRefreshRate(), cfg.getBitrate())) {
+            int minimum = com.clue.net.HostCapabilities.vbc2MinimumKbps(
+                    context.negotiatedWidth, context.negotiatedHeight, cfg.getRefreshRate());
+            context.connListener.displayMessage(minimum > 0
+                    ? appContext.getString(com.limelight.R.string.clue_vbc2_rate, (minimum + 999) / 1000)
+                    : appContext.getString(com.limelight.R.string.clue_vbc2_size));
+            return false;
+        }
+        if (cfg.isVbc2() && (!com.clue.defaults.Vbc2Profile.supported() ||
+                !com.clue.net.HostCapabilities.vibeCodec(NvHTTP.getVbc2Version(serverInfo),
+                        context.serverCodecModeSupport, context.negotiatedWidth, context.negotiatedHeight,
+                        cfg.getRefreshRate(), cfg.getBitrate(), context.negotiatedHdr))) {
+            context.connListener.displayMessage(appContext.getString(com.limelight.R.string.clue_vbc2_unavailable));
+            return false;
         }
 
         // We will perform some connection type detection if the caller asked for it
@@ -398,6 +418,12 @@ public class NvConnection {
                 String appName = context.streamConfig.getApp().getAppName();
 
                 context.connListener.stageStarting(appName);
+                if (context.streamConfig.isVbc2() &&
+                        !(videoDecoderRenderer instanceof com.limelight.binding.video.MediaCodecDecoderRenderer)) {
+                    connectionListener.displayMessage(appContext.getString(com.limelight.R.string.clue_vbc2_unavailable));
+                    connectionListener.stageFailed(appName, 0, 0);
+                    return;
+                }
 
                 try {
                     if (!startApp()) {
@@ -433,7 +459,13 @@ public class NvConnection {
                 // Moonlight-core is not thread-safe with respect to connection start and stop, so
                 // we must not invoke that functionality in parallel.
                 synchronized (MoonBridge.class) {
-                    MoonBridge.setupBridge(videoDecoderRenderer, audioRenderer, connectionListener);
+                    boolean useVbc2 = context.streamConfig.isVbc2();
+                    VideoDecoderRenderer renderer = useVbc2 ?
+                            ((com.limelight.binding.video.MediaCodecDecoderRenderer) videoDecoderRenderer).vibeRenderer(context.streamConfig.getBitrate()) :
+                            videoDecoderRenderer;
+                    if (useVbc2) LimeLog.info("Requesting VBC2 via paired RTSP");
+                    MoonBridge.setupBridge(renderer, audioRenderer, connectionListener);
+                    if (com.limelight.BuildConfig.VBC2) com.clue.video.VibeRenderer.request(useVbc2);
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
                             context.serverAppVersion, context.serverGfeVersion, context.rtspSessionUrl,
                             context.serverCodecModeSupport,
@@ -444,7 +476,7 @@ public class NvConnection {
                             context.streamConfig.getSupportedVideoFormats(),
                             context.streamConfig.getClientRefreshRateX100(),
                             context.riKey.getEncoded(), ib.array(),
-                            context.videoCapabilities,
+                            useVbc2 ? renderer.getCapabilities() : context.videoCapabilities,
                             context.streamConfig.getColorSpace(),
                             context.streamConfig.getColorRange());
                     if (ret != 0) {

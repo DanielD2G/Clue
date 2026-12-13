@@ -50,6 +50,10 @@ public final class CluePresenter {
         front = FrontBufferSink.open(output, trace, fallback, linearTarget);
     }
 
+    LinearFrontBuffer vbc2Target(int fps) {
+        return linearTarget == null ? null : linearTarget.forStream(fps);
+    }
+
     public Surface decoderSurface(Surface direct) {
         FrontBufferSink sink = front;
         return sink == null ? direct : sink.inputSurface();

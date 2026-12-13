@@ -190,7 +190,7 @@ public final class ClueSettingsPage {
         View had = a.getCurrentFocus();
         boolean focusInPage = had != null && isInside(had, page);
         sections.clear();
-        for (ClueSettingsSpec.Section s : ClueSettingsSpec.build()) {
+        for (ClueSettingsSpec.Section s : ClueSettingsSpec.build(text.offersVbc2)) {
             for (int g = s.groups.size() - 1; g >= 0; g--) {
                 List<ClueSettingsSpec.Row> list = s.groups.get(g).rows;
                 for (int i = list.size() - 1; i >= 0; i--) {
@@ -542,6 +542,7 @@ public final class ClueSettingsPage {
     // ---------- values ----------
 
     private boolean enabled(RowView rv) {
+        if (text.vbc2 && "checkbox_enable_hdr".equals(rv.row.key)) return false;
         return rv.pref == null || rv.pref.isEnabled();
     }
 
@@ -589,6 +590,7 @@ public final class ClueSettingsPage {
     }
 
     private boolean checked(RowView rv) {
+        if (text.vbc2 && "checkbox_enable_hdr".equals(rv.row.key)) return false;
         boolean v = ((TwoStatePreference) rv.pref).isChecked();
         return rv.row.inverted != v;
     }
@@ -696,7 +698,7 @@ public final class ClueSettingsPage {
 
     private void openChoice(final RowView rv) {
         final String[] labels = text.choiceLabels(rv), values = text.choiceValues(rv);
-        int cur = RowText.indexOf(values, ((ListPreference) rv.pref).getValue());
+        int cur = RowText.indexOf(values, text.choiceValue(rv));
         int longest = 0;
         List<View> items = new ArrayList<>();
         LayoutInflater inflater = LayoutInflater.from(a);
@@ -711,9 +713,15 @@ public final class ClueSettingsPage {
         // As wide as the longest choice needs, so none wraps
         int width = Math.max(240, 110 + 8 * longest);
         stepOut(rv, items, width, Math.max(0, cur), index -> {
-            if (change(rv.pref, values[index])) {
-                refreshAll(true);
+            boolean codec = ClueSettingsSpec.KEY_CODEC.equals(rv.row.key);
+            boolean selectVbc2 = codec && text.offersVbc2 && ClueSettingsSpec.VBC2.equals(values[index]);
+            // A VBC2 selection belongs to the paired PC. Leave the normal codec and profile intact.
+            if (!selectVbc2 && !change(rv.pref, values[index])) return;
+            if (codec && text.vbc2 != selectVbc2) {
+                com.clue.defaults.Vbc2Profile.select(a, text.pc, selectVbc2);
+                text.vbc2 = selectVbc2;
             }
+            refreshAll(true);
         });
     }
 

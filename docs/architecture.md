@@ -108,6 +108,16 @@ A host that sends neither (Sunshine, for example) gets every check false, and th
 | Native library: store, installed state, cover, last played | Rubylight | `GET /api/native/v1/library` over HTTPS with the paired certificate. `getNativeLibrary()` returns null on a host without it, and the launcher falls back to `/applist` and `/appasset`. |
 | Update the PC's streaming app | Rubylight | `GET /api/native/v1/capabilities` must list `update` (the host installs its own updates) with `permissions.host_control` true for this device; only then does Clue read `GET /update`, and it offers Install while that answer has a newer version and nothing under way. Any missing or failed answer shows nothing. Asked once per PC per launch, after the library shows, and again when the PCs page opens (`HostUpdate`, `HostUpdateDialogs`). ClueHost lists no `update`. |
 
+## VBC2 in paired sessions
+
+The isolated `-Pvbc2` debug build enables the [paired VBC2 test](../ClueClient/docs/vibecodec.md). Settings offers VibeCodec only for the current paired PC on the supported Legion Tab. The choice is stored per PC, overrides the profile in memory for that session and triggers a confirmation after the first successful presentation. Automatic never opts in. Before launching or resuming, `HostCapabilities.vibeCodec` gates the exact SDR profile on paired serverinfo `ClueVbc2Version=1` and the AV1 Main8 framing bit. `NvConnection` selects `VibeRenderer` and asks `clue_sdp.c` to add `a=x-clue-vbc2:1` to ANNOUNCE under the same connection lock. Ordinary builds keep the stock request. Both endpoints use Moonlight's opaque whole-picture mode and its exact final-packet length. Only the negotiated extension changes the payload from AV1 to VBC2.
+
+`VibeRenderer` passes complete records to its EGL owner thread, with space for one pending record. The native receiver checks the wire index separately from the codec's local sequence and accepts a new reference after loss only on a palette or intra picture. The game surface uses the front-buffer presenter. Control, audio, pairing and input stay on their existing paths.
+
+## Isolated VBC2 receiver
+
+The opt-in `-Pvbc2` debug build adds the shell-launched `com.clue.video.Vbc2Activity` and the ARM64 receiver in `app/src/vbc2`. It shares the EGL window setup and one-swap mode in `FrontBufferSink` with the MediaCodec experiment. A separate VibeCodec sender supplies complete records. The experiment does not modify host capabilities, input routing or GameStream session negotiation. See [the VBC2 measurement procedure](../ClueClient/docs/measurements/vbc2.md).
+
 ## Measurement knobs
 
 Measurement scripts in `ClueClient/tools/` change a few settings through `am start` extras on `PcView`: `clue_present` (presenter variant), `clue_pacing`, `clue_async_decode`, `clue_aaudio`, `clue_bitrate_kbps`, `clue_video_format`, `clue_fps`, `clue_drop_every` and `clue_photon_test`. `com.clue.measure.MeasurementKnobs` owns the extra names, the values each one accepts and the preferences they are stored in. `PcView.onCreate` calls `MeasurementKnobs.storeFromIntent` once, and `Game` and `MediaCodecDecoderRenderer` read the knobs through it. The Settings screen does not show them. `ClueClient/docs/measurements/README.md` describes the protocol.

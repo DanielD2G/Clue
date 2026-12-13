@@ -30,7 +30,7 @@ LOCAL_SRC_FILES := clue_input_trace.c \
                    moonlight-common-c/src/RlFecReport.c \
                    moonlight-common-c/src/RtspConnection.c \
                    moonlight-common-c/src/RtspParser.c \
-                   moonlight-common-c/src/SdpGenerator.c \
+                   clue_sdp.c \
                    moonlight-common-c/src/SimpleStun.c \
                    moonlight-common-c/src/VideoDepacketizer.c \
                    moonlight-common-c/src/VideoStream.c \

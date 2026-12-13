@@ -45,3 +45,4 @@ app/.externalNativeBuild/
 # CLUE: local release signing (never commit)
 keystore.properties
 *.jks
+__pycache__/

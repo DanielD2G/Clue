@@ -437,6 +437,8 @@ public class FrameMeterView extends View {
             dHost = front.hostMs() > 0 ? front.hostMs() : fallbackHostMs;
             dDec = front.decodeMs() > 0 ? front.decodeMs() : fallbackDecodeMs;
             dDisp = front.toPresentMs();
+            // For VBC2 the completion-to-fence interval already includes Vulkan decode.
+            if ("VBC2".equals(codec)) dDisp = Math.max(0, dDisp - front.decodeMs());
             dSparkCount = front.sparkCount();
             if (style == FULL) buildSpark();
         }

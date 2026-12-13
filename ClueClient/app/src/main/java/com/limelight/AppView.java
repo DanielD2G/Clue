@@ -1179,7 +1179,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onControllerSettings(com.clue.launcher.GamePage.Item item) {
                 com.clue.settings.ClueSettingsPage.startAt("controller");
-                startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
+                startActivity(com.clue.defaults.Vbc2Profile.settings(AppView.this, uuidString, computer));
             }
 
             @Override
@@ -1215,7 +1215,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void openSettings() {
         home.topBar().leave(com.clue.launcher.TopBar.SETTINGS, null, false,
-                () -> startActivityForResult(new Intent(this, com.limelight.preferences.StreamSettings.class), SETTINGS_REQUEST));
+                () -> startActivityForResult(com.clue.defaults.Vbc2Profile.settings(this, uuidString, computer), SETTINGS_REQUEST));
     }
 
     private static final int SETTINGS_REQUEST = 41;
