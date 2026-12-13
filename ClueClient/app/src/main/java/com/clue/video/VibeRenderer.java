@@ -102,6 +102,10 @@ public final class VibeRenderer extends VideoDecoderRenderer {
             } finally {
                 displays.unregisterDisplayListener(listener);
             }
+        } catch (IllegalStateException e) {
+            // Android can revoke the window after the validity check and before swap.
+            if (stopped || !surface.isValid()) Log.i(TAG, "Paired VBC2 surface closed");
+            else Log.e(TAG, "VBC2 receiver stopped", e);
         } catch (Exception | LinkageError e) {
             Log.e(TAG, "VBC2 receiver stopped", e);
         } finally {
@@ -167,6 +171,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                 }
                 drawLatest(state);
                 long readyNs = System.nanoTime();
+                if (stopped || !surface.isValid()) break;
                 post.run();
                 long postedNs = System.nanoTime();
                 cadence.posted(drawStartNs, postedNs);
