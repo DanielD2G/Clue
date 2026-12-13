@@ -282,12 +282,16 @@ struct GameReceiver {
             decoder.reset();
             return 0;
         }
-        const jlong decoded = now();
         ++local;
+        return now();
+    }
+
+    // Called on the same thread after decoding the latest available record.
+    // Never let the next Vulkan decode reuse storage until the GL fence signals.
+    void draw() {
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,pic.storage[vk.planarIndex()]);
         Ack ack{};
         pic.draw(ack);
-        return decoded;
     }
 };
 }
@@ -308,6 +312,15 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_clue_video_VibeRenderer_decode(
     } catch(const std::exception& e) {
         if(!env->ExceptionCheck()) env->ThrowNew(env->FindClass("java/lang/IllegalStateException"),e.what());
         return 0;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_clue_video_VibeRenderer_drawLatest(
+        JNIEnv* env,jclass,jlong handle) {
+    try {
+        reinterpret_cast<GameReceiver*>(handle)->draw();
+    } catch(const std::exception& e) {
+        if(!env->ExceptionCheck()) env->ThrowNew(env->FindClass("java/lang/IllegalStateException"),e.what());
     }
 }
 

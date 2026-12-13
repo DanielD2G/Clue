@@ -1,7 +1,11 @@
 package com.clue.video;
 
 import android.content.Context;
+import android.hardware.display.DisplayManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
+import android.view.Display;
 import android.util.Log;
 import android.view.Surface;
 
@@ -23,8 +27,9 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     // Serialized by NvConnection's MoonBridge lock. Lives in moonlight-core.
     public static native void request(boolean enabled);
     private static native long open(String shaders);
-    // Returns CLOCK_MONOTONIC at Vulkan completion, but only after the GL draw fence signals.
+    // Returns CLOCK_MONOTONIC at Vulkan completion, or zero for a broken reference.
     private static native long decode(long state, byte[] record, int length);
+    private static native void drawLatest(long state);
     private static native void close(long state);
 
     private final Context context;
@@ -35,6 +40,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     private byte[] pending = new byte[MAX_RECORD];
     private int length;
     private final Vbc2Meter meter;
+    private final Vbc2Cadence cadence = new Vbc2Cadence();
     private Vbc2Meter.Frame pendingInfo = new Vbc2Meter.Frame();
     private int lastFrame;
     private boolean haveFrame;
@@ -79,7 +85,23 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     for (int n; (n = in.read(buffer)) != -1;) out.write(buffer, 0, n);
                 }
             }
-            if (!stopped) FrontBufferSink.runBuffered(surface, post -> draw(dir, post));
+            DisplayManager displays = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            DisplayManager.DisplayListener listener = new DisplayManager.DisplayListener() {
+                @Override public void onDisplayAdded(int id) {}
+                @Override public void onDisplayRemoved(int id) {}
+                @Override public void onDisplayChanged(int id) {
+                    if (id != Display.DEFAULT_DISPLAY) return;
+                    Display display = displays.getDisplay(id);
+                    if (display != null) cadence.setDisplayRate(display.getRefreshRate());
+                }
+            };
+            displays.registerDisplayListener(listener, new Handler(Looper.getMainLooper()));
+            try {
+                listener.onDisplayChanged(Display.DEFAULT_DISPLAY);
+                if (!stopped) FrontBufferSink.runBuffered(surface, post -> draw(dir, post));
+            } finally {
+                displays.unregisterDisplayListener(listener);
+            }
         } catch (Exception | LinkageError e) {
             Log.e(TAG, "VBC2 receiver stopped", e);
         } finally {
@@ -95,44 +117,74 @@ public final class VibeRenderer extends VideoDecoderRenderer {
             byte[] active = new byte[MAX_RECORD];
             Vbc2Meter.Frame info = new Vbc2Meter.Frame();
             boolean first = true;
+            long inNs = 0, decodedNs = 0;
+            int decodedCount = 0, postedCount = 0;
             Log.i(TAG, "Paired VBC2: EGL back buffer, swap interval 0");
             running = true;
             ready.countDown();
             while (!stopped) {
                 int bytes;
                 synchronized (lock) {
-                    while (!stopped && length == 0) lock.wait(100);
+                    while (!stopped && length == 0) {
+                        if (decodedNs == 0) {
+                            lock.wait(100);
+                        } else {
+                            // A packet wakes us immediately. Also flush the final picture if
+                            // the host goes idle before another record arrives.
+                            long waitNs = cadence.remainingNs(System.nanoTime());
+                            if (waitNs == 0) break;
+                            lock.wait(waitNs / 1_000_000L, (int) (waitNs % 1_000_000L));
+                        }
+                    }
                     if (stopped) break;
-                    byte[] temp = active;
-                    active = pending;
-                    pending = temp;
-                    Vbc2Meter.Frame previous = info;
-                    info = pendingInfo;
-                    pendingInfo = previous;
                     bytes = length;
-                    length = 0;
+                    if (bytes != 0) {
+                        byte[] temp = active;
+                        active = pending;
+                        pending = temp;
+                        Vbc2Meter.Frame previous = info;
+                        info = pendingInfo;
+                        pendingInfo = previous;
+                        length = 0;
+                    }
                 }
-                long inNs = System.nanoTime();
-                long decodedNs = decode(state, active, bytes);
-                if (decodedNs == 0) {
-                    needRefresh = true;
-                    continue;
+                if (bytes != 0) {
+                    inNs = System.nanoTime();
+                    decodedNs = decode(state, active, bytes);
+                    if (decodedNs == 0) {
+                        needRefresh = true;
+                        continue;
+                    }
+                    decodedCount++;
                 }
                 if (stopped) break;
+                long drawStartNs = System.nanoTime();
+                if (cadence.remainingNs(drawStartNs) > 0) continue;
+                // Never discard compressed deltas to catch up with the display.
+                // A newer record can replace this image only after Vulkan decodes it.
+                synchronized (lock) {
+                    if (length != 0) continue;
+                }
+                drawLatest(state);
                 long readyNs = System.nanoTime();
                 post.run();
-                meter.presented(TraceSession.activeFrames(), info, inNs, decodedNs, readyNs, System.nanoTime());
+                long postedNs = System.nanoTime();
+                cadence.posted(drawStartNs, postedNs);
+                postedCount++;
+                meter.presented(TraceSession.activeFrames(), info, inNs, decodedNs, readyNs, postedNs);
+                decodedNs = 0;
                 if (first) {
                     received.run();
                     first = false;
                     Log.i(TAG, "First paired VBC2 frame presented");
                     // One confirmation per stream, only after a real VBC2 record reaches the display.
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    new Handler(Looper.getMainLooper()).post(() -> {
                         if (!stopped) android.widget.Toast.makeText(context, com.limelight.R.string.clue_vbc2_active,
                                 android.widget.Toast.LENGTH_SHORT).show();
                     });
                 }
             }
+            Log.i(TAG, "Paired VBC2 decoded=" + decodedCount + " posted=" + postedCount);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {

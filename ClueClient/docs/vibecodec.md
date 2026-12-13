@@ -24,7 +24,7 @@ The Windows script runs a 165-frame D3D11 capture-texture test with a forced ref
 
 ## Frame meter and display
 
-The full meter and the quick menu label the negotiated stream **VBC2**. The paired client draws to an EGL back buffer, waits for the GL fence and posts one complete frame with swap interval zero. The standalone TCP diagnostic still uses a single front buffer.
+The full meter and the quick menu label the negotiated stream **VBC2**. The paired client draws to an EGL back buffer, waits for the GL fence and posts one complete frame with swap interval zero. When Android selects a lower refresh rate, Clue decodes the reference chain at the source rate and posts the newest available picture at the display rate. The final picture is posted even if the host goes idle. The standalone TCP diagnostic still uses a single front buffer.
 
 The meter counts successful posts. In the paired VBC2 frame trace, decode output marks Vulkan completion, release marks GL completion and present marks the return from the EGL swap. These timestamps do not measure panel scanout. The first one-second sample is logged under **ClueVBC2** even when per-frame tracing is disabled.
 

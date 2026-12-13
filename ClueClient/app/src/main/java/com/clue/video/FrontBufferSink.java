@@ -168,6 +168,9 @@ public final class FrontBufferSink implements SurfaceTexture.OnFrameAvailableLis
     }
 
     private void postFrame() {
+        // Mark the frame due now. Android can supersede an older due buffer
+        // when multiple frames reach the compositor before the same refresh.
+        EGLExt.eglPresentationTimeANDROID(display, window, System.nanoTime());
         require(EGL14.eglSwapBuffers(display, window), "post complete frame");
     }
 
