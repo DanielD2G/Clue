@@ -62,26 +62,26 @@ public class TraceWriterTest {
         ft.onDecodeInput(8, 123, 12000);
         ft.onRelease(123, 18000, 0);
         SessionCounters counters = new SessionCounters();
-        FrontBufferTrace trace = new FrontBufferTrace(3, 2);
+        FrontBufferTrace trace = new FrontBufferTrace(2);
         counters.frontBuffer = trace;
         trace.state = "active";
-        trace.swaps = 1;
-        trace.record(18000, 19000, 20000, 21000);
-        trace.record(28000, 29000, 30000, 0);
-        trace.timeouts++;
-        trace.record(38000, 39000, 40000, 41000);
+        trace.layerSubmissions = 1;
+        trace.record(18000, 19000, 20000);
+        trace.record(28000, 29000, 30000);
+        trace.record(38000, 39000, 40000);
         assertTrue(TraceWriter.write(ft, new InputTrace(8), counters, dir, Collections.emptyMap()));
         List<String> rows = Files.readAllLines(new File(dir, "frontbuffer.csv").toPath());
         assertEquals(3, rows.size());
-        assertEquals("18000,19000,20000,21000", rows.get(1));
+        assertEquals("18000,19000,20000,0", rows.get(1));
         assertEquals("28000,29000,30000,0", rows.get(2));
         assertEquals("8,10,11,0,12000,0,18000,0,0,0",
                 Files.readAllLines(new File(dir, "frames.csv").toPath()).get(1));
         List<String> summary = Files.readAllLines(new File(dir, "summary.txt").toPath());
         assertTrue(summary.contains("frontBufferTraceOverflow=1"));
-        assertTrue(summary.contains("frontBufferFenceTimeouts=1"));
+        assertTrue(summary.contains("frontBufferMode=4"));
+        assertTrue(summary.contains("frontBufferLayerSubmissions=1"));
         assertTrue(summary.contains("frontBufferDraws=3"));
-        assertTrue(summary.contains("frontBufferSwaps=1"));
+        assertTrue(summary.contains("frontBufferSwaps=0"));
     }
 
     @Test

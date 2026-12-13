@@ -5,16 +5,13 @@ package com.clue.video;
  * awaiting acquisition. A stalled consumer must not build a queue in SurfaceTexture.
  */
 public final class FrontBufferFrames {
-    public static final int IMMEDIATE = 2;
-    public static final int PROBE = 3;
     private static final long STALL_NS = 100_000_000L;
     private volatile long pendingNs;
     private volatile long dropped;
 
-    public static boolean eligible(int mode, boolean debug, boolean cluePacing,
-                                   boolean fullScreen, boolean hdrOrTenBit) {
-        return debug && (mode == IMMEDIATE || mode == PROBE)
-                && cluePacing && fullScreen && !hdrOrTenBit;
+    // The single RGBA8888 overlay cannot carry HDR or follow a PiP transition.
+    static boolean supports(boolean fullScreen, boolean hdrOrTenBit) {
+        return fullScreen && !hdrOrTenBit;
     }
 
     /** The release timestamp is also the SurfaceTexture timestamp. */

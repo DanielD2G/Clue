@@ -5,18 +5,18 @@ import android.media.MediaCodec;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 
 import com.clue.trace.FrameTrace;
 import com.clue.trace.FrontBufferTrace;
 import com.clue.trace.PresenterTrace;
 import com.clue.trace.SessionCounters;
 import com.clue.trace.TraceSession;
-import com.limelight.BuildConfig;
 
 /**
- * The Clue presenter as the decoder renderer uses it. It releases each decoded frame at the vsync
- * that {@link PresentPolicy} picks from the frame's host capture time, and it feeds the phase lock
- * reports and the presenter trace from the same frames.
+ * Sends decoded frames straight to the linear front buffer. On direct-output fallback,
+ * {@link PresentPolicy} picks the vsync from the frame's host capture time.
  *
  * The renderer keeps the codec, its threads and its recovery. It calls this class at four points:
  * <ol>
@@ -34,17 +34,20 @@ public final class CluePresenter {
     private final HostTimeMap hostTimes = new HostTimeMap();
     private ClueVsyncSource vsync;
     private volatile FrontBufferSink front;
+    private LinearFrontBuffer linearTarget;
 
-    /** Debug only. The caller changes the output route while the codec is stopped. */
-    public void openFrontBuffer(Surface output, int mode, boolean clueMode, boolean fullScreen,
+    public void setFrontBufferParent(SurfaceView view, SurfaceHolder holder, int fps) {
+        linearTarget = view != null && view.getHolder() == holder ? LinearFrontBuffer.snapshot(view, fps) : null;
+    }
+
+    /** Called at every stream setup while the codec is stopped, even when tracing is disabled. */
+    public void openFrontBuffer(Surface output, boolean fullScreen,
                                 boolean hdrOrTenBit, Runnable fallback) {
-        if (mode == 0) return;
+        if (linearTarget == null || !FrontBufferFrames.supports(fullScreen, hdrOrTenBit)) return;
         SessionCounters counters = TraceSession.activeCounters();
-        boolean eligible = FrontBufferFrames.eligible(mode, BuildConfig.DEBUG, clueMode, fullScreen, hdrOrTenBit);
-        FrontBufferTrace trace = new FrontBufferTrace(mode, counters == null || !eligible ? 0 : 1 << 17);
+        FrontBufferTrace trace = new FrontBufferTrace(counters == null ? 0 : 1 << 17);
         if (counters != null) counters.frontBuffer = trace;
-        if (eligible) front = FrontBufferSink.open(output, trace, fallback);
-        else trace.state = "ineligible";
+        front = FrontBufferSink.open(output, trace, fallback, linearTarget);
     }
 
     public Surface decoderSurface(Surface direct) {

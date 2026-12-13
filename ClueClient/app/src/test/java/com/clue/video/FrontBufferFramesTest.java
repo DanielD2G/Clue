@@ -1,20 +1,17 @@
 package com.clue.video;
 
-import static com.clue.video.FrontBufferFrames.eligible;
+import static com.clue.video.FrontBufferFrames.supports;
 import static org.junit.Assert.*;
 
 import org.junit.Test;
 
 public class FrontBufferFramesTest {
     @Test
-    public void debugOnlyAndOnlyExplicitSdrFullscreenClueModes() {
-        for (int mode = -1; mode <= 4; mode++) {
-            assertEquals(mode == 2 || mode == 3, eligible(mode, true, true, true, false));
-            assertFalse(eligible(mode, false, true, true, false));
-            assertFalse(eligible(mode, true, false, true, false));
-            assertFalse(eligible(mode, true, true, false, false));
-            assertFalse(eligible(mode, true, true, true, true));
-        }
+    public void fullScreenSdrUsesFrontBufferOnEveryStream() {
+        assertTrue(supports(true, false));
+        assertFalse(supports(false, false));
+        assertFalse(supports(true, true));
+        assertTrue(supports(true, false));
     }
 
     @Test
