@@ -23,7 +23,8 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     // Serialized by NvConnection's MoonBridge lock. Lives in moonlight-core.
     public static native void request(boolean enabled);
     private static native long open(String shaders);
-    private static native boolean decode(long state, byte[] record, int length);
+    // Returns CLOCK_MONOTONIC at Vulkan completion, but only after the GL draw fence signals.
+    private static native long decode(long state, byte[] record, int length);
     private static native void close(long state);
 
     private final Context context;
@@ -33,12 +34,19 @@ public final class VibeRenderer extends VideoDecoderRenderer {
     private final Object lock = new Object();
     private byte[] pending = new byte[MAX_RECORD];
     private int length;
+    private final Vbc2Meter meter;
+    private Vbc2Meter.Frame pendingInfo = new Vbc2Meter.Frame();
+    private int lastFrame;
+    private boolean haveFrame;
+    private long lost;
     private volatile boolean running;
     private volatile boolean stopped;
     private volatile boolean needRefresh;
     private Thread thread;
 
-    public VibeRenderer(Context context, Surface surface, Runnable received) {
+    public VibeRenderer(Context context, Surface surface, Runnable received,
+                        com.limelight.binding.video.PerfOverlayListener listener) {
+        meter = new Vbc2Meter(listener);
         this.context = context;
         this.surface = surface;
         this.received = received;
@@ -86,6 +94,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
         if (state == 0) throw new IllegalStateException("Vulkan initialization failed");
         try {
             byte[] active = new byte[MAX_RECORD];
+            Vbc2Meter.Frame info = new Vbc2Meter.Frame();
             boolean first = true;
             running = true;
             ready.countDown();
@@ -97,12 +106,20 @@ public final class VibeRenderer extends VideoDecoderRenderer {
                     byte[] temp = active;
                     active = pending;
                     pending = temp;
+                    Vbc2Meter.Frame previous = info;
+                    info = pendingInfo;
+                    pendingInfo = previous;
                     bytes = length;
                     length = 0;
                 }
-                if (!decode(state, active, bytes)) {
+                long inNs = System.nanoTime();
+                long decodedNs = decode(state, active, bytes);
+                if (decodedNs == 0) {
                     needRefresh = true;
-                } else if (first) {
+                    continue;
+                }
+                meter.presented(com.clue.trace.TraceSession.activeFrames(), info, inNs, decodedNs, System.nanoTime());
+                if (first) {
                     received.run();
                     first = false;
                     Log.i(TAG, "First paired VBC2 frame presented");
@@ -126,11 +143,17 @@ public final class VibeRenderer extends VideoDecoderRenderer {
             return MoonBridge.DR_NEED_IDR;
         }
         synchronized (lock) {
+            // Frame numbers are unsigned on the wire. Subtraction also handles 32-bit wrap.
+            int advance = frame - lastFrame;
+            if (haveFrame && advance > 1) lost += advance - 1;
+            if (!haveFrame || advance > 0) lastFrame = frame;
+            haveFrame = true;
             if (length != 0) return MoonBridge.DR_NEED_IDR;
             if (needRefresh) {
                 needRefresh = false;
                 if (data[8] != 4 && data[8] != 5) return MoonBridge.DR_NEED_IDR;
             }
+            pendingInfo.set(frame, receive, enqueue, capture, latency, lost);
             System.arraycopy(data, 0, pending, 0, bytes);
             length = bytes;
             lock.notifyAll();

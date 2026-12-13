@@ -395,7 +395,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     // CLUE: use the same game surface and first-picture signal for a negotiated VBC2 stream.
     public VideoDecoderRenderer vibeRenderer() {
-        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(), () -> clueReceivedVideo = true);
+        return new com.clue.video.VibeRenderer(context, renderTarget.getSurface(),
+                () -> clueReceivedVideo = true, perfListener);
     }
 
     public boolean hasReceivedVideo() {

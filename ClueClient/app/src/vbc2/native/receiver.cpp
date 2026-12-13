@@ -121,16 +121,29 @@ precision highp float;
 precision highp int;
 layout(std430,binding=0) readonly buffer I420 {uint data[];};
 layout(location=0) out vec4 rgb;
+vec2 chroma(ivec2 p){
+    int offset=760*1904+380*p.y+(p.x>>2);
+    int shift=(p.x&3)*8;
+    return vec2((data[offset]>>shift)&255u,(data[offset+380*952]>>shift)&255u);
+}
+vec2 reconstruct(ivec2 p){
+    // The encoder averages 2x2 RGB samples. Their center is a quarter chroma
+    // sample away on each axis. Interpolate here, never in the prediction buffer.
+    ivec2 a=p>>1;
+    ivec2 b=clamp(a+(p&1)*2-1,ivec2(0),ivec2(1519,951));
+    vec2 center=chroma(a);
+    vec2 x=chroma(ivec2(b.x,a.y)),y=chroma(ivec2(a.x,b.y)),xy=chroma(b);
+    vec2 filtered=(9.0*center+3.0*(x+y)+xy)*(1.0/16.0);
+    // Avoid spreading high-contrast UI colors across sharp edges.
+    vec2 delta=max(max(abs(x-center),abs(y-center)),abs(xy-center));
+    return mix(filtered,center,smoothstep(12.0,32.0,max(delta.x,delta.y)));
+}
 void main(){
     ivec2 p=ivec2(gl_FragCoord.xy);
     p.y=1903-p.y;
     uint y=data[760*p.y+(p.x>>2)]>>((p.x&3)*8);
-    int offset=760*1904+380*(p.y>>1)+(p.x>>3);
-    int shift=(p.x&6)*4;
-    uint u=(data[offset]>>shift)&255u;
-    uint v=(data[offset+380*952]>>shift)&255u;
     float l=(float(y&255u)-16.0)/219.0;
-    vec2 c=(vec2(u,v)-128.0)/224.0;
+    vec2 c=(reconstruct(p)-128.0)/224.0;
     rgb=vec4(l+1.5748*c.y,l-0.187324*c.x-0.468124*c.y,l+1.8556*c.x,1.0);
 })");
         glAttachShader(program,vs);glAttachShader(program,fs);
@@ -247,14 +260,14 @@ struct GameReceiver {
         vk.openFront(dir,pic.ahb[0],pic.ahb[1]);
     }
 
-    bool submit(JNIEnv* env,jbyteArray data,jint size) {
+    jlong submit(JNIEnv* env,jbyteArray data,jint size) {
         Header h{};
         if(size < int(sizeof h) || size > int(sizeof h + intraCapacity) ||
-           size > env->GetArrayLength(data)) return false;
+           size > env->GetArrayLength(data)) return 0;
         env->GetByteArrayRegion(data,0,sizeof h,reinterpret_cast<jbyte*>(&h));
-        if(h.version!=magic || h.bytes!=size-sizeof h || h.kind<Motion || h.kind>Intra) return false;
+        if(h.version!=magic || h.bytes!=size-sizeof h || h.kind<Motion || h.kind>Intra) return 0;
         if(!decoder || h.index!=expected) {
-            if(h.kind==Motion) return false;
+            if(h.kind==Motion) return 0;
             decoder.emplace(vk);
             local=0;
         }
@@ -267,13 +280,14 @@ struct GameReceiver {
             decoder->receive({h,Data(payload.data(),h.bytes)});
         } catch(const std::exception&) {
             decoder.reset();
-            return false;
+            return 0;
         }
+        const jlong decoded = now();
         ++local;
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,pic.storage[vk.planarIndex()]);
         Ack ack{};
         pic.draw(ack);
-        return true;
+        return decoded;
     }
 };
 }
@@ -287,13 +301,13 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_clue_video_VibeRenderer_open(
     return 0;
 }
 
-extern "C" JNIEXPORT jboolean JNICALL Java_com_clue_video_VibeRenderer_decode(
+extern "C" JNIEXPORT jlong JNICALL Java_com_clue_video_VibeRenderer_decode(
         JNIEnv* env,jclass,jlong handle,jbyteArray data,jint length) {
     try {
         return reinterpret_cast<GameReceiver*>(handle)->submit(env,data,length);
     } catch(const std::exception& e) {
         if(!env->ExceptionCheck()) env->ThrowNew(env->FindClass("java/lang/IllegalStateException"),e.what());
-        return JNI_FALSE;
+        return 0;
     }
 }
 
