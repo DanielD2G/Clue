@@ -49,6 +49,9 @@ public final class Vbc2Profile {
         p.height = HostCapabilities.VBC2_HEIGHT;
         p.fps = HostCapabilities.VBC2_FPS;
         p.bitrate = HostCapabilities.VBC2_KBPS;
+        // On the native panel use SurfaceHolder.setFixedSize. StreamView's aspect-ratio
+        // calculation otherwise truncates 3040 / (3040.0 / 1904) to a 1903-row EGL window.
+        p.stretchVideo = true;
         p.enableHdr = false;
         p.automaticFec = false;
         p.framePacing = PreferenceConfiguration.FRAME_PACING_CLUE;

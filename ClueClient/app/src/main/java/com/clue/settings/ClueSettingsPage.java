@@ -547,6 +547,7 @@ public final class ClueSettingsPage {
                 case ClueSettingsSpec.KEY_RESOLUTION:
                 case ClueSettingsSpec.KEY_FPS:
                 case ClueSettingsSpec.KEY_BITRATE:
+                case "checkbox_stretch_video":
                 case "checkbox_enable_hdr":
                     return false;
             }
@@ -599,6 +600,7 @@ public final class ClueSettingsPage {
     }
 
     private boolean checked(RowView rv) {
+        if (text.vbc2 && "checkbox_stretch_video".equals(rv.row.key)) return true;
         if (text.vbc2 && "checkbox_enable_hdr".equals(rv.row.key)) return false;
         boolean v = ((TwoStatePreference) rv.pref).isChecked();
         return rv.row.inverted != v;

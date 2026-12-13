@@ -35,6 +35,7 @@ public class Vbc2SelectorTest {
         p.automaticFec = true;
         Vbc2Profile.apply(p);
         assertTrue(HostCapabilities.vibeCodec(1, 0x10000, p.width, p.height, p.fps, p.bitrate, p.enableHdr));
+        assertTrue(p.stretchVideo); // fixed-size SurfaceHolder for the native renderer
         assertFalse(p.automaticFec);
         assertEquals(PreferenceConfiguration.FRAME_PACING_CLUE, p.framePacing);
     }
