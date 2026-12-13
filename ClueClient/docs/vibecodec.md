@@ -1,12 +1,12 @@
 # VibeCodec on the Legion Tab
 
-Use [VibeCodec at 86613f1](https://github.com/DanielD2G/VibeCodec/tree/86613f15947c156e0eb4b7b8b77e8dd089d0e498) and the `codex/vibecodec-support` branches of Clue and the host. The Windows adapter is built in the ClueHost checkout and works with either host. Keep Clue, ClueHost, ClueLight and VibeCodec in sibling directories.
+Use [VibeCodec at a51f336](https://github.com/DanielD2G/VibeCodec/tree/a51f3365c08cbcfc114ef44773e77a017fdbf722) and the `codex/vibecodec-support` branches of Clue and the host. The Windows adapter is built in the ClueHost checkout and works with either host. Keep Clue, ClueHost, ClueLight and VibeCodec in sibling directories.
 
 Run these commands in PowerShell from the directory containing the checkouts. Use the regular build prerequisites for the host and Clue, plus MSYS2 UCRT64 at `C:\msys64`, GCC with C++20 support, Ninja, CMake, Python 3.10+ and a Vulkan-capable RTX.
 
 ```powershell
 git clone https://github.com/DanielD2G/VibeCodec.git
-git -C VibeCodec checkout --detach 86613f15947c156e0eb4b7b8b77e8dd089d0e498
+git -C VibeCodec checkout --detach a51f3365c08cbcfc114ef44773e77a017fdbf722
 .\ClueHost\tools\clue\vibecodec\build.ps1 -Codec .\VibeCodec
 .\Clue\ClueClient\tools\build-vbc2.ps1 -Codec .\VibeCodec
 adb install -r .\Clue\ClueClient\app\build\outputs\apk\debug\app-debug.apk
@@ -34,6 +34,6 @@ The meter counts successful posts. In the paired VBC2 frame trace, decode output
 
 ## Wire contract and limits
 
-A paired host with the matching adapter advertises `ClueVbc2Version=2` alongside AV1 Main8. The opt-in debug client requests `a=x-clue-vbc2:2` in RTSP ANNOUNCE. Both sides reject mismatched profiles and previous versions. The existing AV1 packetizer transports opaque VBF2 records with the negotiated FEC and encryption. An independent picture resets the reference after loss. A stock AV1 request still receives AV1.
+A paired host with the matching adapter advertises `ClueVbc2Version=3` alongside AV1 Main8. The opt-in debug client requests `a=x-clue-vbc2:3` in RTSP ANNOUNCE. Both sides reject mismatched profiles and previous versions. The existing AV1 packetizer transports opaque VBF3 records with the negotiated FEC and encryption. An independent picture resets the reference after loss. A stock AV1 request still receives AV1.
 
-The [streaming specification](https://github.com/DanielD2G/VibeCodec/blob/86613f15947c156e0eb4b7b8b77e8dd089d0e498/STREAM.md) documents the rate model and offline checks. Actual network overhead, retransmissions and real-time performance need verification. Use native 8-bit BGRA/RGBA capture. A separately composited hardware pointer may be absent. Standalone TCP measurements cover a different path.
+The [streaming specification](https://github.com/DanielD2G/VibeCodec/blob/a51f3365c08cbcfc114ef44773e77a017fdbf722/STREAM.md) documents the rate model and offline checks. Actual network overhead, retransmissions and real-time performance need verification. Use native 8-bit BGRA/RGBA capture. A separately composited hardware pointer may be absent. Standalone TCP measurements cover a different path.

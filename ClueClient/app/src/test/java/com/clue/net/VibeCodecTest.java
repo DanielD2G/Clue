@@ -5,12 +5,13 @@ import org.junit.Test;
 
 public class VibeCodecTest {
     @Test public void requiresMatchingVersionTransportAndSdrBudget() {
-        assertTrue(HostCapabilities.vibeCodec(2, 0x10101, 3040, 1904, 165, 300000, false));
-        assertTrue(HostCapabilities.vibeCodec(2, 0x10101, 1920, 1080, 60, 50000, false));
+        assertTrue(HostCapabilities.vibeCodec(3, 0x10101, 3040, 1904, 165, 300000, false));
+        assertTrue(HostCapabilities.vibeCodec(3, 0x10101, 1920, 1080, 60, 50000, false));
+        assertFalse(HostCapabilities.vibeCodec(2, 0x10101, 3040, 1904, 165, 300000, false));
         assertFalse(HostCapabilities.vibeCodec(1, 0x10101, 3040, 1904, 165, 300000, false));
-        assertFalse(HostCapabilities.vibeCodec(2, 0x101, 3040, 1904, 165, 300000, false));
-        assertFalse(HostCapabilities.vibeCodec(2, 0x10101, 3040, 1904, 165, 300000, true));
-        assertTrue(HostCapabilities.vibeCodec(2, 0x10101, 2560, 1600, 120, 80000, false));
+        assertFalse(HostCapabilities.vibeCodec(3, 0x101, 3040, 1904, 165, 300000, false));
+        assertFalse(HostCapabilities.vibeCodec(3, 0x10101, 3040, 1904, 165, 300000, true));
+        assertTrue(HostCapabilities.vibeCodec(3, 0x10101, 2560, 1600, 120, 80000, false));
     }
 
     @Test public void rejectsInvalidProfilesInsteadOfReplacingPreferences() {

@@ -38,7 +38,7 @@ public class Vbc2SelectorTest {
         p.enableHdr = true;
         p.automaticFec = true;
         Vbc2Profile.apply(p);
-        assertTrue(HostCapabilities.vibeCodec(2, 0x10000, p.width, p.height, p.fps, p.bitrate, p.enableHdr));
+        assertTrue(HostCapabilities.vibeCodec(3, 0x10000, p.width, p.height, p.fps, p.bitrate, p.enableHdr));
         assertEquals(1920, p.width);
         assertEquals(1080, p.height);
         assertEquals(120, p.fps);

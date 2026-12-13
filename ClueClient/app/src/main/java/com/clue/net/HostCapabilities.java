@@ -66,7 +66,7 @@ public final class HostCapabilities {
     }
 
     public static boolean offersVbc2(int version, int serverCodecs) {
-        return version == 2 && (serverCodecs & 0x10000) != 0;
+        return version == 3 && (serverCodecs & 0x10000) != 0;
     }
 
     /** Mirrors VibeCodec Profile::make, including padding, parity and burst reserve. */

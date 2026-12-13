@@ -131,7 +131,7 @@ public final class VibeRenderer extends VideoDecoderRenderer {
             boolean first = true;
             long inNs = 0, decodedNs = 0;
             int decodedCount = 0, postedCount = 0;
-            Log.i(TAG, "Paired VBC2 v2 " + width + "x" + height + " " + fps + " FPS " + kbps +
+            Log.i(TAG, "Paired VBC2 v3 " + width + "x" + height + " " + fps + " FPS " + kbps +
                     " kbps, EGL back buffer, swap interval 0");
             running = true;
             ready.countDown();

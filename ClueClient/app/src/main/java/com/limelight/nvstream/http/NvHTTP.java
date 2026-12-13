@@ -418,12 +418,8 @@ public class NvHTTP {
         details.remoteAddress = makeTuple(getXmlString(serverInfo, "ExternalIP", false), details.externalPort);
 
         details.pairState = getPairState(serverInfo);
-        // CLUE: only advertise the explicit codec choice on a paired PC that offers its transport.
-        if (com.limelight.BuildConfig.VBC2 && details.pairState == PairingManager.PairState.PAIRED) {
-            int version = getVbc2Version(serverInfo);
-            details.offersVbc2 = version == 1 && com.clue.net.HostCapabilities.offersVbc2(
-                    version, (int) getServerCodecModeSupport(serverInfo));
-        }
+        // CLUE: use the same version gate for polling and launching.
+        details.offersVbc2 = pollVbc2Offer(details.pairState, serverInfo);
         details.runningGameId = getCurrentGame(serverInfo);
         // CLUE: upstream flagged GFE hosts here (state containing MJOLNIR); the flag is removed
 
@@ -553,7 +549,7 @@ public class NvHTTP {
     // Bit 9: HEVC Main10
     // Bit 10: HEVC Main10 4:4:4
     // Bit 11: ???
-    public long getServerCodecModeSupport(String serverInfo) throws XmlPullParserException, IOException {
+    public static long getServerCodecModeSupport(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         String str = getXmlString(serverInfo, "ServerCodecModeSupport", false);
         if (str != null) {
@@ -569,7 +565,19 @@ public class NvHTTP {
     }
 
     // CLUE: only the paired host can advertise the VBC2 transport extension.
-    public int getVbc2Version(String serverInfo) throws XmlPullParserException, IOException {
+    static boolean pollVbc2Offer(PairState pair, String info) throws XmlPullParserException, IOException {
+        if (!BuildConfig.VBC2 || pair != PairState.PAIRED) return false;
+        int version = getVbc2Version(info);
+        if (version == 0) return false;
+        try {
+            return com.clue.net.HostCapabilities.offersVbc2(version, (int) getServerCodecModeSupport(info));
+        } catch (NumberFormatException ignored) {
+            // An invalid optional offer must not take the entire PC offline.
+            return false;
+        }
+    }
+
+    public static int getVbc2Version(String serverInfo) throws XmlPullParserException, IOException {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "ClueVbc2Version", false));
     }
 

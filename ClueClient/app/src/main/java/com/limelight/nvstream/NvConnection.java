@@ -251,7 +251,7 @@ public class NvConnection {
             return false;
         }
 
-        context.serverCodecModeSupport = (int)h.getServerCodecModeSupport(serverInfo);
+        context.serverCodecModeSupport = (int)NvHTTP.getServerCodecModeSupport(serverInfo);
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
@@ -293,7 +293,7 @@ public class NvConnection {
             return false;
         }
         if (cfg.isVbc2() && (!com.clue.defaults.Vbc2Profile.supported() ||
-                !com.clue.net.HostCapabilities.vibeCodec(h.getVbc2Version(serverInfo),
+                !com.clue.net.HostCapabilities.vibeCodec(NvHTTP.getVbc2Version(serverInfo),
                         context.serverCodecModeSupport, context.negotiatedWidth, context.negotiatedHeight,
                         cfg.getRefreshRate(), cfg.getBitrate(), context.negotiatedHdr))) {
             context.connListener.displayMessage(appContext.getString(com.limelight.R.string.clue_vbc2_unavailable));
