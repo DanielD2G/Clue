@@ -256,6 +256,16 @@ strong { font-weight: 650; }
 }
 @keyframes wire-v { to { background-position: 0 28px; } }
 
+/* Front-buffer support and trade-offs */
+.front-buffer {
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 60px);
+  margin-top: 36px; scroll-margin-top: 88px;
+}
+.front-buffer h3 { font-size: 1.2rem; }
+.front-buffer p { color: var(--dim); margin-top: 12px; }
+.front-buffer strong { color: var(--text); }
+@media (max-width: 720px) { .front-buffer { grid-template-columns: 1fr; } }
+
 /* Feature cards */
 .side { margin-top: 44px; }
 .side__title { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; margin: 40px 0 18px; }

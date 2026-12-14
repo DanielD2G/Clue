@@ -48,5 +48,5 @@
   <circle cx="50" cy="640" r="15" fill="#DDEEFF"/><text x="50" y="646" class="n" fill="#0A6CC2">5</text>
   <text x="78" y="648" class="i">Decodes in hardware</text>
   <circle cx="50" cy="684" r="15" fill="#DDEEFF"/><text x="50" y="690" class="n" fill="#0A6CC2">6</text>
-  <text x="78" y="692" class="i">Presents on the vsync</text>
+  <text x="78" y="692" class="i">Displays the video</text>
 </svg>

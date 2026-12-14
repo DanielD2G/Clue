@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clue: low-latency game streaming from your PC to an Android tablet</title>
-  <meta name="description" content="Clue streams games and your desktop from a Windows PC running Rubylight or ClueHost to an Android tablet, tuned and measured for the smoothest picture and the fastest response. Free and open source under GPL-3.0.">
+  <meta name="description" content="Stream PC games to Android with Clue, a free, open-source Moonlight fork. On supported tablets, front-buffer rendering bypasses SurfaceFlinger's per-frame video queue.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0A0B0D">
   <link rel="canonical" href="https://danield2g.github.io/Clue/">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Clue">
   <meta property="og:title" content="Clue: low-latency game streaming to your tablet">
-  <meta property="og:description" content="Clue on the tablet, Rubylight or ClueHost on your Windows PC. Clue is open source, and every change is measured for the smoothest picture and the fastest response.">
+  <meta property="og:description" content="Stream from Rubylight or ClueHost on Windows. On supported Android tablets, Clue draws into a shared front buffer to skip the usual video queue.">
   <meta property="og:url" content="https://danield2g.github.io/Clue/">
   <meta property="og:image" content="https://danield2g.github.io/Clue/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -57,7 +57,7 @@
           <img class="hero__logo" src="assets/logo.svg" width="120" height="120" alt="">
           <h1 id="hero-title">Clue</h1>
           <p class="hero__lead">Low-latency game streaming from your PC to an Android tablet.</p>
-          <p class="hero__sub">Clue on the tablet, <strong>Rubylight</strong> or <strong>ClueHost</strong> on your Windows PC. Clue is open source, and every change is measured for the smoothest picture and the fastest response a tablet can give.</p>
+          <p class="hero__sub">Stream from <strong>Rubylight</strong> or <strong>ClueHost</strong> on your Windows PC. On supported tablets, Clue skips Android's per-frame video queue by drawing directly into a <a href="#front-buffer">shared front buffer</a>.</p>
 
           <div class="downloads" aria-label="Downloads">
             <div class="dl" data-release="DanielD2G/Clue" data-asset="apk">
@@ -89,7 +89,7 @@
       <div class="wrap">
         <ul class="stats" aria-label="Measured highlights">
           <li><strong>0.34&nbsp;ms</strong><span>controller event to packet on the air, p50</span></li>
-          <li><strong>99.8%</strong><span>of frames one vsync apart at 165&nbsp;Hz</span></li>
+          <li><strong>1 buffer</strong><span>zero video buffer swaps in 139.5&nbsp;s on the Legion Tab</span></li>
           <li><strong>≈&nbsp;2.5&nbsp;ms</strong><span>on the host, DWM present to last packet</span></li>
           <li><strong>165&nbsp;fps</strong><span>up to the panel's top refresh rate</span></li>
         </ul>
@@ -101,8 +101,8 @@
     <section class="section" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <p class="eyebrow">How it works</p>
-        <h2 id="how-title">From your PC to the tablet's next refresh</h2>
-        <p class="section__lead">The host captures a virtual screen (or your monitor), encodes it on the GPU and streams video and audio over your local network. Clue decodes in hardware and hands every frame to Android at the moment it can make the next refresh. Your input travels the other way on its own channel.</p>
+        <h2 id="how-title">From your PC to the tablet screen</h2>
+        <p class="section__lead">The host captures a virtual screen or your monitor, encodes it on the GPU and streams video and audio over your local network. Clue decodes the video in hardware. Your input travels back to the PC on its own channel.</p>
 
         <ol class="flow">
           <li class="flow__card">
@@ -144,11 +144,24 @@
             <ul class="steps">
               <li>Reassembles each frame</li>
               <li>Decodes in hardware with the decoder's low-latency settings, Qualcomm vendor keys included</li>
-              <li>Presents on the next vsync</li>
+              <li>Draws into a shared front buffer when supported</li>
               <li>Sends input the moment it happens</li>
             </ul>
           </li>
         </ol>
+
+        <div id="front-buffer" class="front-buffer">
+          <div>
+            <h3>How Clue skips the video queue</h3>
+            <p>SurfaceFlinger, Android's compositor, normally picks up a new video buffer for every frame. Clue attaches one buffer to the video layer at startup. The GPU updates it in place, so decoded frames can reach the display without waiting in SurfaceFlinger's queue.</p>
+            <p>The display can catch an update in progress, which may cause tearing. Clue can also skip a frame if the GPU is busy. <a href="#latency">See the Legion Tab results</a>.</p>
+          </div>
+          <div>
+            <h3>When Clue uses it</h3>
+            <p>On compatible devices running <strong>Android 13 or later</strong>, Clue automatically enables front-buffer rendering for <strong>full-screen 8-bit SDR streams</strong>. It works with any pacing preset.</p>
+            <p>For HDR, 10-bit video, split screen, picture-in-picture or incompatible hardware, Clue uses standard video output with your selected pacing mode.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -162,14 +175,14 @@
         <div class="side">
           <h3 class="side__title"><span class="tag tag--clue">Clue</span> On the tablet</h3>
           <ul class="cards">
-            <li class="card"><img src="assets/icons/presenter.svg" width="44" height="44" alt=""><h4>Frames land on the next vsync</h4><p>Clue's own presenter releases each frame as soon as it is decoded, timed against the panel's vsync: about 4&nbsp;ms less from decoder to screen than Moonlight's Balanced pacer.</p></li>
-            <li class="card"><img src="assets/icons/cadence.svg" width="44" height="44" alt=""><h4>Clean cadence</h4><p>A frame that is ready keeps its vsync, with a measured safety margin. On the Legion Tab at 165&nbsp;Hz, 99.8% of frames land one vsync apart.</p></li>
+            <li class="card"><img src="assets/icons/presenter.svg" width="44" height="44" alt=""><h4>Front-buffer rendering</h4><p>On <a href="#front-buffer">supported devices</a>, Clue bypasses SurfaceFlinger's per-frame video queue. The GPU updates a single buffer in place.</p></li>
+            <li class="card"><img src="assets/icons/cadence.svg" width="44" height="44" alt=""><h4>Frame pacing</h4><p>With standard video output, Clue's vsync presenter delivered 99.8% of frames one refresh apart on the Legion Tab at 165&nbsp;Hz.</p></li>
             <li class="card"><img src="assets/icons/input.svg" width="44" height="44" alt=""><h4>Input goes first</h4><p>Controller, touch, mouse and keyboard leave the moment they happen: 0.34&nbsp;ms from controller event to packet on the air (p50).</p></li>
             <li class="card"><img src="assets/icons/speed.svg" width="44" height="44" alt=""><h4>Up to 165&nbsp;fps and 300&nbsp;Mbps</h4><p>Frame rate and resolution default to your panel's top refresh rate and native size. HEVC by default, hardware AV1 where the tablet has it.</p></li>
             <li class="card"><img src="assets/icons/launcher.svg" width="44" height="44" alt=""><h4>Console-style Library</h4><p>Big tiles, full controller navigation and the host's launch modes one press away. Wake or sleep the PC from the top bar.</p></li>
             <li class="card"><img src="assets/icons/menu.svg" width="44" height="44" alt=""><h4>Quick Menu over the stream</h4><p>Soft keyboard, special keys, on-screen controls, mouse mode and clipboard sync. Open it with Back, a five-finger tap, or Start tap-then-hold.</p></li>
             <li class="card"><img src="assets/icons/audio.svg" width="44" height="44" alt=""><h4>Low-latency audio</h4><p>Native AAudio output fed from a lock-free ring with gradual drift control, in place of Android's blocking AudioTrack.</p></li>
-            <li class="card"><img src="assets/icons/trace.svg" width="44" height="44" alt=""><h4>Measured, not guessed</h4><p>A live frame meter with p50/p99 latency per stage, and per-frame traces from network to screen that you can export.</p></li>
+            <li class="card"><img src="assets/icons/trace.svg" width="44" height="44" alt=""><h4>Frame timing</h4><p>Check network and decoder timing in the live frame meter. Export traces to inspect front-buffer draws and skipped frames.</p></li>
           </ul>
         </div>
 
@@ -178,7 +191,7 @@
           <ul class="cards cards--3">
             <li class="card"><img src="assets/icons/host-app.svg" width="44" height="44" alt=""><h4>Native desktop app</h4><p>A Rust app for pairing, apps, settings, logs and maintenance, with a tray icon. It talks to the host over a local pipe, not a browser.</p></li>
             <li class="card"><img src="assets/icons/speed.svg" width="44" height="44" alt=""><h4>≈&nbsp;2.5&nbsp;ms on the host</h4><p>From the DWM present to the last packet sent at 165&nbsp;fps. Most of it is NVENC itself.</p></li>
-            <li class="card"><img src="assets/icons/host-timing.svg" width="44" height="44" alt=""><h4>Capture timing</h4><p>Each frame carries its DWM present time and Clue syncs clocks with the host, so capture to on-screen latency is measured on one clock.</p></li>
+            <li class="card"><img src="assets/icons/host-timing.svg" width="44" height="44" alt=""><h4>Capture timing</h4><p>Each frame carries its DWM present time. Clue synchronizes its clock with the host so you can follow a frame from capture through decoding.</p></li>
             <li class="card"><img src="assets/icons/host-hdr.svg" width="44" height="44" alt=""><h4>HDR10 end to end</h4><p>HEVC Main10 with PQ metadata to an HDR tablet, with no measurable latency cost over SDR.</p></li>
             <li class="card"><img src="assets/icons/host-burst.svg" width="44" height="44" alt=""><h4>No burst stalls</h4><p>A minimum QP is on by default: the first frame after a still scene drops from 2.5&nbsp;MB to 710&nbsp;kB, and the tablet stops hitching.</p></li>
             <li class="card"><img src="assets/icons/host-health.svg" width="44" height="44" alt=""><h4>Virtual display health</h4><p>Detects when the virtual display driver falls back to software rendering and tells the client to restart the PC, instead of streaming at 50&nbsp;fps.</p></li>
@@ -192,11 +205,27 @@
       <div class="wrap">
         <p class="eyebrow">Measured latency</p>
         <h2 id="latency-title">Every number comes with its conditions</h2>
-        <p class="section__lead">From Clue's own instrumentation, ClueHost's logs and Android's SurfaceFlinger frame timeline. Runs use synthetic full-screen content, and cadence runs last at least 120&nbsp;s so the clock beat between host and panel averages out. Each tablet row gives the date of its run, and each host row links to its note in the ClueHost repo.</p>
+        <p class="section__lead">Clue's traces, ClueHost's logs and Android's SurfaceFlinger timeline cover different stages of each frame. With a shared front buffer, Android provides no per-frame presentation timestamp, so the in-app latency total omits the final display time.</p>
 
         <div class="tables">
           <div class="tablecard">
-            <h3><span class="tag tag--clue">Clue</span> On the tablet</h3>
+            <h3><span class="tag tag--clue">Clue</span> Front-buffer rendering</h3>
+            <p class="tablecard__cond">Lenovo Legion Tab at 165&nbsp;Hz, 3040×1904 HEVC SDR gameplay, 13 December 2026. <a href="https://github.com/DanielD2G/Clue/blob/main/ClueClient/docs/measurements/front-buffer.md">Full measurements and method</a></p>
+            <div class="scroll" tabindex="0" role="region" aria-label="Front-buffer measurements">
+              <table>
+                <thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">What it means</th></tr></thead>
+                <tbody>
+                  <tr><td>Video layer over 139.5&nbsp;s</td><td><strong>1 buffer, 0 swaps</strong></td><td>The GPU kept updating the same buffer throughout the session.</td></tr>
+                  <tr><td>Frames skipped while the GPU was busy</td><td><strong>388</strong> of 20,768</td><td>No two skips occurred back to back in that session.</td></tr>
+                  <tr><td>Decoder output → GPU submission</td><td><strong>0.63&nbsp;ms</strong> median</td><td>Measured over 120&nbsp;s. The GPU still has to finish drawing and the panel has to display the pixels.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tablecard">
+            <h3><span class="tag tag--clue">Clue</span> Standard video output</h3>
+            <p class="tablecard__cond">These earlier tests used synthetic full-screen content. Cadence runs lasted at least 120&nbsp;s to average out the difference between the host and panel clocks.</p>
             <div class="scroll" tabindex="0" role="region" aria-label="Tablet measurements">
               <table>
                 <thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Tablet and conditions</th></tr></thead>
@@ -222,14 +251,14 @@
                   <tr><td>DWM present → last packet sent (host)</td><td><strong>≈&nbsp;2.5&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
                   <tr><td>NVENC encode call</td><td><strong>1.4–1.9&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
                   <tr><td>Capture → frame complete on the tablet (host + Wi-Fi)</td><td><strong>4.7–4.9&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
-                  <tr><td>Capture → on screen (includes ~17&nbsp;ms in the tablet's compositor)</td><td><strong>22–24&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
+                  <tr><td>Capture → on screen with standard video output (includes ~17&nbsp;ms in the tablet's compositor)</td><td><strong>22–24&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/measurements/2026-12-02-165fps-host-breakdown.md">165&nbsp;fps breakdown</a></td></tr>
                   <tr><td>Button → frame queued (native probe)</td><td><strong>~17&nbsp;ms</strong></td><td><a href="https://github.com/DanielD2G/ClueHost/blob/master/docs/clue/ROADMAP.md">Roadmap</a></td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-        <p class="note">Where the rest goes: on the Legion Tab, Android's compositor takes a fixed 10.5&nbsp;ms from wake-up to display, and up to half a refresh is lost to the beat between the host's capture and the panel's vsync, measured on 2 December 2026.</p>
+        <p class="note">With standard video output on the Legion Tab, Android's compositor took 10.5&nbsp;ms from wake-up to display on 2 December 2026. The timing difference between host capture and panel refresh added up to half a refresh interval.</p>
       </div>
     </section>
 
