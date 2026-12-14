@@ -89,7 +89,7 @@ The Quick Menu slides in from the right. It holds the soft keyboard and special 
 
 A three-finger tap shows the on-screen keyboard.
 
-The **frame meter** in the corner shows live latency as p50 and p99 for network, decode, time to screen and input-to-send. Turn it off in Settings, under Advanced, with **Show performance stats while streaming**, or for one session from the Quick Menu.
+The **frame meter** in the corner shows live stream statistics, including network and decode time. With front-buffer rendering, Android provides no display timestamp for individual frames. The latency total therefore leaves out the final display time. Turn the meter off in Settings, under Advanced, with **Show performance stats while streaming**, or for one session from the Quick Menu.
 
 ## Settings worth knowing
 
@@ -97,6 +97,6 @@ Clue's defaults are set for its reference tablets, so most people never change a
 
 - **Video frame rate** defaults to your panel's top refresh rate: 120 on the POCO Pad, and 165 on the Legion Tab when Lenovo allows it (see [Troubleshooting](troubleshooting.md#the-panel-stays-at-120-hz-or-drops-to-60-hz)).
 - **Video bitrate** defaults to 80 Mbps and goes up to 300 Mbps. Higher values add network queueing with no visible gain on most content.
-- **Frame pacing** always uses Clue's own presenter, which releases each frame on a clean vsync. It has no setting.
+- **Video output** is automatic. On compatible devices running Android 13 or later, full-screen 8-bit SDR streams use [front-buffer rendering](../README.md#front-buffer-rendering) to bypass SurfaceFlinger's per-frame video queue. Other streams use standard video output.
 - **Change codec settings** stays on **Automatic** (HEVC). **Prefer AV1** uses the hardware AV1 decoder where there is one; on the Legion Tab it decodes about 0.5 ms slower.
 - The **performance traces** switch, in Settings under Clue, records the timing of every frame and input on the tablet. The [privacy policy](privacy.md) says what is stored.

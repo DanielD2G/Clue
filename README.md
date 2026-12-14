@@ -52,7 +52,7 @@ Clue streams games and your desktop from a Windows PC to Android. It's a fork of
     <td width="50%" valign="top">
       <img src="docs/readme/icons/cadence.svg" width="44" height="44" alt=""><br>
       <strong>Frame pacing on other streams</strong><br>
-      When the front buffer is unavailable, Clue uses your selected pacing mode. In a test on the Legion Tab at 165&nbsp;Hz, Clue's vsync presenter delivered 99.8% of frames one refresh apart.
+      With standard video output, Clue times frames to the display's refresh. In a test on the Legion Tab at 165&nbsp;Hz, 99.8% of frames landed one refresh apart.
     </td>
   </tr>
   <tr>
@@ -109,7 +109,7 @@ The host captures a virtual screen or your monitor, encodes it on the GPU and st
 
 SurfaceFlinger, Android's compositor, normally picks up a new video buffer for each frame. With front-buffer rendering, Clue attaches one buffer to the video layer at startup. The GPU updates that buffer in place, so each decoded frame can reach the display without waiting in SurfaceFlinger's queue.
 
-On compatible devices running **Android 13 or later**, Clue automatically enables front-buffer rendering for **full-screen 8-bit SDR streams** with any pacing preset. For HDR, 10-bit video, split screen, picture-in-picture or incompatible hardware, Clue falls back to standard video output with your selected pacing mode.
+On compatible devices running **Android 13 or later**, Clue automatically enables front-buffer rendering for **full-screen 8-bit SDR streams**. For HDR, 10-bit video, split screen, picture-in-picture or incompatible hardware, Clue automatically falls back to standard video output.
 
 The display can read the buffer while the GPU is updating it, so you may see tearing. If the GPU is busy, Clue can skip a frame to keep the queue from growing.
 
