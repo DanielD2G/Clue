@@ -73,7 +73,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private boolean reportedCrash;
     private int consecutiveCrashCount;
     private String glRenderer;
-    private boolean foreground = true;
+    private volatile boolean foreground = true; // CLUE: read during output setup
+    private final boolean clueHdrRequested; // CLUE: the shared window is SDR only
     private PerfOverlayListener perfListener;
 
     private static final int CR_MAX_TRIES = 10;
@@ -284,6 +285,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public void setRenderTarget(SurfaceHolder renderTarget) {
         this.renderTarget = renderTarget;
+        // CLUE: snapshot the SurfaceView parent and bounds on the UI thread for linear scanout.
+        cluePresenter.setFrontBufferParent(activity.findViewById(R.id.surfaceView), renderTarget, prefs.fps);
     }
 
     public MediaCodecDecoderRenderer(Activity activity, PreferenceConfiguration prefs,
@@ -293,6 +296,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.context = activity;
         this.activity = activity;
         this.prefs = prefs;
+        this.clueHdrRequested = requestedHdr; // CLUE: preserve the negotiated color path
         // CLUE: presenter variant; the default unless a measurement script chose another
         // (am start --es clue_present <base|ready|ready-margin>, see MeasurementKnobs)
         this.cluePresenter = new com.clue.video.CluePresenter(
@@ -461,6 +465,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public void notifyVideoBackground() {
         foreground = false;
+        clueRequestDirect(); // CLUE: use normal presentation for multi-window and PiP
+    }
+
+    // CLUE: recreate with a direct output when the shared path becomes unavailable.
+    private void clueRequestDirect() {
+        if (cluePresenter.usesFrontBuffer() && !stopping) {
+            codecRecoveryType.set(CR_RECOVERY_TYPE_RESET);
+        }
     }
 
     public int getActiveVideoFormat() {
@@ -539,7 +551,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             videoDecoder.setCallback(clueAsyncCallback, choreographerHandler);
         }
 
-        videoDecoder.configure(format, renderTarget.getSurface(), null, 0);
+        // CLUE: use the texture for linear scanout or the SurfaceView for direct fallback.
+        videoDecoder.configure(format, cluePresenter.decoderSurface(renderTarget.getSurface()), null, 0);
 
         configuredFormat = format;
 
@@ -674,6 +687,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 break;
             }
 
+            // CLUE: retry the same codec options directly if the texture was rejected.
+            if (cluePresenter.usesFrontBuffer()) {
+                cluePresenter.closeFrontBuffer(true);
+                tryNumber--;
+                continue;
+            }
+
             if (!newFormat) {
                 // We couldn't even configure a decoder without any low latency options
                 return -5;
@@ -686,6 +706,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             clueTrace.reset();
         }
         cluePresenter.reset(); // CLUE: a new decoder starts without a buffer decision
+
+        // CLUE: a SurfaceTexture callback cannot tell us when the panel presented a frame.
+        if (cluePresenter.usesFrontBuffer()) return 0;
 
         // CLUE: always register the render listener (upstream gated it behind USE_FRAME_RENDER_TIME)
         // to record when each frame actually reached the display. Upstream's stats keep their
@@ -724,7 +747,19 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             clueEnsureChoreographerThread();
         }
 
-        return initializeDecoder(false);
+        // CLUE: start every stream on the linear presenter. A failed setup may never receive cleanup().
+        boolean configured = false;
+        try {
+            cluePresenter.openFrontBuffer(renderTarget.getSurface(), foreground && !activity.isInMultiWindowMode(),
+                    clueHdrRequested || currentHdrMetadata != null ||
+                            (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, this::clueRequestDirect);
+            if (stopping || !foreground || currentHdrMetadata != null) cluePresenter.closeFrontBuffer(true);
+            int result = initializeDecoder(false);
+            configured = result == 0;
+            return result;
+        } finally {
+            if (!configured) cluePresenter.closeFrontBuffer(true);
+        }
     }
 
     // All threads that interact with the MediaCodec instance must call this function regularly!
@@ -757,6 +792,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 nextInputBufferIndex = -1;
                 outputBufferQueue.clear();
                 clueInputRing.clear(); // CLUE: producer and consumer are both quiesced here
+
+                // CLUE: a fresh direct codec also installs its frame-rendered listener.
+                if (cluePresenter.usesFrontBuffer()) codecRecoveryType.set(CR_RECOVERY_TYPE_RESET);
 
                 // CLUE: flush() keeps already-posted async callbacks (stale indices) and reset()
                 // is not documented to drop them; only stop() removes them, so async mode always
@@ -810,7 +848,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                 // For "non-recoverable" exceptions on L+, we can call reset() to recover
                 // without having to recreate the entire decoder again.
-                if (codecRecoveryType.get() == CR_RECOVERY_TYPE_RESET && !clueAsync) { // CLUE: see above
+                if (codecRecoveryType.get() == CR_RECOVERY_TYPE_RESET && !clueAsync &&
+                        !cluePresenter.usesFrontBuffer()) { // CLUE: see above
                     LimeLog.warning("Trying to reset decoder after CodecException");
                     try {
                         videoDecoder.reset();
@@ -835,6 +874,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 if (codecRecoveryType.get() == CR_RECOVERY_TYPE_RESET) {
                     LimeLog.warning("Trying to recreate decoder after CodecException");
                     videoDecoder.release();
+                    cluePresenter.closeFrontBuffer(true); // CLUE: detach EGL before reconfiguring
 
                     try {
                         int err = initializeDecoder(true);
@@ -1134,14 +1174,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                 numFramesOut++;
 
-                // Same release as the sync Clue presenter branch. No draining here: each output
-                // gets its own callback, and a newer buffer for the same vsync supersedes an older
-                // one in SurfaceFlinger.
-                long clueTargetNs = cluePresenter.release(videoDecoder, index, presentationTimeUs);
-
-                if (clueFt != null) {
-                    clueFt.onRelease(presentationTimeUs, System.nanoTime(), clueTargetNs);
-                }
+                // CLUE: the shared presenter counts and traces only accepted releases.
+                if (!cluePresenter.release(videoDecoder, index, presentationTimeUs, clueFt)) return;
 
                 activeWindowVideoStats.totalFramesRendered++;
 
@@ -1196,7 +1230,6 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                         if (outIndex >= 0) {
                             long presentationTimeUs = info.presentationTimeUs;
                             int lastIndex = outIndex;
-                            long clueTargetNs = 0; // CLUE
 
                             // CLUE: decoder output for this frame
                             com.clue.trace.FrameTrace clueFt = com.clue.trace.TraceSession.activeFrames();
@@ -1207,8 +1240,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                             numFramesOut++;
 
-                            // Render the latest frame now if frame pacing isn't in balanced mode
-                            if (prefs.framePacing != PreferenceConfiguration.FRAME_PACING_BALANCED) {
+                            // CLUE: every pacing preset releases to the shared texture immediately.
+                            boolean usePresenter = cluePresenter.usesFrontBuffer() || clueMode();
+                            if (usePresenter || prefs.framePacing != PreferenceConfiguration.FRAME_PACING_BALANCED) {
                                 // Get the last output buffer in the queue
                                 while ((outIndex = videoDecoder.dequeueOutputBuffer(info, 0)) >= 0) {
                                     videoDecoder.releaseOutputBuffer(lastIndex, false);
@@ -1222,16 +1256,15 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                     cluePresenter.onDecodeOutput(clueFt, presentationTimeUs);
                                 }
 
-                                if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
+                                if (usePresenter) {
+                                    // CLUE: release and trace through the same path as the async callback.
+                                    if (!cluePresenter.release(videoDecoder, lastIndex, presentationTimeUs, clueFt)) continue;
+                                }
+                                else if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
                                         prefs.framePacing == PreferenceConfiguration.FRAME_PACING_CAP_FPS) {
                                     // In max smoothness or cap FPS mode, we want to never drop frames
                                     // Use a PTS that will cause this frame to never be dropped
                                     videoDecoder.releaseOutputBuffer(lastIndex, 0);
-                                }
-                                else if (clueMode()) {
-                                    // CLUE: target the vsync chosen by the presenter policy; until the
-                                    // first vsync arrives or if the frame's host time is unknown, behave like the lowest latency mode
-                                    clueTargetNs = cluePresenter.release(videoDecoder, lastIndex, presentationTimeUs);
                                 }
                                 else {
                                     // Use a PTS that will cause this frame to be dropped if another comes in within
@@ -1239,9 +1272,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                     videoDecoder.releaseOutputBuffer(lastIndex, System.nanoTime());
                                 }
 
-                                // CLUE: only the Clue presenter has a vsync target here
-                                if (clueFt != null) {
-                                    clueFt.onRelease(presentationTimeUs, System.nanoTime(), clueTargetNs);
+                                // CLUE: the other modes have no presenter target.
+                                if (clueFt != null && !usePresenter) {
+                                    clueFt.onRelease(presentationTimeUs, System.nanoTime(), 0);
                                 }
 
                                 activeWindowVideoStats.totalFramesRendered++;
@@ -1391,6 +1424,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     public void prepareForStop() {
         // Let the decoding code know to ignore codec exceptions now
         stopping = true;
+        cluePresenter.stopDrawing(); // CLUE: stop writes as soon as the surface goes away
 
         // Halt the rendering thread
         if (rendererThread != null) {
@@ -1454,11 +1488,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     @Override
     public void cleanup() {
-        videoDecoder.release();
+        try {
+            videoDecoder.release();
+        } finally {
+            cluePresenter.closeFrontBuffer(false); // CLUE: release EGL even if codec teardown fails
+        }
     }
 
     @Override
     public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
+        if (enabled) clueRequestDirect(); // CLUE: never draw HDR into the 8-bit window
         if (currentHdrMetadata != null && (!enabled || hdrMetadata == null)) {
             currentHdrMetadata = null;
         }

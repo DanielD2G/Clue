@@ -4,6 +4,9 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** Per-session event counters that are not per-frame (audio health for now). */
 public final class SessionCounters {
+    /** Allocated only for a requested front-buffer run. */
+    public volatile FrontBufferTrace frontBuffer;
+
     /**
      * Audio packets dropped: on AudioTrack because too much audio was already pending, on AAudio
      * because the ring was full.

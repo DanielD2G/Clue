@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # One-pass measurement of a Clue streaming session on the device.
 #
-# Starts the stream in the given pacing mode, samples SurfaceFlinger's frame timeline once for both
-# the real cadence and the real queue->present latency, then stops the stream (Quick Menu ->
-# Disconnect), pulls only the new trace and runs TraceAnalyze on it.
+# Collect the layer state and FrameTimeline, then use the new trace to identify
+# direct presentation or a shared front buffer. Only direct frames have present times.
 #
 # Usage: tools/measure.sh <clue|balanced|latency|...> [seconds=120] [label]
 # Env (optional):
 #   CLUE_APP           host app to start through ShortcutTrampoline (e.g. "Clue Bitrate Test");
-#                      without it the "Desktop" tile is opened through the UI
-#   CLUE_FPS, CLUE_BITRATE_KBPS, CLUE_VIDEO_FORMAT   stream extras, only with CLUE_APP
+#                      defaults to the "Desktop" app
+#   CLUE_FPS, CLUE_BITRATE_KBPS, CLUE_VIDEO_FORMAT   stream extras
 #   CLUE_PACKAGE       the app to drive (adb.sh): com.clue.client.debug by default; the release app
 #                      also needs CLUE_ALLOW_RELEASE=1
 #   CLUE_VSYNC_MS      panel vsync period; by default read from dumpsys display while streaming
@@ -48,18 +47,20 @@ rows() {
                             if (p!="N/A") print e, p; inl=0 }' "$1"
 }
 
+"$ADB" shell dumpsys SurfaceFlinger > "$tmp/sf.txt"
 start=$(date +%s); i=0
 while [ $(( $(date +%s) - start )) -lt "$secs" ]; do
   i=$((i+1))
   "$ADB" shell 'dumpsys SurfaceFlinger --frametimeline -all' > "$tmp/ft_$i.txt"
   sleep 0.3
 done
+"$ADB" shell dumpsys SurfaceFlinger > "$tmp/sf_end.txt"
 
 cadence=$(for f in "$tmp"/ft_*.txt; do rows "$f" | awk '{print $2}' | sort -n -u | awk '{ if (NR>1) print $1-prev; prev=$1 }'; done |
   awk -v vs="$vsync" '{ n++; k=int($1/vs+0.5); if (k<1) k=1; if (k>4) k=4; h[k]++; s+=$1; ss+=$1*$1 }
     END { if (!n) { print "no-frames"; exit } m=s/n; printf "1x=%.1f%% 2x=%.1f%% 3x+=%.1f%% sd=%.2fms", 100*h[1]/n, 100*h[2]/n, 100*(h[3]+h[4])/n, sqrt(ss/n-m*m) }')
 q2p=$(for f in "$tmp"/ft_*.txt; do rows "$f"; done | awk '$1!="N/A" { print $2-$1 }' | sort -n |
-  awk '{ v[n++]=$1 } END { printf "%.2f %.2f %.2f", v[int(n*.5)], v[int(n*.9)], v[int(n*.99)] }')
+  awk '{ v[n++]=$1 } END { if (!n) print "n/a n/a n/a"; else printf "%.2f %.2f %.2f", v[int(n*.5)], v[int(n*.9)], v[int(n*.99)] }')
 
 # Quit, so the stream ends (the trace is written) and Desktop or the app stops on the PC; then pull
 # just that session
@@ -71,15 +72,25 @@ for t in 1 2 3 4 5 6 7 8 9 10; do
   session=$("$ADB" logcat -d -T "$mark" -s ClueTrace | grep -oE 'traces/[0-9-]+' | tail -1 | cut -d/ -f2 || true)
   [ -n "$session" ] && break
 done
-stages="?"; beat="?"; tracevsync="?"
+stages="?"; beat="?"; tracevsync="?"; front=""
 if [ -n "$session" ]; then
   mkdir -p "$traces/$session"
-  for f in frames.csv input.csv inputwire.csv presenter.csv vsync.csv summary.txt; do
+  for f in frames.csv input.csv inputwire.csv presenter.csv vsync.csv summary.txt frontbuffer.csv; do
     "$ADB" pull "/storage/emulated/0/Android/data/$pkg/files/traces/$session/$f" "$(cygpath -w "$traces/$session/$f")" >/dev/null 2>&1 || true
   done
   "$jdk/bin/java" "$(cygpath -w "$here/TraceAnalyze.java")" "$(cygpath -w "$traces/$session")" --vsync-ms "$vsync" > "$traces/$session/analyze.txt" || true
   stage() { awk -v s="$1" 'index($0, s) && !d { print; d=1 }' "$traces/$session/analyze.txt" | grep -oE 'p(50|95|99)= *[0-9.]+' | tr -d ' ' | tr '\n' ' ' | sed 's/ $//'; }
-  stages="net[$(stage 'net+assembly')] decode[$(stage 'decode ')] out->release[$(stage 'decoder output->release')] complete->screen[$(stage 'complete->screen')]"
+  stages="net[$(stage 'net+assembly')] decode[$(stage 'decode ')] out->release[$(stage 'decoder output->release')]"
+  front=$(sed -n 's/^frontBufferState=//p' "$traces/$session/summary.txt")
+  if [ "$front" = active ]; then
+    stages="$stages release->submit[$(stage 'release->GL submit' || true)]"
+  else
+    if [ -n "$front" ]; then
+      echo "INCONCLUSIVE: front buffer state $front" >&2
+      exit 2
+    fi
+    stages="$stages complete->screen[$(stage 'complete->screen' || true)]"
+  fi
   # Host/panel beat, both rates on the tablet's clock: frames arriving from the decoder per second
   # (over the whole session) against the panel rate from the recorded vsync periods.
   fps=$(awk -F, 'NR>1 && $2>0 { if (!f) f=$2; l=$2; c++ } END { if (c>1) printf "%.4f", (c-1)/((l-f)/1e9) }' "$traces/$session/presenter.csv")
@@ -95,6 +106,16 @@ if [ -n "$session" ]; then
   fi
 fi
 
+if [ "$front" = active ] || grep -q 'ClueLinearFront#' "$tmp/sf.txt" "$tmp/sf_end.txt"; then
+  [ "$front" = active ] || { echo "INCONCLUSIVE: no active front buffer trace" >&2; exit 2; }
+  awk -v pkg="$pkg" -f "$here/front-buffer.awk" "$tmp/sf.txt" "$tmp/sf_end.txt" "$tmp"/ft_*.txt |
+    tee "$traces/$session/overlay.txt"
+  grep -qx 'frontBufferMode=4' "$traces/$session/summary.txt" &&
+    grep -q '^Front buffer trace verified' "$traces/$session/analyze.txt" ||
+    { echo "INCONCLUSIVE: check GL output, fallback and trace coverage" >&2; exit 2; }
+  label="$label front=linear"
+  cadence="shared buffer"; q2p="n/a n/a n/a"
+fi
 set -- $q2p
 line="$(date +%H:%M) $label: vsync=${vsync}ms | SF $cadence | queue->present p50=$1 p90=$2 p99=$3 | $stages | beat ${beat} s | $session"
 echo "$line" | tee -a "$traces/measure-results.txt"

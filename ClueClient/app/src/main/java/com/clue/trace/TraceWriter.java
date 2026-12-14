@@ -30,6 +30,11 @@ public final class TraceWriter {
             }
             writeFrames(frames, new File(dir, "frames.csv"));
             writeInput(input, new File(dir, "input.csv"));
+            if (counters.frontBuffer != null) {
+                try (Writer w = open(new File(dir, "frontbuffer.csv"))) {
+                    counters.frontBuffer.writeRows(w);
+                }
+            }
             writeSummary(frames, counters, meta, new File(dir, "summary.txt"));
             return true;
         } catch (IOException | RuntimeException e) {
@@ -160,6 +165,9 @@ public final class TraceWriter {
             }
             w.write("frames=" + frames.size() + "\n");
             w.write("ptsMisses=" + frames.ptsMisses() + "\n");
+            if (counters.frontBuffer != null) {
+                counters.frontBuffer.writeSummary(w);
+            }
             w.write("audioPacketsPlayed=" + counters.audioPacketsPlayed.get() + "\n");
             w.write("audioPacketsDropped=" + counters.audioPacketsDropped.get() + "\n");
             w.write("audioUnderruns=" + counters.audioUnderruns.get() + "\n");

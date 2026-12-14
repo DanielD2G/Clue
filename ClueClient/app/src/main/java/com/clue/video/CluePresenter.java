@@ -4,15 +4,19 @@ import android.annotation.TargetApi;
 import android.media.MediaCodec;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 
 import com.clue.trace.FrameTrace;
+import com.clue.trace.FrontBufferTrace;
 import com.clue.trace.PresenterTrace;
+import com.clue.trace.SessionCounters;
 import com.clue.trace.TraceSession;
 
 /**
- * The Clue presenter as the decoder renderer uses it. It releases each decoded frame at the vsync
- * that {@link PresentPolicy} picks from the frame's host capture time, and it feeds the phase lock
- * reports and the presenter trace from the same frames.
+ * Sends decoded frames straight to the linear front buffer. On direct-output fallback,
+ * {@link PresentPolicy} picks the vsync from the frame's host capture time.
  *
  * The renderer keeps the codec, its threads and its recovery. It calls this class at four points:
  * <ol>
@@ -29,6 +33,42 @@ public final class CluePresenter {
     private final PhaseLockReporter phaseLock;
     private final HostTimeMap hostTimes = new HostTimeMap();
     private ClueVsyncSource vsync;
+    private volatile FrontBufferSink front;
+    private LinearFrontBuffer linearTarget;
+
+    public void setFrontBufferParent(SurfaceView view, SurfaceHolder holder, int fps) {
+        linearTarget = view != null && view.getHolder() == holder ? LinearFrontBuffer.snapshot(view, fps) : null;
+    }
+
+    /** Called at every stream setup while the codec is stopped, even when tracing is disabled. */
+    public void openFrontBuffer(Surface output, boolean fullScreen,
+                                boolean hdrOrTenBit, Runnable fallback) {
+        if (linearTarget == null || !FrontBufferFrames.supports(fullScreen, hdrOrTenBit)) return;
+        SessionCounters counters = TraceSession.activeCounters();
+        FrontBufferTrace trace = new FrontBufferTrace(counters == null ? 0 : 1 << 17);
+        if (counters != null) counters.frontBuffer = trace;
+        front = FrontBufferSink.open(output, trace, fallback, linearTarget);
+    }
+
+    public Surface decoderSurface(Surface direct) {
+        FrontBufferSink sink = front;
+        return sink == null ? direct : sink.inputSurface();
+    }
+
+    public boolean usesFrontBuffer() {
+        return front != null;
+    }
+
+    public void stopDrawing() {
+        FrontBufferSink sink = front;
+        if (sink != null) sink.stopDrawing();
+    }
+
+    public void closeFrontBuffer(boolean fallback) {
+        FrontBufferSink sink = front;
+        front = null;
+        if (sink != null) sink.close(fallback);
+    }
 
     /**
      * @param variant the presenter variant, a measurement knob ({@link PresentPolicy#forVariant})
@@ -69,16 +109,31 @@ public final class CluePresenter {
      * when the frame's host time is unknown, it releases for the earliest vsync, as the lowest
      * latency pacing does. Then it hands the frame to the phase lock reporter.
      *
-     * @return the vsync target in ns, or 0 when the policy gave none
+     * In shared-buffer mode, release directly to the texture. With no SF target,
+     * the normal present policy and phase lock report are both inapplicable.
+     *
+     * @return false if the texture already had a pending frame
      * @throws IllegalStateException from MediaCodec, for the renderer's recovery
      */
-    public long release(MediaCodec codec, int index, long ptsUs) {
+    public boolean release(MediaCodec codec, int index, long ptsUs, FrameTrace trace) {
+        FrontBufferSink sink = front;
+        if (sink != null) {
+            long releaseNs = System.nanoTime();
+            if (!sink.offer(releaseNs)) {
+                codec.releaseOutputBuffer(index, false);
+                return false;
+            }
+            codec.releaseOutputBuffer(index, releaseNs);
+            if (trace != null) trace.onRelease(ptsUs, releaseNs, 0);
+            return true;
+        }
         long hostNs = hostTimes.hostTimeNs(ptsUs);
         long readyNs = System.nanoTime();
         long targetNs = hostNs < 0 ? 0 : policy.targetFor(readyNs, hostNs);
         codec.releaseOutputBuffer(index, targetNs != 0 ? targetNs : System.nanoTime());
         phaseLock.onFrame(policy, readyNs, SystemClock.uptimeMillis());
-        return targetNs;
+        if (trace != null) trace.onRelease(ptsUs, System.nanoTime(), targetNs);
+        return true;
     }
 
     /**
