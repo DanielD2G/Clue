@@ -1,5 +1,7 @@
 # How to measure Clue
 
+For streams using a [shared front buffer](front-buffer.md), follow the linked procedure to check buffer reuse and GPU submissions. Android provides no per-frame presentation timestamps in this mode. The queue-to-present and on-screen timings below apply to standard video output.
+
 No optimization goes in without data (see [AGENTS.md](../../AGENTS.md)). This is the protocol for comparing Clue variants against each other and against other clients. The maintainers keep the dated reports of each run. A PR that claims a gain gives its numbers and conditions in its description.
 
 ## Fixed conditions
