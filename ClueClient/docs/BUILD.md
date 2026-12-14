@@ -71,7 +71,7 @@ Both have the same `applicationId`: if they are signed with the same key, one in
 
 ## Version
 
-The version lives in a single place: `clueVersion` in `ClueClient/gradle.properties` (currently `0.1.0`).
+The `clueVersion` property in `ClueClient/gradle.properties` defines the app version.
 
 - `versionName` is `clueVersion` as is, and "About Clue" (Settings, then Clue) shows it.
 - `versionCode` is computed in `app/build.gradle` as `MAJOR*1000000 + MINOR*10000 + PATCH*100 + N`, where `N` is the release candidate number (`-rc.N`, from 1 to 98) or 99 for the final version. For example, `0.1.0-rc.1` gives 10001 and `0.1.0` gives 10099. Each version installs on top of the previous one. Builds before 0.1.0 had `versionCode` 1.
