@@ -31,7 +31,9 @@ import java.util.Calendar;
  *   <li><b>Compact</b>: a 30dp pill with a status dot, fps, the total latency and the loss.</li>
  *   <li><b>Full</b>: a 316dp card: "Clue", the clock and the stream format; the fps next to a
  *   frame-time line (area fill, dashed budget line at the target frame time); Avg / 1% low /
- *   0.1% low / Loss; and the latency split into network, PC, decode and display.</li>
+ *   0.1% low / Loss; and the latency split into network, PC, decode and display. When the host
+ *   sends its readings (Rubylight's hardware metrics), a last row shows its CPU, GPU, GPU
+ *   temperature and encoder load.</li>
  * </ul>
  * The dot turns amber when packets are lost or the latency passes 16 ms. It appears with a fade
  * (180 ms, linear) while scaling up from 0.96 (260 ms, Clue ease), and leaves the same way.
@@ -69,6 +71,8 @@ public class FrameMeterView extends View {
     private static final float SHADOW_BLUR = 26, SHADOW_DY = 10;
     private static final float COMPACT_H = 30, COMPACT_MAX_W = 320;
     private static final float FULL_W = 316, FULL_H = 210;
+    /** The full card's extra row of host readings, when the host sends them. */
+    private static final float HOST_ROW_H = 40;
 
     private final float dp;
     private final int accent;
@@ -79,7 +83,12 @@ public class FrameMeterView extends View {
     private final Path area = new Path();
     private final RectF r = new RectF();
     private final Rect src = new Rect(), dst = new Rect();
-    private Bitmap compactChrome, fullChrome;
+    private Bitmap compactChrome, fullChrome, fullHostChrome;
+    private final String[] hostLabels = new String[4];
+
+    // The host's readings (HostMetricsPoller's thread writes them, onDraw reads them); NaN = unavailable
+    private volatile float hostCpu = Float.NaN, hostGpu = Float.NaN, hostTemp = Float.NaN, hostEncoder = Float.NaN;
+    private boolean hostRow; // UI thread: the full card has the host row
 
     private final char[] buf = new char[16];
     private final char[] clock = new char[8];
@@ -188,6 +197,10 @@ public class FrameMeterView extends View {
         keyLabels[2] = context.getString(R.string.clue_meter_decode);
         keyLabels[3] = context.getString(R.string.clue_meter_display);
         latencyLabel = context.getString(R.string.clue_meter_latency).toUpperCase();
+        hostLabels[0] = context.getString(R.string.clue_meter_host_cpu).toUpperCase();
+        hostLabels[1] = context.getString(R.string.clue_meter_host_gpu).toUpperCase();
+        hostLabels[2] = context.getString(R.string.clue_meter_host_gpu_temp).toUpperCase();
+        hostLabels[3] = context.getString(R.string.clue_meter_host_encoder).toUpperCase();
 
         // Touches go to the stream underneath
         setClickable(false);
@@ -242,6 +255,28 @@ public class FrameMeterView extends View {
         fallbackFps = fps;
         fallbackDecodeMs = decodeMs;
         fallbackHostMs = hostMs;
+    }
+
+    /**
+     * UI thread: whether the full card has a row for the host's readings (the host of the stream
+     * sends them). Changes the card's height, so it relays out.
+     */
+    public void setHostRow(boolean shown) {
+        if (shown == hostRow) return;
+        hostRow = shown;
+        requestLayout();
+        invalidate();
+    }
+
+    /**
+     * The host's readings, about once a second from the host metrics thread (primitives only:
+     * nothing is allocated). NaN means unavailable; the meter redraws them at its next sample.
+     */
+    public void setHostMetrics(float cpuPercent, float gpuPercent, float gpuTemperatureC, float encoderPercent) {
+        hostCpu = cpuPercent;
+        hostGpu = gpuPercent;
+        hostTemp = gpuTemperatureC;
+        hostEncoder = encoderPercent;
     }
 
     // ---------- style, position, show / hide ----------
@@ -336,7 +371,7 @@ public class FrameMeterView extends View {
 
     private void updatePivot() {
         float px = PAD_X * dp, py = PAD_T * dp;
-        float w = (style == FULL ? FULL_W : COMPACT_MAX_W) * dp, h = (style == FULL ? FULL_H : COMPACT_H) * dp;
+        float w = (style == FULL ? FULL_W : COMPACT_MAX_W) * dp, h = (style == FULL ? fullH() : COMPACT_H) * dp;
         setPivotX(corner == TOP_RIGHT ? px + w : px);
         setPivotY(corner == BOTTOM_LEFT ? py + h : py);
     }
@@ -371,7 +406,7 @@ public class FrameMeterView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        float w = style == FULL ? FULL_W : COMPACT_MAX_W, h = style == FULL ? FULL_H : COMPACT_H;
+        float w = style == FULL ? FULL_W : COMPACT_MAX_W, h = style == FULL ? fullH() : COMPACT_H;
         setMeasuredDimension(Math.round((w + 2 * PAD_X) * dp), Math.round((h + PAD_T + PAD_B) * dp));
     }
 
@@ -382,6 +417,10 @@ public class FrameMeterView extends View {
 
     private Bitmap chrome() {
         if (style == FULL) {
+            if (hostRow) {
+                if (fullHostChrome == null) fullHostChrome = buildChrome(FULL_W, fullH(), 16);
+                return fullHostChrome;
+            }
             if (fullChrome == null) fullChrome = buildChrome(FULL_W, FULL_H, 16);
             return fullChrome;
         }
@@ -627,6 +666,40 @@ public class FrameMeterView extends View {
                 len = Fmt.fixed(buf, v, 1);
             }
             c.drawText(buf, 0, len, kx + 13 * dp, keyValBase, keyValuePaint);
+        }
+
+        if (hostRow) {
+            drawHostRow(c, left, right, oy + FULL_H);
+        }
+    }
+
+    private float fullH() {
+        return hostRow ? FULL_H + HOST_ROW_H : FULL_H;
+    }
+
+    // The host's readings under the latency key, in the stat columns' style: CPU, GPU, GPU
+    // temperature and encoder load; a dash when the host has none
+    private void drawHostRow(Canvas c, float left, float right, float top) {
+        float colW = (right - left - 3 * 4 * dp) / 4;
+        float labelBase = top + 4 * dp, valueBase = top + 22 * dp;
+        for (int i = 0; i < 4; i++) {
+            float cx = left + i * (colW + 4 * dp);
+            c.drawText(hostLabels[i], cx, labelBase, statLabelPaint);
+            float v = i == 0 ? hostCpu : i == 1 ? hostGpu : i == 2 ? hostTemp : hostEncoder;
+            int len;
+            if (Float.isNaN(v)) {
+                buf[0] = '—';
+                len = 1;
+            } else {
+                len = Fmt.fixed(buf, Math.round(v), 0);
+                if (i == 2) {
+                    buf[len++] = '°';
+                    buf[len++] = 'C';
+                } else {
+                    buf[len++] = '%';
+                }
+            }
+            c.drawText(buf, 0, len, cx, valueBase, keyValuePaint);
         }
     }
 
