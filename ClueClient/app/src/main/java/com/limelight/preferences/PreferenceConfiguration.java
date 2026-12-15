@@ -67,6 +67,8 @@ public class PreferenceConfiguration {
     // CLUE: hand the host's video FEC percentage to our loss reports, where the host supports it
     private static final String VIDEO_FEC_PREF_STRING = "list_video_fec"; // CLUE: "host" or "auto"
     private static final String DEFAULT_VIDEO_FEC = "host";
+    private static final String KEYBOARD_LAYOUT_PREF_STRING = "checkbox_clue_keyboard_layout"; // CLUE
+    static final boolean DEFAULT_KEYBOARD_LAYOUT = false; // CLUE: until measured on the tablets
     private static final String PHASE_LOCK_PREF_STRING = "checkbox_phase_lock"; // CLUE
     static final boolean DEFAULT_PHASE_LOCK = false;
     public static final String MICROPHONE_PREF_STRING = "checkbox_microphone"; // CLUE
@@ -120,6 +122,7 @@ public class PreferenceConfiguration {
     public int deadzonePercentage;
     public int oscOpacity;
     public boolean stretchVideo, playHostAudio, disableWarnings;
+    public boolean keyboardLayoutReport; // CLUE: report the hardware keyboard layout (0x553E)
     public boolean automaticFec; // CLUE
     public boolean phaseLockReports; // CLUE: Rubylight phase lock reports (0x5530)
     public boolean microphone; // CLUE: send the tablet's microphone to hosts that take it
@@ -555,6 +558,7 @@ public class PreferenceConfiguration {
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
         config.autoReconnect = prefs.getBoolean(AUTO_RECONNECT_PREF_STRING, DEFAULT_AUTO_RECONNECT); // CLUE
+        config.keyboardLayoutReport = prefs.getBoolean(KEYBOARD_LAYOUT_PREF_STRING, DEFAULT_KEYBOARD_LAYOUT); // CLUE
         config.automaticFec = "auto".equals(prefs.getString(VIDEO_FEC_PREF_STRING, DEFAULT_VIDEO_FEC)); // CLUE
         config.phaseLockReports = prefs.getBoolean(PHASE_LOCK_PREF_STRING, DEFAULT_PHASE_LOCK); // CLUE
         config.microphone = prefs.getBoolean(MICROPHONE_PREF_STRING, DEFAULT_MICROPHONE); // CLUE

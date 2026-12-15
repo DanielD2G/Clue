@@ -132,6 +132,11 @@ public class NvConnection {
      * the RTSP handshake on, so from connectionStarted) and its serverinfo.
      */
     public com.clue.net.HostCapabilities readHostCapabilities() {
+        // CLUE: with the keyboard layout (0x553E) version from serverinfo
+        return readStreamCapabilities().withKeyboardLayoutVersion(context.keyboardLayoutVersion);
+    }
+
+    private com.clue.net.HostCapabilities readStreamCapabilities() {
         return com.clue.net.HostCapabilities.of(MoonBridge.getHostControlMessages(),
                 context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming(),
                 MoonBridge.clueMicNegotiated()); // CLUE: the microphone stream, when asked for and offered
@@ -280,6 +285,8 @@ public class NvConnection {
         }
 
         context.serverCodecModeSupport = (int)h.getServerCodecModeSupport(serverInfo);
+        // CLUE: Rubylight takes this device's keyboard layout (0x553E), 0 when absent
+        context.keyboardLayoutVersion = h.getKeyboardLayoutVersion(serverInfo);
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);

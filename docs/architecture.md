@@ -1,4 +1,5 @@
-# Clue architecture
+| Keyboard layout, 0x553E | Rubylight | id listed, `KeyboardLayoutVersion >= 1`, "Tell the PC this keyboard's layout" on (off by default), and a hardware keyboard whose layout Android 14+ names | `HostExtensions`, `KeyboardLayoutTag`, `KeyboardLayoutReport` |
+. Hardware keyboard layout: `KeyboardLayoutTag` (the attached keyboard's layout as a BCP 47 tag, from the input method's physical keyboard hint) and `KeyboardLayoutReport` (Rubylight's 0x553E wire format), sent by `HostExtensions`. |# Clue architecture
 
 This page maps Clue's source to what each part does. It is for contributors. Paths are relative to `ClueClient/app/src/main/`.
 
@@ -93,7 +94,7 @@ Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol
 **Stream extensions** are gated in one class, `com.clue.net.HostCapabilities`. `NvConnection.readHostCapabilities()` builds it when the stream starts, and `com.clue.net.HostExtensions` turns on each extension it lists. The capabilities come from:
 
 - the `a=x-rl-control:` ids in the RTSP DESCRIBE answer, which moonlight-common-c parses;
-- `FecControlVersion` from serverinfo;
+- `FecControlVersion` and `KeyboardLayoutVersion` from serverinfo;
 - `x-ss-video.captureTiming` in the DESCRIBE answer.
 
 | Extension | Host | Gate | Clue code |
