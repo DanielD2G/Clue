@@ -852,6 +852,14 @@ public class NvHTTP {
         }
     }
 
+    /**
+     * CLUE: this host's HTTPS port with the paired certificate, for Clue's own host calls in
+     * com.clue.net (image clipboard, file transfer), so they do not grow this class.
+     */
+    public com.clue.net.PairedHttps pairedHttps() throws IOException {
+        return new com.clue.net.PairedHttps(performAndroidTlsHack(httpClientLongConnectTimeout), getHttpsUrl(true), uniqueId);
+    }
+
     public String getAppListRaw() throws IOException {
         return openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), "applist");
     }

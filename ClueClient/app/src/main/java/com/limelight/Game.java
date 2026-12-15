@@ -287,6 +287,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private java.util.ArrayList<String> serverCommands;
     private android.content.ClipboardManager clipboardManager;
     private volatile boolean clipboardSyncRunning = false;
+    // CLUE: images through the menu's clipboard entries, on hosts that list clipboard.image
+    private com.clue.menu.ClipboardImages clipboardImages;
     // CLUE end
 
     @Override
@@ -441,6 +443,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // CLUE: the game menu talks to the host over HTTPS (clipboard, quit), as in Artemis
         clipboardManager = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboardImages = new com.clue.menu.ClipboardImages(clipboardImagesHost());
         serverCommands = Game.this.getIntent().getStringArrayListExtra(EXTRA_SERVER_COMMANDS);
         if (serverCert != null) {
             try {
@@ -3391,6 +3394,63 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }.start();
 
         return true;
+    }
+
+    // CLUE: the menu's Send clipboard: an image goes through com.clue.menu.ClipboardImages where
+    // the host lists clipboard.image; text, and every other host, take the path above
+    public void sendClipboardFromMenu() {
+        if (httpConn == null || !clipboardImages.send(clipboardManager, () -> sendClipboard(true))) {
+            sendClipboard(true);
+        }
+    }
+
+    // CLUE: the menu's Get clipboard: the PC's image where the host lists clipboard.image, else
+    // (and when the PC holds no image) the text path above
+    public void getClipboardFromMenu() {
+        if (httpConn == null) {
+            getClipboard(0);
+            return;
+        }
+        clipboardImages.get(clipboardManager, () -> getClipboard(0));
+    }
+
+    private com.clue.menu.ClipboardImages.Host clipboardImagesHost() {
+        return new com.clue.menu.ClipboardImages.Host() {
+            @Override
+            public android.app.Activity activity() {
+                return Game.this;
+            }
+
+            @Override
+            public com.clue.net.PairedHttps http() throws java.io.IOException {
+                return httpConn.pairedHttps();
+            }
+
+            @Override
+            public String pcUuid() {
+                return getIntent().getStringExtra(EXTRA_PC_UUID);
+            }
+
+            @Override
+            public boolean streaming() {
+                return connected;
+            }
+
+            @Override
+            public boolean tellSuccess() {
+                return prefConfig.smartClipboardSyncToast;
+            }
+
+            @Override
+            public boolean hideContent() {
+                return prefConfig.hideClipboardContent;
+            }
+
+            @Override
+            public String clipLabel() {
+                return CLIPBOARD_IDENTIFIER;
+            }
+        };
     }
 
     // CLUE: cycles the frame meter through compact, full and off

@@ -319,9 +319,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
                         new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE}, pc));
         // The clipboard is read and written by the game window, so these close the menu first
         panel.addTile(quick, R.drawable.clue_ic_upload, getString(R.string.clue_qm_send_clipboard), "", false, false,
-                v -> panel.close(() -> run(new MenuOption(null, true, () -> game.sendClipboard(true)))));
+                v -> panel.close(() -> run(new MenuOption(null, true, game::sendClipboardFromMenu))));
         panel.addTile(quick, R.drawable.clue_ic_download, getString(R.string.clue_qm_get_clipboard), "", false, false,
-                v -> panel.close(() -> run(new MenuOption(null, true, () -> game.getClipboard(0)))));
+                v -> panel.close(() -> run(new MenuOption(null, true, game::getClipboardFromMenu))));
 
         // ---- Input ----
         panel.addSection(input, getString(R.string.clue_qm_sec_touch));

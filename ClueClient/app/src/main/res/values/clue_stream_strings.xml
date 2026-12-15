@@ -15,6 +15,18 @@
     <string name="clue_qm_send_clipboard">Send clipboard</string>
     <string name="clue_qm_get_clipboard">Get clipboard</string>
 
+    <!-- Image clipboard (hosts that list clipboard.image) -->
+    <string name="clue_clip_image_sent">Image sent to the PC\'s clipboard</string>
+    <string name="clue_clip_image_got">Image copied from the PC</string>
+    <string name="clue_clip_image_too_large">The image is too large for the PC\'s clipboard</string>
+    <string name="clue_clip_image_too_large_here">The PC\'s image is too large to copy here</string>
+    <string name="clue_clip_image_unreadable">This image can\'t be read</string>
+    <string name="clue_clip_image_unsupported">The PC can\'t convert this image</string>
+    <string name="clue_clip_image_forbidden">The PC refused the clipboard. Check this device\'s clipboard permissions on the PC.</string>
+    <string name="clue_clip_image_busy">The PC is still busy with the last image</string>
+    <string name="clue_clip_image_send_failed">Couldn\'t send the image to the PC</string>
+    <string name="clue_clip_image_get_failed">Couldn\'t get the image from the PC</string>
+
     <!-- Frame meter styles and positions -->
     <string name="clue_meter_off">Off</string>
     <string name="clue_meter_compact">Compact</string>
