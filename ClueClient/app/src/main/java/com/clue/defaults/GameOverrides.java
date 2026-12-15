@@ -19,6 +19,13 @@ public final class GameOverrides {
         public int width, height, fps;
         public int bitrateKbps;
         public boolean quitOnLeave;
+        /** The PC's display arrangement and Windows scale (com.clue.net.HostDisplayChoice); null and 0: the PC decides. */
+        public String hostDisplay;
+        public int displayScale;
+
+        public boolean hasDisplay() {
+            return hostDisplay != null || displayScale > 0;
+        }
 
         public boolean hasResolution() {
             return width > 0 && height > 0 && fps > 0;
@@ -29,7 +36,7 @@ public final class GameOverrides {
         }
 
         public boolean isCustom() {
-            return hasResolution() || hasBitrate();
+            return hasResolution() || hasBitrate() || hasDisplay();
         }
     }
 
@@ -56,6 +63,8 @@ public final class GameOverrides {
         v.fps = p.getInt(k + ".fps", 0);
         v.bitrateKbps = p.getInt(k + ".kbps", 0);
         v.quitOnLeave = p.getBoolean(k + ".quit", false);
+        v.hostDisplay = com.clue.net.HostDisplayChoice.arrangement(p.getString(k + ".display", null));
+        v.displayScale = com.clue.net.HostDisplayChoice.scale(p.getInt(k + ".scale", 0));
         return v;
     }
 
@@ -99,10 +108,33 @@ public final class GameOverrides {
         }
     }
 
-    /** Drops the stream overrides (resolution, fps, bitrate); quit-on-leave stays. */
+    /** Drops the stream overrides (resolution, fps, bitrate, display); quit-on-leave stays. */
     public static void reset(Context c, String pcUuid, int appId) {
         setResolution(c, pcUuid, appId, 0, 0, 0);
         setBitrate(c, pcUuid, appId, 0);
+        setDisplay(c, pcUuid, appId, null, 0);
+    }
+
+    /** Sets this game's display arrangement and scale on the PC; null and 0 leave them to the PC. */
+    public static void setDisplay(Context c, String pcUuid, int appId, String arrangement, int scale) {
+        if (pcUuid == null) {
+            return;
+        }
+        String k = key(pcUuid, appId);
+        String a = com.clue.net.HostDisplayChoice.arrangement(arrangement);
+        int s = com.clue.net.HostDisplayChoice.scale(scale);
+        SharedPreferences.Editor e = prefs(c).edit();
+        if (a != null) {
+            e.putString(k + ".display", a);
+        } else {
+            e.remove(k + ".display");
+        }
+        if (s > 0) {
+            e.putInt(k + ".scale", s);
+        } else {
+            e.remove(k + ".scale");
+        }
+        e.apply();
     }
 
     /** Forgets everything stored for a PC (when the PC is removed). */

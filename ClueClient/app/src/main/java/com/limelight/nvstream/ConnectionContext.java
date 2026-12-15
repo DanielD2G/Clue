@@ -33,4 +33,7 @@ public class ConnectionContext {
 
     // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
     public int fecControlVersion;
+
+    // CLUE: the display choice's launch parameters (com.clue.net.HostDisplayChoice), "" when none
+    public String hostDisplayParameters = "";
 }

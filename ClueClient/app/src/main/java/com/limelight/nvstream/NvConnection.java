@@ -255,6 +255,9 @@ public class NvConnection {
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
+        context.hostDisplayParameters = com.clue.net.HostDisplayChoice.launchParameters(
+                h.hostDisplayAdvertised(serverInfo), context.streamConfig.getHostDisplay(),
+                context.streamConfig.getDisplayScale());
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {

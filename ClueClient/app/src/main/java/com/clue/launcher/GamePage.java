@@ -36,6 +36,7 @@ import com.clue.ui.ClueSwitchView;
 import com.clue.ui.ClueUi;
 import com.clue.defaults.ClueDefaults;
 import com.clue.defaults.GameOverrides;
+import com.clue.net.HostDisplayChoice;
 import com.limelight.R;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -88,6 +89,8 @@ public final class GamePage extends PageKit.Overlay {
         public String playTime;
         public String lastPlayed;
         public Drawable hero;
+        /** The PC takes a display choice and scale for one launch (com.clue.net.HostDisplayChoice). Not for modes. */
+        public boolean hostDisplay;
     }
 
     public interface Callbacks {
@@ -138,7 +141,7 @@ public final class GamePage extends PageKit.Overlay {
     private TextView playText, favText, pcStateText, sum;
     private View pcDot;
     private LinearLayout src;
-    private Row customise, res, bit, reset, quit, ctrl;
+    private Row customise, res, bit, disp, scale, reset, quit, ctrl;
     private LinearLayout sub;
     private ClueSwitchView quitSwitch;
     private View back;
@@ -577,6 +580,12 @@ public final class GamePage extends PageKit.Overlay {
         reset = new Row(c, R.drawable.clue_ic_history, c.getString(R.string.clue_gp_reset), c.getString(R.string.clue_gp_reset_sub), false, 52);
         sub.addView(res.root);
         sub.addView(bit.root);
+        if (showDisplay()) {
+            disp = new Row(c, R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_display), "", true, 52);
+            scale = new Row(c, R.drawable.clue_ic_set_view, c.getString(R.string.clue_gp_display_scale), "", true, 52);
+            sub.addView(disp.root);
+            sub.addView(scale.root);
+        }
         sub.addView(reset.root);
         card.addView(sub);
         quit = new Row(c, R.drawable.clue_ic_stop,
@@ -620,6 +629,11 @@ public final class GamePage extends PageKit.Overlay {
         });
         res.root.setOnClickListener(v -> pickResolution());
         bit.root.setOnClickListener(v -> pickBitrate());
+        if (disp != null) {
+            disp.aLabel = scale.aLabel = c.getString(R.string.clue_gp_change);
+            disp.root.setOnClickListener(v -> pickDisplay());
+            scale.root.setOnClickListener(v -> pickScale());
+        }
         reset.root.setOnClickListener(v -> {
             customise.root.requestFocus();
             GameOverrides.reset(activity, item.pcUuid, item.appId);
@@ -782,7 +796,7 @@ public final class GamePage extends PageKit.Overlay {
 
     private void paintSettings(boolean animate) {
         Context c = activity;
-        boolean r = ov.hasResolution(), b = ov.hasBitrate(), custom = r || b;
+        boolean r = ov.hasResolution(), b = ov.hasBitrate(), d = disp != null && ov.hasDisplay(), custom = r || b || d;
         int w = r ? ov.width : main.width, h = r ? ov.height : main.height, fps = r ? ov.fps : main.fps;
         int kbps = b ? ov.bitrateKbps : main.bitrateKbps;
         String resText = c.getString(R.string.clue_gp_resolution_only, w, h);
@@ -798,6 +812,13 @@ public final class GamePage extends PageKit.Overlay {
         res.setValue(resText + " · " + fpsText);
         bit.setSub(b ? customText : mainText);
         bit.setValue(bitText);
+        if (disp != null) {
+            disp.setSub(ov.hostDisplay != null ? customText : mainText);
+            disp.setValue(c.getString(displayLabel(ov.hostDisplay)));
+            scale.setSub(ov.displayScale > 0 ? customText : mainText);
+            scale.setValue(ov.displayScale > 0 ? c.getString(R.string.clue_gp_display_scale_value, ov.displayScale)
+                    : c.getString(R.string.clue_gp_display_host));
+        }
 
         boolean opened = isOpen() || custom;
         boolean wasOn = sub.getVisibility() == VISIBLE;
@@ -808,6 +829,10 @@ public final class GamePage extends PageKit.Overlay {
             // The sub rows come in rising 6dp, 55ms apart (swap-in)
             swapIn(res.root, 0, animate);
             swapIn(bit.root, 55, animate);
+            if (disp != null) {
+                swapIn(disp.root, 80, animate);
+                swapIn(scale.root, 95, animate);
+            }
             if (custom) {
                 swapIn(reset.root, 110, animate);
             }
@@ -859,7 +884,7 @@ public final class GamePage extends PageKit.Overlay {
     protected ClueLegend.Hint[] hintsFor(View f) {
         String a = null;
         if (f != null) {
-            for (Row r : new Row[]{customise, res, bit, reset, quit, ctrl}) {
+            for (Row r : new Row[]{customise, res, bit, disp, scale, reset, quit, ctrl}) {
                 if (r != null && f == r.root) {
                     a = r.aLabel;
                 }
@@ -974,6 +999,78 @@ public final class GamePage extends PageKit.Overlay {
 
     private void setBitrate(int kbps) {
         GameOverrides.setBitrate(activity, item.pcUuid, item.appId, kbps);
+        ov = GameOverrides.get(activity, item.pcUuid, item.appId);
+        paintSettings(true);
+        refreshLegend();
+    }
+
+    // ---------- the PC's display (hosts that take a display choice) ----------
+
+    /** The display rows show for a game or app on a PC that takes the choice; a launch mode keeps its own. */
+    private boolean showDisplay() {
+        return item.hostDisplay && item.kind != KIND_MODE;
+    }
+
+    private static int displayLabel(String arrangement) {
+        if (HostDisplayChoice.EXCLUSIVE.equals(arrangement)) {
+            return R.string.clue_gp_display_exclusive;
+        } else if (HostDisplayChoice.EXTENDED_PRIMARY.equals(arrangement)) {
+            return R.string.clue_gp_display_extended_primary;
+        } else if (HostDisplayChoice.EXTENDED.equals(arrangement)) {
+            return R.string.clue_gp_display_extended;
+        } else if (HostDisplayChoice.PHYSICAL.equals(arrangement)) {
+            return R.string.clue_gp_display_physical;
+        }
+        return R.string.clue_gp_display_host;
+    }
+
+    private static int displaySub(String arrangement) {
+        if (HostDisplayChoice.EXCLUSIVE.equals(arrangement)) {
+            return R.string.clue_gp_display_exclusive_sub;
+        } else if (HostDisplayChoice.EXTENDED_PRIMARY.equals(arrangement)) {
+            return R.string.clue_gp_display_extended_primary_sub;
+        } else if (HostDisplayChoice.EXTENDED.equals(arrangement)) {
+            return R.string.clue_gp_display_extended_sub;
+        }
+        return R.string.clue_gp_display_physical_sub;
+    }
+
+    private void pickDisplay() {
+        Context c = activity;
+        List<PageKit.Item> items = PageKit.list();
+        int current = 0;
+        items.add(new PageKit.Item(ov.hostDisplay == null ? R.drawable.clue_ic_check : -1, c.getString(R.string.clue_gp_display_host),
+                c.getString(R.string.clue_gp_display_host_sub, pcName), false, () -> setDisplay(null, ov.displayScale)));
+        for (int i = 0; i < HostDisplayChoice.ARRANGEMENTS.length; i++) {
+            final String a = HostDisplayChoice.ARRANGEMENTS[i];
+            if (a.equals(ov.hostDisplay)) {
+                current = i + 1;
+            }
+            items.add(new PageKit.Item(a.equals(ov.hostDisplay) ? R.drawable.clue_ic_check : -1, c.getString(displayLabel(a)),
+                    c.getString(displaySub(a)), false, () -> setDisplay(a, ov.displayScale)));
+        }
+        PageKit.menu(activity, root, disp.root, 12, items, 340, current, disp.root);
+    }
+
+    private void pickScale() {
+        Context c = activity;
+        List<PageKit.Item> items = PageKit.list();
+        int current = 0;
+        items.add(new PageKit.Item(ov.displayScale == 0 ? R.drawable.clue_ic_check : -1, c.getString(R.string.clue_gp_display_host),
+                c.getString(R.string.clue_gp_display_host_sub, pcName), false, () -> setDisplay(ov.hostDisplay, 0)));
+        for (int i = 0; i < HostDisplayChoice.SCALES.length; i++) {
+            final int s = HostDisplayChoice.SCALES[i];
+            if (s == ov.displayScale) {
+                current = i + 1;
+            }
+            items.add(new PageKit.Item(s == ov.displayScale ? R.drawable.clue_ic_check : -1,
+                    c.getString(R.string.clue_gp_display_scale_value, s), null, false, () -> setDisplay(ov.hostDisplay, s)));
+        }
+        PageKit.menu(activity, root, scale.root, 12, items, 300, current, scale.root);
+    }
+
+    private void setDisplay(String arrangement, int displayScale) {
+        GameOverrides.setDisplay(activity, item.pcUuid, item.appId, arrangement, displayScale);
         ov = GameOverrides.get(activity, item.pcUuid, item.appId);
         paintSettings(true);
         refreshLegend();
