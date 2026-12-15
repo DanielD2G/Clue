@@ -204,6 +204,33 @@ public class HostSessionTest {
     }
 
     @Test
+    public void onlyAHostWhoseServerinfoListsTheFieldIsAsked() {
+        assertTrue(HostSession.listsLastFailure("<root status_code=\"200\"><RustHostLastFailure></RustHostLastFailure></root>"));
+        assertTrue(HostSession.listsLastFailure("<root status_code=\"200\"><RustHostLastFailure/></root>"));
+        assertTrue(HostSession.listsLastFailure("<root><RustHostLastFailure>Encoder failed</RustHostLastFailure></root>"));
+        // ClueHost, Sunshine, or no serverinfo at all
+        assertFalse(HostSession.listsLastFailure("<root status_code=\"200\"><hostname>PC</hostname></root>"));
+        assertFalse(HostSession.listsLastFailure(null));
+    }
+
+    @Test
+    public void theReasonIsWaitedForAtMostTheBound() {
+        assertEquals("Encoder failed", HostSession.failureWithin(() -> "Encoder failed", 1_000));
+        assertNull(HostSession.failureWithin(() -> {
+            throw new IOException("unreachable");
+        }, 1_000));
+        // A PC that does not answer: the dialog waits the bound, not the request's timeouts
+        long start = System.nanoTime();
+        assertNull(HostSession.failureWithin(() -> {
+            Thread.sleep(10_000);
+            return "too late";
+        }, 200));
+        long waitedMs = (System.nanoTime() - start) / 1_000_000;
+        assertTrue("waited " + waitedMs + " ms", waitedMs < 1_000);
+        assertEquals(1_000L, HostSession.FAILURE_WAIT_MS);
+    }
+
+    @Test
     public void lastFailureIsCleanedAndNotRepeated() {
         assertNull(HostSession.lastFailure(null));
         assertNull(HostSession.lastFailure(""));

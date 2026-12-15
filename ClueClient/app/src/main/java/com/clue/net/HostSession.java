@@ -267,6 +267,40 @@ public final class HostSession {
         return HostUpdate.text(raw);
     }
 
+    /** The longest a failure dialog waits for the host's reason. */
+    public static final long FAILURE_WAIT_MS = 1_000L;
+
+    /**
+     * Whether a serverinfo answer carries {@code RustHostLastFailure} at all (Rubylight sends it,
+     * empty when there is no failure). Read from the serverinfo the stream already fetched at its
+     * start, so a host without the field is never asked for a reason.
+     */
+    public static boolean listsLastFailure(String serverInfo) {
+        return serverInfo != null && (serverInfo.contains("<RustHostLastFailure>")
+                || serverInfo.contains("<RustHostLastFailure/>") || serverInfo.contains("<RustHostLastFailure />"));
+    }
+
+    /**
+     * Asks for the host's reason on a daemon thread and waits for it at most {@code waitMs}: a
+     * failure dialog is never held back longer than that, even when the PC does not answer. Null
+     * when the host gave none, failed, or was too slow (the request then finishes in the background
+     * and its answer is dropped).
+     */
+    public static String failureWithin(java.util.concurrent.Callable<String> ask, long waitMs) {
+        java.util.concurrent.FutureTask<String> task = new java.util.concurrent.FutureTask<>(ask);
+        Thread t = new Thread(task, "clue-host-failure");
+        t.setDaemon(true);
+        t.start();
+        try {
+            return task.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return null;
+        }
+    }
+
     /**
      * The text a failure dialog adds for the host's reason, or null when there is none or it only
      * repeats what the dialog already says.

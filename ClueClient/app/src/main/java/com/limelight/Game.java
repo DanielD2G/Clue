@@ -3119,16 +3119,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     // CLUE: the host's own reason for this stream's failure (Rubylight's RustHostLastFailure), or
-    // null. Blocks on one serverinfo request: only on a failure path, off the UI thread.
+    // null. Asked only when this stream's serverinfo listed the field, and waited for at most
+    // HostSession.FAILURE_WAIT_MS, so the dialog is never more than that late, and not at all on
+    // other hosts. Only on a failure path, off the UI thread.
     private String clueHostFailure() {
-        if (httpConn == null) {
+        final NvHTTP h = httpConn;
+        if (h == null || conn == null || !conn.hostReportsFailures()) {
             return null;
         }
-        try {
-            return httpConn.getHostLastFailure(httpConn.getServerInfo(false));
-        } catch (Exception e) {
-            return null;
-        }
+        return com.clue.net.HostSession.failureWithin(() -> h.getHostLastFailure(h.getServerInfo(false)),
+                com.clue.net.HostSession.FAILURE_WAIT_MS);
     }
 
     private String clueWithHostFailure(String dialogText, String reason) {

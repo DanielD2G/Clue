@@ -33,4 +33,7 @@ public class ConnectionContext {
 
     // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
     public int fecControlVersion;
+
+    // CLUE: serverinfo lists RustHostLastFailure (Rubylight): a failure dialog may ask for the reason
+    public boolean hostReportsFailures;
 }
