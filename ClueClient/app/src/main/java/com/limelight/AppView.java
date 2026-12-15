@@ -369,6 +369,27 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 Service.BIND_AUTO_CREATE);
     }
 
+    // CLUE: Rubylight renumbers a game when its cover changes (the id is a CRC32 of UUID and cover); its
+    // UUID stays. Moves what this device saved under the old id to the new one (AppIdMoves) before
+    // the grid below drops the old app and adds the new one.
+    private void clueFollowRenumberedApps(List<NvApp> apps) {
+        if (uuidString == null) {
+            return;
+        }
+        android.content.SharedPreferences launcherPrefs = getSharedPreferences(LAUNCHER_PREFS, MODE_PRIVATE);
+        java.util.Map<String, Integer> known = com.clue.launcher.AppIdMoves.known(launcherPrefs, uuidString);
+        java.util.Map<Integer, Integer> moves = com.clue.launcher.AppIdMoves.moves(known, apps);
+        if (!moves.isEmpty()) {
+            com.limelight.LimeLog.info("Apps renumbered by the host (old id to new id): " + moves);
+            store.moveApps(moves);
+            com.clue.defaults.GameOverrides.moveApps(this, uuidString, moves);
+            hiddenAppIds.clear();
+            hiddenAppIds.addAll(store.hiddenAppIds());
+            appGridAdapter.updateHiddenApps(hiddenAppIds, false);
+        }
+        com.clue.launcher.AppIdMoves.remember(launcherPrefs, uuidString, known, apps);
+    }
+
     private void updateHiddenApps(boolean hideImmediately) {
         store.saveHiddenAppIds(hiddenAppIds); // CLUE: LauncherStore writes the HiddenApps file
 
@@ -605,6 +626,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 // CLUE: the launch modes go to the buttons at the top; only apps go to the tiles
                 com.clue.launcher.LauncherItems.Modes split = com.clue.launcher.LauncherItems.split(fullAppList);
                 List<NvApp> appList = split.apps;
+                clueFollowRenumberedApps(appList); // CLUE: a game the host renumbered keeps its state
                 desktopMode = split.desktop;
                 secondScreenMode = split.secondScreen;
                 mirrorMode = split.mirror;

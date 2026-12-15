@@ -105,6 +105,50 @@ public final class GameOverrides {
         setBitrate(c, pcUuid, appId, 0);
     }
 
+    /**
+     * Moves the overrides of each old app id to its new id, when the host renumbered a game
+     * ({@code com.clue.launcher.AppIdMoves}). A new id that already has overrides keeps its own.
+     */
+    public static void moveApps(Context c, String pcUuid, java.util.Map<Integer, Integer> moves) {
+        if (pcUuid != null && !moves.isEmpty()) {
+            moveApps(prefs(c), pcUuid, moves);
+        }
+    }
+
+    static void moveApps(SharedPreferences p, String pcUuid, java.util.Map<Integer, Integer> moves) {
+        java.util.Map<String, ?> all = new java.util.HashMap<>(p.getAll());
+        SharedPreferences.Editor e = p.edit();
+        boolean changed = false;
+        for (java.util.Map.Entry<Integer, Integer> m : moves.entrySet()) {
+            String from = key(pcUuid, m.getKey()) + ".", to = key(pcUuid, m.getValue()) + ".";
+            boolean targetHasAny = false;
+            for (String k : all.keySet()) {
+                if (k.startsWith(to)) {
+                    targetHasAny = true;
+                    break;
+                }
+            }
+            for (java.util.Map.Entry<String, ?> v : all.entrySet()) {
+                if (!v.getKey().startsWith(from)) {
+                    continue;
+                }
+                String target = to + v.getKey().substring(from.length());
+                if (!targetHasAny) {
+                    if (v.getValue() instanceof Integer) {
+                        e.putInt(target, (Integer) v.getValue());
+                    } else if (v.getValue() instanceof Boolean) {
+                        e.putBoolean(target, (Boolean) v.getValue());
+                    }
+                }
+                e.remove(v.getKey());
+                changed = true;
+            }
+        }
+        if (changed) {
+            e.apply();
+        }
+    }
+
     /** Forgets everything stored for a PC (when the PC is removed). */
     public static void forgetPc(Context c, String pcUuid) {
         if (pcUuid == null) {

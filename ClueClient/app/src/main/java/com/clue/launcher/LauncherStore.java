@@ -107,6 +107,64 @@ public final class LauncherStore {
         return hiddenAppIds;
     }
 
+    /**
+     * Moves the hidden mark, the favourite and the play history of each old app id to its new id
+     * ({@link AppIdMoves}). What the new id already has wins over the old id's.
+     */
+    public void moveApps(java.util.Map<Integer, Integer> moves) {
+        if (moves.isEmpty()) {
+            return;
+        }
+        Set<Integer> hidden = hiddenAppIds();
+        Set<Integer> movedHidden = new HashSet<>(hidden);
+        for (java.util.Map.Entry<Integer, Integer> m : moves.entrySet()) {
+            if (movedHidden.remove(m.getKey())) {
+                movedHidden.add(m.getValue());
+            }
+        }
+        if (!movedHidden.equals(hidden)) {
+            saveHiddenAppIds(movedHidden);
+        }
+
+        Set<String> favs = favourites();
+        Set<String> movedFavs = new HashSet<>(favs);
+        for (java.util.Map.Entry<Integer, Integer> m : moves.entrySet()) {
+            if (movedFavs.remove(appKey(m.getKey()))) {
+                movedFavs.add(appKey(m.getValue()));
+            }
+        }
+        if (!movedFavs.equals(favs)) {
+            launcherPrefs.edit().putStringSet("fav:" + uuidString, movedFavs).apply();
+        }
+
+        java.util.Map<String, Long> played = history();
+        java.util.Map<String, Long> movedPlayed = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, Long> e : played.entrySet()) {
+            String key = e.getKey();
+            for (java.util.Map.Entry<Integer, Integer> m : moves.entrySet()) {
+                if (key.equals(appKey(m.getKey())) && !played.containsKey(appKey(m.getValue()))) {
+                    key = appKey(m.getValue());
+                    break;
+                }
+            }
+            if (!movedPlayed.containsKey(key)) {
+                movedPlayed.put(key, e.getValue());
+            }
+        }
+        if (!movedPlayed.keySet().equals(played.keySet())) {
+            StringBuilder sb = new StringBuilder();
+            for (java.util.Map.Entry<String, Long> e : movedPlayed.entrySet()) {
+                sb.append(sb.length() > 0 ? "," : "").append(e.getKey()).append('=').append(e.getValue());
+            }
+            launcherPrefs.edit().putString("recent:" + uuidString, sb.toString()).apply();
+        }
+    }
+
+    // The favourite and history key of an app, as LauncherHome.Item.key() makes it
+    private static String appKey(int appId) {
+        return LauncherHome.KIND_APP + ":" + appId;
+    }
+
     public void saveHiddenAppIds(Set<Integer> hiddenAppIds) {
         HashSet<String> hiddenAppIdStringSet = new HashSet<>();
 
