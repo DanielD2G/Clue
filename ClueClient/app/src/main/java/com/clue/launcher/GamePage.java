@@ -36,6 +36,7 @@ import com.clue.ui.ClueSwitchView;
 import com.clue.ui.ClueUi;
 import com.clue.defaults.ClueDefaults;
 import com.clue.defaults.GameOverrides;
+import com.clue.net.HostSession;
 import com.limelight.R;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -112,6 +113,13 @@ public final class GamePage extends PageKit.Overlay {
 
         /** The page has closed and focus is back on the tile. */
         void onClosed(Item item);
+
+        /**
+         * The user confirmed a host session action from Options ({@code com.clue.net.HostSession}
+         * END, CLOSE_GAME or CONTINUE_HERE). Only offered after {@link #setSessionActions}.
+         */
+        default void onSessionAction(Item item, String action) {
+        }
     }
 
     // The customise section stays open per item while the app runs, as in the mockup
@@ -142,6 +150,8 @@ public final class GamePage extends PageKit.Overlay {
     private LinearLayout sub;
     private ClueSwitchView quitSwitch;
     private View back;
+    // What the host's session lets this device do with this item (com.clue.net.HostSession), in menu order
+    private List<String> sessionActions = java.util.Collections.emptyList();
 
     /**
      * Opens the page over {@code root} (the activity's full-screen FrameLayout), grown from
@@ -245,6 +255,14 @@ public final class GamePage extends PageKit.Overlay {
 
     public Item item() {
         return item;
+    }
+
+    /**
+     * The host session actions to offer under Options ({@code com.clue.net.HostSession.offersFor}),
+     * once the PC has answered; empty (the default) offers none.
+     */
+    public void setSessionActions(List<String> actions) {
+        sessionActions = actions != null ? actions : java.util.Collections.emptyList();
     }
 
     /** The PC's state changed (it woke, or went to sleep). */
@@ -908,6 +926,35 @@ public final class GamePage extends PageKit.Overlay {
         View f = findFocus();
         View back = f != null ? f : more;
         List<PageKit.Item> items = PageKit.list();
+        // The host's session actions first (Rubylight's native API), each after a confirmation
+        for (final String action : sessionActions) {
+            final int label, sub, title, text, icon;
+            if (HostSession.CONTINUE_HERE.equals(action)) {
+                label = R.string.clue_gp_continue_here;
+                sub = R.string.clue_gp_continue_here_sub;
+                title = R.string.clue_gp_continue_here_title;
+                text = R.string.clue_gp_continue_here_text;
+                icon = R.drawable.clue_ic_play;
+            } else if (HostSession.END.equals(action)) {
+                label = R.string.clue_gp_end_session;
+                sub = R.string.clue_gp_end_session_sub;
+                title = R.string.clue_gp_end_session_title;
+                text = R.string.clue_gp_end_session_text;
+                icon = R.drawable.clue_ic_logout;
+            } else if (HostSession.CLOSE_GAME.equals(action)) {
+                label = R.string.clue_gp_close_game;
+                sub = R.string.clue_gp_close_game_sub;
+                title = R.string.clue_gp_close_game_title;
+                text = R.string.clue_gp_close_game_text;
+                icon = R.drawable.clue_ic_stop;
+            } else {
+                continue;
+            }
+            items.add(new PageKit.Item(icon, c.getString(label), c.getString(sub, pcName), false, () -> PageKit.dialog(activity,
+                    c.getString(title, item.title), c.getString(text, pcName), null,
+                    new CharSequence[]{c.getString(R.string.clue_gp_cancel), c.getString(label)},
+                    new Runnable[]{null, () -> cb.onSessionAction(item, action)})));
+        }
         String noun = c.getString(noun(R.string.clue_gp_hide_game, R.string.clue_gp_hide_app, R.string.clue_gp_hide_app));
         if (item.kind != KIND_MODE) {
             items.add(new PageKit.Item(R.drawable.clue_ic_lock, noun, null, false, () -> PageKit.dialog(activity,

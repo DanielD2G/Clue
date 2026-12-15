@@ -420,6 +420,16 @@ public class GameMenu implements Game.GameMenuCallbacks {
         } else {
             panel.addActionRow(pcTab, 0, getString(R.string.clue_qm_no_commands), null, null);
         }
+        // Rubylight's End session: leave the game running on the PC and release the stream's screen
+        if (game.endSessionOffered()) {
+            panel.addSection(pcTab, getString(R.string.clue_qm_sec_session));
+            panel.addActionRow(pcTab, R.drawable.clue_ic_stop, getString(R.string.clue_qm_end_session),
+                    game.getString(R.string.clue_qm_end_session_sub, app, pc), v -> confirm(
+                            getString(R.string.clue_qm_end_session_title),
+                            game.getString(R.string.clue_qm_end_session_text, app, pc),
+                            getString(R.string.clue_qm_end_session),
+                            () -> panel.close(game::endSessionConfirmed)));
+        }
         panel.addSection(pcTab, getString(R.string.clue_qm_sec_overlay));
         meterRow[0] = panel.addValueRow(pcTab, getString(R.string.clue_qm_frame_meter), null, meterNames[hud],
                 v -> panel.choose(meterRow[0].anchor(), meterNames, bridge.hudLevel(), i -> {

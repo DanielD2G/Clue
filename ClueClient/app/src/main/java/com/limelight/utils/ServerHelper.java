@@ -137,7 +137,10 @@ public class ServerHelper {
                 try {
                     httpConn = new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
                             managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(parent));
-                    if (httpConn.quitApp()) {
+                    // CLUE: Rubylight's Close game where the host allows it to this device, else /cancel
+                    final NvHTTP host = httpConn;
+                    if (com.clue.net.HostSession.quitNatively((post, path) -> host.nativeApi(post, path)) != null
+                            || httpConn.quitApp()) {
                         message = parent.getResources().getString(R.string.applist_quit_success) + " " + com.clue.ui.AppNames.display(app.getAppName()); // CLUE
                     } else {
                         message = parent.getResources().getString(R.string.applist_quit_fail) + " " + com.clue.ui.AppNames.display(app.getAppName()); // CLUE

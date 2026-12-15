@@ -557,6 +557,11 @@ public class NvHTTP {
         }
     }
     
+    // CLUE: Rubylight's reason for this device's last failed stream (com.clue.net.HostSession); null when none
+    public String getHostLastFailure(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostSession.lastFailure(getXmlString(serverInfo, "RustHostLastFailure", false));
+    }
+
     // CLUE: Rubylight's FecControlVersion (the host takes 0x5539 FEC reports); 0 when absent
     public int getFecControlVersion(String serverInfo) throws XmlPullParserException, IOException {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));

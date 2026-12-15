@@ -1143,7 +1143,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (cover != null) {
             page.cover = new BitmapDrawable(getResources(), cover);
         }
-        com.clue.launcher.GamePage.open(this, launcherRoot, from, page, new com.clue.launcher.GamePage.Callbacks() {
+        final com.clue.launcher.GamePage opened = com.clue.launcher.GamePage.open(this, launcherRoot, from, page, new com.clue.launcher.GamePage.Callbacks() {
+            // CLUE: Rubylight's session actions (End session, Close game, Continue here)
+            @Override
+            public void onSessionAction(com.clue.launcher.GamePage.Item item, String action) {
+                runSessionAction(it, action);
+            }
+
             @Override
             public void onPlay(com.clue.launcher.GamePage.Item item) {
                 playItem(it);
@@ -1186,6 +1192,62 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             public void onClosed(com.clue.launcher.GamePage.Item item) {
             }
         });
+        loadSessionActions(opened, it.id);
+    }
+
+    // CLUE: what the host's session lets this device do with this item (com.clue.net.HostSession),
+    // asked once when its page opens, off the UI thread. Hosts without the native API answer
+    // nothing and the page offers nothing extra.
+    private void loadSessionActions(final com.clue.launcher.GamePage opened, final int appId) {
+        if (opened == null || computer == null || managerBinder == null || pcAsleep) {
+            return;
+        }
+        new Thread(() -> {
+            java.util.List<String> offers;
+            try {
+                final NvHTTP h = newHostConnection();
+                com.clue.net.HostSession.Snapshot s = com.clue.net.HostSession.read(h::nativeApi);
+                offers = com.clue.net.HostSession.offersFor(s.features, s.session, appId);
+            } catch (IOException | RuntimeException e) {
+                return;
+            }
+            final java.util.List<String> result = offers;
+            runOnUiThread(() -> opened.setSessionActions(result));
+        }, "clue-session-read").start();
+    }
+
+    // CLUE: runs a confirmed session action off the UI thread. Continue here then resumes the game
+    // as Play does; End session and Close game refresh the PC's state.
+    private void runSessionAction(final com.clue.launcher.LauncherHome.Item it, final String action) {
+        if (computer == null || managerBinder == null) {
+            return;
+        }
+        new Thread(() -> {
+            com.clue.net.HostSession.Result r;
+            try {
+                final NvHTTP h = newHostConnection();
+                r = com.clue.net.HostSession.run(h::nativeApi, action);
+            } catch (IOException | RuntimeException e) {
+                r = null;
+            }
+            final com.clue.net.HostSession.Result result = r;
+            runOnUiThread(() -> {
+                if (result != null && result.done) {
+                    if (com.clue.net.HostSession.CONTINUE_HERE.equals(action)) {
+                        playItem(it);
+                        return;
+                    }
+                    Toast.makeText(AppView.this, getString(R.string.clue_gp_session_done), Toast.LENGTH_SHORT).show();
+                } else {
+                    String msg = result != null && result.message != null ? result.message
+                            : getString(R.string.clue_gp_session_failed, computerName);
+                    Toast.makeText(AppView.this, msg, Toast.LENGTH_LONG).show();
+                }
+                if (poller != null) {
+                    poller.pollNow();
+                }
+            });
+        }, "clue-session-action").start();
     }
 
     private int pcPageState() {

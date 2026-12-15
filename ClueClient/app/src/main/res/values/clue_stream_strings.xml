@@ -58,6 +58,16 @@
     <string name="clue_qm_disconnect_text">%1$s keeps running on %2$s. Open it again from Home to pick up where you left off.</string>
     <string name="clue_qm_quit_title">Quit %1$s?</string>
     <string name="clue_qm_quit_text">This ends the session on %1$s. Anything unsaved there is lost.</string>
+    <!-- End session (Rubylight): the game keeps running, the stream's screen is released -->
+    <string name="clue_qm_sec_session">Session</string>
+    <string name="clue_qm_end_session">End session</string>
+    <string name="clue_qm_end_session_sub">Leave %1$s running on %2$s and give back its screen</string>
+    <string name="clue_qm_end_session_title">End the session?</string>
+    <string name="clue_qm_end_session_text">%1$s keeps running on %2$s, and the screen made for this stream goes away. Unlike Disconnect, the PC does not hold the screen for you to come back to.</string>
+    <string name="clue_session_ended">Session ended. %1$s keeps running on %2$s.</string>
+    <string name="clue_session_end_failed">Could not end the session of %1$s</string>
+    <!-- The host's own reason for a failed stream (Rubylight) -->
+    <string name="clue_host_failure">%1$s says: %2$s</string>
     <string name="clue_qm_cancel">Cancel</string>
 
     <!-- Toasts -->

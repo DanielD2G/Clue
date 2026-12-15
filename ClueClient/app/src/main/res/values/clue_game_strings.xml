@@ -73,6 +73,21 @@
     <string name="clue_gp_hide">Hide</string>
     <string name="clue_gp_shortcut">Create shortcut</string>
     <string name="clue_gp_shortcut_sub">On your Android home screen</string>
+    <!-- Session actions on a PC that offers them (Rubylight) -->
+    <string name="clue_gp_continue_here">Continue here</string>
+    <string name="clue_gp_continue_here_sub">Take the game from the device playing it on %1$s</string>
+    <string name="clue_gp_continue_here_title">Continue %1$s here?</string>
+    <string name="clue_gp_continue_here_text">The stream on the other device stops and the game keeps running on %1$s, now streamed here.</string>
+    <string name="clue_gp_end_session">End session</string>
+    <string name="clue_gp_end_session_sub">Keep it running on %1$s and give back its screen</string>
+    <string name="clue_gp_end_session_title">End the session of %1$s?</string>
+    <string name="clue_gp_end_session_text">It keeps running on %1$s, and the screen made for its stream goes away.</string>
+    <string name="clue_gp_close_game">Close game</string>
+    <string name="clue_gp_close_game_sub">End it on %1$s</string>
+    <string name="clue_gp_close_game_title">Close %1$s?</string>
+    <string name="clue_gp_close_game_text">This closes it on %1$s. Anything unsaved there is lost.</string>
+    <string name="clue_gp_session_done">Done</string>
+    <string name="clue_gp_session_failed">%1$s did not do it</string>
     <string name="clue_gp_store">View store page</string>
     <string name="clue_gp_store_sub">Opens %1$s on %2$s</string>
 
