@@ -2290,10 +2290,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
-        // CLUE: a USB driver's pad writes its own light bar (on its output thread)
+        // CLUE: a USB driver's pad writes its own light bar (on its output thread). A pad whose
+        // number is not assigned yet (before its first input) still reads 0, so it is skipped
         for (int i = 0; i < usbDeviceContexts.size(); i++) {
             UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
-            if (deviceContext.controllerNumber == controllerNumber) {
+            if (deviceContext.assignedControllerNumber && deviceContext.controllerNumber == controllerNumber) {
                 deviceContext.device.setLed(r, g, b);
             }
         }
@@ -2311,7 +2312,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         for (int i = 0; i < usbDeviceContexts.size(); i++) {
             UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
-            if (deviceContext.controllerNumber == controllerNumber) {
+            if (deviceContext.assignedControllerNumber && deviceContext.controllerNumber == controllerNumber) {
                 deviceContext.device.setAdaptiveTriggers(eventFlags, typeLeft, typeRight, left, right);
             }
         }
