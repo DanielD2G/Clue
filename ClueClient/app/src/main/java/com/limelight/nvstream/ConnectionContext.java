@@ -33,4 +33,7 @@ public class ConnectionContext {
 
     // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
     public int fecControlVersion;
+
+    // CLUE: serverinfo TextInputVersion (Rubylight text field notices, 0x553B), 0 when absent
+    public int textInputVersion;
 }

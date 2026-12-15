@@ -232,6 +232,12 @@
     <!-- CLUE: Apollo clipboard sync (Artemis' general settings) -->
     <PreferenceCategory android:title="@string/category_general_settings"
         android:key="category_general_settings">
+        <!-- CLUE: the keyboard follows the PC's text fields (Rubylight 0x553B), off until measured -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_host_keyboard"
+            android:title="@string/clue_settings_host_keyboard"
+            android:summary="@string/clue_settings_host_keyboard_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_smart_clipboard_sync"
             android:title="@string/title_smart_clipboard_sync"

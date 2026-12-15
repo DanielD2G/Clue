@@ -180,6 +180,8 @@ final class ClueSettingsSpec {
                         sw("checkbox_enable_pip", R.string.clue_settings_pip, R.string.clue_settings_pip_sub),
                         sw("checkbox_enable_quit_dialog", R.string.clue_settings_back_menu, 0))));
         s.add(new Section("keys", R.string.clue_settings_keys, R.drawable.clue_ic_set_keys, R.string.clue_settings_keys_line, false,
+                new Group(R.string.clue_settings_group_onscreen_keyboard,
+                        sw("checkbox_clue_host_keyboard", R.string.clue_settings_host_keyboard, R.string.clue_settings_host_keyboard_sub)),
                 new Group(R.string.clue_settings_group_clipboard,
                         sw("checkbox_smart_clipboard_sync", R.string.clue_settings_clipboard, R.string.clue_settings_clipboard_sub),
                         sw("checkbox_smart_clipboard_sync_toast", R.string.clue_settings_clipboard_toast, 0),

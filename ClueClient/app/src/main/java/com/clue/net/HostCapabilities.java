@@ -28,18 +28,23 @@ public final class HostCapabilities {
     public static final int LINK_NOTICE = 0x5538;
     /** 0x5539: the client's once-a-second video FEC loss report. */
     public static final int FEC_REPORT = 0x5539;
+    /** 0x553B: the host's notices when one of its text fields takes or loses focus. */
+    public static final int TEXT_INPUT = 0x553B;
 
     /** A host that advertised nothing. */
-    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false);
+    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false, 0);
 
     private final int[] controlMessages; // sorted
     private final int fecControlVersion;
     private final boolean captureTiming;
+    private final int textInputVersion;
 
-    private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming) {
+    private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming,
+                             int textInputVersion) {
         this.controlMessages = controlMessages;
         this.fecControlVersion = fecControlVersion;
         this.captureTiming = captureTiming;
+        this.textInputVersion = textInputVersion;
     }
 
     /**
@@ -50,7 +55,12 @@ public final class HostCapabilities {
     public static HostCapabilities of(int[] controlMessages, int fecControlVersion, boolean captureTiming) {
         int[] ids = controlMessages != null ? controlMessages.clone() : new int[0];
         Arrays.sort(ids);
-        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming);
+        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming, 0);
+    }
+
+    /** These capabilities with serverinfo {@code TextInputVersion}, 0 when absent. */
+    public HostCapabilities withTextInputVersion(int version) {
+        return new HostCapabilities(controlMessages, fecControlVersion, captureTiming, Math.max(0, version));
     }
 
     /** A serverinfo version field: its number, or 0 when absent or not a number. */
@@ -93,6 +103,19 @@ public final class HostCapabilities {
         return hasControlMessage(PHASE_LOCK_REPORT);
     }
 
+    /**
+     * The host says when one of its text fields takes or loses focus (0x553B): listed in DESCRIBE
+     * and announced in serverinfo ({@code TextInputVersion} 1 or newer).
+     */
+    public boolean textInput() {
+        return hasControlMessage(TEXT_INPUT) && textInputVersion >= 1;
+    }
+
+    /** The host names the focused element in its text field notices ({@code TextInputVersion} 2). */
+    public boolean textInputElementIds() {
+        return textInput() && textInputVersion >= 2;
+    }
+
     /** ClueHost/Vibepollo stamps frames with their capture time (x-ss-video.captureTiming). */
     public boolean captureTiming() {
         return captureTiming;
@@ -110,6 +133,7 @@ public final class HostCapabilities {
                 .append("; link notices ").append(linkNotices())
                 .append(", FEC reports ").append(fecReports())
                 .append(", phase lock ").append(phaseLock())
+                .append(", text input ").append(textInput() ? "v" + textInputVersion : "no")
                 .toString();
     }
 }

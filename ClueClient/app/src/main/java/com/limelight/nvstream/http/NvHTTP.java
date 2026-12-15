@@ -562,6 +562,11 @@ public class NvHTTP {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
     }
 
+    // CLUE: Rubylight's TextInputVersion (the host sends 0x553B text field notices); 0 when absent
+    public int getTextInputVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "TextInputVersion", false));
+    }
+
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "GfeVersion", false);

@@ -41,6 +41,7 @@
     <string name="clue_settings_group_controls">Controls</string>
     <string name="clue_settings_group_streaming">While streaming</string>
     <string name="clue_settings_group_clue">Clue</string>
+    <string name="clue_settings_group_onscreen_keyboard">On-screen keyboard</string>
     <string name="clue_settings_group_clipboard">Clipboard</string>
     <string name="clue_settings_group_special_keys">Special keys</string>
 
@@ -145,6 +146,8 @@
     <string name="clue_settings_back_menu">Back button opens the stream menu</string>
 
     <!-- Clipboard and keys -->
+    <string name="clue_settings_host_keyboard">Open the keyboard for PC text fields</string>
+    <string name="clue_settings_host_keyboard_sub">On PCs that support it, the keyboard opens when you click a text field on the PC and closes when you leave it. Experimental</string>
     <string name="clue_settings_clipboard">Share the clipboard with the PC</string>
     <string name="clue_settings_clipboard_sub">Experimental</string>
     <string name="clue_settings_clipboard_toast">Say when something was copied</string>

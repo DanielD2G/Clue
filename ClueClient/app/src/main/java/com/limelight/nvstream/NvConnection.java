@@ -112,7 +112,8 @@ public class NvConnection {
      */
     public com.clue.net.HostCapabilities readHostCapabilities() {
         return com.clue.net.HostCapabilities.of(MoonBridge.getHostControlMessages(),
-                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming());
+                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming())
+                .withTextInputVersion(context.textInputVersion);
     }
 
     public void stop() {
@@ -255,6 +256,7 @@ public class NvConnection {
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
+        context.textInputVersion = h.getTextInputVersion(serverInfo);
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {

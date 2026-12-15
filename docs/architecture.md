@@ -1,4 +1,5 @@
-# Clue architecture
+| Text field notices, 0x553B | Rubylight | id listed, `TextInputVersion >= 1` (element ids from 2), and "Open the keyboard for PC text fields" on (off by default) | `HostExtensions`, `HostKeyboard`, `TextInputNotice`, `SoftKeyboard` |
+. The keyboard that follows the PC's text fields: `TextInputNotice` (Rubylight's 0x553B wire format), `HostKeyboard` (when to open and close the keyboard, fed by `HostExtensions`) and `SoftKeyboard` (shows and hides the system keyboard over the stream without resizing it). |# Clue architecture
 
 This page maps Clue's source to what each part does. It is for contributors. Paths are relative to `ClueClient/app/src/main/`.
 
@@ -86,7 +87,7 @@ Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol
 **Stream extensions** are gated in one class, `com.clue.net.HostCapabilities`. `NvConnection.readHostCapabilities()` builds it when the stream starts, and `com.clue.net.HostExtensions` turns on each extension it lists. The capabilities come from:
 
 - the `a=x-rl-control:` ids in the RTSP DESCRIBE answer, which moonlight-common-c parses;
-- `FecControlVersion` from serverinfo;
+- `FecControlVersion` and `TextInputVersion` from serverinfo;
 - `x-ss-video.captureTiming` in the DESCRIBE answer.
 
 | Extension | Host | Gate | Clue code |

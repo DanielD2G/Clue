@@ -206,6 +206,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: the Rubylight extensions of the current stream, each gated on what the host advertised
     private final com.clue.net.HostExtensions clueHostExtensions =
             new com.clue.net.HostExtensions(new ClueHostExtensionsHost());
+    // CLUE: the keyboard that follows the PC's text fields (0x553B), null while its setting is off
+    private com.clue.input.HostKeyboard clueHostKeyboard;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -322,6 +324,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         streamView.setOnGenericMotionListener(this);
         streamView.setOnKeyListener(this);
         streamView.setInputCallbacks(this);
+
+        // CLUE: the keyboard follows the PC's text fields when the user turned it on (off by default)
+        if (prefConfig.hostKeyboard) {
+            com.clue.input.SoftKeyboard keyboardUi = com.clue.input.SoftKeyboard.create(this, streamView, () -> connected);
+            if (keyboardUi != null) {
+                clueHostKeyboard = new com.clue.input.HostKeyboard(keyboardUi);
+            }
+        }
 
         // Listen for touch events on the background touch view to enable trackpad mode
         // to work on areas outside of the StreamView itself. We use a separate View
@@ -2869,6 +2879,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         @Override
         public void onNoticeChanged() {
             clueOverlays.refreshNotification();
+        }
+
+        @Override
+        public com.clue.input.HostKeyboard hostKeyboard() {
+            return clueHostKeyboard;
         }
     }
 
