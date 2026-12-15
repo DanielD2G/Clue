@@ -540,6 +540,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
         }
 
+        // CLUE: the game page's display choice (GameOverrides); launch modes never take one
+        com.clue.defaults.GameOverrides.Values clueDisplay = getIntent().getIntExtra(EXTRA_APP_MODE, 0) != 0
+                ? new com.clue.defaults.GameOverrides.Values()
+                : com.clue.defaults.GameOverrides.get(this, getIntent().getStringExtra(EXTRA_PC_UUID), appId);
+
         StreamConfiguration config = new StreamConfiguration.Builder()
                 .setResolution(prefConfig.width, prefConfig.height)
                 .setLaunchRefreshRate(prefConfig.fps)
@@ -558,6 +563,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .setColorRange(decoderRenderer.getPreferredColorRange())
                 .setPersistGamepadsAfterDisconnect(!prefConfig.multiController)
                 .setAutomaticFec(prefConfig.automaticFec)
+                // CLUE: this game's display arrangement and scale on the PC; a launch mode keeps its own
+                .setHostDisplay(clueDisplay.hostDisplay, clueDisplay.displayScale)
                 .build();
 
         // Initialize the connection

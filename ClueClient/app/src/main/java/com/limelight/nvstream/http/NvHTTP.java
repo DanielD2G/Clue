@@ -423,6 +423,8 @@ public class NvHTTP {
 
         // CLUE: Apollo lists the server commands this client may run (empty on Sunshine/GFE)
         details.serverCommands = getServerCmds(serverInfo);
+        // CLUE: whether the host takes a per-launch display choice (com.clue.net.HostDisplayChoice)
+        details.hostDisplayChoice = hostDisplayAdvertised(serverInfo);
 
         // We could reach it so it's online
         details.state = ComputerDetails.State.ONLINE;
@@ -557,6 +559,13 @@ public class NvHTTP {
         }
     }
     
+    // CLUE: Rubylight's per-launch display choice and scale (com.clue.net.HostDisplayChoice)
+    public boolean hostDisplayAdvertised(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostDisplayChoice.advertised(getXmlString(serverInfo, "VirtualDisplayCapable", false),
+                getXmlString(serverInfo, "VirtualDisplayDriverReady", false),
+                getXmlString(serverInfo, "DisplayScaleVersion", false));
+    }
+
     // CLUE: Rubylight's FecControlVersion (the host takes 0x5539 FEC reports); 0 when absent
     public int getFecControlVersion(String serverInfo) throws XmlPullParserException, IOException {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
@@ -909,6 +918,8 @@ public class NvHTTP {
             // CLUE: closing another device's game takes the user's explicit yes, on hosts that take it
             (verb.equals("launch") ? com.clue.net.ReplaceConfirmation.launchParameter(
                     context.replaceConfirmation, context.confirmReplace) : "") +
+            // CLUE: this launch's display arrangement and scale, on hosts that take them
+            context.hostDisplayParameters +
             MoonBridge.getLaunchUrlQueryParameters());
         if ((verb.equals("launch") && !getXmlString(xmlStr, "gamesession", true).equals("0") ||
                 (verb.equals("resume") && !getXmlString(xmlStr, "resume", true).equals("0")))) {

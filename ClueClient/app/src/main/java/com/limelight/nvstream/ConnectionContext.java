@@ -38,4 +38,6 @@ public class ConnectionContext {
     // next launch is the user's yes to closing the game another device plays
     public boolean replaceConfirmation;
     public boolean confirmReplace;
+    // CLUE: the display choice's launch parameters (com.clue.net.HostDisplayChoice), "" when none
+    public String hostDisplayParameters = "";
 }

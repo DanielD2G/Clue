@@ -1157,6 +1157,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         page.modeLine = it.line;
         page.store = it.store;
         page.installed = it.installed;
+        // CLUE: the PC takes a per-launch display choice and scale (com.clue.net.HostDisplayChoice)
+        page.hostDisplay = computer != null && computer.hostDisplayChoice;
         if (it.lastPlayed > 0) {
             page.lastPlayed = android.text.format.DateUtils.getRelativeTimeSpanString(it.lastPlayed,
                     System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString();

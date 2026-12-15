@@ -28,6 +28,9 @@ public class StreamConfiguration {
     private int colorSpace;
     private boolean persistGamepadsAfterDisconnect;
     private boolean automaticFec; // CLUE
+    // CLUE: this launch's display arrangement and Windows scale (com.clue.net.HostDisplayChoice); null and 0: the host decides
+    private String hostDisplay;
+    private int displayScale;
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -86,6 +89,13 @@ public class StreamConfiguration {
         // CLUE: let a host that supports it tune video FEC from our loss reports
         public StreamConfiguration.Builder setAutomaticFec(boolean value) {
             config.automaticFec = value;
+            return this;
+        }
+
+        // CLUE: the display choice for this launch, sent only to hosts that advertise it
+        public StreamConfiguration.Builder setHostDisplay(String arrangement, int scale) {
+            config.hostDisplay = arrangement;
+            config.displayScale = scale;
             return this;
         }
 
@@ -193,6 +203,14 @@ public class StreamConfiguration {
 
     public boolean getAutomaticFec() {
         return automaticFec;
+    }
+
+    public String getHostDisplay() { // CLUE
+        return hostDisplay;
+    }
+
+    public int getDisplayScale() { // CLUE
+        return displayScale;
     }
 
     public int getClientRefreshRateX100() {
