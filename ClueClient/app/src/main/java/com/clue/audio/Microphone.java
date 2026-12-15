@@ -26,11 +26,16 @@ import java.nio.ByteOrder;
  * recording, so Android's microphone indicator goes off; nothing is sent while muted, which is how
  * the host's protocol mutes.
  *
- * <p>{@link #start} and {@link #stop} come from Game; {@link #stop} returns only after the thread
- * has closed the native stream, so it must run before the connection stops.
+ * <p>{@link #stop} comes from Game before the connection stops, and waits at most
+ * {@link #STOP_WAIT_MS}. It stops the recording first, which wakes a blocked read. If the thread
+ * is still stuck in Android after the wait, stop closes the native stream for it: the stream's
+ * generation (clue_mic.c) makes any later call from that thread inert, and the thread releases its
+ * AudioRecord whenever its read returns.
  */
 public final class Microphone {
     private static final String TAG = "Microphone: ";
+    /** The longest {@link #stop} waits for the capture thread. */
+    static final long STOP_WAIT_MS = 300;
 
     private final int audioSource;
     private final Object lock = new Object();
@@ -38,6 +43,10 @@ public final class Microphone {
     // Guarded by lock
     private boolean running;
     private boolean muted;
+    private AudioRecord record;   // while the capture thread has one
+    private boolean recording;    // record is started
+    // The native stream the capture thread opened, 0 until it has one
+    private volatile int generation;
 
     public Microphone(int audioSource) {
         this.audioSource = audioSource;
@@ -60,27 +69,58 @@ public final class Microphone {
         thread.start();
     }
 
-    /** Stops capturing and waits until the native stream is closed. Any thread but the capture one. */
+    /**
+     * Stops capturing. Returns once the native stream is closed, after at most
+     * {@link #STOP_WAIT_MS} of waiting for the capture thread. Any thread but the capture one.
+     */
     public synchronized void stop() {
         Thread t = thread;
         if (t == null) {
             return;
         }
+        thread = null;
         synchronized (lock) {
             running = false;
             lock.notifyAll();
+            // Stopping the recording wakes a read blocked in Android
+            stopRecordingLocked();
         }
-        boolean interrupted = false;
-        while (t.isAlive()) {
-            try {
-                t.join();
-            } catch (InterruptedException e) {
-                interrupted = true;
+        if (!joinWithin(t, STOP_WAIT_MS)) {
+            LimeLog.warning(TAG + "the capture thread did not stop in " + STOP_WAIT_MS +
+                    " ms; closing its stream without it");
+            int g = generation;
+            if (g > 0) {
+                MoonBridge.clueMicClose(g);
             }
         }
-        thread = null;
-        if (interrupted) {
-            Thread.currentThread().interrupt();
+    }
+
+    /**
+     * Waits for {@code t} to end, at most {@code timeoutMs} in all, even across interrupts (which
+     * are kept for the caller). Returns whether it ended.
+     */
+    static boolean joinWithin(Thread t, long timeoutMs) {
+        long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
+        boolean interrupted = false;
+        try {
+            for (;;) {
+                long left = deadline - System.nanoTime();
+                if (!t.isAlive()) {
+                    return true;
+                }
+                if (left <= 0) {
+                    return false;
+                }
+                try {
+                    t.join(Math.max(1, left / 1_000_000L));
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
@@ -103,22 +143,33 @@ public final class Microphone {
         LimeLog.info(TAG + (value ? "muted" : "unmuted"));
     }
 
+    private void stopRecordingLocked() {
+        if (record != null && recording) {
+            try {
+                record.stop();
+            } catch (IllegalStateException ignored) {
+            }
+            recording = false;
+        }
+    }
+
     // ---------- capture thread ----------
 
     @SuppressLint("MissingPermission") // Game starts it only with RECORD_AUDIO granted
     private void run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT + Process.THREAD_PRIORITY_LESS_FAVORABLE);
 
-        int err = MoonBridge.clueMicOpen(MicrophonePolicy.BITRATE, MicrophonePolicy.LOSS_PERCENT);
-        if (err != 0) {
-            LimeLog.warning(TAG + "native open failed: " + err);
+        int g = MoonBridge.clueMicOpen(MicrophonePolicy.BITRATE, MicrophonePolicy.LOSS_PERCENT);
+        if (g <= 0) {
+            LimeLog.warning(TAG + "native open failed: " + g);
             return;
         }
-        AudioRecord record = null;
+        generation = g;
+        AudioRecord created = null;
         try {
             int minBytes = AudioRecord.getMinBufferSize(MicrophonePolicy.SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            record = new AudioRecord.Builder()
+            created = new AudioRecord.Builder()
                     .setAudioSource(audioSource)
                     .setAudioFormat(new AudioFormat.Builder()
                             .setSampleRate(MicrophonePolicy.SAMPLE_RATE)
@@ -127,38 +178,42 @@ public final class Microphone {
                             .build())
                     .setBufferSizeInBytes(Math.max(minBytes, 4 * MicrophonePolicy.FRAME_BYTES))
                     .build();
-            if (record.getState() != AudioRecord.STATE_INITIALIZED) {
+            if (created.getState() != AudioRecord.STATE_INITIALIZED) {
                 LimeLog.warning(TAG + "AudioRecord did not initialize");
                 return;
             }
+            synchronized (lock) {
+                if (!running) {
+                    return; // stopped while opening
+                }
+                record = created;
+            }
             LimeLog.info(TAG + "capturing, source " + audioSource + ", buffer " + minBytes + " bytes minimum");
-            capture(record);
+            capture(created, g);
         } catch (RuntimeException e) {
             LimeLog.warning(TAG + "capture failed: " + e);
         } finally {
-            if (record != null) {
-                try {
-                    record.stop();
-                } catch (IllegalStateException ignored) {
-                }
-                record.release();
+            synchronized (lock) {
+                stopRecordingLocked();
+                record = null;
             }
-            MoonBridge.clueMicClose();
+            // Only this thread reads from it, so release can't race a read
+            if (created != null) {
+                created.release();
+            }
+            // A no-op when stop() already closed this generation, or a newer one is open
+            MoonBridge.clueMicClose(g);
         }
     }
 
-    private void capture(AudioRecord record) {
+    private void capture(AudioRecord rec, int g) {
         ByteBuffer pcm = ByteBuffer.allocateDirect(MicrophonePolicy.FRAME_BYTES).order(ByteOrder.nativeOrder());
-        boolean recording = false;
         int sendErrors = 0;
 
         for (;;) {
             synchronized (lock) {
                 while (running && muted) {
-                    if (recording) {
-                        record.stop();
-                        recording = false;
-                    }
+                    stopRecordingLocked();
                     try {
                         lock.wait();
                     } catch (InterruptedException e) {
@@ -168,23 +223,25 @@ public final class Microphone {
                 if (!running) {
                     return;
                 }
+                if (!recording) {
+                    // The encoder starts from silence, not from the frame before a pause.
+                    // Started under the lock, so stop() cannot miss it.
+                    MoonBridge.clueMicResetEncoder(g);
+                    rec.startRecording();
+                    recording = true;
+                }
             }
-            if (!recording) {
-                // The encoder starts from silence, not from the frame before a pause
-                MoonBridge.clueMicResetEncoder();
-                record.startRecording();
-                recording = true;
-            }
-            int read = record.read(pcm, MicrophonePolicy.FRAME_BYTES, AudioRecord.READ_BLOCKING);
+            int read = rec.read(pcm, MicrophonePolicy.FRAME_BYTES, AudioRecord.READ_BLOCKING);
             if (read < 0) {
                 LimeLog.warning(TAG + "read failed: " + read);
                 return;
             }
             if (read == MicrophonePolicy.FRAME_BYTES) {
-                if (MoonBridge.clueMicEncodeAndSend(pcm, MicrophonePolicy.FRAME_SAMPLES) < 0 && sendErrors++ == 0) {
+                if (MoonBridge.clueMicEncodeAndSend(g, pcm, MicrophonePolicy.FRAME_SAMPLES) < 0 && sendErrors++ == 0) {
                     LimeLog.warning(TAG + "a packet was not sent");
                 }
             }
+            // A short read: stopped or muted meanwhile; the loop sorts it out
         }
     }
 }

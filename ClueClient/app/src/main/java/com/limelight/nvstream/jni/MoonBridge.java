@@ -377,14 +377,15 @@ public class MoonBridge {
     public static native void clueAudioLogInterval(); // logcat ClueAudio: what happened since the last call
 
     // CLUE: the client microphone stream (clue_mic.c, moonlight-common-c ClueMicrophone.c).
-    // SetRequested before startConnection; Negotiated after connectionStarted; Open, ResetEncoder,
-    // EncodeAndSend and Close only from com.clue.audio.Microphone's capture thread.
+    // SetRequested before startConnection; Negotiated after connectionStarted. Open returns a
+    // generation (> 0) or a negative error; ResetEncoder, EncodeAndSend and Close act only while
+    // that generation's stream is the open one, so a capture thread that outlived its stop is inert.
     public static native void clueMicSetRequested(boolean requested);
     public static native boolean clueMicNegotiated();
     public static native int clueMicOpen(int bitrate, int lossPercent);
-    public static native void clueMicResetEncoder();
-    public static native int clueMicEncodeAndSend(java.nio.ByteBuffer pcm, int samples);
-    public static native void clueMicClose();
+    public static native void clueMicResetEncoder(int generation);
+    public static native int clueMicEncodeAndSend(int generation, java.nio.ByteBuffer pcm, int samples);
+    public static native void clueMicClose(int generation);
 
     public static native void interruptConnection();
 
