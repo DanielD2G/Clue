@@ -9,6 +9,7 @@ include $(CLEAR_VARS)
 LOCAL_MODULE    := moonlight-core
 
 LOCAL_SRC_FILES := clue_input_trace.c \
+                   clue_controller_feedback.c \
                    clue_aaudio.c \
                    clue_audio_ring.c \
                    moonlight-common-c/src/AudioStream.c \

@@ -331,6 +331,15 @@ public class MoonBridge {
         }
     }
 
+    // CLUE: the host's adaptive trigger effects (0x5503), on the control callback thread. left and
+    // right are arrays the native side reuses for every call: copy them before returning.
+    public static void bridgeClSetAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft,
+                                                   byte typeRight, byte[] left, byte[] right) {
+        if (connectionListener != null) {
+            connectionListener.setAdaptiveTriggers(controllerNumber, eventFlags, typeLeft, typeRight, left, right);
+        }
+    }
+
     // CLUE: a control message the host listed in a=x-rl-control, on the control callback thread
     public static void bridgeClHostControlMessage(int messageType, byte[] payload) {
         if (connectionListener != null) {

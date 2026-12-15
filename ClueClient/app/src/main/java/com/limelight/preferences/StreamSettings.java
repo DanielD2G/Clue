@@ -414,6 +414,7 @@ public class StreamSettings extends Activity {
                         (PreferenceCategory) findPreference("category_gamepad_settings");
                 category.removePreference(findPreference("checkbox_usb_bind_all"));
                 category.removePreference(findPreference("checkbox_usb_driver"));
+                category.removePreference(findPreference(com.clue.input.dualsense.DualSenseUsb.PREF)); // CLUE
             }
 
             // Remove PiP mode on devices where the feature is not available (some low RAM devices),

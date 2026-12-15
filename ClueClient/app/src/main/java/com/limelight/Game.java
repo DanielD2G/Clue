@@ -624,7 +624,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             virtualController.show();
         }
 
-        if (prefConfig.usbDriver) {
+        // CLUE: + the USB DualSense driver (com.clue.input.dualsense), a setting of its own
+        if (prefConfig.usbDriver || com.clue.input.dualsense.DualSenseUsb.enabled(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this))) {
             // Start the USB driver
             bindService(new Intent(this, UsbDriverService.class),
                     usbDriverServiceConnection, Service.BIND_AUTO_CREATE);
@@ -2931,6 +2933,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     public void setControllerLED(short controllerNumber, byte r, byte g, byte b) {
         controllerHandler.handleSetControllerLED(controllerNumber, r, g, b);
+    }
+
+    @Override
+    public void setAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft,
+                                    byte typeRight, byte[] left, byte[] right) {
+        // CLUE: to a pad on the USB DualSense driver; dropped for any other pad
+        controllerHandler.handleSetAdaptiveTriggers(controllerNumber, eventFlags, typeLeft, typeRight, left, right);
     }
 
     @Override
