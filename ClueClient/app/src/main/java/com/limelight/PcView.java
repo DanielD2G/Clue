@@ -766,6 +766,8 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         }
         p.inGame = d.runningGameId != 0;
         p.canSleep = pcsCanSleep.contains(d.uuid);
+        // CLUE: Restart, Shut down and Hibernate, where the host's native API offers them
+        p.power = com.clue.launcher.NativePcActions.offered(d.uuid);
         // CLUE: the PC's streaming-app update, when the host offers this device one
         com.clue.net.HostUpdate update = com.clue.net.HostUpdate.known(d.uuid);
         p.updateLine = com.clue.launcher.HostUpdateDialogs.line(this, update);
@@ -817,6 +819,19 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 if (d != null) {
                     com.clue.launcher.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
                         if (ok && managerBinder != null) {
+                            managerBinder.invalidateStateForComputer(d.uuid);
+                        }
+                    });
+                }
+            }
+
+            // CLUE: Restart, Shut down or Hibernate through the host's native API, after a confirmation
+            @Override
+            public void onPower(com.clue.launcher.PcsPage.Pc pc, com.clue.net.NativePower.Action action) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    com.clue.launcher.NativePcActions.run(PcView.this, managerBinder, d, action, a -> {
+                        if (managerBinder != null) {
                             managerBinder.invalidateStateForComputer(d.uuid);
                         }
                     });
@@ -892,6 +907,8 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 });
                 // CLUE: and whether its host offers this device an update (asked again each time the page opens)
                 com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, d, true, this::refreshPcsCard);
+                // CLUE: and the native API's power actions and wake targets (stored for Wake)
+                com.clue.launcher.NativePcActions.refresh(this, managerBinder, d, offered -> refreshPcsCard(d.uuid));
             }
         }
     }

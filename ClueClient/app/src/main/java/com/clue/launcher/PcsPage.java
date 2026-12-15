@@ -53,6 +53,9 @@ public final class PcsPage extends PageKit.Overlay {
         public boolean inGame;
         /** It accepts "Put PC to sleep" from this device. */
         public boolean canSleep;
+        /** Restart, Shut down and Hibernate, where its host offers them to this device (NativePcActions). */
+        public java.util.EnumSet<com.clue.net.NativePower.Action> power =
+                java.util.EnumSet.noneOf(com.clue.net.NativePower.Action.class);
         /**
          * The PC's streaming-app update as a short line (HostUpdateDialogs.line), null when there is
          * nothing to show; the card shows it instead of Idle / In game, and Y offers the update.
@@ -83,6 +86,10 @@ public final class PcsPage extends PageKit.Overlay {
         void onPair(Pc pc);
 
         void onSleep(Pc pc);
+
+        /** Restart, Shut down or Hibernate a PC whose {@link Pc#power} lists it; the action confirms first. */
+        default void onPower(Pc pc, com.clue.net.NativePower.Action action) {
+        }
 
         /** The update entry of a PC with an {@link Pc#updateLine}. */
         default void onUpdate(Pc pc) {
@@ -494,6 +501,12 @@ public final class PcsPage extends PageKit.Overlay {
         }
         if (pc.state == ONLINE && pc.paired && pc.canSleep) {
             items.add(new PageKit.Item(R.drawable.clue_ic_sleep, c.getString(R.string.clue_pcs_sleep), null, true, () -> cb.onSleep(pc)));
+        }
+        if (pc.state == ONLINE && pc.paired) {
+            for (com.clue.net.NativePower.Action a : pc.power) {
+                items.add(new PageKit.Item(NativePcActions.icon(a), NativePcActions.label(c, a), null, true,
+                        () -> cb.onPower(pc, a)));
+            }
         }
         if (pc.state == ONLINE && pc.paired && pc.updateLine != null) {
             items.add(new PageKit.Item(R.drawable.clue_ic_download, c.getString(R.string.clue_update_menu), pc.updateSub, false,
