@@ -106,6 +106,10 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private volatile boolean launcherReady;
     // CLUE: the host has answered at least once since this screen opened
     private volatile boolean seenOnline;
+    // CLUE: Sleep and the native power actions were asked while the PC was online and reachable.
+    // Asked too early (a cold start, before the first poll finds the PC's address) the question
+    // fails, so the first online update asks again.
+    private volatile boolean powerAskedOnline;
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -229,6 +233,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 if (details.state == ComputerDetails.State.OFFLINE) {
                     // CLUE: the PC is asleep or off. The launcher stays, showing its cached library
                     // faded with a Wake button, and comes back to life when the PC answers again.
+                    powerAskedOnline = false; // CLUE: ask again once it answers
                     AppView.this.runOnUiThread(() -> setPcAsleep(true));
                     return;
                 }
@@ -239,6 +244,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         setPcAsleep(false);
                         refreshHostLibrary(); // the host is reachable now
                         refreshHostUpdate(); // CLUE
+                        if (!powerAskedOnline) {
+                            refreshSleepAction(); // CLUE: the earlier question had no address yet
+                        }
                     });
                 }
 
@@ -730,6 +738,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (computer == null || managerBinder == null || home == null) {
             return;
         }
+        // Counts only when the PC is online with an address; otherwise the next online update asks again
+        powerAskedOnline = computer.state == ComputerDetails.State.ONLINE && computer.activeAddress != null;
         com.clue.launcher.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
         // CLUE: Restart, Shut down and Hibernate from the native API, and the PC's wake targets for Wake
         com.clue.launcher.NativePcActions.refresh(this, managerBinder, computer, null);
