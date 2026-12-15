@@ -28,6 +28,8 @@ public class StreamConfiguration {
     private int colorSpace;
     private boolean persistGamepadsAfterDisconnect;
     private boolean automaticFec; // CLUE
+    private int hdrFormatsWanted; // CLUE: com.clue.hdr.HdrFormats.wanted, 0 with the settings off
+    private boolean hdrOnlyThroughFormat; // CLUE: the screen has no HDR10
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -86,6 +88,13 @@ public class StreamConfiguration {
         // CLUE: let a host that supports it tune video FEC from our loss reports
         public StreamConfiguration.Builder setAutomaticFec(boolean value) {
             config.automaticFec = value;
+            return this;
+        }
+
+        // CLUE: the Rubylight HDR formats this device can take (com.clue.hdr.HdrFormats)
+        public StreamConfiguration.Builder setHdrFormats(int wanted, boolean onlyThroughFormat) {
+            config.hdrFormatsWanted = wanted;
+            config.hdrOnlyThroughFormat = onlyThroughFormat;
             return this;
         }
 
@@ -193,6 +202,14 @@ public class StreamConfiguration {
 
     public boolean getAutomaticFec() {
         return automaticFec;
+    }
+
+    public int getHdrFormatsWanted() { // CLUE
+        return hdrFormatsWanted;
+    }
+
+    public boolean isHdrOnlyThroughFormat() { // CLUE
+        return hdrOnlyThroughFormat;
     }
 
     public int getClientRefreshRateX100() {

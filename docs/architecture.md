@@ -29,6 +29,7 @@ One stream, from the tap on a tile to a frame on the panel:
 |---|---|
 | `com.clue.video` | The Clue presenter: `CluePresenter` (what the decoder renderer calls to release each frame and to feed the phase lock and the trace), `HostTimeMap` (the host capture time of the last 32 frames, by PTS), `PresentPolicy` (which vsync a frame targets), `ClueVsyncSource` (Choreographer timelines), `InputIndexRing` (async decode). Rubylight phase lock: `SlackWindow` and `PhaseLockReporter` (control message 0x5530). |
 | `com.clue.net` | `HostCapabilities` (what the host advertised, see below), `HostExtensions` (turns on what it lists for each stream and keeps the latest link notice), `LinkNotice` (0x5538), `Reconnector` (automatic reconnect into the running game, with `Game` as its host), `ReconnectPolicy` (its attempt budget), `LanPath` (shortest-path host address for multi-homed PCs), `PowerActions` (what the host's power actions allow this client), `PcSleep` (the sleep request: discovery, an optional wait while the host is busy, then one request), `HostUpdate` (whether the host offers this device an update of its streaming app, and the per-PC answer), `HostUpdateFollower` (installs it and follows it to its outcome), `HostUpdateSimulation` (the debug-only knob below), `LaunchModes` (the fixed IDs and reserved UUIDs of the host's launch modes), `NativeLibrary` (Rubylight's native library, read by `NvHTTP.getNativeLibrary()`), `NativeCovers` (the covers it names, for the upstream asset loaders). |
+| `com.clue.hdr` | Rubylight Dolby Vision and HLG, each an explicit setting, off by default: `HdrFormats` (what the device can show and which format to ask the host for), `HdrSettings` (why a setting is unavailable on this device), `DolbyVisionDecoder` (the hardware profile 8 decoder), `DolbyVisionRpu` (keeps frames without an RPU from that decoder) and `DisplayLuminance` (control message 0x5531). These streams are HDR, so they use direct output, never the front buffer. |
 | `com.clue.trace` | Per-frame and per-input timing in preallocated rings: `FrameTrace` (the video pipeline's stages per frame), `InputTrace` (the time from each input event to its send), `PresenterTrace` (the presenter's raw inputs, which `tools/PresenterSim.java` replays) and `SessionCounters` (audio health). `TraceSession` owns one session's buffers, upstream hooks reach them through its static accessors, and `TraceWriter` writes the CSV files when the session ends. `TraceSetup` starts a stream's session: it applies the controller loss knob and lists the stream settings as the session's metadata. |
 | `com.clue.audio` | `ClueAudio`: chooses the AAudio path and polls its counters. |
 | `com.clue.input` | `TouchMode` (Artemis touchscreen modes, with the flags each sets and the touch context it uses), `TrackpadContext` (the Artemis trackpad touch mode), `MouseModeOption` (mouse mode choices in the game menu), `PhotonTest` (button-to-frame latency test, started by `tools/photon.sh`). |
@@ -48,6 +49,7 @@ Native code in `jni/moonlight-core/`:
 | `callbacks.c`, `simplejni.c` | Upstream JNI glue, with Clue hooks (AAudio, host control messages). |
 | `moonlight-common-c/src/ClueRedundancy.c` | Controller state redundancy. |
 | `moonlight-common-c/src/RlFecReport.c` | Rubylight FEC loss report (0x5539), translated from Nightjar (see `ClueClient/NOTICE`). |
+| `moonlight-common-c/src/RubylightExt.c` | Rubylight extensions without connection state: the `a=x-rl-control` list and the HDR format choice (`a=x-rl-video.hdrFormats`, `x-rl-video[0].hdrFormat`). |
 | `test/` | Native unit tests, run on a device by `tools/native-test.sh`. |
 
 ### Upstream code, `com.limelight`
@@ -87,6 +89,7 @@ Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol
 
 - the `a=x-rl-control:` ids in the RTSP DESCRIBE answer, which moonlight-common-c parses;
 - `FecControlVersion` from serverinfo;
+- `HdrFormats` from serverinfo and `a=x-rl-video.hdrFormats` in the DESCRIBE answer, for Dolby Vision and HLG;
 - `x-ss-video.captureTiming` in the DESCRIBE answer.
 
 | Extension | Host | Gate | Clue code |
@@ -94,6 +97,8 @@ Clue streams from Rubylight and from ClueHost. Both speak the Moonlight protocol
 | Phase lock report, 0x5530 | Rubylight | id listed, and "Sync PC frame timing to this display" on (off by default) | `HostExtensions`, `PhaseLockReporter`, `SlackWindow` |
 | Link notice, 0x5538 | Rubylight | id listed | `HostExtensions`, `LinkNotice` |
 | FEC loss report, 0x5539 | Rubylight | id listed and `FecControlVersion >= 1` | `HostExtensions`, `RlFecReport.c`, `MoonBridge` |
+| Dolby Vision 8.1 and HLG | Rubylight | its setting on (off by default), the screen and a hardware decoder can show it, serverinfo `HdrFormats` lists it, then the DESCRIBE `a=x-rl-video.hdrFormats` offers it for the negotiated codec | `HdrFormats`, `NvConnection`, moonlight-common-c `RubylightExt.c` (`RlChooseHdrFormat`) and `SdpGenerator.c`, `MediaCodecDecoderRenderer` |
+| Display luminance, 0x5531 | Rubylight | id listed, and the stream asked for Dolby Vision or HLG | `HostExtensions`, `DisplayLuminance` |
 | Capture timing | ClueHost | `captureTiming` advertised | moonlight-common-c `ControlStream.c`, `FrameTrace` |
 
 A host that sends neither (Sunshine, for example) gets every check false, and the stream runs as upstream Moonlight.

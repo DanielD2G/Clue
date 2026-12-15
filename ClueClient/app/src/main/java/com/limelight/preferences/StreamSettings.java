@@ -306,6 +306,39 @@ public class StreamSettings extends Activity {
             nativeFramerateShown = true;
         }
 
+        // CLUE: turns off the Dolby Vision and HLG rows this device cannot use, with the reason in
+        // the preference's extras, which the Settings screen shows in place of the description
+        private void clueMarkHdrFormatRows(Display.HdrCapabilities hdrCaps) {
+            int displayMask = com.clue.hdr.HdrFormats.displayMask(hdrCaps != null ? hdrCaps.getSupportedHdrTypes() : null);
+            MediaCodecInfo hevc = MediaCodecHelper.findProbableSafeDecoder("video/hevc",
+                    MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10);
+            boolean hevcMain10 = false;
+            if (hevc != null) {
+                for (MediaCodecInfo.CodecProfileLevel pl : hevc.getCapabilitiesForType("video/hevc").profileLevels) {
+                    if (pl.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10) {
+                        hevcMain10 = true;
+                        break;
+                    }
+                }
+            }
+            // Asked only for a screen that shows Dolby Vision
+            boolean dvDecoder = (displayMask & com.clue.hdr.HdrFormats.DISPLAY_DOLBY_VISION) != 0 &&
+                    com.clue.hdr.DolbyVisionDecoder.find() != null;
+            clueMarkUnavailable(PreferenceConfiguration.DOLBY_VISION_PREF_STRING,
+                    com.clue.hdr.HdrSettings.dolbyVisionUnavailable(displayMask, dvDecoder, hevcMain10));
+            clueMarkUnavailable(PreferenceConfiguration.HLG_PREF_STRING,
+                    com.clue.hdr.HdrSettings.hlgUnavailable(displayMask, hevcMain10));
+        }
+
+        private void clueMarkUnavailable(String key, int reason) {
+            Preference pref = findPreference(key);
+            if (pref == null || reason == 0) {
+                return;
+            }
+            pref.setEnabled(false);
+            pref.getExtras().putString(com.clue.settings.ClueSettingsPage.EXTRA_UNAVAILABLE, getString(reason));
+        }
+
         private void removeValue(String preferenceKey, String value, Runnable onMatched) {
             int matchingCount = 0;
 
@@ -632,6 +665,10 @@ public class StreamSettings extends Activity {
                         (PreferenceCategory) findPreference("category_advanced_settings");
                 category.removePreference(findPreference("checkbox_enable_hdr"));
             }
+
+            // CLUE: Dolby Vision and HLG stay listed; a row this device cannot use is turned off
+            // and says why (com.clue.hdr.HdrSettings)
+            clueMarkHdrFormatRows(hdrCaps);
             // CLUE: upstream's SHIELD Android TV firmware workaround is gone (tablets only)
 
             // Add a listener to the FPS and resolution preference

@@ -302,6 +302,17 @@
             android:title="@string/title_full_range"
             android:summary="@string/summary_full_range"
             android:defaultValue="false" />
+        <!-- CLUE: Rubylight HDR formats, off by default (com.clue.hdr) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_dolby_vision"
+            android:title="@string/clue_settings_dolby_vision"
+            android:summary="@string/clue_settings_dolby_vision_sub"
+            android:defaultValue="false" />
+        <CheckBoxPreference
+            android:key="checkbox_clue_hlg"
+            android:title="@string/clue_settings_hlg"
+            android:summary="@string/clue_settings_hlg_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_enable_perf_overlay"
             android:title="@string/title_enable_perf_overlay"

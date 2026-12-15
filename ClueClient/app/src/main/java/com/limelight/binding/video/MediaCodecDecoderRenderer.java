@@ -75,6 +75,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private String glRenderer;
     private volatile boolean foreground = true; // CLUE: read during output setup
     private final boolean clueHdrRequested; // CLUE: the shared window is SDR only
+    // CLUE: Rubylight Dolby Vision (com.clue.hdr). The decoder is looked up only while its setting
+    // is on; clueHdrFormat is what this connection's ANNOUNCE asked for (0: none). clueDvActive is
+    // true while the Dolby Vision decoder is in use, and clueDvLeft once the stream left it.
+    private MediaCodecInfo clueDvDecoder;
+    private int clueHdrFormat;
+    private boolean clueDvActive;
+    private volatile boolean clueDvLeft;
     private PerfOverlayListener perfListener;
 
     private static final int CR_MAX_TRIES = 10;
@@ -374,6 +381,18 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             }
         }
 
+        // CLUE: the Dolby Vision profile 8 decoder, only while the setting is on. Its RFI support
+        // is unknown, so HEVC RFI is not offered then: a lost frame costs an IDR frame instead.
+        if (prefs.dolbyVision) {
+            clueDvDecoder = com.clue.hdr.DolbyVisionDecoder.find();
+            LimeLog.info(clueDvDecoder != null ? "Dolby Vision profile 8 decoder: " + clueDvDecoder.getName()
+                    : "No Dolby Vision profile 8 decoder");
+            if (clueDvDecoder != null && refFrameInvalidationHevc) {
+                refFrameInvalidationHevc = false;
+                LimeLog.info("HEVC RFI off for a possible Dolby Vision stream");
+            }
+        }
+
         // Use the larger of the two slices per frame preferences
         optimalSlicesPerFrame = (byte)Math.max(avcOptimalSlicesPerFrame, hevcOptimalSlicesPerFrame);
         LimeLog.info("Requesting "+optimalSlicesPerFrame+" slices per frame");
@@ -466,6 +485,18 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     public void notifyVideoBackground() {
         foreground = false;
         clueRequestDirect(); // CLUE: use normal presentation for multi-window and PiP
+    }
+
+    // CLUE: the stream leaves the Dolby Vision decoder for the HEVC one, for the rest of the
+    // connection. The next decoder is created from scratch (initializeDecoder), not reset.
+    private void clueLeaveDolbyVision(String why) {
+        clueDvLeft = true;
+        LimeLog.warning("Leaving the Dolby Vision decoder: " + why + "; decoding the stream as HEVC");
+    }
+
+    // CLUE: whether the Dolby Vision decoder can be used, for Game's HDR choice
+    public boolean isDolbyVisionSupported() {
+        return clueDvDecoder != null;
     }
 
     // CLUE: recreate with a direct output when the shared path becomes unavailable.
@@ -608,6 +639,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         String mimeType;
         MediaCodecInfo selectedDecoderInfo;
 
+        clueDvActive = false; // CLUE: set below for a Dolby Vision HEVC stream only
         if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H264) != 0) {
             mimeType = "video/avc";
             selectedDecoderInfo = avcDecoder;
@@ -652,6 +684,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             }
 
             refFrameInvalidationActive = refFrameInvalidationHevc;
+
+            // CLUE: a Dolby Vision profile 8 stream goes to the Dolby Vision decoder until it
+            // leaves it (a refused configuration or a frame without an RPU), then to HEVC
+            clueDvActive = com.clue.hdr.HdrFormats.dolbyVision(clueHdrFormat) && clueDvDecoder != null && !clueDvLeft;
+            if (clueDvActive) {
+                mimeType = com.clue.hdr.HdrFormats.MIME_DOLBY_VISION;
+                selectedDecoderInfo = clueDvDecoder;
+            }
         }
         else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
             mimeType = "video/av01";
@@ -678,11 +718,21 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
             MediaFormat mediaFormat = createBaseMediaFormat(mimeType);
 
+            // CLUE: a stream that asked for Dolby Vision is limited range whatever the Full range
+            // setting says (the host clears the full-range bit), also after it left the decoder
+            if (com.clue.hdr.HdrFormats.dolbyVision(clueHdrFormat)) {
+                mediaFormat.setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED);
+            }
+            if (clueDvActive) {
+                mediaFormat.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheSt);
+            }
+
             // This will try low latency options until we find one that works (or we give up).
             boolean newFormat = MediaCodecHelper.setDecoderLowLatencyOptions(mediaFormat, selectedDecoderInfo, tryNumber);
 
             // Throw the underlying codec exception on the last attempt if the caller requested it
-            if (tryConfigureDecoder(selectedDecoderInfo, mediaFormat, !newFormat && throwOnCodecError)) {
+            // CLUE: never for the Dolby Vision decoder, whose refusal falls back to HEVC below
+            if (tryConfigureDecoder(selectedDecoderInfo, mediaFormat, !newFormat && throwOnCodecError && !clueDvActive)) {
                 // Success!
                 break;
             }
@@ -695,6 +745,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             }
 
             if (!newFormat) {
+                // CLUE: the Dolby Vision decoder took no configuration: decode the same stream as
+                // HEVC, whose base layer is HDR10 (8.1) or HLG (8.4)
+                if (clueDvActive) {
+                    clueLeaveDolbyVision("its decoder refused the configuration");
+                    return initializeDecoder(throwOnCodecError);
+                }
                 // We couldn't even configure a decoder without any low latency options
                 return -5;
             }
@@ -739,6 +795,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.initialHeight = height;
         this.videoFormat = format;
         this.refreshRate = redrawRate;
+
+        // CLUE: the Rubylight HDR format the ANNOUNCE asked for; 0 unless a setting asked for one
+        clueHdrFormat = MoonBridge.getAnnouncedHdrFormat();
+        if (clueHdrFormat != 0) {
+            LimeLog.info("Rubylight HDR format: " + com.clue.hdr.HdrFormats.name(clueHdrFormat));
+        }
 
         // CLUE: codec callbacks need their looper before the first configure
         clueAsync = prefs.clueAsyncDecode && clueMode();
@@ -849,7 +911,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // For "non-recoverable" exceptions on L+, we can call reset() to recover
                 // without having to recreate the entire decoder again.
                 if (codecRecoveryType.get() == CR_RECOVERY_TYPE_RESET && !clueAsync &&
-                        !cluePresenter.usesFrontBuffer()) { // CLUE: see above
+                        !cluePresenter.usesFrontBuffer() && !clueDvActive) { // CLUE: see above; leaving Dolby Vision needs a new codec
                     LimeLog.warning("Trying to reset decoder after CodecException");
                     try {
                         videoDecoder.reset();
@@ -1616,6 +1678,23 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (stopping) {
             // Don't bother if we're stopping
             return MoonBridge.DR_OK;
+        }
+
+        // CLUE: keep frames without a Dolby Vision RPU from the Dolby Vision decoder, and trim the
+        // FEC padding after the RPU (com.clue.hdr.DolbyVisionRpu). Only while that decoder is in use.
+        if (clueDvActive && decodeUnitType == MoonBridge.BUFFER_TYPE_PICDATA) {
+            int dvLength = com.clue.hdr.DolbyVisionRpu.queuedLength(decodeUnitData, decodeUnitLength);
+            if (dvLength < 0) {
+                if (!clueDvLeft) {
+                    clueLeaveDolbyVision("frame " + frameNumber + " has no RPU");
+                    codecRecoveryAttempts = 0; // an expected recovery, as for an HDR metadata change
+                    codecRecoveryType.set(CR_RECOVERY_TYPE_RESET);
+                }
+                // Recreate the decoder as HEVC now; it starts from the IDR frame this asks for
+                doCodecRecoveryIfRequired(CR_FLAG_INPUT_THREAD);
+                return MoonBridge.DR_NEED_IDR;
+            }
+            decodeUnitLength = dvLength;
         }
 
         if (lastFrameNumber == 0) {

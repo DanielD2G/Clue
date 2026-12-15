@@ -430,6 +430,13 @@ public class MoonBridge {
     // CLUE: turns Rubylight's once-a-second FEC loss report (0x5539) on or off for this stream
     public static native void setFecReportsEnabled(boolean enabled);
 
+    // CLUE: the Rubylight HDR format (com.clue.hdr.HdrFormats) to ask for in the next connections'
+    // ANNOUNCE when the host offers it; 0 asks for nothing. Set before every startConnection.
+    public static native void setRequestedHdrFormat(int format);
+
+    // CLUE: the HDR format this connection's ANNOUNCE asked for, 0 for none; valid from setup()
+    public static native int getAnnouncedHdrFormat();
+
     public static native String getStageName(int stage);
 
     public static native String findExternalAddressIP4(String stunHostName, int stunPort);

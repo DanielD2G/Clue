@@ -32,6 +32,11 @@ was modified:
   client/protocol/policy/src/hosts/power.rs (UpdateTracker and its budgets) and
   app/src/main/java/com/limelight/computers/HostUpdateFlow.java (the outcomes). Translated from
   Rust to Java as one blocking loop that reads only GET /update.
+- app/src/main/java/com/clue/hdr/DolbyVisionRpu.java: the check that an HEVC access unit ends in a
+  Dolby Vision RPU and the trim of the padding after it, from
+  client/app/src/main/java/com/limelight/binding/video/HdrBitstream.java (queuedLength,
+  rpuQueuedLength, isRpu). Kept in Java; only the byte[] form, in one method.
 
-The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538) are
+The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538, the
+HDR format negotiation and the display luminance 0x5531) are
 implemented from Rubylight's documented wire format in docs/control-messages.md.

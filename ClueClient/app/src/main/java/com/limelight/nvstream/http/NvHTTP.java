@@ -562,6 +562,11 @@ public class NvHTTP {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
     }
 
+    // CLUE: Rubylight's HdrFormats (HLG, Dolby Vision and offer flags); 0 when absent
+    public int getHdrFormats(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.hdr.HdrFormats.parseHostFormats(getXmlString(serverInfo, "HdrFormats", false));
+    }
+
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "GfeVersion", false);
