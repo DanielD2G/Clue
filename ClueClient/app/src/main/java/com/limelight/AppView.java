@@ -740,9 +740,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         // Counts only when the PC is online with an address; otherwise the next online update asks again
         powerAskedOnline = computer.state == ComputerDetails.State.ONLINE && computer.activeAddress != null;
-        com.clue.launcher.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
+        com.clue.launcher.PcPower.querySleep(this, managerBinder, computer, ok -> {
+            sleepPermitted = ok;
+            updatePowerButton();
+        });
         // CLUE: Restart, Shut down and Hibernate from the native API, and the PC's wake targets for Wake
-        com.clue.launcher.NativePcActions.refresh(this, managerBinder, computer, null);
+        com.clue.launcher.NativePcActions.refresh(this, managerBinder, computer, offered -> updatePowerButton());
     }
 
     // CLUE: whether the PC's streaming app has an update this device may install (Rubylight's native
@@ -853,7 +856,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return;
         }
         final FrameLayout root = launcherRoot;
-        final View button = home.topBar().host();
+        // CLUE: from the power button, or the PC chip when the button is hidden
+        View power = home.topBar().power();
+        final View button = power.getVisibility() == View.VISIBLE ? power : home.topBar().host();
         if (com.clue.ui.StepOut.isOpen(root)) {
             return;
         }
@@ -989,6 +994,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
 
             @Override
+            public void powerMenu(View button) {
+                openPowerMenu(button);
+            }
+
+            @Override
             public void settings() {
                 openSettings();
             }
@@ -1077,6 +1087,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (asleep != pcAsleep || !asleep) {
             pcAsleep = asleep;
             home.setPc(computerName, pcAsleep, pcWaking, pcCanWake());
+            updatePowerButton(); // CLUE: no power actions for a PC that is asleep
         }
         updatePageState();
     }
@@ -1446,23 +1457,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
             rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, pc.name, getString(sub), action));
         }
-        if (sleepPermitted && !pcAsleep) {
-            rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_sleep, getString(R.string.launcher_sleep_pc),
-                    null, () -> launcherRoot.post(this::confirmSleep)));
-        }
-        // CLUE: the native API's power actions, next to Sleep; each confirms before it is sent
-        if (!pcAsleep && computer != null) {
-            for (final com.clue.net.NativePower.Action a : com.clue.launcher.NativePcActions.offered(computer.uuid)) {
-                rows.add(new com.clue.launcher.LauncherHome.MenuRow(com.clue.launcher.NativePcActions.icon(a),
-                        com.clue.launcher.NativePcActions.label(this, a), null,
-                        () -> launcherRoot.post(() -> com.clue.launcher.NativePcActions.run(this, managerBinder, computer, a,
-                                done -> {
-                                    if (done != com.clue.net.NativePower.Action.RESTART) {
-                                        setPcAsleep(true); // the PC is going away: show it asleep, with Wake
-                                    }
-                                }))));
-            }
-        }
+        // CLUE: Sleep, Restart, Shut down and Hibernate live in the power button's menu (openPowerMenu)
         // CLUE: the way back to hidden games (the old host menu's "View all apps")
         if (showHiddenApps || !hiddenAppIds.isEmpty()) {
             rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_lock,
@@ -1473,6 +1468,44 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_computer, getString(R.string.clue_manage_pcs), null,
                 this::openManagePcs));
         home.menu(chip, rows, 310);
+    }
+
+    // CLUE: the power button's rows: Sleep (power-actions v1), then Restart, Shut down and Hibernate
+    // from the native API; each confirms before it is sent. Empty while the PC is asleep.
+    private List<com.clue.launcher.LauncherHome.MenuRow> powerRows() {
+        List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
+        if (pcAsleep || computer == null) {
+            return rows;
+        }
+        if (sleepPermitted) {
+            rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_sleep, getString(R.string.launcher_sleep_pc),
+                    null, () -> launcherRoot.post(this::confirmSleep)));
+        }
+        for (final com.clue.net.NativePower.Action a : com.clue.launcher.NativePcActions.offered(computer.uuid)) {
+            rows.add(new com.clue.launcher.LauncherHome.MenuRow(com.clue.launcher.NativePcActions.icon(a),
+                    com.clue.launcher.NativePcActions.label(this, a), null,
+                    () -> launcherRoot.post(() -> com.clue.launcher.NativePcActions.run(this, managerBinder, computer, a,
+                            done -> {
+                                if (done != com.clue.net.NativePower.Action.RESTART) {
+                                    setPcAsleep(true); // the PC is going away: show it asleep, with Wake
+                                }
+                            }))));
+        }
+        return rows;
+    }
+
+    private void openPowerMenu(View button) {
+        List<com.clue.launcher.LauncherHome.MenuRow> rows = powerRows();
+        if (!rows.isEmpty()) {
+            home.menu(button, rows, 280);
+        }
+    }
+
+    // CLUE: the power button shows while the PC offers this device at least one action
+    private void updatePowerButton() {
+        if (home != null) {
+            home.topBar().setPowerShown(!powerRows().isEmpty());
+        }
     }
 
     // Reopens this library with hidden games listed (or not), in place

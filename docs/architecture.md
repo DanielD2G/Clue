@@ -79,7 +79,7 @@ Native code in `jni/moonlight-core/`:
 
 `AppView` is the launcher for one PC. It fetches the host's app list and runs the actions. `LauncherItems` turns that list into the mode cards, the library and the Continue shelf, and `LauncherStore` keeps what the launcher stores per PC. The other `com.clue.launcher` classes only lay out, animate and move the focus.
 
-- `LauncherHome` draws the Home tab (a hero for the focused item, the Modes shelf, the Continue shelf) and the Library tab (filter pills over a grid of covers). `TopBar` floats over every page.
+- `LauncherHome` draws the Home tab (a hero for the focused item, the Modes shelf, the Continue shelf) and the Library tab (filter pills over a grid of covers). `TopBar` floats over every page. Its power button, left of the PC chip, shows while the PC offers this device Sleep, Restart, Shut down or Hibernate, and opens a menu with those actions; the PC chip's menu keeps the PCs, hidden games and Manage PCs.
 - `GamePage` opens for one game, app or launch mode. Its stream settings card writes `GameOverrides`, and `Game` applies them when the stream starts. On a PC that takes a display choice it also offers "Display on the PC" and "Text and interface size" for games and apps (never for launch modes); both default to the PC's own setting.
 - `PcsPage`, opened from `PcView`, lists the PCs in the order `PcPriority` keeps. Clue connects to the first PC in that order that is online. `PcPower` puts a PC to sleep.
 - `ClueSettingsPage` draws Settings from `ClueSettingsSpec`. Each row reads and writes the preference that `StreamSettings` builds, so the preference logic stays in `StreamSettings`.

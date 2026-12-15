@@ -122,6 +122,10 @@ public final class LauncherHome {
 
         void hostMenu(View chip);
 
+        /** The power button: Sleep, Restart, Shut down and Hibernate, as the PC offers them. */
+        default void powerMenu(View button) {
+        }
+
         void settings();
 
         void help();
@@ -319,6 +323,11 @@ public final class LauncherHome {
             @Override
             public void onHost(View chip) {
                 host.hostMenu(chip);
+            }
+
+            @Override
+            public void onPower(View button) {
+                host.powerMenu(button);
             }
         });
         legend = new ClueLegend(root);
