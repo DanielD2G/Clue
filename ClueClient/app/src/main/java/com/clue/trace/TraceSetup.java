@@ -38,6 +38,9 @@ public final class TraceSetup {
         Map<String, String> meta = meta(Build.MODEL, config.width, config.height, config.fps,
                 config.bitrate, config.framePacing, present,
                 com.limelight.BuildConfig.VERSION_NAME, dropEvery);
+        if (config.clueAdpfHints) {
+            meta.put("adpfHints", "on"); // the setting only; logcat says whether a session opened
+        }
         if (!prefs.getBoolean(TRACE_ENABLED_PREF, true)) {
             return null;
         }
