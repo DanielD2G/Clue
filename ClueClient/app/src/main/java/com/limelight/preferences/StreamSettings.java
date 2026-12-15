@@ -120,6 +120,16 @@ public class StreamSettings extends Activity {
         }
     }
 
+    // CLUE: the microphone permission asked for by the microphone setting
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (!com.clue.audio.MicrophonePermission.onResult(this, requestCode, grantResults,
+                fragment != null ? fragment.findPreference(PreferenceConfiguration.MICROPHONE_PREF_STRING) : null,
+                page::refresh)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        }
+    }
+
     @Override
     protected void onDestroy() {
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
@@ -375,6 +385,12 @@ public class StreamSettings extends Activity {
 
             addPreferencesFromResource(R.xml.preferences);
             PreferenceScreen screen = getPreferenceScreen();
+
+            // CLUE: turning the microphone on asks for Android's permission first
+            Preference microphone = findPreference(PreferenceConfiguration.MICROPHONE_PREF_STRING);
+            if (microphone != null) {
+                microphone.setOnPreferenceChangeListener(com.clue.audio.MicrophonePermission.listener(getActivity()));
+            }
 
             // CLUE: "About Clue" shows the version this APK was built as (clueVersion)
             Preference about = findPreference("clue_about");

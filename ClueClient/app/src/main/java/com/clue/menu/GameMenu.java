@@ -314,6 +314,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
                         if (oscRow[0] != null) oscRow[0].setSwitch(now);
                     });
         }
+        // Shown only while the tablet's microphone goes to the PC: mute stops the recording
+        if (bridge.microphoneActive()) {
+            final com.clue.ui.QuickMenuPanel.Tile[] micTile = new com.clue.ui.QuickMenuPanel.Tile[1];
+            final String mutedLabel = getString(R.string.clue_qm_microphone_muted);
+            boolean live = !bridge.microphoneMuted();
+            micTile[0] = panel.addTile(quick, R.drawable.clue_ic_mic, getString(R.string.clue_qm_microphone),
+                    live ? on : mutedLabel, live, false, v -> {
+                        bridge.setMicrophoneMuted(!bridge.microphoneMuted());
+                        boolean now = !bridge.microphoneMuted();
+                        micTile[0].set(now ? on : mutedLabel, now);
+                    });
+        }
         panel.addTile(quick, R.drawable.clue_ic_task, getString(R.string.clue_qm_task_manager), "", false, false,
                 v -> sendAndTell(panel, new String[]{"Ctrl", "Shift", "Esc"},
                         new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE}, pc));

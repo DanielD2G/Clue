@@ -28,6 +28,7 @@ public class StreamConfiguration {
     private int colorSpace;
     private boolean persistGamepadsAfterDisconnect;
     private boolean automaticFec; // CLUE
+    private boolean microphone; // CLUE: ask the host for the microphone stream
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -80,6 +81,12 @@ public class StreamConfiguration {
 
         public StreamConfiguration.Builder setPersistGamepadsAfterDisconnect(boolean value) {
             config.persistGamepadsAfterDisconnect = value;
+            return this;
+        }
+
+        // CLUE: set up the microphone stream if the host offers it (com.clue.audio.MicrophonePolicy)
+        public StreamConfiguration.Builder setMicrophone(boolean value) {
+            config.microphone = value;
             return this;
         }
 
@@ -193,6 +200,11 @@ public class StreamConfiguration {
 
     public boolean getAutomaticFec() {
         return automaticFec;
+    }
+
+    // CLUE
+    public boolean getMicrophone() {
+        return microphone;
     }
 
     public int getClientRefreshRateX100() {

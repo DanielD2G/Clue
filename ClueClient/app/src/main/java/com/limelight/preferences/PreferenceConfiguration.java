@@ -69,6 +69,8 @@ public class PreferenceConfiguration {
     private static final String DEFAULT_VIDEO_FEC = "host";
     private static final String PHASE_LOCK_PREF_STRING = "checkbox_phase_lock"; // CLUE
     static final boolean DEFAULT_PHASE_LOCK = false;
+    public static final String MICROPHONE_PREF_STRING = "checkbox_microphone"; // CLUE
+    static final boolean DEFAULT_MICROPHONE = false; // CLUE: off until the user turns it on
     private static final boolean DEFAULT_HOST_AUDIO = false;
     private static final int DEFAULT_DEADZONE = 7;
     private static final int DEFAULT_OPACITY = 90;
@@ -120,6 +122,7 @@ public class PreferenceConfiguration {
     public boolean stretchVideo, playHostAudio, disableWarnings;
     public boolean automaticFec; // CLUE
     public boolean phaseLockReports; // CLUE: Rubylight phase lock reports (0x5530)
+    public boolean microphone; // CLUE: send the tablet's microphone to hosts that take it
     public String language;
     public boolean multiController, usbDriver, flipFaceButtons;
     public boolean onscreenController;
@@ -554,6 +557,7 @@ public class PreferenceConfiguration {
         config.autoReconnect = prefs.getBoolean(AUTO_RECONNECT_PREF_STRING, DEFAULT_AUTO_RECONNECT); // CLUE
         config.automaticFec = "auto".equals(prefs.getString(VIDEO_FEC_PREF_STRING, DEFAULT_VIDEO_FEC)); // CLUE
         config.phaseLockReports = prefs.getBoolean(PHASE_LOCK_PREF_STRING, DEFAULT_PHASE_LOCK); // CLUE
+        config.microphone = prefs.getBoolean(MICROPHONE_PREF_STRING, DEFAULT_MICROPHONE); // CLUE
         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);

@@ -112,7 +112,8 @@ public class NvConnection {
      */
     public com.clue.net.HostCapabilities readHostCapabilities() {
         return com.clue.net.HostCapabilities.of(MoonBridge.getHostControlMessages(),
-                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming());
+                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming(),
+                MoonBridge.clueMicNegotiated()); // CLUE: the microphone stream, when asked for and offered
     }
 
     public void stop() {
@@ -434,6 +435,8 @@ public class NvConnection {
                 // we must not invoke that functionality in parallel.
                 synchronized (MoonBridge.class) {
                     MoonBridge.setupBridge(videoDecoderRenderer, audioRenderer, connectionListener);
+                    // CLUE: the microphone stream is set up only when asked for and offered
+                    MoonBridge.clueMicSetRequested(context.streamConfig.getMicrophone());
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
                             context.serverAppVersion, context.serverGfeVersion, context.rtspSessionUrl,
                             context.serverCodecModeSupport,

@@ -70,6 +70,9 @@
     <string name="clue_settings_speakers_51">5.1 surround</string>
     <string name="clue_settings_speakers_71">7.1 surround</string>
     <string name="clue_settings_host_audio">Also play sound on the PC</string>
+    <string name="clue_settings_microphone">Send my microphone to the PC</string>
+    <string name="clue_settings_microphone_sub">On PCs that take it, games and voice chat hear this tablet\'s microphone. Use headphones, or the PC also hears the game sound. Mute it from the game menu</string>
+    <string name="clue_settings_microphone_denied">Clue needs microphone access to send your voice to the PC</string>
 
     <!-- Controller -->
     <string name="clue_settings_deadzone">Stick deadzone</string>
