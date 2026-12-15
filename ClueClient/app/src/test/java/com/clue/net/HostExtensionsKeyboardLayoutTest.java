@@ -29,6 +29,7 @@ public class HostExtensionsKeyboardLayoutTest {
         @Override public void setFecReports(boolean enabled) {}
         @Override public void setPhaseLockReports(boolean enabled) {}
         @Override public String phaseLockSummary() { return null; }
+        @Override public byte[] displayLuminanceReport() { return null; }
         @Override public void runOnUiThread(Runnable task) {}
         @Override public void onNoticeChanged() {}
         @Override public String keyboardLayoutTag() { return tag; }

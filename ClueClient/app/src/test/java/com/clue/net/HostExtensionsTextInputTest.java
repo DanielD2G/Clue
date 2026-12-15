@@ -42,6 +42,7 @@ public class HostExtensionsTextInputTest {
         @Override public void setFecReports(boolean enabled) {}
         @Override public void setPhaseLockReports(boolean enabled) {}
         @Override public String phaseLockSummary() { return null; }
+        @Override public byte[] displayLuminanceReport() { return null; }
         @Override public void runOnUiThread(Runnable task) { uiTasks.add(task); }
         @Override public void onNoticeChanged() {}
         @Override public HostKeyboard hostKeyboard() { return keyboard; }
