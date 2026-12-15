@@ -430,6 +430,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
                             getString(R.string.clue_qm_end_session),
                             () -> panel.close(game::endSessionConfirmed)));
         }
+        addBitrateRow(panel, pcTab);
         panel.addSection(pcTab, getString(R.string.clue_qm_sec_overlay));
         meterRow[0] = panel.addValueRow(pcTab, getString(R.string.clue_qm_frame_meter), null, meterNames[hud],
                 v -> panel.choose(meterRow[0].anchor(), meterNames, bridge.hudLevel(), i -> {
@@ -462,6 +463,39 @@ public class GameMenu implements Game.GameMenuCallbacks {
         });
         currentDialog = panel.dialog();
         panel.show(device != null); // opened with a controller: start focused
+    }
+
+    // The Stream section's live bitrate, only on hosts that let the client change it (StreamBitrate).
+    // The request runs off the UI thread; the row shows the rate the host applied.
+    private void addBitrateRow(com.clue.ui.QuickMenuPanel panel, int tab) {
+        final StreamBitrate bitrate = bridge.liveBitrate();
+        if (bitrate == null) {
+            return;
+        }
+        panel.addSection(tab, getString(R.string.clue_qm_sec_stream));
+        final com.clue.ui.QuickMenuPanel.Row[] row = new com.clue.ui.QuickMenuPanel.Row[1];
+        row[0] = panel.addValueRow(tab, getString(R.string.clue_qm_bitrate), getString(R.string.clue_qm_bitrate_sub),
+                com.clue.net.LiveBitrate.label(bitrate.currentKbps()), v -> {
+                    final int[] kbps = com.clue.net.LiveBitrate.choices(bitrate.currentKbps());
+                    String[] labels = new String[kbps.length];
+                    for (int i = 0; i < kbps.length; i++) {
+                        labels[i] = com.clue.net.LiveBitrate.label(kbps[i]);
+                    }
+                    panel.choose(row[0].anchor(), labels, com.clue.net.LiveBitrate.indexOf(kbps, bitrate.currentKbps()), i -> {
+                        if (kbps[i] == bitrate.currentKbps()) {
+                            return;
+                        }
+                        boolean sent = bitrate.set(kbps[i], r -> {
+                            row[0].setValue(com.clue.net.LiveBitrate.label(bitrate.currentKbps()));
+                            panel.toast(r.ok()
+                                    ? game.getString(R.string.clue_qm_bitrate_set, com.clue.net.LiveBitrate.label(r.appliedKbps))
+                                    : game.getString(R.string.clue_qm_bitrate_failed, r.error));
+                        });
+                        if (sent) {
+                            row[0].setValue(getString(R.string.clue_qm_bitrate_sending));
+                        }
+                    });
+                });
     }
 
     // A key chip that sends its keys and says so, keeping the menu open

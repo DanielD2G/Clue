@@ -206,6 +206,23 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: the Rubylight extensions of the current stream, each gated on what the host advertised
     private final com.clue.net.HostExtensions clueHostExtensions =
             new com.clue.net.HostExtensions(new ClueHostExtensionsHost());
+    // CLUE: the quick menu's live bitrate (Rubylight's /bitrate), on hosts that advertise it
+    private final com.clue.menu.StreamBitrate clueBitrate = new com.clue.menu.StreamBitrate(
+            new com.clue.menu.StreamBitrate.Host() {
+                @Override
+                public com.clue.net.HostUpdateFollower.Answer request(int kbps) throws java.io.IOException {
+                    NvHTTP http = httpConn;
+                    if (http == null) {
+                        throw new java.io.IOException("No HTTPS connection to the host");
+                    }
+                    return http.hostRequest("bitrate", null, "bitrate", Integer.toString(kbps));
+                }
+
+                @Override
+                public void runOnUiThread(Runnable task) {
+                    Game.this.runOnUiThread(task);
+                }
+            });
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -635,6 +652,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         toggleMouseLocalCursor();
                     }
                 });
+        clueQuickMenu.setStreamBitrate(clueBitrate); // CLUE: the quick menu's live bitrate row
         gameMenuCallbacks = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
 
         // The connection will be started when the surface gets created
@@ -2393,6 +2411,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             // CLUE: phase lock evidence for the log, then off until the next stream says otherwise
             clueHostExtensions.onStreamStopped();
+            clueBitrate.onStreamStopped(); // CLUE: no live bitrate until the next stream starts
 
             // CLUE: end the trace session (the writer is hooked here in a later step)
             if (cluePhotonTest != null) {
@@ -2775,6 +2794,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // CLUE: which native session actions the host offers, asked once on a worker thread well
         // after the first frame (com.clue.net.SessionProbe)
         clueSessionProbe.start(clueSessionHost());
+        // CLUE: whether this host lets the quick menu change the bitrate, starting from the launch rate
+        clueBitrate.onStreamStarted(conn.serverInfo(), prefConfig.bitrate);
 
         runOnUiThread(new Runnable() {
             @Override

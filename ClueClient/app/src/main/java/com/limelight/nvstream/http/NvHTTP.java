@@ -810,15 +810,33 @@ public class NvHTTP {
      * ({@code com.clue.net.HostUpdate}). Throws only when the host could not be asked.
      */
     public com.clue.net.HostUpdateFollower.Answer nativeApi(boolean post, String path) throws IOException {
-        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("api/native/v1/" + path)
-                .addQueryParameter("uniqueid", uniqueId)
+        return hostRequest("api/native/v1/" + path, post ? "" : null);
+    }
+
+    /**
+     * CLUE: one request to a paired-client HTTPS route of the host (the HTTPS port and paired
+     * certificate), such as {@code bitrate}, {@code api/hardware-metrics} or a native API path.
+     * {@code query} holds name/value pairs. A null {@code jsonBody} sends a GET, "" a POST with an
+     * empty body, anything else a POST of that JSON. Returns the status and at most 64 KiB of the
+     * body; parsing is the caller's (the classes in com.clue.net). Throws only when the host could
+     * not be asked.
+     */
+    public com.clue.net.HostUpdateFollower.Answer hostRequest(String path, String jsonBody, String... query)
+            throws IOException {
+        HttpUrl.Builder builder = getHttpsUrl(true).newBuilder().addPathSegments(path);
+        for (int i = 0; i + 1 < query.length; i += 2) {
+            builder.addQueryParameter(query[i], query[i + 1]);
+        }
+        HttpUrl url = builder.addQueryParameter("uniqueid", uniqueId)
                 .addQueryParameter("uuid", UUID.randomUUID().toString())
                 .build();
         Request.Builder request = new Request.Builder().url(url);
-        if (post) {
+        if (jsonBody == null) {
+            request.get();
+        } else if (jsonBody.isEmpty()) {
             request.post(okhttp3.RequestBody.create(new byte[0], null));
         } else {
-            request.get();
+            request.post(okhttp3.RequestBody.create(jsonBody, okhttp3.MediaType.get("application/json")));
         }
         try (Response response = performAndroidTlsHack(httpClientShortConnectTimeout)
                 .newCall(request.build()).execute()) {

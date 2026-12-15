@@ -43,4 +43,8 @@ public class ConnectionContext {
 
     // CLUE: serverinfo lists RustHostLastFailure (Rubylight): a failure dialog may ask for the reason
     public boolean hostReportsFailures;
+
+    // CLUE: the paired serverinfo answer read before the launch, for the host fields that
+    // com.clue.net reads itself (com.clue.net.ServerInfoXml); null before the first start
+    public String serverInfo;
 }
