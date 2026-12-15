@@ -32,6 +32,8 @@ public class StreamConfiguration {
     private String hostDisplay;
     private int displayScale;
     private boolean microphone; // CLUE: ask the host for the microphone stream
+    private int hdrFormatsWanted; // CLUE: com.clue.hdr.HdrFormats.wanted, 0 with the settings off
+    private boolean hdrOnlyThroughFormat; // CLUE: the screen has no HDR10
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -103,6 +105,13 @@ public class StreamConfiguration {
         public StreamConfiguration.Builder setHostDisplay(String arrangement, int scale) {
             config.hostDisplay = arrangement;
             config.displayScale = scale;
+            return this;
+        }
+
+        // CLUE: the Rubylight HDR formats this device can take (com.clue.hdr.HdrFormats)
+        public StreamConfiguration.Builder setHdrFormats(int wanted, boolean onlyThroughFormat) {
+            config.hdrFormatsWanted = wanted;
+            config.hdrOnlyThroughFormat = onlyThroughFormat;
             return this;
         }
 
@@ -223,6 +232,14 @@ public class StreamConfiguration {
     // CLUE
     public boolean getMicrophone() {
         return microphone;
+    }
+
+    public int getHdrFormatsWanted() { // CLUE
+        return hdrFormatsWanted;
+    }
+
+    public boolean isHdrOnlyThroughFormat() { // CLUE
+        return hdrOnlyThroughFormat;
     }
 
     public int getClientRefreshRateX100() {

@@ -21,6 +21,8 @@ import com.limelight.LimeLog;
  *   when a keyboard comes or goes, when the host takes it and the user turned the report on.</li>
  *   <li>Text field notices (0x553B): asked for when the host lists them and the user turned on
  *   "Open the keyboard for PC text fields"; {@link HostKeyboard} opens and closes the keyboard.</li>
+ *   <li>Display luminance (0x5531): sent once at stream start when the host lists it and the stream
+ *   asked for Dolby Vision or HLG.</li>
  * </ul>
  *
  * <p>{@link Host} is the activity: it sends the messages, switches the reports and redraws the
@@ -63,6 +65,12 @@ public final class HostExtensions {
         default HostKeyboard hostKeyboard() {
             return null;
         }
+
+        /**
+         * Any thread: the display luminance message (0x5531) for this stream, or null when its
+         * ANNOUNCE asked for no Dolby Vision or HLG format (com.clue.hdr.DisplayLuminance).
+         */
+        byte[] displayLuminanceReport();
     }
 
     private final Host host;
@@ -111,6 +119,13 @@ public final class HostExtensions {
             reportedLayout = null;
         }
         reportKeyboardLayout();
+        if (caps.displayLuminance()) {
+            byte[] luminance = host.displayLuminanceReport();
+            if (luminance != null) {
+                int err = host.sendControlMessage(HostCapabilities.DISPLAY_LUMINANCE, luminance);
+                LimeLog.info("Display luminance sent: " + err);
+            }
+        }
     }
 
     /** Any thread: a control message from the host. Only ids we negotiated are acted on. */

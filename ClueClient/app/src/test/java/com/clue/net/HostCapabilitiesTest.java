@@ -17,6 +17,7 @@ public class HostCapabilitiesTest {
         HostCapabilities caps = HostCapabilities.of(RUBYLIGHT_IDS, 1, false);
         assertTrue(caps.linkNotices());
         assertTrue(caps.fecReports());
+        assertTrue(caps.displayLuminance());
         assertTrue(caps.phaseLock());
         assertFalse(caps.captureTiming());
     }
@@ -28,6 +29,7 @@ public class HostCapabilitiesTest {
         assertTrue(caps.captureTiming());
         assertFalse(caps.linkNotices());
         assertFalse(caps.fecReports());
+        assertFalse(caps.displayLuminance());
         assertFalse(caps.phaseLock());
     }
 

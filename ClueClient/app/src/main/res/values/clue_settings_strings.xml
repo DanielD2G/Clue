@@ -65,6 +65,14 @@
     <string name="clue_settings_hdr_sub">Experimental. The PC needs HDR turned on</string>
     <string name="clue_settings_full_range">Full range colour</string>
     <string name="clue_settings_full_range_sub">Experimental. Fixes washed-out blacks on some PCs</string>
+    <string name="clue_settings_dolby_vision">Dolby Vision</string>
+    <string name="clue_settings_dolby_vision_sub">Asks PCs that offer it for Dolby Vision. The stream uses standard video output instead of the front buffer, which adds the system compositor\'s frame queue, and a lost frame recovers with a full frame</string>
+    <string name="clue_settings_dolby_vision_no_display">Unavailable: this screen does not show Dolby Vision</string>
+    <string name="clue_settings_dolby_vision_no_decoder">Unavailable: this device has no hardware Dolby Vision decoder for the PC\'s stream (profile 8)</string>
+    <string name="clue_settings_hlg">HLG</string>
+    <string name="clue_settings_hlg_sub">Asks PCs that offer it for HDR in HLG. The stream uses standard video output instead of the front buffer, which adds the system compositor\'s frame queue</string>
+    <string name="clue_settings_hlg_no_display">Unavailable: this screen does not show HLG</string>
+    <string name="clue_settings_hdr_no_main10">Unavailable: this device has no hardware HEVC Main 10 decoder</string>
 
     <!-- Audio -->
     <string name="clue_settings_speakers">Speakers</string>

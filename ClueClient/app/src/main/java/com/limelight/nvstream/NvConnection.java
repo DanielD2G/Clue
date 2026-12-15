@@ -304,7 +304,25 @@ public class NvConnection {
             context.connListener.displayTransientMessage("Your PC GPU does not support streaming HDR. The stream will be SDR.");
             context.negotiatedHdr = false;
         }
-        
+
+        // CLUE: Rubylight Dolby Vision and HLG (com.clue.hdr.HdrFormats). Nothing changes unless a
+        // setting asked for one: the wanted mask is 0 then, and so is the format.
+        context.hdrFormat = 0;
+        context.hdrFormatUnavailable = false;
+        int clueHdrWanted = context.streamConfig.getHdrFormatsWanted();
+        if (context.negotiatedHdr && clueHdrWanted != 0) {
+            int hostFormats = h.getHdrFormats(serverInfo);
+            context.hdrFormat = com.clue.hdr.HdrFormats.pick(clueHdrWanted, hostFormats);
+            LimeLog.info("Rubylight HDR formats: wanted " + clueHdrWanted + ", host offers " + hostFormats +
+                    ", asking for " + com.clue.hdr.HdrFormats.name(context.hdrFormat));
+            if (context.hdrFormat == 0 && context.streamConfig.isHdrOnlyThroughFormat()) {
+                // This screen shows no HDR10: without the format the stream is SDR
+                context.connListener.displayTransientMessage("This PC does not offer Dolby Vision or HLG. The stream will be SDR.");
+                context.negotiatedHdr = false;
+                context.hdrFormatUnavailable = true;
+            }
+        }
+
         //
         // Decide on negotiated stream parameters now
         //
@@ -493,6 +511,13 @@ public class NvConnection {
                     MoonBridge.setupBridge(videoDecoderRenderer, audioRenderer, connectionListener);
                     // CLUE: the microphone stream is set up only when asked for and offered
                     MoonBridge.clueMicSetRequested(context.streamConfig.getMicrophone());
+                    // CLUE: every connection says what it wants; 0 leaves the ANNOUNCE as it was
+                    MoonBridge.setRequestedHdrFormat(context.hdrFormat);
+                    // CLUE: an SDR fallback for a screen without HDR10 also drops the 10-bit formats
+                    int clueVideoFormats = context.streamConfig.getSupportedVideoFormats();
+                    if (context.hdrFormatUnavailable) {
+                        clueVideoFormats &= ~MoonBridge.VIDEO_FORMAT_MASK_10BIT;
+                    }
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
                             context.serverAppVersion, context.serverGfeVersion, context.rtspSessionUrl,
                             context.serverCodecModeSupport,
@@ -500,7 +525,7 @@ public class NvConnection {
                             context.streamConfig.getRefreshRate(), context.streamConfig.getBitrate(),
                             context.negotiatedPacketSize, context.negotiatedRemoteStreaming,
                             context.streamConfig.getAudioConfiguration().toInt(),
-                            context.streamConfig.getSupportedVideoFormats(),
+                            clueVideoFormats, // CLUE: see above
                             context.streamConfig.getClientRefreshRateX100(),
                             context.riKey.getEncoded(), ib.array(),
                             context.videoCapabilities,

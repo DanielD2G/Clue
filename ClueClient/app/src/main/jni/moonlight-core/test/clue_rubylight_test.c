@@ -91,12 +91,67 @@ static void stopsAtCapacity(void) {
     CHECK(!RlControlListHas(&list, 0x5500 + RL_MAX_CONTROL_IDS));
 }
 
+// ---------------------------------------------------------------- a=x-rl-video.hdrFormats
+
+static void readsTheOfferedHdrFormats(void) {
+    // HEVC and AV1 Main10 with hlg and dolby_vision on: PQ|HLG|DV81|DV84|DV101 and the
+    // DV 8.1 full-range offer flag (64)
+    const char* sdp =
+        "v=0\r\n"
+        "a=x-rl-control:0x5530,0x5531\r\n"
+        "a=x-rl-video.hdrFormats:95\r\n"
+        "m=audio 0 RTP/AVP 97\r\n";
+    CHECK(RlParseHdrFormats(sdp) == 95);
+    CHECK(RlParseHdrFormats("a=x-rl-video.hdrFormats:223") == 223);
+}
+
+static void otherHostsOfferNoHdrFormat(void) {
+    CHECK(RlParseHdrFormats(NULL) == 0);
+    CHECK(RlParseHdrFormats("v=0\r\na=x-ss-video.captureTiming:1\r\n") == 0);
+    // Not at the start of a line, not a number, out of range
+    CHECK(RlParseHdrFormats("a=foo a=x-rl-video.hdrFormats:4\r\n") == 0);
+    CHECK(RlParseHdrFormats("a=x-rl-video.hdrFormats:abc\r\n") == 0);
+    CHECK(RlParseHdrFormats("a=x-rl-video.hdrFormats:256\r\n") == 0);
+    CHECK(RlParseHdrFormats("a=x-rl-video.hdrFormats:4x\r\n") == 0);
+}
+
+static void choosesOnlyWhatTheStreamCanCarry(void) {
+    const uint8_t all = RL_HDR_ALL | RL_HDR_OFFER_FLAGS;
+    // Nothing wanted: nothing asked for, whatever the host offers (the default)
+    CHECK(RlChooseHdrFormat(0, all, true, true, false) == 0);
+    // Dolby Vision profile 8 on HEVC Main10
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_81, all, true, true, false) == RL_HDR_DV_81);
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_84, all, true, true, false) == RL_HDR_DV_84);
+    // ... but not on AV1, H.264 or an 8-bit stream
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_81, all, true, false, true) == 0);
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_81, all, true, false, false) == 0);
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_81, all, false, true, false) == 0);
+    // Profile 10 needs AV1
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_101, all, true, false, true) == RL_HDR_DV_101);
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_101, all, true, true, false) == 0);
+    // HLG on HEVC or AV1
+    CHECK(RlChooseHdrFormat(RL_HDR_HLG, all, true, true, false) == RL_HDR_HLG);
+    CHECK(RlChooseHdrFormat(RL_HDR_HLG, all, true, false, true) == RL_HDR_HLG);
+    CHECK(RlChooseHdrFormat(RL_HDR_HLG, all, true, false, false) == 0);
+    // Not offered by this stream
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_81, RL_HDR_PQ | RL_HDR_HLG, true, true, false) == 0);
+    CHECK(RlChooseHdrFormat(RL_HDR_HLG, 0, true, true, false) == 0);
+    // Never PQ (that is plain HDR), an offer flag, or more than one bit
+    CHECK(RlChooseHdrFormat(RL_HDR_PQ, all, true, true, false) == 0);
+    CHECK(RlChooseHdrFormat(0x40, all, true, true, false) == 0);
+    CHECK(RlChooseHdrFormat(0x80, all, true, true, false) == 0);
+    CHECK(RlChooseHdrFormat(RL_HDR_DV_81 | RL_HDR_HLG, all, true, true, false) == 0);
+}
+
 int main(void) {
     readsAndMergesEveryControlLine();
     otherHostsListNothing();
     toleratesUnusualSpellings();
     skipsJunkAndDuplicates();
     stopsAtCapacity();
+    readsTheOfferedHdrFormats();
+    otherHostsOfferNoHdrFormat();
+    choosesOnlyWhatTheStreamCanCarry();
     printf("clue_rubylight_tests: %s (%d failures)\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;
 }

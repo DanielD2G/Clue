@@ -53,4 +53,9 @@ public class ConnectionContext {
 
     // CLUE: serverinfo TextInputVersion (Rubylight text field notices, 0x553B), 0 when absent
     public int textInputVersion;
+
+    // CLUE: the Rubylight HDR format to ask for (com.clue.hdr.HdrFormats.pick), 0 for none, and
+    // whether the stream fell back to SDR because the host offers none of the formats it needed
+    public int hdrFormat;
+    public boolean hdrFormatUnavailable;
 }

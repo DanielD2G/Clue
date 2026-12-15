@@ -516,6 +516,26 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             Toast.makeText(this, "Decoder does not support HDR10 profile", Toast.LENGTH_LONG).show();
         }
 
+        // CLUE: Rubylight Dolby Vision and HLG, each an explicit setting, off by default. With both
+        // off nothing here runs and HDR is decided as above. A screen without HDR10 (the POCO Pad
+        // shows HDR only as Dolby Vision) streams HDR only through one of them.
+        int clueHdrWanted = 0;
+        boolean clueHdrOnlyThroughFormat = false;
+        if (prefConfig.dolbyVision || prefConfig.hlg) {
+            Display.HdrCapabilities clueHdrCaps = getWindowManager().getDefaultDisplay().getHdrCapabilities();
+            int displayMask = com.clue.hdr.HdrFormats.displayMask(
+                    clueHdrCaps != null ? clueHdrCaps.getSupportedHdrTypes() : null);
+            clueHdrWanted = com.clue.hdr.HdrFormats.wanted(prefConfig.dolbyVision, prefConfig.hlg, displayMask,
+                    decoderRenderer.isDolbyVisionSupported(), decoderRenderer.isHevcMain10Hdr10Supported());
+            if (clueHdrWanted != 0 && !willStreamHdr) {
+                willStreamHdr = true;
+                clueRendererHdr = true;
+                clueHdrOnlyThroughFormat = true;
+            }
+            LimeLog.info("Rubylight HDR formats this device can take: " + clueHdrWanted +
+                    " (display " + displayMask + ", Dolby Vision decoder " + decoderRenderer.isDolbyVisionSupported() + ")");
+        }
+
         // Display a message to the user if HEVC was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_HEVC && !decoderRenderer.isHevcSupported()) {
             Toast.makeText(this, "No HEVC decoder found", Toast.LENGTH_LONG).show();
@@ -616,6 +636,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 // CLUE: this game's display arrangement and scale on the PC; a launch mode keeps its own
                 .setHostDisplay(clueDisplay.hostDisplay, clueDisplay.displayScale)
                 .setMicrophone(clueMicrophone.requestStream()) // CLUE
+                .setHdrFormats(clueHdrWanted, clueHdrOnlyThroughFormat) // CLUE
                 .build();
 
         // Initialize the connection
@@ -3015,6 +3036,23 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         @Override
         public com.clue.input.HostKeyboard hostKeyboard() {
             return clueHostKeyboard;
+        }
+
+        @Override
+        public byte[] displayLuminanceReport() {
+            // Only for a stream that asked for Dolby Vision or HLG
+            if (MoonBridge.getAnnouncedHdrFormat() == 0) {
+                return null;
+            }
+            Display.HdrCapabilities caps = getWindowManager().getDefaultDisplay().getHdrCapabilities();
+            if (caps == null) {
+                return com.clue.hdr.DisplayLuminance.encode(false, 0, 0, 0);
+            }
+            int mask = com.clue.hdr.HdrFormats.displayMask(caps.getSupportedHdrTypes());
+            return com.clue.hdr.DisplayLuminance.encode(
+                    (mask & (com.clue.hdr.HdrFormats.DISPLAY_HDR10 | com.clue.hdr.HdrFormats.DISPLAY_HLG)) != 0,
+                    caps.getDesiredMaxLuminance(), caps.getDesiredMaxAverageLuminance(),
+                    caps.getDesiredMinLuminance());
         }
     }
 

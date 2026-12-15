@@ -27,6 +27,8 @@ import java.util.Locale;
 public final class HostCapabilities {
     /** 0x5530: the client's display-latch slack, every 500 ms (phase lock). */
     public static final int PHASE_LOCK_REPORT = 0x5530;
+    /** 0x5531: the client's display luminance, the target of the host's Dolby Vision metadata. */
+    public static final int DISPLAY_LUMINANCE = 0x5531;
     /** 0x5538: the host's notice that it lowered the bitrate for the network. */
     public static final int LINK_NOTICE = 0x5538;
     /** 0x5539: the client's once-a-second video FEC loss report. */
@@ -111,6 +113,11 @@ public final class HostCapabilities {
      */
     public static String fecLaunchParameter(boolean automaticFec, int fecControlVersion) {
         return automaticFec && fecControlVersion >= 1 ? "&rlFecPercentage=auto" : "";
+    }
+
+    /** The host takes the display luminance message (0x5531). */
+    public boolean displayLuminance() {
+        return hasControlMessage(DISPLAY_LUMINANCE);
     }
 
     /** The host steers its capture to our display latch from phase lock reports (0x5530). */

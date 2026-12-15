@@ -59,6 +59,15 @@ public class HostExtensionsTest {
             noticeChanges++;
         }
 
+        byte[] luminance; // null: the stream asked for no Dolby Vision or HLG format
+        int luminanceReads;
+
+        @Override
+        public byte[] displayLuminanceReport() {
+            luminanceReads++;
+            return luminance;
+        }
+
         void runUi() {
             List<Runnable> tasks = new ArrayList<>(uiTasks);
             uiTasks.clear();
@@ -102,6 +111,31 @@ public class HostExtensionsTest {
         assertEquals(Boolean.FALSE, host.phaseLockReports);
         assertEquals("the notification line is redrawn once", 1, host.noticeChanges);
         assertNull(ext.shownNotice());
+    }
+
+    @Test
+    public void displayLuminanceGoesOnlyWithTheIdAndAFormat() {
+        byte[] report = com.clue.hdr.DisplayLuminance.encode(false, 500f, 300f, 0.05f);
+
+        // Listed, but the stream asked for no format (the settings are off): nothing is sent
+        FakeHost host = new FakeHost();
+        new HostExtensions(host).onStreamStarted(caps(0, HostCapabilities.DISPLAY_LUMINANCE), false);
+        assertTrue(host.sentTypes.isEmpty());
+
+        // A format, but the host does not list 0x5531: not even asked
+        host = new FakeHost();
+        host.luminance = report;
+        new HostExtensions(host).onStreamStarted(caps(0, HostCapabilities.LINK_NOTICE), false);
+        assertEquals(0, host.luminanceReads);
+        assertFalse(host.sentTypes.contains(HostCapabilities.DISPLAY_LUMINANCE));
+
+        // Both: sent once
+        host = new FakeHost();
+        host.luminance = report;
+        new HostExtensions(host).onStreamStarted(caps(0, HostCapabilities.DISPLAY_LUMINANCE), false);
+        assertEquals(1, host.sentTypes.size());
+        assertEquals(HostCapabilities.DISPLAY_LUMINANCE, (int) host.sentTypes.get(0));
+        assertArrayEquals(report, host.sentPayloads.get(0));
     }
 
     @Test
