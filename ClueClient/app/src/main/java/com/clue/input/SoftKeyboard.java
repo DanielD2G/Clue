@@ -62,6 +62,9 @@ public final class SoftKeyboard implements HostKeyboard.Ui {
 
     @Override
     public boolean keyboardVisible() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return false; // never: create() makes none below Android 11
+        }
         WindowInsets insets = streamView.getRootWindowInsets();
         return insets != null && insets.isVisible(WindowInsets.Type.ime());
     }
