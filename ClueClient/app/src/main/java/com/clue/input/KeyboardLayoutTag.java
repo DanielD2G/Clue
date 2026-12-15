@@ -30,24 +30,25 @@ public final class KeyboardLayoutTag {
 
     /** Any thread. The tag to report, or null. */
     public static String current(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || !hardwareKeyboardAttached()) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return null;
+        }
+        // Only with an enabled hardware keyboard with letters attached
+        boolean hardwareKeyboard = false;
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice device = InputDevice.getDevice(id);
+            if (device != null && !device.isVirtual() && device.isEnabled()
+                    && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
+                hardwareKeyboard = true;
+                break;
+            }
+        }
+        if (!hardwareKeyboard) {
             return null;
         }
         InputMethodManager inputManager = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
         InputMethodSubtype subtype = inputManager != null ? inputManager.getCurrentInputMethodSubtype() : null;
         ULocale hint = subtype != null ? subtype.getPhysicalKeyboardHintLanguageTag() : null;
         return hint != null ? KeyboardLayoutReport.normalize(hint.toLanguageTag()) : null;
-    }
-
-    /** Whether an enabled hardware keyboard with letters is attached. */
-    private static boolean hardwareKeyboardAttached() {
-        for (int id : InputDevice.getDeviceIds()) {
-            InputDevice device = InputDevice.getDevice(id);
-            if (device != null && !device.isVirtual() && device.isEnabled()
-                    && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
-                return true;
-            }
-        }
-        return false;
     }
 }
