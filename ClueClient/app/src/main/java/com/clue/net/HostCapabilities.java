@@ -29,17 +29,23 @@ public final class HostCapabilities {
     /** 0x5539: the client's once-a-second video FEC loss report. */
     public static final int FEC_REPORT = 0x5539;
 
+    /** 0x553E: the client's keyboard layout, at stream start and when it changes. */
+    public static final int KEYBOARD_LAYOUT = 0x553E;
+
     /** A host that advertised nothing. */
-    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false);
+    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false, 0);
 
     private final int[] controlMessages; // sorted
     private final int fecControlVersion;
     private final boolean captureTiming;
+    private final int keyboardLayoutVersion;
 
-    private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming) {
+    private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming,
+                             int keyboardLayoutVersion) {
         this.controlMessages = controlMessages;
         this.fecControlVersion = fecControlVersion;
         this.captureTiming = captureTiming;
+        this.keyboardLayoutVersion = keyboardLayoutVersion;
     }
 
     /**
@@ -50,7 +56,7 @@ public final class HostCapabilities {
     public static HostCapabilities of(int[] controlMessages, int fecControlVersion, boolean captureTiming) {
         int[] ids = controlMessages != null ? controlMessages.clone() : new int[0];
         Arrays.sort(ids);
-        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming);
+        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming, 0);
     }
 
     /** A serverinfo version field: its number, or 0 when absent or not a number. */
@@ -98,6 +104,19 @@ public final class HostCapabilities {
         return captureTiming;
     }
 
+    /** These capabilities with serverinfo {@code KeyboardLayoutVersion}, 0 when absent. */
+    public HostCapabilities withKeyboardLayoutVersion(int version) {
+        return new HostCapabilities(controlMessages, fecControlVersion, captureTiming, Math.max(0, version));
+    }
+
+    /**
+     * The host takes this device's keyboard layout (0x553E): listed in DESCRIBE and announced in
+     * serverinfo ({@code KeyboardLayoutVersion} 1 or newer).
+     */
+    public boolean keyboardLayout() {
+        return hasControlMessage(KEYBOARD_LAYOUT) && keyboardLayoutVersion >= 1;
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder("control messages [");
@@ -110,6 +129,7 @@ public final class HostCapabilities {
                 .append("; link notices ").append(linkNotices())
                 .append(", FEC reports ").append(fecReports())
                 .append(", phase lock ").append(phaseLock())
+                .append(", keyboard layout ").append(keyboardLayout())
                 .toString();
     }
 }

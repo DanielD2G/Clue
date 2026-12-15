@@ -31,6 +31,9 @@ public class ConnectionContext {
 
     public int videoCapabilities;
 
+    // CLUE: serverinfo KeyboardLayoutVersion (Rubylight keyboard layout, 0x553E), 0 when absent
+    public int keyboardLayoutVersion;
+
     // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
     public int fecControlVersion;
 }

@@ -187,7 +187,9 @@ final class ClueSettingsSpec {
                 new Group(R.string.clue_settings_group_special_keys,
                         inverted("checkbox_enable_clear_default_special_button", R.string.clue_settings_default_keys, R.string.clue_settings_default_keys_sub),
                         action("import_special_button_file", R.string.clue_settings_import_keys, R.string.clue_settings_import_keys_sub),
-                        action("option_help_custom_keys", R.string.clue_settings_keys_help, R.string.clue_settings_keys_help_sub))));
+                        action("option_help_custom_keys", R.string.clue_settings_keys_help, R.string.clue_settings_keys_help_sub)),
+                new Group(R.string.clue_settings_group_hardware_keyboard,
+                        sw("checkbox_clue_keyboard_layout", R.string.clue_settings_keyboard_layout, R.string.clue_settings_keyboard_layout_sub))));
         Row about = action("clue_about", R.string.clue_settings_about_clue, 0);
         about.subText = R.string.clue_about_summary; // the GPL attribution, with the version
         s.add(new Section("about", R.string.clue_settings_about, R.drawable.clue_ic_info, R.string.clue_settings_about_line, false,

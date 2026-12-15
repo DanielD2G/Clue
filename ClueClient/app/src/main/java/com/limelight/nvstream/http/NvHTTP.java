@@ -562,6 +562,11 @@ public class NvHTTP {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
     }
 
+    // CLUE: Rubylight's KeyboardLayoutVersion (the host takes 0x553E keyboard layouts); 0 when absent
+    public int getKeyboardLayoutVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "KeyboardLayoutVersion", false));
+    }
+
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "GfeVersion", false);

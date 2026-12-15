@@ -43,6 +43,7 @@
     <string name="clue_settings_group_clue">Clue</string>
     <string name="clue_settings_group_clipboard">Clipboard</string>
     <string name="clue_settings_group_special_keys">Special keys</string>
+    <string name="clue_settings_group_hardware_keyboard">Hardware keyboard</string>
 
     <!-- Stream -->
     <string name="clue_settings_resolution">Resolution</string>
@@ -155,6 +156,8 @@
     <string name="clue_settings_import_keys_sub">From a file on this tablet</string>
     <string name="clue_settings_keys_help">Custom keys help</string>
     <string name="clue_settings_keys_help_sub">How to write a key file</string>
+    <string name="clue_settings_keyboard_layout">Tell the PC this keyboard\'s layout</string>
+    <string name="clue_settings_keyboard_layout_sub">On PCs that support it, keys Clue cannot send by their position are typed with the layout of the keyboard attached to this tablet. Experimental</string>
 
     <!-- About -->
     <string name="clue_settings_version">Version</string>

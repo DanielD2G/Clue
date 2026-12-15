@@ -1,5 +1,6 @@
 package com.clue.net;
 
+import com.clue.input.KeyboardLayoutReport;
 import com.limelight.LimeLog;
 
 /**
@@ -14,6 +15,8 @@ import com.limelight.LimeLog;
  *   <li>FEC loss reports (0x5539): on when the host takes them.</li>
  *   <li>Frame slack reports (0x5530): on when the host lists them and the user turned them on.
  *   The presenter itself is unchanged.</li>
+ *   <li>Keyboard layout (0x553E): this device's hardware keyboard layout, at stream start and
+ *   when a keyboard comes or goes, when the host takes it and the user turned the report on.</li>
  * </ul>
  *
  * <p>{@link Host} is the activity: it sends the messages, switches the reports and redraws the
@@ -23,6 +26,14 @@ public final class HostExtensions {
 
     /** The Game activity, as the extensions need it. */
     public interface Host {
+        /**
+         * Any thread: the BCP 47 tag of this device's hardware keyboard layout to report to the
+         * host (0x553E), or null when the user did not turn the report on or no layout is known.
+         */
+        default String keyboardLayoutTag() {
+            return null;
+        }
+
         /** Any thread: sends a control message reliably; returns the native error code. */
         int sendControlMessage(int messageType, byte[] payload);
 
@@ -43,6 +54,7 @@ public final class HostExtensions {
     }
 
     private final Host host;
+    private String reportedLayout; // guarded by this
     private volatile HostCapabilities caps = HostCapabilities.NONE;
     private final LinkNotice.Tracker notices = new LinkNotice.Tracker();
 
@@ -74,6 +86,10 @@ public final class HostExtensions {
         }
         host.setFecReports(caps.fecReports());
         host.setPhaseLockReports(caps.phaseLock() && phaseLockWanted);
+        synchronized (this) {
+            reportedLayout = null;
+        }
+        reportKeyboardLayout();
     }
 
     /** Any thread: a control message from the host. Only ids we negotiated are acted on. */
@@ -96,6 +112,27 @@ public final class HostExtensions {
             LimeLog.info(summary);
         }
         host.setPhaseLockReports(false);
+    }
+
+    /**
+     * Any thread, at stream start and when a hardware keyboard comes or goes: reports this
+     * device's keyboard layout to a host that takes it (0x553E), once per layout and stream.
+     */
+    public synchronized void reportKeyboardLayout() {
+        if (!caps.keyboardLayout()) {
+            return;
+        }
+        String tag = host.keyboardLayoutTag();
+        if (tag == null ? reportedLayout == null : tag.equals(reportedLayout)) {
+            return;
+        }
+        // No layout any more (the keyboard left): the host goes back to its own
+        byte[] report = tag != null ? KeyboardLayoutReport.encode(tag) : KeyboardLayoutReport.encodeUnknown();
+        int err = host.sendControlMessage(HostCapabilities.KEYBOARD_LAYOUT, report);
+        LimeLog.info("Keyboard layout " + tag + " reported: " + err);
+        if (err == 0) {
+            reportedLayout = tag;
+        }
     }
 
     /** UI thread: the link notice to show, or null when the host is at the requested bitrate. */

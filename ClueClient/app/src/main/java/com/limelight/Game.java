@@ -642,6 +642,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
+        // CLUE: a hardware keyboard came or went: report its layout to a host that takes it (0x553E)
+        clueHostExtensions.reportKeyboardLayout();
+
         // Set requested orientation for possible new screen size
         setPreferredOrientationForCurrentDisplay();
 
@@ -2841,6 +2844,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: what HostExtensions needs from this activity
     private final class ClueHostExtensionsHost implements com.clue.net.HostExtensions.Host {
+        @Override
+        public String keyboardLayoutTag() {
+            // CLUE: only while the user turned the report on (off by default)
+            return prefConfig.keyboardLayoutReport ? com.clue.input.KeyboardLayoutTag.current(Game.this) : null;
+        }
+
         @Override
         public int sendControlMessage(int messageType, byte[] payload) {
             return MoonBridge.sendHostControlMessage(messageType, payload, true);

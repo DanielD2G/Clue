@@ -287,6 +287,12 @@
             android:entryValues="@array/video_fec_values"
             android:summary="@string/summary_list_video_fec"
             android:defaultValue="host" />
+        <!-- CLUE: report the hardware keyboard layout to Rubylight (0x553E), off until measured -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_keyboard_layout"
+            android:title="@string/clue_settings_keyboard_layout"
+            android:summary="@string/clue_settings_keyboard_layout_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_phase_lock"
             android:title="@string/title_checkbox_phase_lock"
