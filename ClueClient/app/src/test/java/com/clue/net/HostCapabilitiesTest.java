@@ -50,6 +50,22 @@ public class HostCapabilitiesTest {
     }
 
     @Test
+    public void eachServerinfoVersionKeepsTheOthers() {
+        // NvConnection.readHostCapabilities() applies both copies; neither may drop a field
+        HostCapabilities a = HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true)
+                .withKeyboardLayoutVersion(1).withTextInputVersion(2);
+        HostCapabilities b = HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true)
+                .withTextInputVersion(2).withKeyboardLayoutVersion(1);
+        for (HostCapabilities caps : new HostCapabilities[]{a, b}) {
+            assertTrue(caps.microphone());
+            assertTrue(caps.keyboardLayout());
+            assertTrue(caps.textInput());
+            assertTrue(caps.textInputElementIds());
+            assertTrue(caps.fecReports());
+        }
+    }
+
+    @Test
     public void aPlainSunshineHostGetsNothing() {
         HostCapabilities caps = HostCapabilities.of(new int[0], 0, false);
         assertFalse(caps.linkNotices());
