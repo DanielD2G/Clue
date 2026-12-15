@@ -306,6 +306,17 @@ public class StreamSettings extends Activity {
             nativeFramerateShown = true;
         }
 
+        // CLUE: turns off a row this device cannot use, with the reason in the preference's extras,
+        // which the Settings screen shows in place of the description
+        private void clueMarkUnavailable(String key, int reason) {
+            Preference pref = findPreference(key);
+            if (pref == null || reason == 0) {
+                return;
+            }
+            pref.setEnabled(false);
+            pref.getExtras().putString(com.clue.settings.ClueSettingsPage.EXTRA_UNAVAILABLE, getString(reason));
+        }
+
         private void removeValue(String preferenceKey, String value, Runnable onMatched) {
             int matchingCount = 0;
 
@@ -632,6 +643,11 @@ public class StreamSettings extends Activity {
                         (PreferenceCategory) findPreference("category_advanced_settings");
                 category.removePreference(findPreference("checkbox_enable_hdr"));
             }
+            // CLUE: full chroma stays listed; without a hardware HEVC 4:4:4 decoder it is turned off and
+            // says why (com.clue.chroma.FullChroma)
+            clueMarkUnavailable(PreferenceConfiguration.YUV444_PREF_STRING,
+                    com.clue.chroma.FullChroma.unavailableReason(
+                            com.clue.chroma.FullChromaDecoder.find(null) != null));
             // CLUE: upstream's SHIELD Android TV firmware workaround is gone (tablets only)
 
             // Add a listener to the FPS and resolution preference

@@ -63,6 +63,9 @@
     <string name="clue_settings_hdr_sub">Experimental. The PC needs HDR turned on</string>
     <string name="clue_settings_full_range">Full range colour</string>
     <string name="clue_settings_full_range_sub">Experimental. Fixes washed-out blacks on some PCs</string>
+    <string name="clue_settings_yuv444">Full chroma (4:4:4)</string>
+    <string name="clue_settings_yuv444_sub">Sharper coloured text on PCs that offer HEVC 4:4:4. The stream uses standard video output instead of the front buffer, which adds the system compositor\'s frame queue, and needs more bandwidth. SDR and HEVC only: HDR, H.264 and AV1 streams stay 4:2:0</string>
+    <string name="clue_settings_yuv444_no_decoder">Unavailable: this device has no hardware HEVC 4:4:4 decoder, and Clue never decodes video in software</string>
 
     <!-- Audio -->
     <string name="clue_settings_speakers">Speakers</string>

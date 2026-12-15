@@ -58,6 +58,12 @@ import java.util.List;
  * UI only: nothing here runs while a stream is on.
  */
 public final class ClueSettingsPage {
+    /**
+     * A preference extra: why a row this device cannot use is off. The row shows it in place of
+     * its description.
+     */
+    public static final String EXTRA_UNAVAILABLE = "com.clue.EXTRA_UNAVAILABLE";
+
     public interface Host {
         /** The preference with this key, or null when the screen removed it. */
         Preference find(String key);
@@ -452,6 +458,10 @@ public final class ClueSettingsPage {
         tx.addView(rv.title);
         CharSequence sub = r.sub != 0 ? a.getString(r.sub)
                 : r.subText != 0 ? a.getString(r.subText, com.limelight.BuildConfig.VERSION_NAME) : null;
+        if (rv.pref != null && !rv.pref.isEnabled() && rv.pref.peekExtras() != null
+                && rv.pref.peekExtras().getString(EXTRA_UNAVAILABLE) != null) {
+            sub = rv.pref.peekExtras().getString(EXTRA_UNAVAILABLE);
+        }
         if (sub != null) {
             rv.sub = wrapText(13, ClueUi.TEXT_DIM, 400);
             rv.sub.setText(sub);
