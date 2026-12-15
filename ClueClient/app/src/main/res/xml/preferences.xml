@@ -68,6 +68,12 @@
             android:title="@string/title_checkbox_usb_bind_all"
             android:summary="@string/summary_checkbox_usb_bind_all"
             android:defaultValue="false" />
+        <!-- CLUE: com.clue.input.dualsense.DualSenseUsb, off until measured -->
+        <CheckBoxPreference
+            android:key="clue_usb_dualsense"
+            android:title="@string/clue_settings_usb_dualsense"
+            android:summary="@string/clue_settings_usb_dualsense_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_mouse_emulation"
             android:title="@string/title_checkbox_mouse_emulation"

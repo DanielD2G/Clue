@@ -14,6 +14,7 @@
 
 #include "clue_input_trace.h"
 #include "clue_aaudio.h"
+#include "clue_controller_feedback.h" // CLUE
 
 // CLUE: moonlight-common-c stamps decode units with LiGetMicroseconds(), which is
 // CLOCK_MONOTONIC_RAW measured from the library's own start time, while Java
@@ -132,6 +133,7 @@ Java_com_limelight_nvstream_jni_MoonBridge_init(JNIEnv *env, jclass clazz) {
     BridgeClSetMotionEventStateMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetMotionEventState", "(SBS)V");
     BridgeClSetControllerLEDMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetControllerLED", "(SBBB)V");
     BridgeClHostControlMessageMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClHostControlMessage", "(I[B)V"); // CLUE
+    clueControllerFeedbackInit(env, clazz); // CLUE: adaptive triggers (0x5503)
 }
 
 int BridgeDrSetup(int videoFormat, int width, int height, int redrawRate, void* context, int drFlags) {
@@ -488,6 +490,7 @@ static CONNECTION_LISTENER_CALLBACKS BridgeConnListenerCallbacks = {
         .setMotionEventState = BridgeClSetMotionEventState,
         .setControllerLED = BridgeClSetControllerLED,
         .hostControlMessage = BridgeClHostControlMessage, // CLUE
+        .setAdaptiveTriggers = clueBridgeSetAdaptiveTriggers, // CLUE: 0x5503, clue_controller_feedback.c
 };
 
 static bool

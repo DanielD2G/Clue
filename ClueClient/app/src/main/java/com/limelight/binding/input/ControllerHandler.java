@@ -2202,6 +2202,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
+        // CLUE: a USB driver's pad reads its own motion sensors, at the rate the host asked for
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
+            if (deviceContext.assignedControllerNumber && deviceContext.controllerNumber == controllerNumber) {
+                deviceContext.device.setMotionEventState(motionType, reportRateHz);
+            }
+        }
+
         // Report rate is restricted to <= 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission
         reportRateHz = (short) Math.min(200, reportRateHz);
 
@@ -2279,6 +2287,32 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     backgroundThreadHandler.removeCallbacks(deviceContext.setLedStateRunnable);
                     backgroundThreadHandler.post(deviceContext.setLedStateRunnable);
                 }
+            }
+        }
+
+        // CLUE: a USB driver's pad writes its own light bar (on its output thread)
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
+            if (deviceContext.controllerNumber == controllerNumber) {
+                deviceContext.device.setLed(r, g, b);
+            }
+        }
+    }
+
+    // CLUE: the host's adaptive trigger effects (control message 0x5503). Only a pad on a USB
+    // driver can apply them (com.clue.input.dualsense); Android has no API for them, so for any
+    // other pad they are dropped, as before. Runs on the control stream's callback thread; the
+    // driver copies the effects and returns at once.
+    public void handleSetAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft,
+                                          byte typeRight, byte[] left, byte[] right) {
+        if (stopped) {
+            return;
+        }
+
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
+            if (deviceContext.controllerNumber == controllerNumber) {
+                deviceContext.device.setAdaptiveTriggers(eventFlags, typeLeft, typeRight, left, right);
             }
         }
     }
@@ -2815,6 +2849,36 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         sendControllerInputPacket(context);
     }
 
+    // CLUE: touchpad, motion and battery of a USB driver's pad (com.clue.input.dualsense), sent as
+    // they come on the driver's input thread, like reportControllerState above
+    @Override
+    public void reportControllerTouch(int controllerId, byte eventType, int pointerId,
+                                      float x, float y, float pressure) {
+        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        if (context == null || !context.assignedControllerNumber) {
+            return;
+        }
+        conn.sendControllerTouchEvent((byte)context.controllerNumber, eventType, pointerId, x, y, pressure);
+    }
+
+    @Override
+    public void reportControllerMotion(int controllerId, byte motionType, float x, float y, float z) {
+        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        if (context == null || !context.assignedControllerNumber) {
+            return;
+        }
+        conn.sendControllerMotionEvent((byte)context.controllerNumber, motionType, x, y, z);
+    }
+
+    @Override
+    public void reportControllerBattery(int controllerId, byte batteryState, byte batteryPercentage) {
+        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        if (context == null || !context.assignedControllerNumber) {
+            return;
+        }
+        conn.sendControllerBatteryEvent((byte)context.controllerNumber, batteryState, batteryPercentage);
+    }
+
     @Override
     public void deviceRemoved(AbstractController controller) {
         UsbDeviceContext context = usbDeviceContexts.get(controller.getControllerId());
@@ -3283,6 +3347,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void sendControllerArrival() {
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     device.getType(), device.getSupportedButtonFlags(), device.getCapabilities());
+            device.setPlayerNumber(controllerNumber); // CLUE: player lights, where the pad has them
         }
     }
 }

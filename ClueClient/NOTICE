@@ -32,6 +32,17 @@ was modified:
   client/protocol/policy/src/hosts/power.rs (UpdateTracker and its budgets) and
   app/src/main/java/com/limelight/computers/HostUpdateFlow.java (the outcomes). Translated from
   Rust to Java as one blocking loop that reads only GET /update.
+- app/src/main/java/com/clue/input/dualsense/DualSenseReport.java: the DualSense USB HID
+  input, calibration and output reports, from
+  client/app/src/main/java/com/limelight/binding/input/driver/DualSenseReport.java (Input,
+  Calibration, Output). The waveform and controller audio parts are left out and reports are
+  written into a caller's buffer. Nightjar adapted the report layouts and the calibration from
+  SDL's SDL_hidapi_ps5.c, Copyright (C) 1997-2026 Sam Lantinga, under the zlib license, whose
+  notice the file keeps.
+- app/src/main/java/com/clue/input/dualsense/DualSenseUsbController.java: the USB DualSense
+  driver, from client/app/src/main/java/com/limelight/binding/input/driver/DualSenseController.java.
+  The waveform and controller audio parts are left out; the input thread takes no lock, and
+  output goes through DualSenseOutputSlots (Clue's own) into one preallocated report.
 
 The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538) are
 implemented from Rubylight's documented wire format in docs/control-messages.md.

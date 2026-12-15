@@ -92,6 +92,8 @@
     <string name="clue_settings_usb_driver_sub">For Xbox controllers that Android does not support</string>
     <string name="clue_settings_xbox_override">Ignore Android\'s Xbox controller support</string>
     <string name="clue_settings_xbox_override_sub">Try this if buttons are mapped wrong</string>
+    <string name="clue_settings_usb_dualsense">USB DualSense driver</string>
+    <string name="clue_settings_usb_dualsense_sub">Adaptive triggers on a DualSense plugged in by cable. Clue reads the controller itself</string>
     <string name="clue_settings_mouse_emulation">Mouse with the controller</string>
     <string name="clue_settings_mouse_emulation_sub">Hold Start to switch</string>
     <string name="clue_settings_touchpad">Touchpad always moves the mouse</string>

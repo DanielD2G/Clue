@@ -14,9 +14,12 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.preference.PreferenceManager;
 import android.view.InputDevice;
 import android.widget.Toast;
 
+import com.clue.input.dualsense.DualSenseUsb;
+import com.clue.input.dualsense.DualSenseUsbController;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -31,6 +34,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
     private UsbManager usbManager;
     private PreferenceConfiguration prefConfig;
+    private boolean clueDualSense; // CLUE: the USB DualSense driver setting (DualSenseUsb)
     private boolean started;
 
     private final UsbEventReceiver receiver = new UsbEventReceiver();
@@ -48,6 +52,28 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         // Call through to the client's listener
         if (listener != null) {
             listener.reportControllerState(controllerId, buttonFlags, leftStickX, leftStickY, rightStickX, rightStickY, leftTrigger, rightTrigger);
+        }
+    }
+
+    // CLUE: touchpad, motion and battery from com.clue.input.dualsense, passed through
+    @Override
+    public void reportControllerTouch(int controllerId, byte eventType, int pointerId, float x, float y, float pressure) {
+        if (listener != null) {
+            listener.reportControllerTouch(controllerId, eventType, pointerId, x, y, pressure);
+        }
+    }
+
+    @Override
+    public void reportControllerMotion(int controllerId, byte motionType, float x, float y, float z) {
+        if (listener != null) {
+            listener.reportControllerMotion(controllerId, motionType, x, y, z);
+        }
+    }
+
+    @Override
+    public void reportControllerBattery(int controllerId, byte batteryState, byte batteryPercentage) {
+        if (listener != null) {
+            listener.reportControllerBattery(controllerId, batteryState, batteryPercentage);
         }
     }
 
@@ -134,7 +160,9 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
     private void handleUsbDeviceState(UsbDevice device) {
         // Are we able to operate it?
-        if (shouldClaimDevice(device, prefConfig.bindAllUsb)) {
+        // CLUE: + a DualSense when the USB DualSense driver setting is on; the Xbox drivers keep
+        // their own setting now that the service also runs for the DualSense one
+        if ((prefConfig.usbDriver && shouldClaimDevice(device, prefConfig.bindAllUsb)) || DualSenseUsb.shouldClaim(device, clueDualSense)) {
             // Do we have permission yet?
             if (!usbManager.hasPermission(device)) {
                 // Let's ask for permission
@@ -181,7 +209,11 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
             AbstractController controller;
 
-            if (XboxOneController.canClaimDevice(device)) {
+            // CLUE: the DualSense driver, only reached with its setting on (checked above)
+            if (DualSenseUsb.shouldClaim(device, clueDualSense)) {
+                controller = new DualSenseUsbController(device, connection, nextDeviceId++, this);
+            }
+            else if (XboxOneController.canClaimDevice(device)) {
                 controller = new XboxOneController(device, connection, nextDeviceId++, this);
             }
             else if (Xbox360Controller.canClaimDevice(device)) {
@@ -298,7 +330,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
         // Enumerate existing devices
         for (UsbDevice dev : usbManager.getDeviceList().values()) {
-            if (shouldClaimDevice(dev, prefConfig.bindAllUsb)) {
+            if ((prefConfig.usbDriver && shouldClaimDevice(dev, prefConfig.bindAllUsb)) || DualSenseUsb.shouldClaim(dev, clueDualSense)) { // CLUE: + DualSense
                 // Start the process of claiming this device
                 handleUsbDeviceState(dev);
             }
@@ -326,6 +358,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
     public void onCreate() {
         this.usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
         this.prefConfig = PreferenceConfiguration.readPreferences(this);
+        this.clueDualSense = DualSenseUsb.enabled(PreferenceManager.getDefaultSharedPreferences(this)); // CLUE
     }
 
     @Override

@@ -145,6 +145,7 @@ final class ClueSettingsSpec {
                         sw("checkbox_multi_controller", R.string.clue_settings_autodetect, 0),
                         sw("checkbox_usb_driver", R.string.clue_settings_usb_driver, R.string.clue_settings_usb_driver_sub),
                         sw("checkbox_usb_bind_all", R.string.clue_settings_xbox_override, R.string.clue_settings_xbox_override_sub),
+                        sw(com.clue.input.dualsense.DualSenseUsb.PREF, R.string.clue_settings_usb_dualsense, R.string.clue_settings_usb_dualsense_sub),
                         sw("checkbox_mouse_emulation", R.string.clue_settings_mouse_emulation, R.string.clue_settings_mouse_emulation_sub),
                         sw("checkbox_gamepad_touchpad_as_mouse", R.string.clue_settings_touchpad, 0))));
         s.add(new Section("touch", R.string.clue_settings_touch, R.drawable.clue_ic_set_touch, R.string.clue_settings_touch_line, false,

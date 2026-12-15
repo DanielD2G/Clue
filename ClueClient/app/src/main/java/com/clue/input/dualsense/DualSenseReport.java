@@ -1,0 +1,322 @@
+/*
+ * Translated from Rubylight's Nightjar client,
+ * client/app/src/main/java/com/limelight/binding/input/driver/DualSenseReport.java
+ * (Input, Calibration, Output), https://github.com/RamazanKara/Rubylight
+ * Copyright (C) RamazanKara and the Rubylight contributors. Licensed under GPL-3.0.
+ * Modified for Clue: the waveform and controller audio parts are left out, output reports are
+ * written into a buffer the caller owns instead of a new array each time, and touch changes are
+ * reported through a small interface.
+ *
+ * Nightjar adapted the report layouts and the calibration from SDL_hidapi_ps5.c:
+ *
+ *   Simple DirectMedia Layer
+ *   Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+ *
+ *   This software is provided 'as-is', without any express or implied
+ *   warranty. In no event will the authors be held liable for any damages
+ *   arising from the use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not
+ *      claim that you wrote the original software. If you use this software
+ *      in a product, an acknowledgment in the product documentation would be
+ *      appreciated but is not required.
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *   3. This notice may not be removed or altered from any source distribution.
+ */
+package com.clue.input.dualsense;
+
+import com.limelight.nvstream.input.ControllerPacket;
+import com.limelight.nvstream.jni.MoonBridge;
+
+import java.util.Arrays;
+
+/**
+ * The USB HID reports of a DualSense or DualSense Edge: the 64-byte input report (0x01), the
+ * factory IMU calibration (feature report 0x05) and the 48-byte output report (0x02) that carries
+ * rumble, lights and adaptive trigger effects.
+ *
+ * Nothing here allocates after construction, so the input thread can parse every report and the
+ * output thread can build every report without garbage.
+ */
+public final class DualSenseReport {
+    public static final int INPUT_SIZE = 64;
+    public static final int OUTPUT_SIZE = 48;
+    /** Bytes of one trigger effect after its type byte, as moonlight-common-c delivers it. */
+    public static final int EFFECT_SIZE = 10;
+    /** Event flags of control message 0x5503, and the output report's trigger valid flags. */
+    public static final int RIGHT_TRIGGER = 0x04;
+    public static final int LEFT_TRIGGER = 0x08;
+    public static final int BUTTONS = ControllerPacket.A_FLAG | ControllerPacket.B_FLAG |
+            ControllerPacket.X_FLAG | ControllerPacket.Y_FLAG | ControllerPacket.UP_FLAG |
+            ControllerPacket.DOWN_FLAG | ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG |
+            ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG | ControllerPacket.LS_CLK_FLAG |
+            ControllerPacket.RS_CLK_FLAG | ControllerPacket.PLAY_FLAG | ControllerPacket.BACK_FLAG |
+            ControllerPacket.SPECIAL_BUTTON_FLAG | ControllerPacket.TOUCHPAD_FLAG | ControllerPacket.MISC_FLAG;
+    public static final int EDGE_BUTTONS = ControllerPacket.PADDLE1_FLAG | ControllerPacket.PADDLE2_FLAG;
+
+    private static final int[] HATS = {
+            ControllerPacket.UP_FLAG,
+            ControllerPacket.UP_FLAG | ControllerPacket.RIGHT_FLAG,
+            ControllerPacket.RIGHT_FLAG,
+            ControllerPacket.DOWN_FLAG | ControllerPacket.RIGHT_FLAG,
+            ControllerPacket.DOWN_FLAG,
+            ControllerPacket.DOWN_FLAG | ControllerPacket.LEFT_FLAG,
+            ControllerPacket.LEFT_FLAG,
+            ControllerPacket.UP_FLAG | ControllerPacket.LEFT_FLAG
+    };
+
+    private DualSenseReport() {}
+
+    private static int signedShort(byte[] data, int offset) {
+        return (short)((data[offset] & 0xFF) | ((data[offset + 1] & 0xFF) << 8));
+    }
+
+    /** Where touchpad changes go: Moonlight's touch events, coordinates 0 to 1. */
+    public interface TouchSink {
+        void touch(byte eventType, int pointerId, float x, float y, float pressure);
+    }
+
+    /** One parsed input report. The driver keeps two and swaps them, so changes can be found. */
+    public static final class Input {
+        public int buttons;
+        public float leftStickX, leftStickY, rightStickX, rightStickY, leftTrigger, rightTrigger;
+        /** Raw until {@link Calibration#apply}: then deg/s and m/s^2. */
+        public final float[] gyro = new float[3];
+        public final float[] accel = new float[3];
+        final boolean[] touching = new boolean[2];
+        final int[] touchId = new int[2];
+        final float[] touchX = new float[2];
+        final float[] touchY = new float[2];
+        public byte batteryState, batteryPercentage;
+
+        /** False for anything that is not a full USB input report 0x01; the fields are then stale. */
+        public boolean parse(byte[] data, int length, boolean edge) {
+            if (length != INPUT_SIZE || length > data.length || data[0] != 0x01) {
+                return false;
+            }
+
+            leftStickX = stick(data[1]);
+            leftStickY = stick(data[2]);
+            rightStickX = stick(data[3]);
+            rightStickY = stick(data[4]);
+            leftTrigger = (data[5] & 0xFF) / 255.0f;
+            rightTrigger = (data[6] & 0xFF) / 255.0f;
+            // Edge trigger stops can report only the digital trigger bit.
+            if (leftTrigger == 0 && (data[9] & 0x04) != 0) {
+                leftTrigger = 1;
+            }
+            if (rightTrigger == 0 && (data[9] & 0x08) != 0) {
+                rightTrigger = 1;
+            }
+
+            int hat = data[8] & 0x0F;
+            int b = hat < HATS.length ? HATS[hat] : 0;
+            b |= (data[8] & 0x10) != 0 ? ControllerPacket.X_FLAG : 0;
+            b |= (data[8] & 0x20) != 0 ? ControllerPacket.A_FLAG : 0;
+            b |= (data[8] & 0x40) != 0 ? ControllerPacket.B_FLAG : 0;
+            b |= (data[8] & 0x80) != 0 ? ControllerPacket.Y_FLAG : 0;
+            b |= (data[9] & 0x01) != 0 ? ControllerPacket.LB_FLAG : 0;
+            b |= (data[9] & 0x02) != 0 ? ControllerPacket.RB_FLAG : 0;
+            b |= (data[9] & 0x10) != 0 ? ControllerPacket.BACK_FLAG : 0;
+            b |= (data[9] & 0x20) != 0 ? ControllerPacket.PLAY_FLAG : 0;
+            b |= (data[9] & 0x40) != 0 ? ControllerPacket.LS_CLK_FLAG : 0;
+            b |= (data[9] & 0x80) != 0 ? ControllerPacket.RS_CLK_FLAG : 0;
+            b |= (data[10] & 0x01) != 0 ? ControllerPacket.SPECIAL_BUTTON_FLAG : 0;
+            b |= (data[10] & 0x02) != 0 ? ControllerPacket.TOUCHPAD_FLAG : 0;
+            b |= (data[10] & 0x04) != 0 ? ControllerPacket.MISC_FLAG : 0;
+            if (edge) {
+                // The other two Edge bits (0x10/0x20) are Fn, not back paddles.
+                b |= (data[10] & 0x40) != 0 ? ControllerPacket.PADDLE1_FLAG : 0;
+                b |= (data[10] & 0x80) != 0 ? ControllerPacket.PADDLE2_FLAG : 0;
+            }
+            buttons = b;
+
+            for (int i = 0; i < 3; i++) {
+                gyro[i] = signedShort(data, 16 + i * 2);
+                accel[i] = signedShort(data, 22 + i * 2);
+            }
+            for (int i = 0; i < 2; i++) {
+                int offset = 33 + i * 4;
+                touching[i] = (data[offset] & 0x80) == 0;
+                touchId[i] = data[offset] & 0x7F;
+                int x = (data[offset + 1] & 0xFF) | ((data[offset + 2] & 0x0F) << 8);
+                int y = ((data[offset + 2] & 0xFF) >> 4) | ((data[offset + 3] & 0xFF) << 4);
+                touchX[i] = Math.min(x / 1920.0f, 1);
+                touchY[i] = Math.min(y / 1070.0f, 1);
+            }
+
+            int status = (data[53] & 0xFF) >> 4;
+            batteryPercentage = (byte)Math.min((data[53] & 0x0F) * 10 + 5, 100);
+            switch (status) {
+                case 0:
+                    batteryState = MoonBridge.LI_BATTERY_STATE_DISCHARGING;
+                    break;
+                case 1:
+                    batteryState = MoonBridge.LI_BATTERY_STATE_CHARGING;
+                    break;
+                case 2:
+                    batteryState = MoonBridge.LI_BATTERY_STATE_FULL;
+                    batteryPercentage = 100;
+                    break;
+                default:
+                    batteryState = MoonBridge.LI_BATTERY_STATE_UNKNOWN;
+                    batteryPercentage = MoonBridge.LI_BATTERY_PERCENTAGE_UNKNOWN;
+                    break;
+            }
+            return true;
+        }
+
+        private static float stick(byte value) {
+            int centered = (value & 0xFF) - 128;
+            return centered / (centered < 0 ? 128.0f : 127.0f);
+        }
+
+        /** Reports the fingers that lifted, landed or moved since {@code previous}. */
+        public void reportTouchChanges(Input previous, TouchSink sink) {
+            for (int i = 0; i < 2; i++) {
+                if (previous.touching[i] && findTouch(previous.touchId[i]) == -1) {
+                    sink.touch(MoonBridge.LI_TOUCH_EVENT_UP,
+                            previous.touchId[i], previous.touchX[i], previous.touchY[i], 0);
+                }
+            }
+            for (int i = 0; i < 2; i++) {
+                if (!touching[i]) {
+                    continue;
+                }
+                int old = previous.findTouch(touchId[i]);
+                if (old == -1 || touchX[i] != previous.touchX[old] || touchY[i] != previous.touchY[old]) {
+                    sink.touch(old == -1 ? MoonBridge.LI_TOUCH_EVENT_DOWN : MoonBridge.LI_TOUCH_EVENT_MOVE,
+                            touchId[i], touchX[i], touchY[i], 1);
+                }
+            }
+        }
+
+        private int findTouch(int id) {
+            for (int i = 0; i < 2; i++) {
+                if (touching[i] && touchId[i] == id) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+    }
+
+    /** The factory IMU calibration. Nominal scales stay when the pad's data is implausible. */
+    public static final class Calibration {
+        private final float[] bias = new float[6];
+        private final float[] scale = {1 / 16.0f, 1 / 16.0f, 1 / 16.0f,
+                9.80665f / 8192, 9.80665f / 8192, 9.80665f / 8192};
+
+        /** Runs once at start, so it may allocate. */
+        public void parse(byte[] data, int length) {
+            if (length < 35 || length > data.length || data[0] != 0x05) {
+                return;
+            }
+            float[] newBias = new float[6];
+            float[] newScale = new float[6];
+            int speed = signedShort(data, 19) + signedShort(data, 21);
+            for (int i = 0; i < 6; i++) {
+                int plus = signedShort(data, i < 3 ? 7 + i * 4 : 23 + (i - 3) * 4);
+                int minus = signedShort(data, i < 3 ? 9 + i * 4 : 25 + (i - 3) * 4);
+                int range = plus - minus;
+                if (range <= 0) {
+                    return;
+                }
+                newBias[i] = i < 3 ? signedShort(data, 1 + i * 2) : plus - range / 2;
+                newScale[i] = i < 3 ? speed / (float)range : 2 * 9.80665f / range;
+                // Match SDL's rejection of invalid factory calibration, retaining nominal scales.
+                if (Math.abs(newBias[i]) > 1024 || Math.abs(1 - newScale[i] / scale[i]) > 0.5f) {
+                    return;
+                }
+            }
+            System.arraycopy(newBias, 0, bias, 0, 6);
+            System.arraycopy(newScale, 0, scale, 0, 6);
+        }
+
+        public void apply(Input input) {
+            for (int i = 0; i < 3; i++) {
+                input.gyro[i] = (input.gyro[i] - bias[i]) * scale[i];
+                input.accel[i] = (input.accel[i] - bias[i + 3]) * scale[i + 3];
+            }
+        }
+    }
+
+    /**
+     * The output report's state. Each method updates the state and writes a whole report into
+     * {@code report}, which must hold {@link #OUTPUT_SIZE} bytes. Output thread only.
+     */
+    public static final class Output {
+        private static final int[] PLAYER_LIGHTS = {0x04, 0x0A, 0x15, 0x1B, 0x1F, 0x11, 0x0E};
+        private final byte[] state = new byte[OUTPUT_SIZE];
+        private final boolean enhancedRumble;
+
+        /** {@code enhancedRumble}: firmware 0x0224 or later, and every Edge. */
+        public Output(boolean enhancedRumble) {
+            this.enhancedRumble = enhancedRumble;
+            state[0] = 0x02;
+        }
+
+        private void build(byte[] report, int triggerFlags, int ledFlags) {
+            System.arraycopy(state, 0, report, 0, OUTPUT_SIZE);
+            report[1] = (byte)(triggerFlags | (enhancedRumble ? 0x02 : 0x03));
+            report[2] = (byte)ledFlags;
+            report[39] = (byte)(enhancedRumble ? 0x04 : 0);
+        }
+
+        public void rumble(byte[] report, short lowFrequency, short highFrequency) {
+            int shift = enhancedRumble ? 8 : 9;
+            state[3] = (byte)((highFrequency & 0xFFFF) >> shift);
+            state[4] = (byte)((lowFrequency & 0xFFFF) >> shift);
+            build(report, 0, 0);
+        }
+
+        public void led(byte[] report, byte r, byte g, byte b) {
+            state[45] = r;
+            state[46] = g;
+            state[47] = b;
+            build(report, 0, 0x04);
+        }
+
+        public void player(byte[] report, int playerNumber) {
+            state[44] = playerNumber < 0 ? 0 : (byte)(0x20 | PLAYER_LIGHTS[playerNumber % PLAYER_LIGHTS.length]);
+            build(report, 0, 0x10);
+        }
+
+        /**
+         * The host's effects as moonlight-common-c delivers control message 0x5503: event flags
+         * (0x08 left, 0x04 right), a type byte and ten parameter bytes per trigger. The effects are
+         * opaque: they go to the pad as they came, including types this client does not know.
+         * Returns false, writing nothing, when the flags name no trigger.
+         */
+        public boolean adaptiveTriggers(byte[] report, int flags, byte typeLeft, byte typeRight,
+                                        byte[] left, byte[] right) {
+            int triggerFlags = flags & (LEFT_TRIGGER | RIGHT_TRIGGER);
+            if (triggerFlags == 0) {
+                return false;
+            }
+            if ((triggerFlags & RIGHT_TRIGGER) != 0) {
+                state[11] = typeRight;
+                System.arraycopy(right, 0, state, 12, EFFECT_SIZE);
+            }
+            if ((triggerFlags & LEFT_TRIGGER) != 0) {
+                state[22] = typeLeft;
+                System.arraycopy(left, 0, state, 23, EFFECT_SIZE);
+            }
+            build(report, triggerFlags, 0);
+            return true;
+        }
+
+        /** Motors off, triggers free (effect 0x05), lights off: sent at start and at release. */
+        public void reset(byte[] report) {
+            Arrays.fill(state, (byte)0);
+            state[0] = 0x02;
+            state[11] = state[22] = 0x05;
+            build(report, LEFT_TRIGGER | RIGHT_TRIGGER, 0x14);
+        }
+    }
+}

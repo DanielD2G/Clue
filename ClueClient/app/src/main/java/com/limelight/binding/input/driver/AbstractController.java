@@ -67,6 +67,14 @@ public abstract class AbstractController {
 
     public abstract void rumbleTriggers(short leftTrigger, short rightTrigger);
 
+    // CLUE: host feedback only some pads take (com.clue.input.dualsense). Each must return at
+    // once: it runs on the control stream's callback thread. The arrays are only valid during
+    // the call. The Xbox drivers ignore all of these.
+    public void setAdaptiveTriggers(byte eventFlags, byte typeLeft, byte typeRight, byte[] left, byte[] right) {}
+    public void setLed(byte r, byte g, byte b) {}
+    public void setPlayerNumber(int playerNumber) {}
+    public void setMotionEventState(byte motionType, short reportRateHz) {}
+
     protected void notifyDeviceRemoved() {
         listener.deviceRemoved(this);
     }
