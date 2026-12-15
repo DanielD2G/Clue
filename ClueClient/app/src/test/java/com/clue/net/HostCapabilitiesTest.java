@@ -41,6 +41,15 @@ public class HostCapabilitiesTest {
     }
 
     @Test
+    public void theKeyboardLayoutVersionKeepsTheMicrophone() {
+        // NvConnection.readHostCapabilities() adds the serverinfo version to the stream's answer
+        HostCapabilities caps = HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true).withKeyboardLayoutVersion(1);
+        assertTrue(caps.microphone());
+        assertTrue(caps.keyboardLayout());
+        assertFalse(HostCapabilities.of(RUBYLIGHT_IDS, 1, false, false).withKeyboardLayoutVersion(1).microphone());
+    }
+
+    @Test
     public void aPlainSunshineHostGetsNothing() {
         HostCapabilities caps = HostCapabilities.of(new int[0], 0, false);
         assertFalse(caps.linkNotices());
