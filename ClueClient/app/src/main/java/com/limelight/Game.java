@@ -255,6 +255,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
 
     private boolean quitOnStop = false;
+    // CLUE: Rubylight's native session actions: End session from the game menu, and what the host offers
+    private boolean endSessionOnStop = false;
+    private final com.clue.net.SessionProbe clueSessionProbe = new com.clue.net.SessionProbe();
     private NvHTTP httpConn;
     private java.util.ArrayList<String> serverCommands;
     private android.content.ClipboardManager clipboardManager;
@@ -2419,7 +2422,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     if (httpConn != null && quitOnStop) {
                         try {
                             sleep(1000);
-                            final String msg = httpConn.quitApp() ?
+                            // CLUE: Rubylight's Close game where the host allows it, else /cancel
+                            final String msg = com.clue.net.HostSession.quitNatively(clueSessionHost()) != null
+                                    || httpConn.quitApp() ?
                                     getResources().getString(R.string.applist_quit_success) + " " + appName :
                                     getResources().getString(R.string.applist_quit_fail) + " " + appName;
                             Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
@@ -2428,6 +2433,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                                     getResources().getString(R.string.applist_quit_fail) + " " + appName;
                             Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
                         }
+                    } else if (httpConn != null && endSessionOnStop) {
+                        // CLUE: End session once the stream is down: the game keeps running
+                        try {
+                            sleep(1000);
+                        } catch (InterruptedException e) {
+                            return;
+                        }
+                        com.clue.net.HostSession.Result r = com.clue.net.HostSession.run(clueSessionHost(),
+                                com.clue.net.HostSession.END);
+                        final String msg = r.done ? getResources().getString(R.string.clue_session_ended, appName, cluePcName())
+                                : r.message != null ? r.message
+                                : getResources().getString(R.string.clue_session_end_failed, appName);
+                        Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
                     }
                 }
             }.start();
@@ -2470,6 +2488,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // Perform a connection test if the failure could be due to a blocked port
         // This does network I/O, so don't do it on the main thread.
         final int portTestResult = MoonBridge.testClientConnectivity(ServerHelper.CONNECTION_TEST_SERVER, 443, portFlags);
+        // CLUE: why the PC says the stream failed, on hosts that keep a reason
+        final String hostReason = clueHostFailure();
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2498,6 +2518,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     if (portTestResult != MoonBridge.ML_TEST_RESULT_INCONCLUSIVE && portTestResult != 0)  {
                         dialogText += "\n\n" + getResources().getString(R.string.nettest_text_blocked);
                     }
+                    dialogText = clueWithHostFailure(dialogText, hostReason); // CLUE
 
                     Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title), dialogText, true);
                 }
@@ -2516,6 +2537,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         final int portFlags = MoonBridge.getPortFlagsFromTerminationErrorCode(errorCode);
         final int portTestResult = mayReconnect ? MoonBridge.ML_TEST_RESULT_INCONCLUSIVE :
                 MoonBridge.testClientConnectivity(ServerHelper.CONNECTION_TEST_SERVER,443, portFlags);
+        // CLUE: why the PC says the stream ended, on hosts that keep a reason (not for a reconnect
+        // or a graceful end, which show no error)
+        final String hostReason = mayReconnect || errorCode == MoonBridge.ML_ERROR_GRACEFUL_TERMINATION
+                ? null : clueHostFailure();
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2589,6 +2614,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         if (clueReconnector.attempts() > 0) { // CLUE: the reconnect budget ran out
                             message += "\n\n" + getResources().getString(R.string.clue_reconnect_gave_up);
                         }
+                        message = clueWithHostFailure(message, hostReason); // CLUE
 
                         Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_terminated_title),
                                 message, true);
@@ -2746,6 +2772,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void connectionStarted() {
         // CLUE: link notices, FEC reports and frame slack reports, each where this host lists it
         clueHostExtensions.onStreamStarted(conn.readHostCapabilities(), prefConfig.phaseLockReports);
+        // CLUE: which native session actions the host offers, asked once on a worker thread well
+        // after the first frame (com.clue.net.SessionProbe)
+        clueSessionProbe.start(clueSessionHost());
 
         runOnUiThread(new Runnable() {
             @Override
@@ -3097,6 +3126,51 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void quitConfirmed() {
         quitOnStop = true;
         finish();
+    }
+
+    // CLUE: End session from the game menu: the stream stops, then the host releases its display
+    // and keeps the game running (Rubylight's POST /session/end). Shown only when the host lists it.
+    public boolean endSessionOffered() {
+        return clueSessionProbe.endSession();
+    }
+
+    public void endSessionConfirmed() {
+        endSessionOnStop = true;
+        finish();
+    }
+
+    // CLUE: the host's native API for com.clue.net.HostSession, on the caller's thread (never the UI's)
+    private com.clue.net.HostSession.Requester clueSessionHost() {
+        final NvHTTP h = httpConn;
+        return (post, path) -> {
+            if (h == null) {
+                throw new java.io.IOException("No connection to the PC");
+            }
+            return h.nativeApi(post, path);
+        };
+    }
+
+    // CLUE: the host's own reason for this stream's failure (Rubylight's RustHostLastFailure), or
+    // null. Asked only when this stream's serverinfo listed the field, and waited for at most
+    // HostSession.FAILURE_WAIT_MS, so the dialog is never more than that late, and not at all on
+    // other hosts. Only on a failure path, off the UI thread.
+    private String clueHostFailure() {
+        final NvHTTP h = httpConn;
+        if (h == null || conn == null || !conn.hostReportsFailures()) {
+            return null;
+        }
+        return com.clue.net.HostSession.failureWithin(() -> h.getHostLastFailure(h.getServerInfo(false)),
+                com.clue.net.HostSession.FAILURE_WAIT_MS);
+    }
+
+    private String clueWithHostFailure(String dialogText, String reason) {
+        String line = com.clue.net.HostSession.failureLine(reason, dialogText);
+        return line == null ? dialogText
+                : dialogText + "\n\n" + getResources().getString(R.string.clue_host_failure, cluePcName(), line);
+    }
+
+    private String cluePcName() {
+        return pcName != null && !pcName.isEmpty() ? pcName : getResources().getString(R.string.clue_qm_the_pc);
     }
 
     public void quit() {

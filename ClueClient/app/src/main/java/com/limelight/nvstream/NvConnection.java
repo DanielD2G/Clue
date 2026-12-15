@@ -122,6 +122,11 @@ public class NvConnection {
         return notResumable;
     }
 
+    /** CLUE: the serverinfo read when the stream started listed RustHostLastFailure (Rubylight). */
+    public boolean hostReportsFailures() {
+        return context.hostReportsFailures;
+    }
+
     /**
      * CLUE: what the host advertised for the stream being started: its DESCRIBE answer (valid from
      * the RTSP handshake on, so from connectionStarted) and its serverinfo.
@@ -276,6 +281,7 @@ public class NvConnection {
         context.hostDisplayParameters = com.clue.net.HostDisplayChoice.launchParameters(
                 h.hostDisplayAdvertised(serverInfo), context.streamConfig.getHostDisplay(),
                 context.streamConfig.getDisplayScale());
+        context.hostReportsFailures = com.clue.net.HostSession.listsLastFailure(serverInfo);
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {

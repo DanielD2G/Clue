@@ -40,4 +40,7 @@ public class ConnectionContext {
     public boolean confirmReplace;
     // CLUE: the display choice's launch parameters (com.clue.net.HostDisplayChoice), "" when none
     public String hostDisplayParameters = "";
+
+    // CLUE: serverinfo lists RustHostLastFailure (Rubylight): a failure dialog may ask for the reason
+    public boolean hostReportsFailures;
 }
