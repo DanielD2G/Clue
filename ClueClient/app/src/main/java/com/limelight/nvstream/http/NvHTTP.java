@@ -562,6 +562,11 @@ public class NvHTTP {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
     }
 
+    // CLUE: Rubylight's native API version, 0 when absent (com.clue.net.ReplaceConfirmation)
+    public int getNativeApiVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "NativeApiVersion", false));
+    }
+
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
         // ServerCodecModeSupport wasn't present on old GFE versions
         return getXmlString(serverInfo, "GfeVersion", false);
@@ -901,6 +906,9 @@ public class NvHTTP {
             "&gcpersist="+(context.streamConfig.getPersistGamepadsAfterDisconnect() ? 1 : 0) +
             // CLUE: automatic video FEC from our loss reports, on hosts that take it
             com.clue.net.HostCapabilities.fecLaunchParameter(context.streamConfig.getAutomaticFec(), context.fecControlVersion) +
+            // CLUE: closing another device's game takes the user's explicit yes, on hosts that take it
+            (verb.equals("launch") ? com.clue.net.ReplaceConfirmation.launchParameter(
+                    context.replaceConfirmation, context.confirmReplace) : "") +
             MoonBridge.getLaunchUrlQueryParameters());
         if ((verb.equals("launch") && !getXmlString(xmlStr, "gamesession", true).equals("0") ||
                 (verb.equals("resume") && !getXmlString(xmlStr, "resume", true).equals("0")))) {

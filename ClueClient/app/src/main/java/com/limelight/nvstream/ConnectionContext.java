@@ -33,4 +33,9 @@ public class ConnectionContext {
 
     // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
     public int fecControlVersion;
+
+    // CLUE: the host takes rlConfirmReplace (com.clue.net.ReplaceConfirmation), and whether the
+    // next launch is the user's yes to closing the game another device plays
+    public boolean replaceConfirmation;
+    public boolean confirmReplace;
 }

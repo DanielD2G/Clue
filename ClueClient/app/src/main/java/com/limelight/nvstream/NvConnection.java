@@ -52,6 +52,8 @@ public class NvConnection {
     // launches or quits one. notResumable says the last start found nothing to resume.
     private volatile boolean resumeOnly;
     private volatile boolean notResumable;
+    // CLUE: the last start's launch got the host's replace prompt (com.clue.net.ReplaceConfirmation)
+    private volatile boolean replacePrompted;
 
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
@@ -99,6 +101,20 @@ public class NvConnection {
         context.riKeyId = generateRiKeyId();
         resumeOnly = true;
         notResumable = false;
+    }
+
+    /**
+     * CLUE: the last start stopped because the host asks to confirm closing the game another device
+     * plays (com.clue.net.ReplaceConfirmation). The listener got stageFailed with error 0.
+     */
+    public boolean wasReplacePrompted() {
+        return replacePrompted;
+    }
+
+    /** CLUE: the next start's launch is the user's yes to closing the other device's game. */
+    public void confirmReplace() {
+        replacePrompted = false;
+        context.confirmReplace = true;
     }
 
     /** CLUE: the last start of a reconnect found the app no longer running on the host. */
@@ -234,6 +250,7 @@ public class NvConnection {
     {
         NvHTTP h = new NvHTTP(context.serverAddress, context.httpsPort, uniqueId, context.serverCert, cryptoProvider);
 
+        replacePrompted = false; // CLUE: set again below if this launch gets the prompt
         String serverInfo = h.getServerInfo(true);
         
         context.serverAppVersion = h.getServerVersion(serverInfo);
@@ -255,6 +272,7 @@ public class NvConnection {
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
+        context.replaceConfirmation = com.clue.net.ReplaceConfirmation.supported(h.getNativeApiVersion(serverInfo));
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {
@@ -378,7 +396,21 @@ public class NvConnection {
     private boolean launchNotRunningApp(NvHTTP h, ConnectionContext context)
             throws IOException, XmlPullParserException {
         // Launch the app since it's not running
-        if (!h.launchApp(context, "launch", context.streamConfig.getApp().getAppId(), context.negotiatedHdr)) {
+        boolean launched;
+        try {
+            launched = h.launchApp(context, "launch", context.streamConfig.getApp().getAppId(), context.negotiatedHdr);
+        } catch (HostHttpResponseException e) {
+            // CLUE: another device plays a game here; the listener asks the user (replacePrompted)
+            if (com.clue.net.ReplaceConfirmation.isPrompt(context.replaceConfirmation, e.getErrorCode())) {
+                LimeLog.info("Launch: the host asks to confirm closing the running game");
+                replacePrompted = true;
+                return false;
+            }
+            throw e;
+        } finally {
+            context.confirmReplace = false; // CLUE: a yes answers one launch only
+        }
+        if (!launched) {
             context.connListener.displayMessage("Failed to launch application");
             return false;
         }

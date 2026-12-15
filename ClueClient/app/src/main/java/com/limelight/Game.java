@@ -2427,11 +2427,36 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    // CLUE: the host refused the launch because another device plays a game on the PC
+    // (com.clue.net.ReplaceConfirmation). Yes launches again with the user's confirmation; no, or
+    // leaving the dialog, closes the stream screen and leaves that game running.
+    private void clueAskToReplace() {
+        if (isFinishing()) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.clue_replace_title)
+                .setMessage(getString(R.string.clue_replace_message, pcName,
+                        com.clue.ui.AppNames.display(appName != null ? appName : "")))
+                .setPositiveButton(R.string.clue_replace_confirm, (dialog, which) -> {
+                    conn.confirmReplace();
+                    conn.start(new AndroidAudioRenderer(Game.this), decoderRenderer, Game.this);
+                })
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> finish())
+                .setOnCancelListener(dialog -> finish())
+                .show();
+    }
+
     @Override
     public void stageFailed(final String stage, final int portFlags, final int errorCode) {
         // CLUE: a reconnect attempt that failed tries again, or gives up with this error
         if (clueReconnector.isReconnecting()) {
             runOnUiThread(() -> clueReconnectAttemptFailed(stage, portFlags, errorCode));
+            return;
+        }
+        // CLUE: another device plays on the PC; ask before closing its game
+        if (conn.wasReplacePrompted()) {
+            runOnUiThread(this::clueAskToReplace);
             return;
         }
 
