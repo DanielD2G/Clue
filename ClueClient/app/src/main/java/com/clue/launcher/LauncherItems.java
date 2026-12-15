@@ -2,6 +2,7 @@ package com.clue.launcher;
 
 import com.clue.net.LaunchModes;
 import com.clue.net.NativeLibrary;
+import com.clue.net.RemoteSessionTiles;
 import com.limelight.R;
 import com.limelight.nvstream.http.NvApp;
 
@@ -11,7 +12,7 @@ import java.util.Map;
 
 /**
  * Builds the lists the launcher's Home and Library show from the host's app list: which entries are
- * launch modes, the mode cards in their fixed order, one library item per app with what the host's
+ * launch modes and which are remote-session entries (dropped), the mode cards in their fixed order, one library item per app with what the host's
  * native library adds, and the Continue shelf. AppView calls these and hands the lists to LauncherHome.
  */
 public final class LauncherItems {
@@ -29,10 +30,15 @@ public final class LauncherItems {
         String get(int res);
     }
 
-    // The launch modes go to the buttons at the top; only apps go to the tiles
+    // The launch modes go to the buttons at the top; only apps go to the tiles. The host's
+    // remote-session entries (Remote Monitor, another device's game, Resume, Terminate) are
+    // commands, not apps, and go nowhere.
     public static Modes split(List<NvApp> fullAppList) {
         Modes out = new Modes();
         for (NvApp app : fullAppList) {
+            if (RemoteSessionTiles.isTile(app)) {
+                continue;
+            }
             int mode = LaunchModes.modeOf(app);
             if (mode == LaunchModes.DESKTOP_ID) {
                 out.desktop = app;
