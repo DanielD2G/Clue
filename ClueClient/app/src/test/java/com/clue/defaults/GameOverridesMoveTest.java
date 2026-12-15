@@ -34,6 +34,18 @@ public class GameOverridesMoveTest {
     }
 
     @Test
+    public void theDisplayChoiceFollowsTheNewId() {
+        prefs.putString("pc/100.display", "extended").putInt("pc/100.scale", 150);
+
+        GameOverrides.moveApps(prefs, "pc", Collections.singletonMap(100, 777));
+
+        assertEquals("extended", prefs.getString("pc/777.display", null));
+        assertEquals(150, prefs.getInt("pc/777.scale", 0));
+        assertFalse(prefs.contains("pc/100.display"));
+        assertFalse(prefs.contains("pc/100.scale"));
+    }
+
+    @Test
     public void aNewIdWithOverridesOfItsOwnKeepsThem() {
         prefs.putInt("pc/100.kbps", 80000);
         prefs.putInt("pc/777.fps", 60);

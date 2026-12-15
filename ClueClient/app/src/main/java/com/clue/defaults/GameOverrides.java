@@ -170,6 +170,9 @@ public final class GameOverrides {
                         e.putInt(target, (Integer) v.getValue());
                     } else if (v.getValue() instanceof Boolean) {
                         e.putBoolean(target, (Boolean) v.getValue());
+                    } else if (v.getValue() instanceof String) {
+                        // the PC display choice (".display") is stored as a string
+                        e.putString(target, (String) v.getValue());
                     }
                 }
                 e.remove(v.getKey());
