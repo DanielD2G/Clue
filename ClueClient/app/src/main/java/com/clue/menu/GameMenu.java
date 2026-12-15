@@ -406,6 +406,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
         panel.addKeys(keys, chips);
 
         // ---- PC ----
+        // Where the host advertised file transfer: fetch a file into Downloads/Clue
+        if (game.canGetFileInStream()) {
+            panel.addActionRow(pcTab, R.drawable.clue_ic_download, getString(R.string.clue_files_get),
+                    getString(R.string.clue_files_get_stream_sub),
+                    v -> panel.close(() -> run(new MenuOption(null, true, game::getFileFromMenu))));
+        }
         panel.addSection(pcTab, game.getString(R.string.clue_qm_sec_commands, pc));
         ArrayList<String> serverCmds = game.getServerCmds();
         if (serverCmds != null && !serverCmds.isEmpty()) {

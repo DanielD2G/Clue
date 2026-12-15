@@ -283,6 +283,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: Rubylight's native session actions: End session from the game menu, and what the host offers
     private boolean endSessionOnStop = false;
     private final com.clue.net.SessionProbe clueSessionProbe = new com.clue.net.SessionProbe();
+    // CLUE: Get a file from the PC in the game menu (Rubylight file transfer, com.clue.files)
+    private final com.clue.files.PcFiles pcFiles = new com.clue.files.PcFiles(this, true);
     private NvHTTP httpConn;
     private java.util.ArrayList<String> serverCommands;
     private android.content.ClipboardManager clipboardManager;
@@ -3125,6 +3127,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     // Clue has no external-display mode yet; Artemis' menu checks it
+    // CLUE: whether the game menu offers Get a file: the host advertised files.download, and
+    // Android can save to Downloads without a picker (a picker would end the stream)
+    public boolean canGetFileInStream() {
+        return httpConn != null && com.clue.files.PcFiles.canGet(getIntent().getStringExtra(EXTRA_PC_UUID), true);
+    }
+
+    // CLUE: Get a file from the PC: lists its transfer folder, saves the choice to Downloads/Clue
+    public void getFileFromMenu() {
+        if (httpConn != null) {
+            pcFiles.get(getIntent().getStringExtra(EXTRA_PC_UUID), httpConn::pairedHttps);
+        }
+    }
+
     public boolean isOnExternalDisplay() {
         return false;
     }

@@ -62,6 +62,8 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
     private String pendingPairUuid, pendingAvoidUuid;
     private String pcsAvoid; // CLUE: see EXTRA_AVOID_PC
     private com.clue.launcher.PcsPage pcsPage;
+    // CLUE: Send a file / Get a file on the PCs page (Rubylight file transfer, com.clue.files)
+    private final com.clue.files.PcFiles pcFiles = new com.clue.files.PcFiles(this, false);
     private boolean pcsPicked;
     private boolean pcsRoot; // CLUE: the PCs page is the screen itself (LauncherRoute)
     private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
@@ -772,6 +774,9 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         com.clue.net.HostUpdate update = com.clue.net.HostUpdate.known(d.uuid);
         p.updateLine = com.clue.launcher.HostUpdateDialogs.line(this, update);
         p.updateSub = update != null ? com.clue.launcher.HostUpdateDialogs.menuSub(this, update) : null;
+        // CLUE: file transfer, where the host advertised it (com.clue.net.NativeFeatures)
+        p.canSendFiles = com.clue.files.PcFiles.canSend(d.uuid);
+        p.canGetFiles = com.clue.files.PcFiles.canGet(d.uuid, false);
         return p;
     }
 
@@ -848,6 +853,23 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 }
             }
 
+            // CLUE: file transfer with the PC, through Android's document picker
+            @Override
+            public void onSendFile(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcFiles.send(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
+                }
+            }
+
+            @Override
+            public void onGetFile(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcFiles.get(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
+                }
+            }
+
             @Override
             public void onRemove(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
@@ -910,6 +932,14 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 // CLUE: and the native API's power actions and wake targets (stored for Wake)
                 com.clue.launcher.NativePcActions.refresh(this, managerBinder, d, offered -> refreshPcsCard(d.uuid));
             }
+        }
+    }
+
+    // CLUE: the document picker's answer for Send a file / Get a file (com.clue.files.PcFiles)
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (!pcFiles.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data);
         }
     }
 
