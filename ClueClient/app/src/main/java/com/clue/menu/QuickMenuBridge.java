@@ -38,6 +38,17 @@ public final class QuickMenuBridge {
     private final Input input;
 
     private long streamStartMs; // when the stream started, for the menu's session clock
+    private StreamBitrate bitrate;
+
+    /** The live bitrate of the stream; Game sets it once, before the menu can open. */
+    public void setStreamBitrate(StreamBitrate bitrate) {
+        this.bitrate = bitrate;
+    }
+
+    /** The live bitrate, or null when the host of the current stream does not let the client change it. */
+    public StreamBitrate liveBitrate() {
+        return bitrate != null && bitrate.supported() ? bitrate : null;
+    }
 
     public QuickMenuBridge(Activity activity, PreferenceConfiguration prefConfig, StreamOverlays overlays,
                            View streamView, String pcName, String appName, NvApp app, Input input) {

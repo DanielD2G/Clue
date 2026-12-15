@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: the quick menu's live bitrate (com.clue.menu.StreamBitrate), on hosts that advertise it -->
+<resources>
+    <string name="clue_qm_sec_stream">Stream</string>
+    <string name="clue_qm_bitrate">Bitrate</string>
+    <string name="clue_qm_bitrate_sub">Changes now, without reconnecting. The PC stops lowering it for the network until you reconnect.</string>
+    <string name="clue_qm_bitrate_sending">Changing…</string>
+    <string name="clue_qm_bitrate_set">The PC now streams at %1$s</string>
+    <string name="clue_qm_bitrate_failed">The PC did not change the bitrate (%1$s)</string>
+</resources>
