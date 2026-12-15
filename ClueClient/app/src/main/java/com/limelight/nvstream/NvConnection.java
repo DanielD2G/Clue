@@ -115,6 +115,11 @@ public class NvConnection {
                 context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming());
     }
 
+    /** CLUE: the serverinfo answer of the stream being started, or null before the first start. */
+    public String serverInfo() {
+        return context.serverInfo;
+    }
+
     public void stop() {
         // Interrupt any pending connection. This is thread-safe.
         MoonBridge.interruptConnection();
@@ -255,6 +260,7 @@ public class NvConnection {
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
+        context.serverInfo = serverInfo; // CLUE: kept for com.clue.net (serverInfo())
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {
