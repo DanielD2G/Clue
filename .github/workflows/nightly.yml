@@ -1,0 +1,154 @@
+# Builds the beta branch: the integration branch where features land before main.
+#
+# Runs on every push to beta, once a night (03:00 UTC), and by hand. The nightly run only builds
+# when beta got a commit in the last 24 hours. Every run checks out beta, whatever branch started
+# it, runs the JVM tests and lint, and uploads both APK variants as the workflow artifact
+# "clue-nightly" (kept 30 days). It never creates a tag or a release.
+#
+# GitHub runs a schedule only from the default branch, so the nightly timer works while this file
+# is also on main. Pushes to beta and manual runs need it on beta only.
+#
+# The APKs are com.clue.client at beta's clueVersion, so one installs over a release with the same
+# signature. Signing follows build-apk.yml: the release key when the four CLUE_KEY* /
+# CLUE_KEYSTORE* secrets are set, otherwise the debug key ("-debugsigned" in the name).
+name: Nightly (beta)
+
+on:
+  push:
+    branches: [beta]
+    paths-ignore:
+      - 'site/**'
+      - '**.md'
+      - 'ClueClient/docs/**'
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to beta replaces a build still running for an older one.
+concurrency:
+  group: nightly-beta
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ClueClient
+    env:
+      NDK_VERSION: 29.0.14206865
+      BUILD_TOOLS: 37.0.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: beta
+          submodules: recursive
+
+      - name: Version and whether to build
+        run: |
+          base=$(grep -m1 -E '^clueVersion=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          echo "VERSION=$base-beta-$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -z "$(git log -1 --since='24 hours ago' --format=%h)" ]; then
+            echo "No commit on beta in the last 24 hours: nothing to build."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+          echo "beta is at $(git log -1 --format='%h %s')"
+
+      - uses: actions/setup-java@v4
+        if: env.SKIP != '1'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.SKIP != '1'
+
+      - name: Android SDK packages
+        if: env.SKIP != '1'
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install "platforms;android-37.0" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Signing
+        if: env.SKIP != '1'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CLUE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.CLUE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CLUE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CLUE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clue-release.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/clue-release.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > keystore.properties
+            echo "SIGNING=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No release keystore secrets: APKs are signed with the debug key."
+            echo "SIGNING=debug" >> "$GITHUB_ENV"
+            echo "SIGN_ARG=-PclueDebugSigned" >> "$GITHUB_ENV"
+          fi
+
+      - name: JVM tests
+        if: env.SKIP != '1'
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Lint
+        if: env.SKIP != '1'
+        run: ./gradlew :app:lint
+
+      - name: Upload the lint report
+        if: always() && env.SKIP != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: ClueClient/app/build/reports/lint-results-*
+
+      - name: Build both variants
+        if: env.SKIP != '1'
+        run: |
+          suffix=""; [ "$SIGNING" = debug ] && suffix="-debugsigned"
+          apk=app/build/outputs/apk/release/app-release.apk
+          mkdir -p dist
+          ./gradlew :app:assembleRelease $SIGN_ARG
+          cp "$apk" "dist/clue-$VERSION-standard$suffix.apk"
+          # The game variant differs only in its merged manifest: the first build already ran
+          # lintVital on the same code, so skip it here.
+          ./gradlew :app:assembleRelease -PclueGameCategory $SIGN_ARG \
+            -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease
+          cp "$apk" "dist/clue-$VERSION-game$suffix.apk"
+          ls -l dist
+
+      - name: Check each APK (package, signature)
+        if: env.SKIP != '1'
+        run: |
+          bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          for f in dist/*.apk; do
+            badging=$("$bt/aapt2" dump badging "$f" | head -1)
+            echo "$f: $badging"
+            echo "$badging" | grep -q "name='com.clue.client'" || { echo "::error::$f is not com.clue.client"; exit 1; }
+            certs=$("$bt/apksigner" verify --print-certs "$f")
+            echo "$certs" | grep -qE 'certificate DN:' || { echo "::error::$f: no signer certificate"; exit 1; }
+            if [ "$SIGNING" = release ] && echo "$certs" | grep -q 'CN=Android Debug'; then
+              echo "::error::$f is signed with a debug key"; exit 1
+            fi
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        if: env.SKIP != '1'
+        with:
+          name: clue-nightly
+          retention-days: 30
+          path: |
+            ClueClient/dist/*.apk
+            ClueClient/dist/SHA256SUMS.txt
+          if-no-files-found: error
