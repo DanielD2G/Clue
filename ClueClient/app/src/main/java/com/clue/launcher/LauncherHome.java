@@ -576,7 +576,7 @@ public final class LauncherHome {
                 ClueUi.round(ClueUi.SURFACE_PRESSED, r, 0, 0), 120, 120);
     }
 
-    /** A sleeping PC's mode cards stay visible, faded and desaturated (focused: 70%). */
+    /** A sleeping PC's mode cards and Continue tiles stay visible, faded (focused: 70%). */
     private static void applyOff(View card, boolean off) {
         card.setAlpha(off ? (card.isFocused() ? 0.7f : 0.42f) : 1f);
     }
@@ -609,6 +609,7 @@ public final class LauncherHome {
         mlp.rightMargin = dp(12);
         mlp.bottomMargin = dp(10);
         tile.addView(meta, mlp);
+        applyOff(tile, asleep); // CLUE: a sleeping PC's games fade like its modes
         return tile;
     }
 
@@ -709,10 +710,8 @@ public final class LauncherHome {
         setBackdropFor(it, tile);
         if (asleep) {
             for (Shelf sh : shelves) {
-                if ("modes".equals(sh.id)) {
-                    for (View m : sh.tiles) {
-                        applyOff(m, true);
-                    }
+                for (View m : sh.tiles) {
+                    applyOff(m, true);
                 }
             }
         }
