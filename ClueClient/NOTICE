@@ -55,6 +55,10 @@ was modified:
   Dolby Vision RPU and the trim of the padding after it, from
   client/app/src/main/java/com/limelight/binding/video/HdrBitstream.java (queuedLength,
   rpuQueuedLength, isRpu). Kept in Java; only the byte[] form, in one method.
+- app/src/main/java/com/clue/perf/DecoderHints.java: the ADPF hint session for the video
+  threads, from client/app/src/main/java/com/limelight/binding/video/DecoderPerformanceHints.java
+  (DecoderPerformanceHints, SubmitWork, threadList). The Android session sits behind an interface,
+  the debug switches and the in-stream target changes are gone, and at most two submit threads join.
 
 The other Rubylight messages Clue speaks (the a=x-rl-control list, the link notice 0x5538, the
 HDR format negotiation and the display luminance 0x5531) are

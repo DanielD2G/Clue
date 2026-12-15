@@ -153,6 +153,15 @@ public class MeasurementKnobsTest {
     }
 
     @Test
+    public void adpfHintsKnobStoresTheVisibleSetting() {
+        FakePrefs prefs = new FakePrefs();
+        assertTrue(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.ADPF_HINTS, true), prefs));
+        assertEquals(Boolean.TRUE, prefs.values.get(com.clue.perf.DecoderHints.PREF));
+        MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.ADPF_HINTS, "yes"), prefs);
+        assertEquals("a wrong type turns it off", Boolean.FALSE, prefs.values.get(com.clue.perf.DecoderHints.PREF));
+    }
+
+    @Test
     public void dropEveryZeroIsStoredToTurnItOff() {
         FakePrefs prefs = new FakePrefs();
         MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.DROP_EVERY, 7), prefs);

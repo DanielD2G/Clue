@@ -137,6 +137,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private boolean clueAsync;
     private final com.clue.video.InputIndexRing clueInputRing = new com.clue.video.InputIndexRing(256);
     private static final long CLUE_INPUT_WAIT_NS = 10_000_000L; // same bound as dequeueInputBuffer(10000)
+    // CLUE: ADPF performance hints (com.clue.perf, setting checkbox_clue_adpf_hints, off by default).
+    // Each set belongs to the thread that releases frames and is closed in stop() after it exits.
+    private final com.clue.perf.VideoHints clueHints;
+    private volatile com.clue.perf.DecoderHints clueRenderHints;
+    private volatile com.clue.perf.DecoderHints clueAsyncHints;
+    private boolean clueAsyncHintsOpened;
 
     private static final int OUTPUT_BUFFER_QUEUE_LIMIT = 2;
     private long lastRenderedFrameTimeNanos;
@@ -306,6 +312,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.activity = activity;
         this.prefs = prefs;
         this.clueHdrRequested = requestedHdr; // CLUE: preserve the negotiated color path
+        this.clueHints = new com.clue.perf.VideoHints(activity, prefs.clueAdpfHints); // CLUE: ADPF hints
         // CLUE: presenter variant; the default unless a measurement script chose another
         // (am start --es clue_present <base|ready|ready-margin>, see MeasurementKnobs)
         this.cluePresenter = new com.clue.video.CluePresenter(
@@ -1247,6 +1254,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // Buffers of a stopped or replaced codec are reclaimed when it is released
                 return;
             }
+            // CLUE: ADPF hints for this thread, opened on its first frame (a no-op when off)
+            if (!clueAsyncHintsOpened) {
+                clueAsyncHintsOpened = true;
+                clueAsyncHints = clueHints.open(refreshRate);
+            }
+            long clueHintCpuNs = com.clue.perf.VideoHints.frameStart(clueAsyncHints);
             try {
                 long presentationTimeUs = info.presentationTimeUs;
 
@@ -1274,6 +1287,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             } catch (IllegalStateException e) {
                 handleDecoderException(e);
             } finally {
+                clueHints.frameEnd(clueAsyncHints, clueHintCpuNs); // CLUE: after the release, outside presenter locks
                 doCodecRecoveryIfRequired(CR_FLAG_CHOREOGRAPHER);
             }
         }
@@ -1306,12 +1320,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // CLUE: decode-out to release is latency-critical in every pacing mode
                 Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY);
 
+                // CLUE: ADPF hints for this thread (null when off or unsupported); stop() closes them after it exits
+                com.clue.perf.DecoderHints clueThreadHints = clueRenderHints = clueHints.open(refreshRate);
                 BufferInfo info = new BufferInfo();
                 while (!stopping) {
+                    long clueHintCpuNs = -1;
                     try {
                         // Try to output a frame
                         int outIndex = videoDecoder.dequeueOutputBuffer(info, 50000);
                         if (outIndex >= 0) {
+                            clueHintCpuNs = com.clue.perf.VideoHints.frameStart(clueThreadHints); // CLUE
                             long presentationTimeUs = info.presentationTimeUs;
                             int lastIndex = outIndex;
 
@@ -1410,6 +1428,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     } catch (IllegalStateException e) {
                         handleDecoderException(e);
                     } finally {
+                        clueHints.frameEnd(clueThreadHints, clueHintCpuNs); // CLUE: after the release, outside presenter locks
                         doCodecRecoveryIfRequired(CR_FLAG_RENDER_THREAD);
                     }
                 }
@@ -1555,6 +1574,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 Thread.currentThread().interrupt();
             }
         }
+        // CLUE: the Choreographer thread has exited, so its ADPF hints can close (no-op when off)
+        clueHints.close(clueAsyncHints);
+        clueAsyncHints = null;
 
         // Wait for the renderer thread to shut down
         try {
@@ -1568,6 +1590,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             // status back to true.
             Thread.currentThread().interrupt();
         }
+        // CLUE: the renderer thread has exited, so its ADPF hints can close (no-op when off)
+        clueHints.close(clueRenderHints);
+        clueRenderHints = null;
     }
 
     @Override
@@ -1690,9 +1715,24 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
     }
 
-    @SuppressWarnings("deprecation")
     @Override
     public int submitDecodeUnit(byte[] decodeUnitData, int decodeUnitLength, int decodeUnitType,
+                                int frameNumber, int frameType, char frameHostProcessingLatency,
+                                long receiveTimeUs, long enqueueTimeUs,
+                                long hostPresentationTimeUs, long hostCaptureUs) {
+        // CLUE: with ADPF hints on, this thread's CPU time for the unit joins the next frame report
+        long clueHintCpuNs = clueHints.submitStart();
+        try {
+            return clueSubmitDecodeUnit(decodeUnitData, decodeUnitLength, decodeUnitType, frameNumber, frameType,
+                    frameHostProcessingLatency, receiveTimeUs, enqueueTimeUs, hostPresentationTimeUs, hostCaptureUs);
+        } finally {
+            clueHints.submitEnd(clueHintCpuNs);
+        }
+    }
+
+    // CLUE: upstream's submitDecodeUnit(), wrapped above for the ADPF hints
+    @SuppressWarnings("deprecation")
+    private int clueSubmitDecodeUnit(byte[] decodeUnitData, int decodeUnitLength, int decodeUnitType,
                                 int frameNumber, int frameType, char frameHostProcessingLatency,
                                 long receiveTimeUs, long enqueueTimeUs,
                                 long hostPresentationTimeUs, // CLUE: host capture time

@@ -691,6 +691,9 @@ public class StreamSettings extends Activity {
             clueMarkUnavailable(PreferenceConfiguration.YUV444_PREF_STRING,
                     com.clue.chroma.FullChroma.unavailableReason(
                             com.clue.chroma.FullChromaDecoder.find(null) != null));
+            // CLUE: ADPF hints stay listed; below Android 12 the row is turned off and says why
+            clueMarkUnavailable(com.clue.perf.DecoderHints.PREF,
+                    com.clue.perf.DecoderHints.unavailableReason(Build.VERSION.SDK_INT));
             // CLUE: upstream's SHIELD Android TV firmware workaround is gone (tablets only)
 
             // Add a listener to the FPS and resolution preference

@@ -136,6 +136,7 @@ public class PreferenceConfiguration {
     public boolean hostKeyboard; // CLUE: the keyboard follows the PC's text fields (0x553B)
     public boolean dolbyVision, hlg; // CLUE: ask a Rubylight host for Dolby Vision 8.1 or HLG
     public boolean clueYuv444; // CLUE: ask for native 4:4:4 (HEVC RExt 8-bit)
+    public boolean clueAdpfHints; // CLUE: ADPF performance hints for the video threads (com.clue.perf)
     public String language;
     public boolean multiController, usbDriver, flipFaceButtons;
     public boolean onscreenController;
@@ -576,6 +577,7 @@ public class PreferenceConfiguration {
         config.dolbyVision = prefs.getBoolean(DOLBY_VISION_PREF_STRING, false); // CLUE
         config.hlg = prefs.getBoolean(HLG_PREF_STRING, false); // CLUE
         config.clueYuv444 = prefs.getBoolean(YUV444_PREF_STRING, false); // CLUE
+        config.clueAdpfHints = prefs.getBoolean(com.clue.perf.DecoderHints.PREF, com.clue.perf.DecoderHints.DEFAULT); // CLUE
         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);

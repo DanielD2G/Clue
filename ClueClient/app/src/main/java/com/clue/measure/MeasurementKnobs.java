@@ -32,6 +32,8 @@ public final class MeasurementKnobs {
     public static final String PRESENT = "clue_present";
     /** --ez clue_async_decode &lt;bool&gt;, the async MediaCodec output path. */
     public static final String ASYNC_DECODE = "clue_async_decode";
+    /** --ez clue_adpf_hints &lt;bool&gt;, stored as the decoder performance hints setting. */
+    public static final String ADPF_HINTS = "clue_adpf_hints";
     /** --ei clue_bitrate_kbps &lt;kbps&gt;, stored as the bitrate setting. */
     public static final String BITRATE_KBPS = "clue_bitrate_kbps";
     /** --es clue_video_format &lt;value&gt;, stored as the codec setting. */
@@ -130,6 +132,10 @@ public final class MeasurementKnobs {
         }
         if (extras.has(ASYNC_DECODE)) {
             editor.putBoolean(ASYNC_DECODE, extras.getBoolean(ASYNC_DECODE, false));
+            changed = true;
+        }
+        if (extras.has(ADPF_HINTS)) {
+            editor.putBoolean(com.clue.perf.DecoderHints.PREF, extras.getBoolean(ADPF_HINTS, false));
             changed = true;
         }
 
