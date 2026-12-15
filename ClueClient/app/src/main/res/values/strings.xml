@@ -367,6 +367,10 @@
     <string name="clue_qm_on">On</string>
     <string name="clue_qm_off">Off</string>
     <string name="clue_connect_title">Connecting to %1$s</string>
+    <!-- CLUE: another device plays on the PC (com.clue.net.ReplaceConfirmation) -->
+    <string name="clue_replace_title">Another device is playing</string>
+    <string name="clue_replace_message">A game is running on %1$s for another device. Close it and start %2$s? That device\'s stream ends and anything unsaved in that game is lost.</string>
+    <string name="clue_replace_confirm">Close it and play</string>
     <!-- CLUE: automatic reconnect -->
     <string name="clue_reconnect_title">Reconnecting to %1$s</string>
     <string name="clue_reconnect_attempt">Connection lost. Attempt %1$d of %2$d…</string>
