@@ -380,11 +380,14 @@ public final class LauncherHome {
      * Install is offered, else {@code line} shows as a chip; both null show nothing.
      */
     public void setHostUpdate(String button, String line) {
-        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(line, updateLine)) {
+        // CLUE: compare what is stored (no line beside a button), or every poll rebuilds Home and the
+        // focused tile loses focus for a moment
+        String shownLine = button != null ? null : line;
+        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(shownLine, updateLine)) {
             return;
         }
         updateButton = button;
-        updateLine = button != null ? null : line;
+        updateLine = shownLine;
         rerender();
     }
 
