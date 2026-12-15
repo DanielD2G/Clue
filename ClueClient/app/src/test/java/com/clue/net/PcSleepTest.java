@@ -148,6 +148,22 @@ public class PcSleepTest {
         assertEquals("unreachable", r.error);
     }
 
+    @Test
+    public void rubylightsXmlStatus202IsAccepted() {
+        // Rubylight's accepted answer carries status_code="202" in the XML root, which the XML
+        // reader raises as an error
+        PcSleep.Result r = sleepError(202);
+        assertEquals(PcSleep.Outcome.ACCEPTED, r.outcome);
+        assertNull(r.error);
+    }
+
+    @Test
+    public void a202DuringDiscoveryIsStillAFailure() {
+        FakeHost host = new FakeHost(READY);
+        host.discoveryError = new HostHttpResponseException(202, "Accepted");
+        assertEquals(PcSleep.Outcome.FAILED, PcSleep.run(host, false, false).outcome);
+    }
+
     private static PcSleep.Result sleepError(int code) {
         FakeHost host = new FakeHost(READY);
         host.sleepError = new HostHttpResponseException(code, "Internal");

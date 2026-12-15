@@ -122,6 +122,10 @@ public final class LauncherHome {
 
         void hostMenu(View chip);
 
+        /** The power button: Sleep, Restart, Shut down and Hibernate, as the PC offers them. */
+        default void powerMenu(View button) {
+        }
+
         void settings();
 
         void help();
@@ -320,6 +324,11 @@ public final class LauncherHome {
             public void onHost(View chip) {
                 host.hostMenu(chip);
             }
+
+            @Override
+            public void onPower(View button) {
+                host.powerMenu(button);
+            }
         });
         legend = new ClueLegend(root);
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> onFocus(n));
@@ -371,11 +380,14 @@ public final class LauncherHome {
      * Install is offered, else {@code line} shows as a chip; both null show nothing.
      */
     public void setHostUpdate(String button, String line) {
-        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(line, updateLine)) {
+        // CLUE: compare what is stored (no line beside a button), or every poll rebuilds Home and the
+        // focused tile loses focus for a moment
+        String shownLine = button != null ? null : line;
+        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(shownLine, updateLine)) {
             return;
         }
         updateButton = button;
-        updateLine = button != null ? null : line;
+        updateLine = shownLine;
         rerender();
     }
 
@@ -567,7 +579,7 @@ public final class LauncherHome {
                 ClueUi.round(ClueUi.SURFACE_PRESSED, r, 0, 0), 120, 120);
     }
 
-    /** A sleeping PC's mode cards stay visible, faded and desaturated (focused: 70%). */
+    /** A sleeping PC's mode cards and Continue tiles stay visible, faded (focused: 70%). */
     private static void applyOff(View card, boolean off) {
         card.setAlpha(off ? (card.isFocused() ? 0.7f : 0.42f) : 1f);
     }
@@ -600,6 +612,7 @@ public final class LauncherHome {
         mlp.rightMargin = dp(12);
         mlp.bottomMargin = dp(10);
         tile.addView(meta, mlp);
+        applyOff(tile, asleep); // CLUE: a sleeping PC's games fade like its modes
         return tile;
     }
 
@@ -700,10 +713,8 @@ public final class LauncherHome {
         setBackdropFor(it, tile);
         if (asleep) {
             for (Shelf sh : shelves) {
-                if ("modes".equals(sh.id)) {
-                    for (View m : sh.tiles) {
-                        applyOff(m, true);
-                    }
+                for (View m : sh.tiles) {
+                    applyOff(m, true);
                 }
             }
         }

@@ -42,6 +42,20 @@ public final class PcSleep {
     private PcSleep() {
     }
 
+    // Rubylight answers an accepted request with status_code="202" in the XML root (HTTP 202,
+    // SleepAccepted=1). The XML reader treats any root status but 200 as an error, so that 202 comes
+    // back as an exception: it means accepted, not failed.
+    private static boolean requestSleep(Host host, String token) throws Exception {
+        try {
+            return host.requestSleep(token);
+        } catch (HostHttpResponseException e) {
+            if (e.getErrorCode() == 202) {
+                return true;
+            }
+            throw e;
+        }
+    }
+
     /**
      * @param quitRunningApp quit the retained app first: the host refuses to sleep while an app
      *                       is retained for Resume
@@ -64,7 +78,7 @@ public final class PcSleep {
                 return new Result(Outcome.NOT_ALLOWED, null);
             } else if (!actions.available || actions.sleepToken == null) {
                 return new Result(Outcome.BUSY, null);
-            } else if (host.requestSleep(actions.sleepToken)) {
+            } else if (requestSleep(host, actions.sleepToken)) {
                 // Sent once: the token is single use and a retry needs a new confirmation
                 return new Result(Outcome.ACCEPTED, null);
             } else {

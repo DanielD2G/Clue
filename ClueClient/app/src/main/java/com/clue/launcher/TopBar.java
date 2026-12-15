@@ -20,9 +20,10 @@ import java.lang.ref.WeakReference;
 
 /**
  * CLUE: the redesign's persistent top row (option-1-v2-topbar.html, {@code .topbar}): the tab capsule
- * Home / Library / Settings with a pill that glides sideways (M7 springs), then help, search, the PC
- * chip and the status cluster on the right. It floats over every launcher page at 10dp from the top,
- * from the content start (44dp) to 32dp from the right edge.
+ * Home / Library / Settings with a pill that glides sideways (M7 springs), then help, search, power
+ * (while the PC offers a power action), the PC chip and the status cluster on the right. It floats
+ * over every launcher page at 10dp from the top, from the content start (44dp) to 32dp from the right
+ * edge.
  *
  * Home and Library are pages of the same screen. Settings is a screen of its own opened over the
  * launcher without a window animation: both draw this bar in the same place, so it never moves. The
@@ -43,6 +44,10 @@ public final class TopBar {
         void onSearch();
 
         void onHost(View chip);
+
+        /** The power button (left of the PC chip): Sleep, Restart, Shut down and Hibernate. */
+        default void onPower(View button) {
+        }
     }
 
     private static final int[] TAB_ICONS = {R.drawable.clue_ic_home, R.drawable.clue_ic_grid, R.drawable.clue_ic_settings};
@@ -54,6 +59,8 @@ public final class TopBar {
     private static long leavingAt;
     private static WeakReference<View> pageBelow = new WeakReference<>(null);
     private static WeakReference<TabsBelow> tabsBelow = new WeakReference<>(null);
+    // Whether the PC offers power actions, so Settings draws the bar with the same buttons as the launcher
+    private static boolean powerShown;
 
     /** The launcher under a screen opened over it, which can show a tab before that screen closes. */
     public interface TabsBelow {
@@ -67,7 +74,7 @@ public final class TopBar {
     private final LinearLayout[] tabs = new LinearLayout[3];
     private final TextView[] tabText = new TextView[3];
     private final ImageView[] tabIcon = new ImageView[3];
-    private final LinearLayout help, search, host;
+    private final LinearLayout help, search, power, host;
     private final View hostDot;
     private final TextView hostName;
     private int current;
@@ -167,6 +174,11 @@ public final class TopBar {
         search.setId(R.id.clue_top_search);
         search.setOnClickListener(v -> listener.onSearch());
         row.addView(search, boxParams(c, 44, 12));
+        power = iconButton(R.drawable.clue_ic_power, R.string.clue_top_power);
+        power.setId(R.id.clue_top_power);
+        power.setOnClickListener(v -> listener.onPower(power));
+        power.setVisibility(powerShown ? View.VISIBLE : View.GONE);
+        row.addView(power, boxParams(c, 44, 12));
 
         host = new LinearLayout(c);
         host.setId(R.id.clue_top_host);
@@ -198,7 +210,7 @@ public final class TopBar {
         slp.leftMargin = ClueUi.dp(c, 30); // gap 12 + a 6dp spacer + gap 12
         row.addView(status, slp);
 
-        for (View v : new View[]{help, search, host}) {
+        for (View v : new View[]{help, search, power, host}) {
             v.setNextFocusUpId(v.getId());
         }
 
@@ -266,6 +278,16 @@ public final class TopBar {
         return host;
     }
 
+    public View power() {
+        return power;
+    }
+
+    /** Shows the power button while the PC offers this device a power action; Settings keeps the same. */
+    public void setPowerShown(boolean shown) {
+        powerShown = shown;
+        power.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
     public int current() {
         return current;
     }
@@ -298,7 +320,7 @@ public final class TopBar {
 
     /** Down from any control of the bar goes to {@code target} (the page's first control). */
     public void setNextFocusDown(int id) {
-        for (View v : new View[]{tabs[0], tabs[1], tabs[2], help, search, host}) {
+        for (View v : new View[]{tabs[0], tabs[1], tabs[2], help, search, power, host}) {
             v.setNextFocusDownId(id);
         }
     }
