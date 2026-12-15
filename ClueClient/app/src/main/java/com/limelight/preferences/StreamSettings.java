@@ -686,6 +686,11 @@ public class StreamSettings extends Activity {
             // CLUE: Dolby Vision and HLG stay listed; a row this device cannot use is turned off
             // and says why (com.clue.hdr.HdrSettings)
             clueMarkHdrFormatRows(hdrCaps);
+            // CLUE: full chroma stays listed; without a hardware HEVC 4:4:4 decoder it is turned off and
+            // says why (com.clue.chroma.FullChroma)
+            clueMarkUnavailable(PreferenceConfiguration.YUV444_PREF_STRING,
+                    com.clue.chroma.FullChroma.unavailableReason(
+                            com.clue.chroma.FullChromaDecoder.find(null) != null));
             // CLUE: upstream's SHIELD Android TV firmware workaround is gone (tablets only)
 
             // Add a listener to the FPS and resolution preference

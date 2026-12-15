@@ -337,6 +337,12 @@
             android:title="@string/clue_settings_hlg"
             android:summary="@string/clue_settings_hlg_sub"
             android:defaultValue="false" />
+        <!-- CLUE: full chroma (native 4:4:4), off by default (com.clue.chroma) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_yuv444"
+            android:title="@string/clue_settings_yuv444"
+            android:summary="@string/clue_settings_yuv444_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_enable_perf_overlay"
             android:title="@string/title_enable_perf_overlay"

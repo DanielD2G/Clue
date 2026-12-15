@@ -560,6 +560,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 supportedVideoFormats |= MoonBridge.VIDEO_FORMAT_AV1_MAIN10;
             }
         }
+        // CLUE: full chroma (HEVC 4:4:4) when the setting is on and a hardware decoder takes it;
+        // common-c asks for it only from a host that advertised it (com.clue.chroma.FullChroma)
+        supportedVideoFormats |= com.clue.chroma.FullChroma.videoFormats(prefConfig.clueYuv444,
+                decoderRenderer.isHevc444Supported());
 
         int gamepadMask = ControllerHandler.getAttachedControllerMask(this);
         if (!prefConfig.multiController) {

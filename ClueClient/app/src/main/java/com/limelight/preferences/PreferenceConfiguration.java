@@ -78,6 +78,8 @@ public class PreferenceConfiguration {
     // CLUE: Rubylight HDR formats (com.clue.hdr.HdrFormats), each off by default
     public static final String DOLBY_VISION_PREF_STRING = "checkbox_clue_dolby_vision";
     public static final String HLG_PREF_STRING = "checkbox_clue_hlg";
+    // CLUE: full chroma (native HEVC 4:4:4, com.clue.chroma.FullChroma), off by default
+    public static final String YUV444_PREF_STRING = "checkbox_clue_yuv444";
     private static final boolean DEFAULT_HOST_AUDIO = false;
     private static final int DEFAULT_DEADZONE = 7;
     private static final int DEFAULT_OPACITY = 90;
@@ -133,6 +135,7 @@ public class PreferenceConfiguration {
     public boolean microphone; // CLUE: send the tablet's microphone to hosts that take it
     public boolean hostKeyboard; // CLUE: the keyboard follows the PC's text fields (0x553B)
     public boolean dolbyVision, hlg; // CLUE: ask a Rubylight host for Dolby Vision 8.1 or HLG
+    public boolean clueYuv444; // CLUE: ask for native 4:4:4 (HEVC RExt 8-bit)
     public String language;
     public boolean multiController, usbDriver, flipFaceButtons;
     public boolean onscreenController;
@@ -572,6 +575,7 @@ public class PreferenceConfiguration {
         config.hostKeyboard = prefs.getBoolean(HOST_KEYBOARD_PREF_STRING, DEFAULT_HOST_KEYBOARD); // CLUE
         config.dolbyVision = prefs.getBoolean(DOLBY_VISION_PREF_STRING, false); // CLUE
         config.hlg = prefs.getBoolean(HLG_PREF_STRING, false); // CLUE
+        config.clueYuv444 = prefs.getBoolean(YUV444_PREF_STRING, false); // CLUE
         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);

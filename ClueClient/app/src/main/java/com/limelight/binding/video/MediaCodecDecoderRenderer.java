@@ -82,6 +82,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private int clueHdrFormat;
     private boolean clueDvActive;
     private volatile boolean clueDvLeft;
+    // CLUE: hardware HEVC 4:4:4 decoder, looked up only with the full chroma setting on (com.clue.chroma)
+    private MediaCodecInfo clueHevc444Decoder;
     private PerfOverlayListener perfListener;
 
     private static final int CR_MAX_TRIES = 10;
@@ -343,6 +345,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             LimeLog.info("No AV1 decoder found");
         }
 
+        // CLUE: full chroma (native 4:4:4) only with a hardware HEVC decoder for it
+        if (prefs.clueYuv444 && hevcDecoder != null) {
+            clueHevc444Decoder = com.clue.chroma.FullChromaDecoder.find(hevcDecoder);
+            LimeLog.info("HEVC 4:4:4 decoder: " + (clueHevc444Decoder != null ? clueHevc444Decoder.getName() : "none"));
+        }
+
         // Set attributes that are queried in getCapabilities(). This must be done here
         // because getCapabilities() may be called before setup() in current versions of the common
         // library. The limitation of this is that we don't know whether we're using HEVC or AVC.
@@ -409,6 +417,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public boolean isAvcSupported() {
         return avcDecoder != null;
+    }
+
+    // CLUE: whether a full chroma stream can be asked for (com.clue.chroma.FullChroma)
+    public boolean isHevc444Supported() {
+        return clueHevc444Decoder != null;
     }
 
     // CLUE: set once the first complete frame arrived; read by Game's automatic reconnect
@@ -692,6 +705,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 mimeType = com.clue.hdr.HdrFormats.MIME_DOLBY_VISION;
                 selectedDecoderInfo = clueDvDecoder;
             }
+            // CLUE: a 4:4:4 stream goes to the hardware 4:4:4 decoder; RFI stays on only when that is
+            // the decoder the RFI decision was made for. Never for a Dolby Vision stream (else).
+            else if (com.clue.chroma.FullChroma.negotiated(videoFormat) && clueHevc444Decoder != null) {
+                selectedDecoderInfo = clueHevc444Decoder;
+                if (clueHevc444Decoder != hevcDecoder) {
+                    refFrameInvalidationActive = false;
+                }
+            }
         }
         else if ((videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0) {
             mimeType = "video/av01";
@@ -814,7 +835,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         try {
             cluePresenter.openFrontBuffer(renderTarget.getSurface(), foreground && !activity.isInMultiWindowMode(),
                     clueHdrRequested || currentHdrMetadata != null ||
-                            (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, this::clueRequestDirect);
+                            (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0 ||
+                            com.clue.chroma.FullChroma.negotiated(format), this::clueRequestDirect); // CLUE: 4:4:4 uses direct output
             if (stopping || !foreground || currentHdrMetadata != null) cluePresenter.closeFrontBuffer(true);
             int result = initializeDecoder(false);
             configured = result == 0;
