@@ -133,7 +133,8 @@ public class NvConnection {
      */
     public com.clue.net.HostCapabilities readHostCapabilities() {
         // CLUE: with the keyboard layout (0x553E) version from serverinfo
-        return readStreamCapabilities().withKeyboardLayoutVersion(context.keyboardLayoutVersion);
+        return readStreamCapabilities().withKeyboardLayoutVersion(context.keyboardLayoutVersion)
+                .withTextInputVersion(context.textInputVersion); // CLUE: and TextInputVersion (0x553B)
     }
 
     private com.clue.net.HostCapabilities readStreamCapabilities() {
@@ -296,6 +297,7 @@ public class NvConnection {
                 context.streamConfig.getDisplayScale());
         context.hostReportsFailures = com.clue.net.HostSession.listsLastFailure(serverInfo);
         context.serverInfo = serverInfo; // CLUE: kept for com.clue.net (serverInfo())
+        context.textInputVersion = h.getTextInputVersion(serverInfo);
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {

@@ -1,6 +1,8 @@
 package com.clue.net;
 
 import com.clue.input.KeyboardLayoutReport;
+import com.clue.input.HostKeyboard;
+import com.clue.input.TextInputNotice;
 import com.limelight.LimeLog;
 
 /**
@@ -17,6 +19,8 @@ import com.limelight.LimeLog;
  *   The presenter itself is unchanged.</li>
  *   <li>Keyboard layout (0x553E): this device's hardware keyboard layout, at stream start and
  *   when a keyboard comes or goes, when the host takes it and the user turned the report on.</li>
+ *   <li>Text field notices (0x553B): asked for when the host lists them and the user turned on
+ *   "Open the keyboard for PC text fields"; {@link HostKeyboard} opens and closes the keyboard.</li>
  * </ul>
  *
  * <p>{@link Host} is the activity: it sends the messages, switches the reports and redraws the
@@ -51,12 +55,21 @@ public final class HostExtensions {
 
         /** UI thread: the link notice to show changed. */
         void onNoticeChanged();
+
+        /**
+         * The keyboard that follows the PC's text fields, or null when the user did not turn it on
+         * (or this Android cannot). With null, Clue never asks the host for text field notices.
+         */
+        default HostKeyboard hostKeyboard() {
+            return null;
+        }
     }
 
     private final Host host;
     private String reportedLayout; // guarded by this
     private volatile HostCapabilities caps = HostCapabilities.NONE;
     private final LinkNotice.Tracker notices = new LinkNotice.Tracker();
+    private volatile boolean textInputAsked;
 
     public HostExtensions(Host host) {
         this.host = host;
@@ -84,6 +97,14 @@ public final class HostExtensions {
             int err = host.sendControlMessage(HostCapabilities.LINK_NOTICE, LinkNotice.encodeRequest(true));
             LimeLog.info("Link notice request sent: " + err);
         }
+        HostKeyboard keyboard = host.hostKeyboard();
+        textInputAsked = keyboard != null && caps.textInput();
+        if (textInputAsked) {
+            host.runOnUiThread(keyboard::reset);
+            int err = host.sendControlMessage(HostCapabilities.TEXT_INPUT,
+                    TextInputNotice.encodeRequest(true, caps.textInputElementIds()));
+            LimeLog.info("Text field notice request sent: " + err);
+        }
         host.setFecReports(caps.fecReports());
         host.setPhaseLockReports(caps.phaseLock() && phaseLockWanted);
         synchronized (this) {
@@ -102,6 +123,12 @@ public final class HostExtensions {
                     host.onNoticeChanged();
                 }
             });
+        } else if (messageType == HostCapabilities.TEXT_INPUT && textInputAsked) {
+            // No copy and no allocation: the keyboard reads the notice here and wakes the UI thread
+            HostKeyboard keyboard = host.hostKeyboard();
+            if (keyboard != null) {
+                keyboard.onNotice(payload);
+            }
         }
     }
 

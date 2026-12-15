@@ -50,4 +50,7 @@ public class ConnectionContext {
     // CLUE: the paired serverinfo answer read before the launch, for the host fields that
     // com.clue.net reads itself (com.clue.net.ServerInfoXml); null before the first start
     public String serverInfo;
+
+    // CLUE: serverinfo TextInputVersion (Rubylight text field notices, 0x553B), 0 when absent
+    public int textInputVersion;
 }

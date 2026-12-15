@@ -31,26 +31,30 @@ public final class HostCapabilities {
     public static final int LINK_NOTICE = 0x5538;
     /** 0x5539: the client's once-a-second video FEC loss report. */
     public static final int FEC_REPORT = 0x5539;
+    /** 0x553B: the host's notices when one of its text fields takes or loses focus. */
+    public static final int TEXT_INPUT = 0x553B;
 
     /** 0x553E: the client's keyboard layout, at stream start and when it changes. */
     public static final int KEYBOARD_LAYOUT = 0x553E;
 
     /** A host that advertised nothing. */
-    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false, false, 0);
+    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false, false, 0, 0);
 
     private final int[] controlMessages; // sorted
     private final int fecControlVersion;
     private final boolean captureTiming;
     private final boolean microphone;
     private final int keyboardLayoutVersion;
+    private final int textInputVersion;
 
     private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming,
-                             boolean microphone, int keyboardLayoutVersion) {
+                             boolean microphone, int keyboardLayoutVersion, int textInputVersion) {
         this.controlMessages = controlMessages;
         this.fecControlVersion = fecControlVersion;
         this.captureTiming = captureTiming;
         this.microphone = microphone;
         this.keyboardLayoutVersion = keyboardLayoutVersion;
+        this.textInputVersion = textInputVersion;
     }
 
     /**
@@ -71,7 +75,7 @@ public final class HostCapabilities {
                                       boolean microphone) {
         int[] ids = controlMessages != null ? controlMessages.clone() : new int[0];
         Arrays.sort(ids);
-        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming, microphone, 0);
+        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming, microphone, 0, 0);
     }
 
     /** A serverinfo version field: its number, or 0 when absent or not a number. */
@@ -131,7 +135,13 @@ public final class HostCapabilities {
     /** These capabilities with serverinfo {@code KeyboardLayoutVersion}, 0 when absent. */
     public HostCapabilities withKeyboardLayoutVersion(int version) {
         return new HostCapabilities(controlMessages, fecControlVersion, captureTiming, microphone,
-                Math.max(0, version));
+                Math.max(0, version), textInputVersion);
+    }
+
+    /** These capabilities with serverinfo {@code TextInputVersion}, 0 when absent. */
+    public HostCapabilities withTextInputVersion(int version) {
+        return new HostCapabilities(controlMessages, fecControlVersion, captureTiming, microphone,
+                keyboardLayoutVersion, Math.max(0, version));
     }
 
     /**
@@ -140,6 +150,19 @@ public final class HostCapabilities {
      */
     public boolean keyboardLayout() {
         return hasControlMessage(KEYBOARD_LAYOUT) && keyboardLayoutVersion >= 1;
+    }
+
+    /**
+     * The host says when one of its text fields takes or loses focus (0x553B): listed in DESCRIBE
+     * and announced in serverinfo ({@code TextInputVersion} 1 or newer).
+     */
+    public boolean textInput() {
+        return hasControlMessage(TEXT_INPUT) && textInputVersion >= 1;
+    }
+
+    /** The host names the focused element in its text field notices ({@code TextInputVersion} 2). */
+    public boolean textInputElementIds() {
+        return textInput() && textInputVersion >= 2;
     }
 
     @Override
@@ -156,6 +179,7 @@ public final class HostCapabilities {
                 .append(", phase lock ").append(phaseLock())
                 .append(", microphone ").append(microphone)
                 .append(", keyboard layout ").append(keyboardLayout())
+                .append(", text input ").append(textInput() ? "v" + textInputVersion : "no")
                 .toString();
     }
 }
