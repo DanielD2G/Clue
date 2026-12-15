@@ -24,4 +24,10 @@
     <string name="clue_files_no_room">The PC has room for %1$s only.</string>
     <string name="clue_files_empty">The PC\'s transfer folder is empty.</string>
     <string name="clue_files_host_refused">The PC refused the transfer (HTTP %1$d).</string>
+
+    <!-- Shared folders (hosts that list folders) -->
+    <string name="clue_folders">Shared folders</string>
+    <string name="clue_folders_no_grant">No folder on this PC is shared with this device. Share one with it in the Rubylight console.</string>
+    <string name="clue_folders_up">.. (up)</string>
+    <string name="clue_folders_empty">This folder is empty.</string>
 </resources>

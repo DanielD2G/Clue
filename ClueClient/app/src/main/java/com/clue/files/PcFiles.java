@@ -16,6 +16,7 @@ import android.text.format.Formatter;
 
 import com.clue.net.BulkTraffic;
 import com.clue.net.HostFiles;
+import com.clue.net.HostFolders;
 import com.clue.net.NativeFeatures;
 import com.clue.net.PairedHttps;
 import com.limelight.LimeLog;
@@ -60,7 +61,7 @@ public final class PcFiles {
     private final Activity activity;
     private final boolean streaming;
     private Connector pending;
-    private HostFiles.Entry pendingEntry;
+    private Remote pendingEntry;
     private volatile boolean busy;
 
     /** @param streaming the activity is a stream: transfers are capped and saves skip the picker */
@@ -223,12 +224,146 @@ public final class PcFiles {
         }
         new AlertDialog.Builder(activity, R.style.ClueDialog)
                 .setTitle(R.string.clue_files_choose)
-                .setItems(rows, (d, which) -> save(connector, files.get(which)))
+                .setItems(rows, (d, which) -> save(connector, Remote.ofFile(files.get(which))))
                 .setNegativeButton(R.string.clue_gp_cancel, null)
                 .show();
     }
 
-    private void save(Connector connector, HostFiles.Entry entry) {
+    // ---------- shared folders ----------
+
+    /** Whether the PC advertised shared folders (in a stream, only where Downloads can be written). */
+    public static boolean canBrowse(String pcUuid, boolean streaming) {
+        NativeFeatures f = NativeFeatures.known(pcUuid);
+        return f != null && f.has(NativeFeatures.FOLDERS)
+                && (!streaming || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+    }
+
+    /** Shared folders: lists the folders the PC shares with this device, to browse and download from. */
+    public void browse(String pcUuid, final Connector connector) {
+        NativeFeatures f = NativeFeatures.known(pcUuid);
+        if (f == null || !f.has(NativeFeatures.FOLDERS) || busy) {
+            return;
+        }
+        if (!f.sharedFolders) {
+            tell(activity.getString(R.string.clue_folders_no_grant));
+            return;
+        }
+        ask(() -> HostFolders.list(connector.http()), folders -> {
+            if (folders.isEmpty()) {
+                tell(activity.getString(R.string.clue_folders_no_grant));
+                return;
+            }
+            CharSequence[] rows = new CharSequence[folders.size()];
+            for (int i = 0; i < rows.length; i++) {
+                rows[i] = folders.get(i).name;
+            }
+            new AlertDialog.Builder(activity, R.style.ClueDialog)
+                    .setTitle(R.string.clue_folders)
+                    .setItems(rows, (d, which) -> open(connector, folders.get(which), ""))
+                    .setNegativeButton(R.string.clue_gp_cancel, null)
+                    .show();
+        });
+    }
+
+    /** One folder level: its folders (to go into), its files (to download), and Up below the top. */
+    private void open(final Connector connector, final HostFolders.Folder folder, final String path) {
+        ask(() -> HostFolders.entries(connector.http(), folder.id, path), entries -> {
+            final boolean up = !path.isEmpty();
+            int n = entries.size() + (up ? 1 : 0);
+            CharSequence[] rows = new CharSequence[n];
+            int at = 0;
+            if (up) {
+                rows[at++] = activity.getString(R.string.clue_folders_up);
+            }
+            for (HostFolders.Entry e : entries) {
+                rows[at++] = e.dir ? e.name + "/" : e.name + "  ·  " + Formatter.formatShortFileSize(activity, e.size);
+            }
+            String title = path.isEmpty() ? folder.name : folder.name + "/" + path;
+            AlertDialog.Builder b = new AlertDialog.Builder(activity, R.style.ClueDialog).setTitle(title)
+                    .setNegativeButton(R.string.clue_gp_cancel, null);
+            if (n == 0) {
+                b.setMessage(R.string.clue_folders_empty);
+            } else {
+                b.setItems(rows, (d, which) -> {
+                    if (up && which == 0) {
+                        open(connector, folder, HostFolders.parent(path));
+                        return;
+                    }
+                    HostFolders.Entry e = entries.get(which - (up ? 1 : 0));
+                    final String child = HostFolders.child(path, e.name);
+                    if (e.dir) {
+                        open(connector, folder, child);
+                    } else {
+                        save(connector, new Remote(e.name, e.size,
+                                (http, out, pacer, progress) -> HostFolders.download(http, folder.id, child, out, pacer, progress)));
+                    }
+                });
+            }
+            b.show();
+        });
+    }
+
+    /** A host answer worth waiting for. */
+    private interface Ask<T> {
+        HostFiles.Outcome<T> run() throws IOException;
+    }
+
+    /** What to do with a host answer, on the UI thread. */
+    private interface Then<T> {
+        void with(T value);
+    }
+
+    /** Asks the host on a background thread, then shows its answer or its refusal. */
+    private <T> void ask(final Ask<T> ask, final Then<T> then) {
+        busy = true;
+        BulkTraffic.start("Clue folder list", () -> {
+            HostFiles.Outcome<T> o;
+            try {
+                o = ask.run();
+            } catch (IOException | RuntimeException e) {
+                o = null;
+            }
+            busy = false;
+            final HostFiles.Outcome<T> answer = o;
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+                if (answer == null || !answer.ok()) {
+                    tell(answer != null ? failure(answer, false) : activity.getString(R.string.clue_files_list_failed));
+                } else {
+                    then.with(answer.value);
+                }
+            });
+        });
+    }
+
+    // ---------- saving what the PC sends ----------
+
+    /** Fetches a file's bytes from the PC. */
+    interface Fetch {
+        HostFiles.Outcome<Long> fetch(PairedHttps http, OutputStream out, BulkTraffic.Pacer pacer,
+                                      BulkTraffic.Progress progress) throws InterruptedIOException;
+    }
+
+    /** A file on the PC to save here: from the transfer folder or a shared folder. */
+    static final class Remote {
+        final String name;
+        final long size;
+        final Fetch fetch;
+
+        Remote(String name, long size, Fetch fetch) {
+            this.name = name;
+            this.size = size;
+            this.fetch = fetch;
+        }
+
+        static Remote ofFile(HostFiles.Entry e) {
+            return new Remote(e.name, e.size, (http, out, pacer, progress) -> HostFiles.download(http, e.name, out, pacer, progress));
+        }
+    }
+
+    private void save(Connector connector, Remote entry) {
         if (streaming) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 downloadToDownloads(connector, entry);
@@ -253,13 +388,13 @@ public final class PcFiles {
         void finish(boolean ok);
     }
 
-    private void downloadTo(final Connector connector, final HostFiles.Entry entry, final Target target, final String where) {
+    private void downloadTo(final Connector connector, final Remote entry, final Target target, final String where) {
         final Progress progress = new Progress(activity.getString(R.string.clue_files_getting, entry.name), entry.size);
         progress.thread = BulkTraffic.start("Clue file get", () -> {
             String result;
             boolean ok = false;
             try (OutputStream out = target.open()) {
-                HostFiles.Outcome<Long> got = HostFiles.download(connector.http(), entry.name, out,
+                HostFiles.Outcome<Long> got = entry.fetch.fetch(connector.http(), out,
                         BulkTraffic.Pacer.forStream(streaming), progress::at);
                 ok = got.ok();
                 result = ok ? activity.getString(R.string.clue_files_saved, entry.name, where) : failure(got, false);
@@ -278,7 +413,7 @@ public final class PcFiles {
         });
     }
 
-    private void downloadToDocument(Connector connector, HostFiles.Entry entry, final Uri uri) {
+    private void downloadToDocument(Connector connector, Remote entry, final Uri uri) {
         final ContentResolver resolver = activity.getContentResolver();
         downloadTo(connector, entry, new Target() {
             @Override
@@ -303,7 +438,7 @@ public final class PcFiles {
         }, activity.getString(R.string.clue_files_where_chosen));
     }
 
-    private void downloadToDownloads(Connector connector, HostFiles.Entry entry) {
+    private void downloadToDownloads(Connector connector, Remote entry) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return;
         }
@@ -348,7 +483,7 @@ public final class PcFiles {
             return false;
         }
         Connector connector = pending;
-        HostFiles.Entry entry = pendingEntry;
+        Remote entry = pendingEntry;
         pending = null;
         pendingEntry = null;
         Uri uri = data != null ? data.getData() : null;

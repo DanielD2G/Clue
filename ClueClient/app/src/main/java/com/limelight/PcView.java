@@ -775,6 +775,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: file transfer, where the host advertised it (com.clue.net.NativeFeatures)
         p.canSendFiles = com.clue.files.PcFiles.canSend(d.uuid);
         p.canGetFiles = com.clue.files.PcFiles.canGet(d.uuid, false);
+        p.canBrowseFolders = com.clue.files.PcFiles.canBrowse(d.uuid, false);
         return p;
     }
 
@@ -844,6 +845,14 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 ComputerDetails d = findComputer(pc.id);
                 if (d != null) {
                     pcFiles.send(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
+                }
+            }
+
+            @Override
+            public void onBrowseFolders(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcFiles.browse(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
                 }
             }
 

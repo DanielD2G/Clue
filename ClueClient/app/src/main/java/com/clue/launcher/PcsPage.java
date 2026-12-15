@@ -33,8 +33,8 @@ import java.util.List;
  * menu over the launcher, it lists the known PCs in the user's priority order with their state
  * (online, asleep with Wake, offline, not paired with Pair) and an Add PC card. A uses the PC (or
  * wakes / pairs it), Y opens its options: Wake, Put PC to sleep, Update the PC's streaming app
- * (when it has an update), Send a file and Get a file (when its host advertises file
- * transfer), Pair, Move up / Move down (the priority order), Details, Remove. It
+ * (when it has an update), Send a file, Get a file and Shared folders (when its host advertises
+ * them), Pair, Move up / Move down (the priority order), Details, Remove. It
  * fades in rising 12dp and B fades it out dropping 12dp, giving focus back to the chip.
  *
  * The host activity owns the PC logic: it fills {@link Pc} models, keeps them current with
@@ -63,6 +63,8 @@ public final class PcsPage extends PageKit.Overlay {
         public String updateSub;
         /** The PC advertised file transfer: Send a file and Get a file show in its options. */
         public boolean canSendFiles, canGetFiles;
+        /** The PC advertised shared folders: Shared folders shows in its options. */
+        public boolean canBrowseFolders;
 
         public Pc() {
         }
@@ -89,6 +91,10 @@ public final class PcsPage extends PageKit.Overlay {
 
         /** Send a file to the PC (shown with {@link Pc#canSendFiles}). */
         default void onSendFile(Pc pc) {
+        }
+
+        /** Browse the folders the PC shares (shown with {@link Pc#canBrowseFolders}). */
+        default void onBrowseFolders(Pc pc) {
         }
 
         /** Get a file from the PC (shown with {@link Pc#canGetFiles}). */
@@ -517,6 +523,10 @@ public final class PcsPage extends PageKit.Overlay {
         if (pc.state == ONLINE && pc.paired && pc.canGetFiles) {
             items.add(new PageKit.Item(R.drawable.clue_ic_download, c.getString(R.string.clue_files_get), null, false,
                     () -> cb.onGetFile(pc)));
+        }
+        if (pc.state == ONLINE && pc.paired && pc.canBrowseFolders) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_grid, c.getString(R.string.clue_folders), null, false,
+                    () -> cb.onBrowseFolders(pc)));
         }
         if (!pc.paired) {
             items.add(new PageKit.Item(R.drawable.clue_ic_pair, c.getString(R.string.clue_pcs_pair), c.getString(R.string.clue_pcs_pair_sub),
