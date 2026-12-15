@@ -3186,6 +3186,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    // CLUE: whether the game menu offers Shared folders (the host advertised folders; saves go to
+    // Downloads/Clue, as Get a file's do)
+    public boolean canBrowseFoldersInStream() {
+        return httpConn != null && com.clue.files.PcFiles.canBrowse(getIntent().getStringExtra(EXTRA_PC_UUID), true);
+    }
+
+    // CLUE: Shared folders: browse what the PC shares, save a file to Downloads/Clue
+    public void browseFoldersFromMenu() {
+        if (httpConn != null) {
+            pcFiles.browse(getIntent().getStringExtra(EXTRA_PC_UUID), httpConn::pairedHttps);
+        }
+    }
+
     public boolean isOnExternalDisplay() {
         return false;
     }

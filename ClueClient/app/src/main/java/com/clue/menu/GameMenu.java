@@ -424,6 +424,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     getString(R.string.clue_files_get_stream_sub),
                     v -> panel.close(() -> run(new MenuOption(null, true, game::getFileFromMenu))));
         }
+        // Where the host shares folders with this device: browse them, saving to Downloads/Clue
+        if (game.canBrowseFoldersInStream()) {
+            panel.addActionRow(pcTab, R.drawable.clue_ic_grid, getString(R.string.clue_folders),
+                    getString(R.string.clue_files_get_stream_sub),
+                    v -> panel.close(() -> run(new MenuOption(null, true, game::browseFoldersFromMenu))));
+        }
         panel.addSection(pcTab, game.getString(R.string.clue_qm_sec_commands, pc));
         ArrayList<String> serverCmds = game.getServerCmds();
         if (serverCmds != null && !serverCmds.isEmpty()) {
