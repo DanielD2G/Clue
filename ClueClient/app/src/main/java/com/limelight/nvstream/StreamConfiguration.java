@@ -31,6 +31,7 @@ public class StreamConfiguration {
     // CLUE: this launch's display arrangement and Windows scale (com.clue.net.HostDisplayChoice); null and 0: the host decides
     private String hostDisplay;
     private int displayScale;
+    private boolean microphone; // CLUE: ask the host for the microphone stream
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -83,6 +84,12 @@ public class StreamConfiguration {
 
         public StreamConfiguration.Builder setPersistGamepadsAfterDisconnect(boolean value) {
             config.persistGamepadsAfterDisconnect = value;
+            return this;
+        }
+
+        // CLUE: set up the microphone stream if the host offers it (com.clue.audio.MicrophonePolicy)
+        public StreamConfiguration.Builder setMicrophone(boolean value) {
+            config.microphone = value;
             return this;
         }
 
@@ -211,6 +218,11 @@ public class StreamConfiguration {
 
     public int getDisplayScale() { // CLUE
         return displayScale;
+    }
+
+    // CLUE
+    public boolean getMicrophone() {
+        return microphone;
     }
 
     public int getClientRefreshRateX100() {

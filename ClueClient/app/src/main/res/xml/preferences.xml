@@ -207,6 +207,12 @@
             android:title="@string/title_checkbox_host_audio"
             android:summary="@string/summary_checkbox_host_audio"
             android:defaultValue="false" />
+        <!-- CLUE: the tablet's microphone to hosts that take it; off until the user turns it on -->
+        <CheckBoxPreference
+            android:key="checkbox_microphone"
+            android:title="@string/clue_settings_microphone"
+            android:summary="@string/clue_settings_microphone_sub"
+            android:defaultValue="false" />
         <!-- CLUE: reconnect into the running game when the link drops -->
         <CheckBoxPreference
             android:key="checkbox_auto_reconnect"

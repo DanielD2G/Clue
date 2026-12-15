@@ -12,8 +12,11 @@ LOCAL_SRC_FILES := clue_input_trace.c \
                    clue_controller_feedback.c \
                    clue_aaudio.c \
                    clue_audio_ring.c \
+                   clue_mic.c \
                    moonlight-common-c/src/AudioStream.c \
                    moonlight-common-c/src/ByteBuffer.c \
+                   moonlight-common-c/src/ClueMicWire.c \
+                   moonlight-common-c/src/ClueMicrophone.c \
                    moonlight-common-c/src/ClueRedundancy.c \
                    moonlight-common-c/src/Connection.c \
                    moonlight-common-c/src/ConnectionTester.c \

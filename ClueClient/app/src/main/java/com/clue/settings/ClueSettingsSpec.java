@@ -127,7 +127,9 @@ final class ClueSettingsSpec {
                         choice("list_audio_config", R.string.clue_settings_speakers, 0,
                                 new int[]{R.string.clue_settings_speakers_stereo, R.string.clue_settings_speakers_51, R.string.clue_settings_speakers_71},
                                 new String[]{"2", "51", "71"}),
-                        sw("checkbox_host_audio", R.string.clue_settings_host_audio, 0))));
+                        sw("checkbox_host_audio", R.string.clue_settings_host_audio, 0),
+                        sw(com.limelight.preferences.PreferenceConfiguration.MICROPHONE_PREF_STRING, R.string.clue_settings_microphone,
+                                R.string.clue_settings_microphone_sub))));
         s.add(new Section("controller", R.string.clue_settings_controller, R.drawable.clue_ic_gamepad, R.string.clue_settings_controller_line, false,
                 new Group(R.string.clue_settings_group_sticks,
                         slider("seekbar_deadzone", R.string.clue_settings_deadzone, R.string.clue_settings_deadzone_sub, 1),

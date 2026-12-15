@@ -14,6 +14,8 @@
     <string name="clue_qm_task_manager">Task Manager</string>
     <string name="clue_qm_send_clipboard">Send clipboard</string>
     <string name="clue_qm_get_clipboard">Get clipboard</string>
+    <string name="clue_qm_microphone">Microphone</string>
+    <string name="clue_qm_microphone_muted">Muted</string>
 
     <!-- Image clipboard (hosts that list clipboard.image) -->
     <string name="clue_clip_image_sent">Image sent to the PC\'s clipboard</string>

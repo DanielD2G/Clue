@@ -16,6 +16,9 @@ import java.util.Locale;
  *   <li><b>ClueHost/Vibepollo extras</b>: {@code x-ss-video.captureTiming}. The HTTP extras
  *   (power actions, Apollo server commands) stay where they are: each is found by asking its
  *   endpoint.</li>
+ *   <li><b>Client microphone stream</b> (Rubylight, Apollo): the {@code m=audio} Opus offer with
+ *   microphone encryption in DESCRIBE, set up only when the user turned the microphone on
+ *   (moonlight-common-c ClueMicWire.c; docs/microphone.md in RamazanKara/Rubylight).</li>
  * </ul>
  *
  * ClueHost, Sunshine and GFE send no {@code a=x-rl-control} line and no Rubylight fields, so for
@@ -30,16 +33,19 @@ public final class HostCapabilities {
     public static final int FEC_REPORT = 0x5539;
 
     /** A host that advertised nothing. */
-    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false);
+    public static final HostCapabilities NONE = new HostCapabilities(new int[0], 0, false, false);
 
     private final int[] controlMessages; // sorted
     private final int fecControlVersion;
     private final boolean captureTiming;
+    private final boolean microphone;
 
-    private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming) {
+    private HostCapabilities(int[] controlMessages, int fecControlVersion, boolean captureTiming,
+                             boolean microphone) {
         this.controlMessages = controlMessages;
         this.fecControlVersion = fecControlVersion;
         this.captureTiming = captureTiming;
+        this.microphone = microphone;
     }
 
     /**
@@ -48,9 +54,19 @@ public final class HostCapabilities {
      * @param captureTiming     the host advertised x-ss-video.captureTiming
      */
     public static HostCapabilities of(int[] controlMessages, int fecControlVersion, boolean captureTiming) {
+        return of(controlMessages, fecControlVersion, captureTiming, false);
+    }
+
+    /**
+     * @param microphone the host offered the client microphone stream (Rubylight, Apollo) in its
+     *                   DESCRIBE answer and set it up for this connection, which Clue asks for only
+     *                   with the microphone setting on
+     */
+    public static HostCapabilities of(int[] controlMessages, int fecControlVersion, boolean captureTiming,
+                                      boolean microphone) {
         int[] ids = controlMessages != null ? controlMessages.clone() : new int[0];
         Arrays.sort(ids);
-        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming);
+        return new HostCapabilities(ids, Math.max(0, fecControlVersion), captureTiming, microphone);
     }
 
     /** A serverinfo version field: its number, or 0 when absent or not a number. */
@@ -93,6 +109,15 @@ public final class HostCapabilities {
         return hasControlMessage(PHASE_LOCK_REPORT);
     }
 
+    /**
+     * The host took the client microphone stream: it offered it in DESCRIBE (an {@code m=audio}
+     * Opus offer with microphone encryption, bit 0x08) and answered its SETUP. Hosts that do not
+     * offer it (ClueHost, Sunshine, GFE) read false, and so does any host when the setting is off.
+     */
+    public boolean microphone() {
+        return microphone;
+    }
+
     /** ClueHost/Vibepollo stamps frames with their capture time (x-ss-video.captureTiming). */
     public boolean captureTiming() {
         return captureTiming;
@@ -110,6 +135,7 @@ public final class HostCapabilities {
                 .append("; link notices ").append(linkNotices())
                 .append(", FEC reports ").append(fecReports())
                 .append(", phase lock ").append(phaseLock())
+                .append(", microphone ").append(microphone)
                 .toString();
     }
 }

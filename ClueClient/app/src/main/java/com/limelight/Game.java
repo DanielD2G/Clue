@@ -231,6 +231,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         return http.hostRequest("api/hardware-metrics", null);
     };
+    // CLUE: the tablet's microphone, sent on hosts that take it with the setting on (onCreate)
+    private com.clue.audio.MicrophoneSession clueMicrophone;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -578,6 +580,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 ? new com.clue.defaults.GameOverrides.Values()
                 : com.clue.defaults.GameOverrides.get(this, getIntent().getStringExtra(EXTRA_PC_UUID), appId);
 
+        // CLUE: off unless the microphone setting is on and Android granted the permission
+        clueMicrophone = new com.clue.audio.MicrophoneSession(this, prefConfig.microphone,
+                com.clue.measure.MeasurementKnobs.micSource(
+                        android.preference.PreferenceManager.getDefaultSharedPreferences(this)));
+
         StreamConfiguration config = new StreamConfiguration.Builder()
                 .setResolution(prefConfig.width, prefConfig.height)
                 .setLaunchRefreshRate(prefConfig.fps)
@@ -598,6 +605,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .setAutomaticFec(prefConfig.automaticFec)
                 // CLUE: this game's display arrangement and scale on the PC; a launch mode keeps its own
                 .setHostDisplay(clueDisplay.hostDisplay, clueDisplay.displayScale)
+                .setMicrophone(clueMicrophone.requestStream()) // CLUE
                 .build();
 
         // Initialize the connection
@@ -666,7 +674,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     public void toggleLocalCursor() {
                         toggleMouseLocalCursor();
                     }
-                });
+                }, clueMicrophone);
         clueQuickMenu.setStreamBitrate(clueBitrate); // CLUE: the quick menu's live bitrate row
         gameMenuCallbacks = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
 
@@ -2451,6 +2459,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             new Thread() {
                 public void run() {
                     if (stopNative) { // CLUE
+                        clueMicrophone.onStreamStopping(); // CLUE: close the microphone stream first
                         conn.stop();
                     }
                     // CLUE: "Quit session" from the game menu quits the app once the stream
@@ -2715,6 +2724,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         @Override
         public void stopDeadStream() {
+            clueMicrophone.onStreamStopping(); // CLUE: close the microphone stream first
             conn.stop();
         }
 
@@ -2806,8 +2816,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionStarted() {
-        // CLUE: link notices, FEC reports and frame slack reports, each where this host lists it
-        clueHostExtensions.onStreamStarted(conn.readHostCapabilities(), prefConfig.phaseLockReports);
+        // CLUE: link notices, FEC reports and frame slack reports, each where this host lists it,
+        // and the microphone where the host took it
+        com.clue.net.HostCapabilities clueCaps = conn.readHostCapabilities();
+        clueHostExtensions.onStreamStarted(clueCaps, prefConfig.phaseLockReports);
+        clueMicrophone.onStreamStarted(clueCaps);
         // CLUE: which native session actions the host offers, asked once on a worker thread well
         // after the first frame (com.clue.net.SessionProbe)
         clueSessionProbe.start(clueSessionHost());

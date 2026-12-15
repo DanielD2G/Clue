@@ -545,6 +545,11 @@ public final class ClueSettingsPage {
         return rv.pref == null || rv.pref.isEnabled();
     }
 
+    /** Redraws every row from its preference, as after a change made outside the page. */
+    public void refresh() {
+        refreshAll(false);
+    }
+
     private void refreshAll(boolean animate) {
         for (RowView rv : rows) {
             refresh(rv, animate);

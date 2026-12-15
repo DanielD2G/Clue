@@ -32,6 +32,15 @@ public class HostCapabilitiesTest {
     }
 
     @Test
+    public void microphoneOnlyWhenTheHostTookTheStream() {
+        assertTrue(HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true).microphone());
+        // The three-argument form (and every host that did not set the stream up) reads false
+        assertFalse(HostCapabilities.of(RUBYLIGHT_IDS, 1, false).microphone());
+        assertFalse(HostCapabilities.of(null, 0, true).microphone());
+        assertFalse(HostCapabilities.NONE.microphone());
+    }
+
+    @Test
     public void aPlainSunshineHostGetsNothing() {
         HostCapabilities caps = HostCapabilities.of(new int[0], 0, false);
         assertFalse(caps.linkNotices());
