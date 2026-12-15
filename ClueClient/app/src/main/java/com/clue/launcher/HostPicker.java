@@ -60,7 +60,9 @@ public final class HostPicker {
         new Thread(() -> {
             boolean sent;
             try {
-                com.limelight.nvstream.wol.WakeOnLanSender.sendWolPacket(details);
+                // CLUE: also to the PC's other adapters, when its host listed them (NativePcActions)
+                com.limelight.nvstream.wol.WakeOnLanSender.sendWolPacket(details,
+                        NativePcActions.wakeTargets(activity, details.uuid));
                 sent = true;
             } catch (java.io.IOException e) {
                 sent = false;

@@ -709,6 +709,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return;
         }
         com.clue.launcher.PcPower.querySleep(this, managerBinder, computer, ok -> sleepPermitted = ok);
+        // CLUE: Restart, Shut down and Hibernate from the native API, and the PC's wake targets for Wake
+        com.clue.launcher.NativePcActions.refresh(this, managerBinder, computer, null);
     }
 
     // CLUE: whether the PC's streaming app has an update this device may install (Rubylight's native
@@ -1351,6 +1353,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (sleepPermitted && !pcAsleep) {
             rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_sleep, getString(R.string.launcher_sleep_pc),
                     null, () -> launcherRoot.post(this::confirmSleep)));
+        }
+        // CLUE: the native API's power actions, next to Sleep; each confirms before it is sent
+        if (!pcAsleep && computer != null) {
+            for (final com.clue.net.NativePower.Action a : com.clue.launcher.NativePcActions.offered(computer.uuid)) {
+                rows.add(new com.clue.launcher.LauncherHome.MenuRow(com.clue.launcher.NativePcActions.icon(a),
+                        com.clue.launcher.NativePcActions.label(this, a), null,
+                        () -> launcherRoot.post(() -> com.clue.launcher.NativePcActions.run(this, managerBinder, computer, a,
+                                done -> {
+                                    if (done != com.clue.net.NativePower.Action.RESTART) {
+                                        setPcAsleep(true); // the PC is going away: show it asleep, with Wake
+                                    }
+                                }))));
+            }
         }
         // CLUE: the way back to hidden games (the old host menu's "View all apps")
         if (showHiddenApps || !hiddenAppIds.isEmpty()) {

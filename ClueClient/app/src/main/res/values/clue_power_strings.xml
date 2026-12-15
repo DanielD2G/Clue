@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: Restart, Shut down and Hibernate PC through Rubylight's native API (com.clue.launcher.NativePcActions) -->
+<resources>
+    <string name="clue_power_restart">Restart PC</string>
+    <string name="clue_power_shutdown">Shut down PC</string>
+    <string name="clue_power_hibernate">Hibernate PC</string>
+
+    <string name="clue_power_restart_title">Restart %1$s?</string>
+    <string name="clue_power_restart_text">Windows restarts the PC. An app with unsaved work can still stop it.</string>
+    <string name="clue_power_restart_confirm">Restart</string>
+    <string name="clue_power_shutdown_title">Shut down %1$s?</string>
+    <string name="clue_power_shutdown_text">Windows shuts the PC down. An app with unsaved work can still stop it.</string>
+    <string name="clue_power_shutdown_confirm">Shut down</string>
+    <string name="clue_power_hibernate_title">Hibernate %1$s?</string>
+    <string name="clue_power_hibernate_text">The PC saves what is open and powers off. It picks up where it left off when it starts again.</string>
+    <string name="clue_power_hibernate_confirm">Hibernate</string>
+    <string name="clue_power_no_wake_warning">The PC has no wired adapter set up to wake it, so Clue may not be able to turn it back on.</string>
+
+    <string name="clue_power_restart_accepted">%1$s is restarting</string>
+    <string name="clue_power_shutdown_accepted">%1$s is shutting down</string>
+    <string name="clue_power_hibernate_accepted">%1$s is hibernating</string>
+    <string name="clue_power_token_expired">That took too long. Choose the action again.</string>
+    <string name="clue_power_unavailable">The PC can\'t do that right now.</string>
+    <string name="clue_power_not_allowed">This device is not allowed to do that.</string>
+    <string name="clue_power_no_answer">the PC did not answer</string>
+    <string name="clue_power_failed">Could not reach the PC: %1$s</string>
+</resources>

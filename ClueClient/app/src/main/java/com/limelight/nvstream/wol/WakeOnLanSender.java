@@ -59,9 +59,17 @@ public class WakeOnLanSender {
     }
     
     public static void sendWolPacket(ComputerDetails computer) throws IOException {
-        byte[] payload = createWolPayload(computer);
+        sendWolPacket(computer, com.clue.net.WakeTargets.NONE); // CLUE: the serverinfo MAC only
+    }
+
+    // CLUE: also wakes the PC's other adapters, as Rubylight's GET /wake lists them (every
+    // adapter's MAC and IPv4 broadcast address, com.clue.net.WakeTargets): each MAC's packet goes
+    // to every address below, then to each listed broadcast address. With none, as upstream.
+    public static void sendWolPacket(ComputerDetails computer, com.clue.net.WakeTargets extra) throws IOException {
+        byte[][] payloads = createWolPayloads(computer, extra); // CLUE: one per MAC
         IOException lastException = null;
         boolean sentWolPacket = false;
+        int basePort = 0; // CLUE: the HTTP port of the first address, for the broadcasts below
 
         try (final DatagramSocket sock = new DatagramSocket(0)) {
             // Try all resolved remote and local addresses and broadcast addresses.
@@ -74,9 +82,12 @@ public class WakeOnLanSender {
                 if (address == null) {
                     continue;
                 }
+                if (basePort == 0) {
+                    basePort = address.port; // CLUE
+                }
 
                 try {
-                    sendPacketsForAddress(InetAddress.getByName("255.255.255.255"), address.port, sock, payload);
+                    sendPacketsForAddress(InetAddress.getByName("255.255.255.255"), address.port, sock, payloads);
                     sentWolPacket = true;
                 } catch (IOException e) {
                     e.printStackTrace();
@@ -86,7 +97,7 @@ public class WakeOnLanSender {
                 try {
                     for (InetAddress resolvedAddress : InetAddress.getAllByName(address.address)) {
                         try {
-                            sendPacketsForAddress(resolvedAddress, address.port, sock, payload);
+                            sendPacketsForAddress(resolvedAddress, address.port, sock, payloads);
                             sentWolPacket = true;
                         } catch (IOException e) {
                             e.printStackTrace();
@@ -101,6 +112,18 @@ public class WakeOnLanSender {
                     lastException = e;
                 }
             }
+
+            // CLUE: the subnet broadcasts of the PC's adapters (literal IPv4, never resolved)
+            for (String broadcast : extra.broadcasts) {
+                try {
+                    sendPacketsForAddress(InetAddress.getByName(broadcast),
+                            basePort != 0 ? basePort : com.limelight.nvstream.http.NvHTTP.DEFAULT_HTTP_PORT, sock, payloads);
+                    sentWolPacket = true;
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    lastException = e;
+                }
+            }
         }
 
         // Propagate the DNS resolution exception if we didn't
@@ -108,6 +131,40 @@ public class WakeOnLanSender {
         if (!sentWolPacket && lastException != null) {
             throw lastException;
         }
+    }
+
+    // CLUE: sends every payload; fails only when none could be sent
+    private static void sendPacketsForAddress(InetAddress address, int httpPort, DatagramSocket sock, byte[][] payloads) throws IOException {
+        IOException lastException = null;
+        boolean sent = false;
+        for (byte[] payload : payloads) {
+            try {
+                sendPacketsForAddress(address, httpPort, sock, payload);
+                sent = true;
+            } catch (IOException e) {
+                lastException = e;
+            }
+        }
+        if (!sent && lastException != null) {
+            throw lastException;
+        }
+    }
+
+    // CLUE: the serverinfo MAC's packet first (as upstream builds it), then one for each other MAC
+    static byte[][] createWolPayloads(ComputerDetails computer, com.clue.net.WakeTargets extra) {
+        java.util.List<String> others = extra.macsWith(computer.macAddress);
+        String primary = others.isEmpty() ? null : others.get(0);
+        boolean primaryParsed = primary != null && primary.equals(normalizedMac(computer.macAddress));
+        java.util.List<byte[]> payloads = new java.util.ArrayList<>();
+        payloads.add(createWolPayload(computer));
+        for (int i = primaryParsed ? 1 : 0; i < others.size(); i++) {
+            payloads.add(createWolPayload(others.get(i)));
+        }
+        return payloads.toArray(new byte[0][]);
+    }
+
+    private static String normalizedMac(String mac) {
+        return mac == null ? null : mac.trim().toLowerCase(java.util.Locale.ROOT).replace('-', ':');
     }
     
     private static byte[] macStringToBytes(String macAddress) {
@@ -129,8 +186,12 @@ public class WakeOnLanSender {
     }
     
     private static byte[] createWolPayload(ComputerDetails computer) {
+        return createWolPayload(computer.macAddress); // CLUE: built from a MAC string, for the other adapters too
+    }
+
+    private static byte[] createWolPayload(String mac) {
         byte[] payload = new byte[102];
-        byte[] macAddress = macStringToBytes(computer.macAddress);
+        byte[] macAddress = macStringToBytes(mac);
         int i;
         
         // 6 bytes of FF
