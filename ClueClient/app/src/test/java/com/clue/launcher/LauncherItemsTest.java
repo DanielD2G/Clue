@@ -50,6 +50,29 @@ public class LauncherItemsTest {
     }
 
     @Test
+    public void splitDropsTheRemoteSessionEntries() {
+        // What Rubylight lists while another device plays "Halo": that game, Resume and Terminate
+        // in front, Remote Input and Remote Monitor at the end
+        NvApp running = app("     Halo", 1073741897);
+        running.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000007");
+        NvApp resume = app("  Resume", 2147483511);
+        resume.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000001");
+        NvApp terminate = app(" Terminate", 2147483514);
+        terminate.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000004");
+        NvApp input = app("   Remote Input", 2147483516);
+        input.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000006");
+        NvApp monitor = app("    Remote Monitor", 2147483515);
+        monitor.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000005");
+        NvApp desktop = app("Desktop", LaunchModes.DESKTOP_ID);
+        NvApp halo = app("Halo", 73), b = app("B", 2);
+
+        LauncherItems.Modes m = LauncherItems.split(
+                Arrays.asList(running, resume, terminate, halo, desktop, b, input, monitor));
+        assertSame(desktop, m.desktop);
+        assertEquals(Arrays.asList(halo, b), m.apps);
+    }
+
+    @Test
     public void splitFindsAModeMarkedByUuid() {
         // Rubylight lists a mode as an app of its own whose UUID is the mode's reserved one
         NvApp desktop = app("Desktop", 1511956749);
