@@ -223,6 +223,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     Game.this.runOnUiThread(task);
                 }
             });
+    // CLUE: Rubylight's GET /api/hardware-metrics, which the frame meter polls on its own thread
+    private final com.clue.net.HostMetricsPoller.Source clueHostMetricsSource = () -> {
+        NvHTTP http = Game.this.httpConn;
+        if (http == null) {
+            throw new java.io.IOException("No HTTPS connection to the host");
+        }
+        return http.hostRequest("api/hardware-metrics", null);
+    };
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -2412,6 +2420,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // CLUE: phase lock evidence for the log, then off until the next stream says otherwise
             clueHostExtensions.onStreamStopped();
             clueBitrate.onStreamStopped(); // CLUE: no live bitrate until the next stream starts
+            // CLUE: no host readings until the next stream starts
+            runOnUiThread(() -> clueOverlays.hud().setHostMetricsSource(null));
 
             // CLUE: end the trace session (the writer is hooked here in a later step)
             if (cluePhotonTest != null) {
@@ -2796,6 +2806,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         clueSessionProbe.start(clueSessionHost());
         // CLUE: whether this host lets the quick menu change the bitrate, starting from the launch rate
         clueBitrate.onStreamStarted(conn.serverInfo(), prefConfig.bitrate);
+        // CLUE: the host's CPU and GPU readings in the full frame meter, where serverinfo offers them
+        final boolean clueHostMetrics = com.clue.net.HostMetrics.supported(conn.serverInfo());
+        runOnUiThread(() -> clueOverlays.hud().setHostMetricsSource(clueHostMetrics ? clueHostMetricsSource : null));
 
         runOnUiThread(new Runnable() {
             @Override
