@@ -2717,6 +2717,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             connected = false;
             connecting = false;
             updatePipAutoEnter();
+            // CLUE: the game menu goes with the dead stream: its sends would go nowhere while the
+            // reconnect screen is up
+            hideGameMenu();
         }
 
         @Override

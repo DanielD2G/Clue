@@ -96,7 +96,7 @@ public final class QuickMenuPanel {
     private int selected = -1;
     private Ticker ticker;
     private Runnable onClosed;
-    private boolean closing;
+    private final CloseGate gate = new CloseGate(); // what runs once the closing card is out
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override
@@ -885,7 +885,7 @@ public final class QuickMenuPanel {
 
     /** A toast over the stream, centred left of the card while the menu is open. */
     public void toast(String message) {
-        if (dialog.isShowing() && !closing) {
+        if (dialog.isShowing() && !gate.closing()) {
             int streamWidth = root.getWidth() - px(436);
             ClueToast.show(root, message, Math.max(0, streamWidth / 2));
         } else {
@@ -899,7 +899,7 @@ public final class QuickMenuPanel {
      */
     public void note(String message) {
         root.post(() -> {
-            if (dialog.isShowing() && !closing) {
+            if (dialog.isShowing() && !gate.closing()) {
                 int streamWidth = root.getWidth() - px(436);
                 ClueToast.show(root, message, Math.max(0, streamWidth / 2), R.drawable.clue_ic_info);
             } else {
@@ -945,25 +945,47 @@ public final class QuickMenuPanel {
         if (fromKeys) card.post(this::focusFirstFromKeys);
     }
 
-    /** Animates the card out, dismisses, then runs {@code then} (may be null). */
+    /**
+     * Animates the card out, dismisses, then runs {@code then} (may be null). A second close while
+     * the card goes out keeps the first one's action ({@link CloseGate}).
+     */
     public void close(Runnable then) {
-        // CLUE: already closing: the first close runs its action when the card is out. Running this
-        // one too did a quick double A twice (the keyboard opened and closed, a clipboard send went
-        // out twice).
-        if (closing) {
-            return;
-        }
-        if (!dialog.isShowing()) {
+        if (!gate.closing() && !dialog.isShowing()) {
             if (then != null) then.run();
             return;
         }
-        closing = true;
+        if (gate.close(then)) {
+            animateOut();
+        }
+    }
+
+    /**
+     * Closes the menu, then runs a confirmed action (Quit, Disconnect, End session) exactly once:
+     * while the card already goes out, it runs after that close's own action.
+     */
+    public void closeThenRun(Runnable confirmed) {
+        if (!gate.closing() && !dialog.isShowing()) {
+            confirmed.run();
+            return;
+        }
+        if (gate.closeThenRun(confirmed)) {
+            animateOut();
+        }
+    }
+
+    /** Forgets what a running close would do once the card is out (the menu went away for PiP or stop). */
+    public void dropPending() {
+        gate.drop();
+    }
+
+    private void animateOut() {
         handler.removeCallbacks(tick);
         card.animate().translationX(28 * dp).scaleX(0.985f).scaleY(0.985f).setDuration(CLOSE_MS).setInterpolator(overshoot).start();
         fade(card, 0f, CARD_FADE_OUT_MS);
         dimView.animate().alpha(0f).setDuration(DIM_MS).setInterpolator(new LinearInterpolator()).withEndAction(() -> {
             if (dialog.isShowing()) dialog.dismiss();
-            if (then != null) then.run();
+            Runnable r = gate.finished();
+            if (r != null) r.run();
         }).start();
     }
 
