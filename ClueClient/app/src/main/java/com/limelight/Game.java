@@ -9,7 +9,6 @@ import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.touch.TouchContext;
-import com.clue.input.MouseModeOption; // CLUE
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
@@ -38,7 +37,6 @@ import com.limelight.utils.UiHelper;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.AlertDialog; // CLUE
 import android.app.PictureInPictureParams;
 import android.app.Service;
 import android.content.ComponentName;
@@ -2300,45 +2298,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         applyMouseMode(com.clue.input.TouchMode.parse(savedMouseModeIndexStr));
     }
 
-    // CLUE: ported from Artemis Game.selectMouseMode() for the in-stream menu. Clue has no
-    // external display mode, so every touchscreen mode is offered.
-    public void selectMouseMode(Context context) {
-        String[] allModes = getResources().getStringArray(R.array.mouse_mode_names);
-
-        List<MouseModeOption> options = new ArrayList<>();
-
-        for (int i = 0; i < allModes.length; i++) {
-            options.add(new MouseModeOption(i, allModes[i]));
-        }
-
-        options.add(new MouseModeOption(-1, getString(R.string.toggle_local_mouse_cursor)));
-
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < options.size(); i++) {
-            labels[i] = options.get(i).label;
-        }
-        final MouseModeOption[] optionArray = options.toArray(new MouseModeOption[0]);
-
-        new AlertDialog.Builder(context)
-                .setTitle(getString(R.string.game_menu_select_mouse_mode))
-                .setItems(labels, (dialog, which) -> {
-                    dialog.dismiss();
-                    MouseModeOption selected = optionArray[which];
-                    if (selected.index == -1) {
-                        toggleMouseLocalCursor();
-                    } else {
-                        applyMouseMode(selected.index);
-                        if (prefConfig.rememberMouseMode) {
-                            android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                                    .edit()
-                                    .putString(com.clue.input.TouchMode.PREF, String.valueOf(selected.index))
-                                    .apply();
-                        }
-                    }
-                })
-                .create()
-                .show();
-    }
+    // CLUE: Artemis' selectMouseMode() (a stock list dialog) is gone: nothing called it; the quick
+    // menu's Input tab chooses the touchscreen mode
 
     // CLUE: ported from Artemis Game.toggleMouseLocalCursor()
     private void toggleMouseLocalCursor() {
@@ -3334,22 +3295,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return pcName != null && !pcName.isEmpty() ? pcName : getResources().getString(R.string.clue_qm_the_pc);
     }
 
-    public void quit() {
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
-        builder.setTitle(R.string.game_dialog_title_quit_confirm);
-        builder.setMessage(R.string.game_dialog_message_quit_confirm);
-
-        builder.setPositiveButton(getString(R.string.yes), (dialog, which) -> {
-            quitOnStop = true;
-            dialog.dismiss();
-            finish();
-        });
-
-        builder.setNegativeButton(getString(R.string.no), (dialog, which) -> dialog.dismiss());
-
-        android.app.AlertDialog dialog = builder.create();
-        dialog.show();
-    }
+    // CLUE: Artemis' quit() (a stock Yes/No dialog) is gone: nothing called it; the quick menu's Quit
+    // asks with a Clue confirm and calls quitConfirmed()
 
     public void sendExecServerCmd(int cmdId) {
         // CLUE: Artemis ignores the result; we tell the user when the host can't take it

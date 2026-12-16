@@ -38,9 +38,7 @@
     <string name="no">Nee</string>
     <string name="lost_connection">Verbinding met PC verloren</string>
     <!-- AppList activity -->
-    <string name="applist_menu_resume">Sessie hervatten</string>
     <string name="applist_menu_quit">Sessie afsluiten</string>
-    <string name="applist_menu_quit_and_start">Stop Huidige Spel en Start</string>
     <string name="applist_refresh_title">App-lijst</string>
     <string name="applist_refresh_msg">Apps verversen…</string>
     <string name="applist_quit_app">Stoppen</string>
@@ -116,9 +114,6 @@
 \nVerlaag uw bitrate</string>
     <string name="poor_connection_msg">Slechte verbinding met PC</string>
     <string name="applist_connect_msg">Verbinden met PC…</string>
-    <string name="applist_menu_details">Details bekijken</string>
-    <string name="applist_menu_scut">Snelkoppeling Maken</string>
-    <string name="applist_menu_hide_app">App Verbergen</string>
     <string name="title_fps_list">Video frame rate</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="resolution_prefix_native">Oorspronkelijk</string>
@@ -139,7 +134,6 @@
     <string name="title_enable_hdr">HDR Inschakelen (Experimenteel)</string>
     <string name="summary_enable_hdr">Stream HDR wanneer het spel en PC-GPU dit ondersteunen. HDR vereist een GPU met HEVC Main 10-coderingsondersteuning.</string>
     <string name="title_enable_perf_overlay">Prestatiestatistieken tonen tijdens het streamen</string>
-    <string name="title_details">Details</string>
     <string name="resolution_prefix_native_fullscreen">Oorspronkelijk Volledig Scherm</string>
     <string name="help">Hulp</string>
     <string name="early_termination_error">Er is iets misgegaan op uw host-PC bij het starten van de stream.\n\nZorg ervoor dat er geen DRM-beveiligde content openstaat op uw host-PC. U kunt ook proberen uw host-PC opnieuw op te starten.</string>

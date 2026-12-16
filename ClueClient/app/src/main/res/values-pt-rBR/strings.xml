@@ -73,7 +73,6 @@
     <string name="yes">Sim</string>
     <string name="no">Não</string>
     <string name="lost_connection">Conexão perdida com o PC</string>
-    <string name="title_details">Detalhes</string>
     <string name="help">Ajuda</string>
     <string name="slow_connection_msg">Conexão lenta com o PC
 \nReduza sua taxa de bits</string>
@@ -85,12 +84,7 @@
     <string name="conn_starting">Iniciando</string>
     <string name="conn_error_title">Erro de Conexão</string>
     <string name="applist_connect_msg">Conectando ao PC…</string>
-    <string name="applist_menu_resume">Retornar ao Jogo</string>
     <string name="applist_menu_quit">Sair do Jogo</string>
-    <string name="applist_menu_quit_and_start">Sair do Jogo Atual e Iniciar</string>
-    <string name="applist_menu_details">Ver Detalhes</string>
-    <string name="applist_menu_scut">Criar Atalho</string>
-    <string name="applist_menu_hide_app">Esconder Jogo</string>
     <string name="applist_refresh_title">Lista de Aplicativos</string>
     <string name="applist_quit_app">Saindo</string>
     <string name="applist_quit_success">Saiu com sucesso</string>

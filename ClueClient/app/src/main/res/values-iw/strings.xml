@@ -37,13 +37,8 @@
     <string name="conn_error_title">שגיאת חיבור</string>
     <string name="conn_terminated_msg">החיבור הופסק</string>
     <string name="ip_hint">כתובת IP של המחשב המארח</string>
-    <string name="title_details">פרטים</string>
     <string name="poor_connection_msg">חיבור חלש למחשב</string>
     <string name="applist_connect_msg">מתחבר למחשב…</string>
-    <string name="applist_menu_resume">חזור לשידור</string>
-    <string name="applist_menu_quit_and_start">סגור משחק נוכחי והתחל</string>
-    <string name="applist_menu_details">הראה פרטים</string>
-    <string name="applist_menu_scut">צור קיצור דרך</string>
     <string name="applist_quit_app">יוצא</string>
     <string name="applist_quit_success">יציאה הושלמה בהצלחה</string>
     <string name="title_add_pc">הוספת מחשב ידנית</string>
@@ -85,7 +80,6 @@
     <string name="yes">כן</string>
     <string name="no">לא</string>
     <string name="help">עזרה</string>
-    <string name="applist_menu_hide_app">הסתר אפליקציה</string>
     <string name="applist_menu_quit">הפסק שידור</string>
     <string name="applist_quit_fail">יציאה נכשלה</string>
     <string name="applist_refresh_title">רשימת אפליקציות</string>

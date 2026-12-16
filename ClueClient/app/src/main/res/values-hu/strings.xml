@@ -78,16 +78,10 @@
     <string name="applist_refresh_msg">Alkalmazáslista frissítése…</string>
     <string name="applist_refresh_title">Alkalmazáslista</string>
     <string name="applist_menu_quit">Kilépés a munkamenetből</string>
-    <string name="applist_menu_resume">Munkamenet folytatása</string>
-    <string name="applist_menu_hide_app">Alkalmazás elrejtése</string>
-    <string name="applist_menu_scut">Parancsikon létrehozása</string>
-    <string name="applist_menu_details">Részletek megtekintése</string>
-    <string name="applist_menu_quit_and_start">Lépjen ki az aktuális játékból és indítsa el</string>
     <string name="applist_connect_msg">Csatlakozás a számítógéphez…</string>
     <string name="poor_connection_msg">Gyenge a kapcsolat a számítógéppel</string>
     <string name="slow_connection_msg">Lassú a kapcsolat a számítógéppel\nCsökkentsd a bitrátát</string>
     <string name="help">Súgó</string>
-    <string name="title_details">Részletek</string>
     <string name="lost_connection">Megszakadt a kapcsolat a számítógéppel</string>
     <string name="no">Nem</string>
     <string name="yes">Igen</string>

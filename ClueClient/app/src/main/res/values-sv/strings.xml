@@ -46,18 +46,12 @@
     <string name="yes">Ja</string>
     <string name="no">Nej</string>
     <string name="lost_connection">Tappade fogning till dator</string>
-    <string name="title_details">Detaljer</string>
     <string name="help">Hjälp</string>
     <string name="slow_connection_msg">Långsam anslutning till datorn
 \nMinska din bithastighet</string>
     <string name="poor_connection_msg">Dålig anslutning till datorn</string>
     <string name="applist_connect_msg">Fogar till dator…</string>
-    <string name="applist_menu_resume">Återuppta session</string>
     <string name="applist_menu_quit">Avsluta session</string>
-    <string name="applist_menu_quit_and_start">Avsluta aktuellt spel och starta</string>
-    <string name="applist_menu_details">Visa detaljer</string>
-    <string name="applist_menu_scut">Skapa genväg</string>
-    <string name="applist_menu_hide_app">Dölj appen</string>
     <string name="applist_refresh_title">Applista</string>
     <string name="applist_refresh_msg">Friskar upp appar…</string>
     <string name="applist_quit_app">Avslutar</string>

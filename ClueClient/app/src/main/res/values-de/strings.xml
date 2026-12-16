@@ -67,19 +67,13 @@
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="lost_connection">Verbindung zum Host verloren</string>
-    <string name="title_details">Details</string>
     <string name="help">Hilfe</string>
     <string name="slow_connection_msg">Langsame Verbindung zum Host
 \nReduziere die Bitrate</string>
     <string name="poor_connection_msg">Sehr langsame Verbindung zum Host</string>
     <!-- AppList activity -->
     <string name="applist_connect_msg">Verbinde mit Host…</string>
-    <string name="applist_menu_resume">Sitzung wiederherstellen</string>
     <string name="applist_menu_quit">Sitzung beenden</string>
-    <string name="applist_menu_quit_and_start">Aktuelle App beenden und starten</string>
-    <string name="applist_menu_details">Details anzeigen</string>
-    <string name="applist_menu_scut">Shortcut erstellen</string>
-    <string name="applist_menu_hide_app">App ausblenden</string>
     <string name="applist_refresh_title">App Liste</string>
     <string name="applist_refresh_msg">Apps aktualisieren…</string>
     <string name="applist_quit_app">Beenden</string>

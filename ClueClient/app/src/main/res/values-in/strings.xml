@@ -47,7 +47,6 @@
     <string name="yes">Ya</string>
     <string name="no">Tidak</string>
     <string name="lost_connection">Koneksi dengan komputer hilang</string>
-    <string name="title_details">Rincian</string>
     <string name="slow_connection_msg">Koneksi terhadap komputer lambat
 \nKurangi bitrate anda</string>
     <string name="poor_connection_msg">Koneksi dengan komputer buruk</string>
@@ -66,8 +65,6 @@
 \n
 \nPastikan tidak ada konten yang dilindungi DRM yang terbuka di komputer host Anda. Coba mulai ulang komputer host.</string>
     <string name="help">Bantuan</string>
-    <string name="applist_menu_resume">Lanjutkan Sesi</string>
-    <string name="applist_menu_quit_and_start">Keluar dari Game Saat Ini dan Mulai</string>
     <string name="applist_menu_quit">Keluar dari Sesi</string>
     <string name="applist_quit_confirmation">Anda yakin ingin keluar dari aplikasi yang sedang berjalan\? Semua data yang belum disimpan akan hilang.</string>
     <string name="addpc_wrong_sitelocal">Alamat itu sepertinya salah. Anda harus menggunakan alamat IP publik perute untuk streaming melalui Internet.</string>
@@ -98,9 +95,6 @@
     <string name="frame_conversion_error">PC host melaporkan kesalahan penyandian video yang fatal.
 \n
 \nCoba nonaktifkan mode HDR, ubah resolusi streaming, atau ubah resolusi tampilan PC host Anda.</string>
-    <string name="applist_menu_details">Melihat rincian</string>
-    <string name="applist_menu_scut">Buat Pintasan</string>
-    <string name="applist_menu_hide_app">Sembunyikan Aplikasi</string>
     <string name="applist_refresh_title">Daftar Aplikasi</string>
     <string name="applist_refresh_msg">Menyegarkan aplikasi…</string>
     <string name="applist_quit_fail">Gagal untuk keluar</string>
