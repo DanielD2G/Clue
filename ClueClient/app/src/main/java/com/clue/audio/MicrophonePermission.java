@@ -16,6 +16,11 @@ public final class MicrophonePermission {
     /** The permission request code StreamSettings routes back here. */
     public static final int REQUEST_CODE = 0x4D1C;
 
+    // The activity whose request Android has not answered yet (UI thread). A second A on the switch
+    // while the system dialog came up asked again; Android answers an overlapping request as
+    // cancelled, which read as a denial. Weak, so a page closed before the answer is not kept alive or left waiting.
+    private static java.lang.ref.WeakReference<Activity> asking;
+
     private MicrophonePermission() {
     }
 
@@ -27,7 +32,10 @@ public final class MicrophonePermission {
             if (MicrophonePolicy.settingChangeAllowed(turningOn, permitted)) {
                 return true;
             }
-            activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_CODE);
+            if (asking == null || asking.get() != activity) {
+                asking = new java.lang.ref.WeakReference<>(activity);
+                activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_CODE);
+            }
             return false;
         };
     }
@@ -44,6 +52,7 @@ public final class MicrophonePermission {
         if (requestCode != REQUEST_CODE) {
             return false;
         }
+        asking = null;
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted && setting instanceof TwoStatePreference) {
             ((TwoStatePreference) setting).setChecked(true);
