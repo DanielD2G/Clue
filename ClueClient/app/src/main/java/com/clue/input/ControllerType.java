@@ -43,6 +43,18 @@ public final class ControllerType {
     }
 
     /**
+     * The capabilities ({@code MoonBridge.LI_CCAP_*}) the PC is told for {@code choice}. An Xbox pad
+     * has no motion sensors or touchpad, and a host that sees either makes a DualSense whatever the
+     * kind (Rubylight, Vibepollo), so Xbox leaves them out.
+     */
+    public static short capabilities(String choice, short capabilities) {
+        if (XBOX.equals(choice)) {
+            return (short) (capabilities & ~(MoonBridge.LI_CCAP_ACCEL | MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_TOUCHPAD));
+        }
+        return capabilities;
+    }
+
+    /**
      * Whether the PC makes a PlayStation pad from one that isn't (it does for "unknown" only when the
      * pad reports motion; otherwise it makes an Xbox pad): Select + LB then clicks its
      * touchpad (Moonlight's clickpad emulation).
