@@ -15,6 +15,16 @@ public class PcPresenceTest {
     }
 
     @Test
+    public void aPcNotShownOnlineIsOfflineAfterOneFailedPoll() {
+        // Opening the app with the PC asleep: its state is unknown, and the first failure says so,
+        // instead of showing it online for a second poll timeout
+        assertTrue(PcPresence.offlineAfter(1, false));
+        // A PC shown online still needs the confirming poll, so a lost packet doesn't flip it
+        assertFalse(PcPresence.offlineAfter(1, true));
+        assertTrue(PcPresence.offlineAfter(2, true));
+    }
+
+    @Test
     public void aFirstFailureIsConfirmedAtOnce() {
         // The confirming poll goes out right away, so a PC that went to sleep shows asleep
         // within two poll timeouts instead of four timeouts and three poll periods

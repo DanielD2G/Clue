@@ -27,9 +27,20 @@ public final class PcPresence {
     private PcPresence() {
     }
 
-    /** Whether {@code failures} failed polls in a row make the PC offline. */
+    /** Whether {@code failures} failed polls in a row make a PC shown online offline. */
     public static boolean offlineAfter(int failures) {
         return failures >= FAILED_POLLS_TO_OFFLINE;
+    }
+
+    /**
+     * Whether {@code failures} failed polls in a row make the PC offline. Only a PC shown online
+     * waits for the confirming poll, so a lost packet doesn't flip it; one not shown online (its
+     * state unknown since the app opened or the network changed, or already offline) is offline at
+     * the first failure. Opening the app with the PC asleep then shows it asleep after one poll
+     * timeout (3 s) instead of two.
+     */
+    public static boolean offlineAfter(int failures, boolean shownOnline) {
+        return shownOnline ? offlineAfter(failures) : failures >= 1;
     }
 
     /** The wait before the next poll, after {@code failures} failed polls in a row. */

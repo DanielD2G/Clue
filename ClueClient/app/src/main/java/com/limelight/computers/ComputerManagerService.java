@@ -118,8 +118,10 @@ public class ComputerManagerService extends Service {
             if (!pollComputer(details, offlineCount, !newPc)) {
                 departures.unreachable(details.uuid); // CLUE: it is gone; its next answer is the PC back
 
-                // CLUE: offline after two failed polls in a row (PcPresence), not four
-                if (!newPc && !com.clue.net.PcPresence.offlineAfter(offlineCount + 1)) {
+                // CLUE: offline after two failed polls in a row (PcPresence), not four; after one
+                // when the PC isn't shown online (unknown since the app opened)
+                if (!newPc && !com.clue.net.PcPresence.offlineAfter(offlineCount + 1,
+                        details.state == ComputerDetails.State.ONLINE)) {
                     // Return without calling the listener
                     releaseLocalDatabaseReference();
                     return false;
