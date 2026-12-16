@@ -3684,7 +3684,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
 
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
-                    reportedType, supportedButtonFlags, capabilities);
+                    reportedType, supportedButtonFlags, com.clue.input.ControllerType.capabilities(clueControllerType, capabilities)); // CLUE
 
             // After reporting arrival to the host, send initial battery state and begin monitoring
             backgroundThreadHandler.removeCallbacks(batteryStateUpdateRunnable); // CLUE: arrival can repeat
@@ -3783,7 +3783,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // CLUE: the kind the PC is told follows Settings (com.clue.input.ControllerType)
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     com.clue.input.ControllerType.reported(clueControllerType, device.getType(), false),
-                    device.getSupportedButtonFlags(), device.getCapabilities());
+                    device.getSupportedButtonFlags(), com.clue.input.ControllerType.capabilities(clueControllerType, device.getCapabilities()));
             device.setPlayerNumber(controllerNumber); // CLUE: player lights, where the pad has them
         }
     }

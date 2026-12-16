@@ -27,6 +27,16 @@ public class ControllerTypeTest {
     }
 
     @Test
+    public void xboxTellsThePcNoMotionOrTouchpad() {
+        short all = (short) (MoonBridge.LI_CCAP_ACCEL | MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_TOUCHPAD
+                | MoonBridge.LI_CCAP_BATTERY_STATE | MoonBridge.LI_CCAP_RUMBLE);
+        assertEquals((short) (MoonBridge.LI_CCAP_BATTERY_STATE | MoonBridge.LI_CCAP_RUMBLE),
+                ControllerType.capabilities(ControllerType.XBOX, all));
+        assertEquals(all, ControllerType.capabilities(ControllerType.AUTO, all));
+        assertEquals(all, ControllerType.capabilities(ControllerType.PLAYSTATION, all));
+    }
+
+    @Test
     public void clickpadOnlyWhenThePcMakesAPlayStationPadFromAnother() {
         assertTrue(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_UNKNOWN, MoonBridge.LI_CTYPE_NINTENDO, true));
         // A generic pad without motion: the PC makes an Xbox pad, which has no touchpad to click
