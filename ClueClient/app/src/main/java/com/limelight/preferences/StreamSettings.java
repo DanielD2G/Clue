@@ -32,7 +32,6 @@ import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
 import com.limelight.binding.video.MediaCodecHelper;
-import com.limelight.utils.Dialog;
 import com.limelight.utils.UiHelper;
 import com.clue.launcher.ClueScreen;
 
@@ -104,6 +103,8 @@ public class StreamSettings extends Activity {
                 leaveTo(tab);
             }
         });
+        // CLUE: recreated (a language change on Android 13+): back to the same section and row
+        page.restoreState(savedInstanceState);
         // Android 9 needs the cutout from onAttachedToWindow() before it can build the lists
         if (Build.VERSION.SDK_INT != Build.VERSION_CODES.P) {
             reloadSettings();
@@ -118,6 +119,13 @@ public class StreamSettings extends Activity {
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
             backCallback = callback;
         }
+    }
+
+    // CLUE: the section and row to come back to when Android recreates the screen
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        page.saveState(outState);
     }
 
     // CLUE: the microphone permission asked for by the microphone setting
@@ -224,6 +232,7 @@ public class StreamSettings extends Activity {
         if (hasFocus) {
             ClueScreen.applyImmersive(this);
         }
+        page.onWindowFocusChanged(hasFocus); // CLUE: A works again once a row's screen is gone
     }
 
     public static class SettingsFragment extends PreferenceFragment {
@@ -338,6 +347,14 @@ public class StreamSettings extends Activity {
                     com.clue.hdr.HdrSettings.dolbyVisionUnavailable(displayMask, dvDecoder, hevcMain10));
             clueMarkUnavailable(PreferenceConfiguration.HLG_PREF_STRING,
                     com.clue.hdr.HdrSettings.hlgUnavailable(displayMask, hevcMain10));
+        }
+
+        // CLUE: the native resolution and frame rate warnings are the Settings page's Clue dialog
+        // (OK, and the dialog's legend while it is up); the stock one had an unrelated Help button
+        private void clueWarn(int title, int text) {
+            if (getActivity() instanceof StreamSettings) {
+                ((StreamSettings) getActivity()).page.info(getString(title), getString(text));
+            }
         }
 
         private void clueMarkUnavailable(String key, int reason) {
@@ -717,10 +734,7 @@ public class StreamSettings extends Activity {
 
                     // If this is native resolution, show the warning dialog
                     if (isNativeRes) {
-                        Dialog.displayDialog(getActivity(),
-                                getResources().getString(R.string.title_native_res_dialog),
-                                getResources().getString(R.string.text_native_res_dialog),
-                                false);
+                        clueWarn(R.string.title_native_res_dialog, R.string.text_native_res_dialog); // CLUE
                     }
 
                     // Write the new bitrate value
@@ -739,10 +753,7 @@ public class StreamSettings extends Activity {
                     // If this is native frame rate, show the warning dialog
                     CharSequence[] values = ((ListPreference)preference).getEntryValues();
                     if (nativeFramerateShown && values[values.length - 1].toString().equals(newValue.toString())) {
-                        Dialog.displayDialog(getActivity(),
-                                getResources().getString(R.string.title_native_fps_dialog),
-                                getResources().getString(R.string.text_native_res_dialog),
-                                false);
+                        clueWarn(R.string.title_native_fps_dialog, R.string.text_native_res_dialog); // CLUE
                     }
 
                     // Write the new bitrate value

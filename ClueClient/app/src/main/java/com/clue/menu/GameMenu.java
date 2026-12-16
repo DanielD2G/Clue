@@ -54,6 +54,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
     private android.app.Dialog currentDialog; // CLUE: the quick menu panel or a list dialog
     private android.app.Dialog confirmDialog; // CLUE: a Quit / Disconnect / End session confirmation
+    private com.clue.ui.QuickMenuPanel currentPanel; // CLUE: its pending action goes with hideMenu
+    // CLUE: runs the menu's actions that wait for the game window's focus; hideMenu drops them
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     public GameMenu(Game game, QuickMenuBridge bridge) {
         this.game = game;
@@ -77,7 +80,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
         }
         // Check if the game window has focus again, if not try again after delay
         if (!game.hasWindowFocus() && dialogScreenContext instanceof Game) {
-            new Handler(Looper.getMainLooper()).postDelayed(() -> runWithGameFocus(runnable), TEST_GAME_FOCUS_DELAY);
+            handler.postDelayed(() -> runWithGameFocus(runnable), TEST_GAME_FOCUS_DELAY);
             return;
         }
         // Game Activity has focus, run runnable
@@ -106,6 +109,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
             currentDialog.dismiss();
         }
         com.clue.ui.QuickMenuPanel panel = new com.clue.ui.QuickMenuPanel(game);
+        // CLUE: opened by touch or Back there is no device; the Controller section still names a
+        // connected pad (device only decides whether the menu opens focused)
+        final GameInputDevice pad = device != null ? device : game.connectedController();
         final String pc = bridge.pcName() != null ? bridge.pcName() : getString(R.string.clue_qm_the_pc);
         final String app = bridge.appName();
 
@@ -228,8 +234,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     });
         }
         panel.addSection(input, getString(R.string.clue_qm_sec_controller));
-        if (device != null) {
-            String name = device.getClueName();
+        if (pad != null) {
+            String name = pad.getClueName();
             panel.addChipRow(input, name != null ? name : getString(R.string.clue_qm_controller_here),
                     name != null ? null : getString(R.string.clue_qm_controller_here_sub),
                     getString(R.string.clue_qm_controller_connected), null);
@@ -242,8 +248,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     bridge.setFaceButtonsSwapped(!bridge.faceButtonsSwapped());
                     swap[0].setSwitch(bridge.faceButtonsSwapped());
                 });
-        if (device != null) {
-            for (MenuOption o : device.getGameMenuOptions()) {
+        if (pad != null) {
+            for (MenuOption o : pad.getGameMenuOptions()) {
                 panel.addActionRow(input, R.drawable.clue_ic_chevron_right, o.label, null,
                         v -> panel.close(() -> run(o)));
             }
@@ -302,8 +308,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 final int index = i;
                 final String cmd = serverCmds.get(i);
                 panel.addActionRow(pcTab, R.drawable.clue_ic_terminal, cmd, null, v -> {
-                    game.sendExecServerCmd(index);
-                    panel.toast(game.getString(R.string.clue_qm_ran, cmd));
+                    // CLUE: one toast, over the menu: what ran, or that the PC could not take it
+                    if (game.sendExecServerCmd(index)) {
+                        panel.toast(game.getString(R.string.clue_qm_ran, cmd));
+                    } else {
+                        panel.note(getString(R.string.game_menu_server_cmd_failed));
+                    }
                 });
             }
         } else {
@@ -317,7 +327,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
                             getString(R.string.clue_qm_end_session_title),
                             game.getString(R.string.clue_qm_end_session_text, app, pc),
                             getString(R.string.clue_qm_end_session), false,
-                            () -> panel.close(game::endSessionConfirmed)));
+                            () -> panel.closeThenRun(game::endSessionConfirmed)));
         }
         addBitrateRow(panel, pcTab);
         panel.addSection(pcTab, getString(R.string.clue_qm_sec_overlay));
@@ -340,17 +350,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
                         getString(R.string.clue_qm_disconnect_title),
                         game.getString(R.string.clue_qm_disconnect_text, app, pc),
                         getString(R.string.game_menu_disconnect), false,
-                        () -> panel.close(game::disconnect)),
+                        () -> panel.closeThenRun(game::disconnect)),
                 getString(R.string.clue_qm_quit), () -> confirm(
                         game.getString(R.string.clue_qm_quit_title, app),
                         game.getString(R.string.clue_qm_quit_text, pc),
                         getString(R.string.clue_qm_quit), true,
-                        () -> panel.close(game::quitConfirmed)));
+                        () -> panel.closeThenRun(game::quitConfirmed)));
 
         panel.setOnClosed(() -> {
             if (currentDialog == panel.dialog()) currentDialog = null;
         });
         currentDialog = panel.dialog();
+        currentPanel = panel;
         panel.show(device != null); // opened with a controller: start focused
         if (importFailed) {
             panel.note(getString(R.string.wrong_import_format));
@@ -411,12 +422,30 @@ public class GameMenu implements Game.GameMenuCallbacks {
     // The mockups' confirm dialog: title, text, Cancel and the action, the action focused; a
     // danger action (Quit, which loses what is unsaved) in the danger colour
     private void confirm(String title, String text, String action, boolean danger, Runnable onAction) {
+        // CLUE: one at a time: a double tap on Quit or Disconnect stacked two
+        if (confirmDialog != null && confirmDialog.isShowing()) {
+            return;
+        }
+        // CLUE: the action runs once, even for a second tap on the button before the dialog is gone
+        final boolean[] done = {false};
         // CLUE: hideMenu closes it with the menu
-        confirmDialog = com.clue.ui.ClueDialog.confirm(game, title, text, action, danger, onAction, null);
+        confirmDialog = com.clue.ui.ClueDialog.confirm(game, title, text, action, danger, () -> {
+            if (!done[0]) {
+                done[0] = true;
+                onAction.run();
+            }
+        }, null);
     }
 
     @Override
     public void hideMenu() {
+        // CLUE: what the menu was about to do goes with it (picture-in-picture, stop, a reconnect):
+        // the action a closing card would run, and the ones waiting for the game window's focus
+        if (currentPanel != null) {
+            currentPanel.dropPending();
+            currentPanel = null;
+        }
+        handler.removeCallbacksAndMessages(null);
         if (currentDialog != null && currentDialog.isShowing()) {
             currentDialog.dismiss();
         }

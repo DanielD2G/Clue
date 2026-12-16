@@ -293,6 +293,88 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         backgroundHandlerThread.quit();
     }
 
+    // CLUE: the stream's window lost focus (the game menu or a dialog opened). Each pad that holds
+    // a stick, trigger or button off neutral sends a neutral state, since the events that would
+    // release it now go to the other window; mouse emulation stops sending until the focus is back.
+    // Called once per focus change, never per event; nothing is allocated. USB-driver pads are
+    // left alone: their driver keeps reporting whichever window has focus.
+    public void releaseHeldInput() {
+        if (stopped) {
+            return;
+        }
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            clueReleaseHeld(inputDeviceContexts.valueAt(i));
+        }
+        clueReleaseHeld(defaultContext); // the on-screen controls
+    }
+
+    private void clueReleaseHeld(GenericControllerContext c) {
+        mainThreadHandler.removeCallbacks(c.mouseEmulationRunnable);
+        if (c.inputMap == 0 && c.leftTrigger == 0 && c.rightTrigger == 0 && c.leftStickX == 0
+                && c.leftStickY == 0 && c.rightStickX == 0 && c.rightStickY == 0) {
+            return;
+        }
+        c.inputMap = 0;
+        c.leftTrigger = 0;
+        c.rightTrigger = 0;
+        c.leftStickX = 0;
+        c.leftStickY = 0;
+        c.rightStickX = 0;
+        c.rightStickY = 0;
+        if (c.assignedControllerNumber) {
+            sendControllerInputPacket(c);
+        }
+    }
+
+    // CLUE: the stream's window has focus again: mouse emulation resumes where it was on
+    public void resumeAfterFocusLoss() {
+        if (stopped) {
+            return;
+        }
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            if (c.mouseEmulationActive) {
+                mainThreadHandler.removeCallbacks(c.mouseEmulationRunnable);
+                mainThreadHandler.postDelayed(c.mouseEmulationRunnable, c.mouseEmulationReportPeriod);
+            }
+        }
+    }
+
+    // CLUE: a connected controller for the game menu when it opened without one (touch, Back): a
+    // pad that has sent input first, then a USB-driver pad, then any gamepad Android lists. Only
+    // when the menu opens.
+    public GameInputDevice connectedController() {
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            if (c.assignedControllerNumber) {
+                return c;
+            }
+        }
+        if (usbDeviceContexts.size() > 0) {
+            return usbDeviceContexts.valueAt(0);
+        }
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual()
+                    && (d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                    && (d.getSources() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+                final String name = d.getName();
+                return new GameInputDevice() {
+                    @Override
+                    public java.util.List<com.clue.menu.GameMenu.MenuOption> getGameMenuOptions() {
+                        return java.util.Collections.emptyList();
+                    }
+
+                    @Override
+                    public String getClueName() {
+                        return name;
+                    }
+                };
+            }
+        }
+        return null;
+    }
+
     public void disableSensors() {
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);

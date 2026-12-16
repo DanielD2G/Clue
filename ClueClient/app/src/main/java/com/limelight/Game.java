@@ -890,6 +890,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // With Android native pointer capture, capture is lost when focus is lost,
         // so it must be requested again when focus is regained.
         inputCaptureProvider.onWindowFocusChanged(hasFocus);
+
+        // CLUE: the game menu or a dialog took the window. A stick, trigger or button held now
+        // would stay held on the PC, since its release goes to the other window: the pads go
+        // neutral, and mouse emulation pauses until the window is back. Only on the focus change.
+        if (controllerHandler != null) {
+            if (hasFocus) {
+                controllerHandler.resumeAfterFocusLoss();
+            } else {
+                controllerHandler.releaseHeldInput();
+            }
+        }
     }
 
     private boolean isRefreshRateEqualMatch(float refreshRate) {
@@ -1167,6 +1178,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // CLUE: the game menu and its confirmations go with the stream (no leaked windows when the
         // host ends it while the menu is open)
         hideGameMenu();
+        pcFiles.closeDialogs(); // CLUE: and Get a file's and Shared folders' dialogs
 
         if (virtualController != null) {
             virtualController.hide();
@@ -2717,6 +2729,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             connected = false;
             connecting = false;
             updatePipAutoEnter();
+            // CLUE: the game menu goes with the dead stream: its sends would go nowhere while the
+            // reconnect screen is up
+            hideGameMenu();
         }
 
         @Override
@@ -3183,6 +3198,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    // CLUE: a connected controller for the game menu's Controller section when the menu was opened
+    // by touch or Back (no device came with it); null when there is none
+    public com.clue.menu.GameInputDevice connectedController() {
+        return controllerHandler != null ? controllerHandler.connectedController() : null;
+    }
+
     // Clue has no external-display mode yet; Artemis' menu checks it
     // CLUE: whether the game menu offers Get a file: the host advertised files.download, and
     // Android can save to Downloads without a picker (a picker would end the stream)
@@ -3298,11 +3319,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: Artemis' quit() (a stock Yes/No dialog) is gone: nothing called it; the quick menu's Quit
     // asks with a Clue confirm and calls quitConfirmed()
 
-    public void sendExecServerCmd(int cmdId) {
-        // CLUE: Artemis ignores the result; we tell the user when the host can't take it
-        if (!connected || !conn.sendExecServerCmd(cmdId)) {
-            com.clue.ui.ClueToast.note(this, R.string.game_menu_server_cmd_failed); // CLUE: a Clue toast
-        }
+    // CLUE: Artemis ignores the result; this says whether the host took it, and the game menu tells
+    // the user over the menu
+    public boolean sendExecServerCmd(int cmdId) {
+        return connected && conn.sendExecServerCmd(cmdId);
     }
 
     public java.util.ArrayList<String> getServerCmds() {

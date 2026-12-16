@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.preference.ListPreference;
@@ -103,6 +104,13 @@ public final class ClueSettingsPage {
     private TextView summaryValue;
     private boolean leaving;
     private boolean entered;
+    private int swallowUp = KeyEvent.KEYCODE_UNKNOWN; // the key whose press only brought the focus back
+    private RowView legendRow; // the row the legend describes
+    // A row opened another screen (browser, file picker, language page) or a dialog: a second A
+    // that arrives before it takes over does nothing
+    private boolean launching;
+    private boolean dialogUp;
+    private final Runnable launchTimeout = this::launchTimedOut;
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -169,7 +177,10 @@ public final class ClueSettingsPage {
 
             @Override
             public void onHelp() {
-                HelpLauncher.launchSetupGuide(a);
+                if (!opening()) {
+                    HelpLauncher.launchSetupGuide(a);
+                    opened();
+                }
             }
 
             @Override
@@ -182,6 +193,9 @@ public final class ClueSettingsPage {
                 // The PC menu lives on Home and the Library
             }
         });
+        // Search and the PC chip do nothing here: they show, but the controller passes them by
+        bar.search().setFocusable(false);
+        bar.host().setFocusable(false);
         legend = new ClueLegend(root);
 
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> onFocus(newFocus));
@@ -559,6 +573,7 @@ public final class ClueSettingsPage {
     /** Redraws every row from its preference, as after a change made outside the page. */
     public void refresh() {
         refreshAll(false);
+        updateLegend(); // a switch's hint follows its value (the microphone once its permission is granted)
     }
 
     private void refreshAll(boolean animate) {
@@ -626,8 +641,11 @@ public final class ClueSettingsPage {
     // ---------- actions ----------
 
     private void activate(RowView rv) {
-        if (leaving || !enabled(rv)) {
+        if (leaving || opening() || !enabled(rv)) {
             return;
+        }
+        if (rv.view.isInTouchMode()) {
+            legendRow = rv; // a tapped row holds no focus: the legend describes it
         }
         ClueSettingsSpec.Row r = rv.row;
         switch (r.type) {
@@ -642,6 +660,7 @@ public final class ClueSettingsPage {
             case ClueSettingsSpec.CHOICE:
                 if (ClueSettingsSpec.KEY_LANGUAGE.equals(r.key) && rv.pref instanceof LanguagePreference
                         && ((LanguagePreference) rv.pref).openAppLocaleSettings()) {
+                    opened();
                     break;
                 }
                 openChoice(rv);
@@ -669,11 +688,40 @@ public final class ClueSettingsPage {
                     });
         } else if (ClueSettingsSpec.KEY_HELP.equals(key)) {
             HelpLauncher.launchSetupGuide(a);
+            opened();
         } else if (rv.pref instanceof WebLauncherPreference) {
             ((WebLauncherPreference) rv.pref).onClick();
+            opened();
         } else if (rv.pref != null && rv.pref.getOnPreferenceClickListener() != null) {
             // Import custom keys: the fragment opens the file picker and reads the file
             rv.pref.getOnPreferenceClickListener().onPreferenceClick(rv.pref);
+            opened();
+        }
+    }
+
+    private boolean opening() {
+        return launching || dialogUp;
+    }
+
+    // Another screen was asked for: until it is up and back (onResume, the window's focus), or
+    // a second has passed with nothing over this one
+    private void opened() {
+        launching = true;
+        main.removeCallbacks(launchTimeout);
+        main.postDelayed(launchTimeout, 1000);
+    }
+
+    private void launchTimedOut() {
+        // Nothing came over the page (no app took the intent): A works again
+        if (a.hasWindowFocus()) {
+            launching = false;
+        }
+    }
+
+    /** From the activity's onWindowFocusChanged: back from the screen a row opened. */
+    public void onWindowFocusChanged(boolean hasFocus) {
+        if (hasFocus) {
+            launching = false;
         }
     }
 
@@ -833,13 +881,18 @@ public final class ClueSettingsPage {
         shown(ClueDialog.confirm(a, title, text, action, true, onAction, null));
     }
 
-    private void info(String title, String text) {
+    /** A Clue dialog with an OK, the dialog's legend while it is up (also for StreamSettings' warnings). */
+    public void info(String title, String text) {
         shown(ClueDialog.show(a, title, text, null, new CharSequence[]{a.getString(R.string.clue_settings_ok)}, null));
     }
 
     // A dialog is up: its legend until it closes
     private void shown(AlertDialog d) {
-        d.setOnDismissListener(x -> updateLegend());
+        dialogUp = true; // a second A before it takes the focus opens no second one
+        d.setOnDismissListener(x -> {
+            dialogUp = false;
+            updateLegend();
+        });
         setLegend(hint("B", R.string.clue_settings_legend_back, null), hint("A", R.string.clue_settings_legend_select, null));
     }
 
@@ -853,10 +906,26 @@ public final class ClueSettingsPage {
         if (StepOut.dispatchKey(root, e)) {
             return true;
         }
+        int code = e.getKeyCode();
+        if (SettingsKeys.unused(code)) {
+            return true; // X, Y and Start: nothing the legend shows
+        }
         if (StepOut.isOpen(root)) {
             return false; // the step-out's own keys
         }
-        int code = e.getKeyCode();
+        // After a touch nothing holds focus: the first D-pad or A press brings it back to the
+        // current section (the window would pick the first section, and A did nothing), and its
+        // key up goes with it
+        if (e.getAction() == KeyEvent.ACTION_UP && code == swallowUp) {
+            swallowUp = KeyEvent.KEYCODE_UNKNOWN;
+            return true;
+        }
+        if (e.getAction() == KeyEvent.ACTION_DOWN && a.getCurrentFocus() == null
+                && SettingsKeys.bringsFocusBack(code) && !navItems.isEmpty()) {
+            navItems.get(current).requestFocusFromTouch();
+            swallowUp = code;
+            return true;
+        }
         switch (code) {
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_BUTTON_R1:
@@ -877,7 +946,13 @@ public final class ClueSettingsPage {
                 RowView rv = focusedRow();
                 if (rv != null && rv.row.type == ClueSettingsSpec.SLIDER) {
                     if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                        nudge(rv, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                        SeekBarPreference sp = (SeekBarPreference) rv.pref;
+                        if (code == KeyEvent.KEYCODE_DPAD_LEFT
+                                && SettingsKeys.sliderLeftLeaves(sp.getValue(), sp.getMin(), enabled(rv), e.getRepeatCount())) {
+                            navItems.get(current).requestFocus(); // at its minimum, Left leaves as from other rows
+                        } else {
+                            nudge(rv, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                        }
                     }
                     return true;
                 }
@@ -888,7 +963,10 @@ public final class ClueSettingsPage {
         }
     }
 
-    /** B / Back: from the rows to the current section, from anywhere else to Home. */
+    /**
+     * B / Back: from the rows to the current section, from anywhere else to Home, or back to the
+     * launcher page Settings was opened over ({@link #EXTRA_OVER_PAGE}).
+     */
     public void back() {
         if (leaving) {
             return;
@@ -898,7 +976,32 @@ public final class ClueSettingsPage {
             navItems.get(current).requestFocus();
             return;
         }
-        leaveTo(TopBar.HOME);
+        leaveBack();
+    }
+
+    // B from the section list. Opened over a launcher page, Settings just closes onto it: going
+    // Home switched the launcher's tab underneath and closed the game page it came from
+    private void leaveBack() {
+        if (!a.getIntent().getBooleanExtra(EXTRA_OVER_PAGE, false)) {
+            leaveTo(TopBar.HOME);
+            return;
+        }
+        if (leaving) {
+            return;
+        }
+        leaving = true;
+        a.finish();
+    }
+
+    // The rows' B hint: back to the current section, also when a touch left nothing focused
+    private void backToSections() {
+        if (leaving || navItems.isEmpty()) {
+            return;
+        }
+        View nav = navItems.get(current);
+        if (!nav.requestFocus()) {
+            nav.requestFocusFromTouch();
+        }
     }
 
     private void leaveTo(final int tab) {
@@ -923,17 +1026,58 @@ public final class ClueSettingsPage {
             l.animate().alpha(1f).setDuration(300).setInterpolator(ClueUi.EASE).start();
         }
         entered = true;
+        launching = false;
         if (!rows.isEmpty()) {
             refreshAll(false);
+            updateLegend();
         }
         hidden.loadHiddenNames();
+    }
+
+    // Where the screen was when Android recreated it (a language change on Android 13+)
+    private static final String STATE_SECTION = "com.clue.settings.SECTION", STATE_ROW = "com.clue.settings.ROW";
+    private boolean restored;
+    private String restoreRow;
+
+    /** From onSaveInstanceState: the section and the row the user was on. */
+    public void saveState(Bundle out) {
+        if (current < sections.size()) {
+            out.putString(STATE_SECTION, sections.get(current).id);
+        }
+        RowView rv = focusedRow();
+        if (rv == null && a.getCurrentFocus() == null && rows.contains(legendRow)) {
+            rv = legendRow; // the row a tap opened the language page from
+        }
+        if (rv != null) {
+            out.putString(STATE_ROW, rv.row.key);
+        }
+    }
+
+    /**
+     * From onCreate, before the first {@link #build}: a recreated screen (a language change)
+     * comes back to the same section and row instead of where the launcher opened it.
+     */
+    public void restoreState(Bundle in) {
+        if (in == null || in.getString(STATE_SECTION) == null) {
+            return;
+        }
+        restored = true;
+        lastSection = in.getString(STATE_SECTION);
+        restoreRow = in.getString(STATE_ROW);
     }
 
     /** First focus: the current section, or the Settings tab when the launcher asked for it. */
     public void focusStart(final boolean onTab) {
         // Once the window is attached, so the focus (and the legend that follows it) take
         root.post(() -> {
-            View target = onTab ? bar.tab(TopBar.SETTINGS) : navItems.isEmpty() ? null : navItems.get(current);
+            View target = onTab && !restored ? bar.tab(TopBar.SETTINGS) : navItems.isEmpty() ? null : navItems.get(current);
+            for (RowView rv : rows) {
+                if (rv.row.key.equals(restoreRow)) {
+                    target = rv.view;
+                }
+            }
+            restored = false;
+            restoreRow = null;
             if (target != null && !target.requestFocus()) {
                 // Touch mode: nothing takes focus until a key is pressed
                 target.requestFocusFromTouch();
@@ -995,8 +1139,16 @@ public final class ClueSettingsPage {
             return;
         }
         RowView rv = focusedRow();
+        if (rv == null && f == null && root.isInTouchMode() && rows.contains(legendRow)) {
+            // A touch cleared the focus: the hints stay on the row they described. Rebuilding them
+            // under the finger dropped the tap on a hint.
+            rv = legendRow;
+        }
+        legendRow = rv;
         if (rv != null) {
-            ClueLegend.Hint back = hint("B", R.string.clue_settings_legend_back, this::back);
+            // Bound to the row, not the focus, which a tap on the legend clears
+            final RowView row = rv;
+            ClueLegend.Hint back = hint("B", R.string.clue_settings_legend_back, this::backToSections);
             int type = rv.row.type;
             if (type == ClueSettingsSpec.SLIDER) {
                 setLegend(hint("↔", R.string.clue_settings_legend_adjust, null), back);
@@ -1006,12 +1158,17 @@ public final class ClueSettingsPage {
                 int label = type == ClueSettingsSpec.SWITCH
                         ? (checked(rv) ? R.string.clue_settings_legend_turn_off : R.string.clue_settings_legend_turn_on)
                         : type == ClueSettingsSpec.CHOICE ? R.string.clue_settings_legend_change : R.string.clue_settings_legend_open;
-                setLegend(back, hint("A", label, clickFocused));
+                setLegend(back, hint("A", label, () -> {
+                    if (rows.contains(row)) {
+                        row.view.performClick();
+                    }
+                }));
             }
             return;
         }
         setLegend(hint("LB", 0, () -> leaveTo(TopBar.LIBRARY)), hint("RB", R.string.clue_settings_legend_tabs, null),
-                hint("B", R.string.clue_settings_legend_home, () -> leaveTo(TopBar.HOME)),
+                hint("B", a.getIntent().getBooleanExtra(EXTRA_OVER_PAGE, false) ? R.string.clue_settings_legend_back
+                        : R.string.clue_settings_legend_home, this::leaveBack),
                 hint("A", R.string.clue_settings_legend_select, clickFocused));
     }
 
@@ -1045,13 +1202,17 @@ public final class ClueSettingsPage {
         if (name == null) {
             bar.setHost(a.getString(R.string.launcher_host_choose), TopBar.HOST_ASLEEP);
         } else {
-            bar.setHost(name, state);
+            // Nothing polls the PC here, so a "checking" dot would pulse for good: it shows dim and
+            // still, as it does for a PC that is not known to be on
+            bar.setHost(name, state == TopBar.HOST_CHECKING ? TopBar.HOST_ASLEEP : state);
         }
     }
 
     /** The launcher may pass the PC chip's name and state (TopBar.HOST_*), so the bar matches it exactly. */
     public static final String EXTRA_HOST_NAME = "com.clue.EXTRA_HOST_NAME";
     public static final String EXTRA_HOST_STATE = "com.clue.EXTRA_HOST_STATE";
+    /** Opened over a launcher page (the game page's Controller settings): B goes back to it, not Home. */
+    public static final String EXTRA_OVER_PAGE = "com.clue.EXTRA_OVER_PAGE";
 
     // ---------- small builders ----------
 
