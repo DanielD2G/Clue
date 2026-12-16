@@ -123,6 +123,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     // CLUE: the game menu for pads on Clue's USB driver: their menu shortcut opens it, and while it is
     // open their buttons move through it instead of reaching the PC (com.clue.menu.PadMenu)
     private final com.clue.menu.PadMenu clueMenu;
+    // CLUE: gyro aiming (com.clue.input.gyro.GyroAim): its button and its right-stick share ride on
+    // player 1's state; clueGyroPad is the context that last sent it, for the stick's resends
+    private final com.clue.input.gyro.GyroAim clueGyro;
+    private volatile GenericControllerContext clueGyroPad;
     private final HandlerThread backgroundHandlerThread;
     private final Handler backgroundThreadHandler;
     private boolean hasGameController;
@@ -150,6 +154,28 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.inputManager = (InputManager) activityContext.getSystemService(Context.INPUT_SERVICE);
         this.mainThreadHandler = new Handler(Looper.getMainLooper());
         this.clueMenu = new com.clue.menu.PadMenu(mainThreadHandler); // CLUE
+        this.clueGyro = new com.clue.input.gyro.GyroAim(activityContext, mainThreadHandler, deviceSensorManager,
+                new com.clue.input.gyro.GyroAim.Output() { // CLUE
+                    @Override
+                    public void gyroMouse(short dx, short dy) {
+                        if (!stopped) {
+                            conn.sendMouseMove(dx, dy);
+                        }
+                    }
+
+                    @Override
+                    public void gyroStick() {
+                        GenericControllerContext pad = clueGyroPad;
+                        if (!stopped && pad != null && pad.assignedControllerNumber) {
+                            sendControllerInputPacket(pad);
+                        }
+                    }
+
+                    @Override
+                    public SensorManager padSensors() {
+                        return cluePadGyro();
+                    }
+                });
 
         // Create a HandlerThread to process battery state updates. These can be slow enough
         // that they lead to ANRs if we do them on the main thread.
@@ -247,6 +273,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             context.destroy();
             inputDeviceContexts.remove(deviceId);
         }
+        clueGyro.refreshSource(); // CLUE: its gyro may have gone with it
     }
 
     // This can happen when gaining/losing input focus with some devices.
@@ -279,6 +306,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Stop new device contexts from being created or used
         stopped = true;
+        clueGyro.stop(); // CLUE
 
         // Unregister our input device callbacks
         inputManager.unregisterInputDeviceListener(this);
@@ -313,6 +341,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+        clueGyro.setPaused(true); // CLUE: no aiming behind the game menu
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             clueReleaseHeld(inputDeviceContexts.valueAt(i));
         }
@@ -450,11 +479,28 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
+    // CLUE: gyro aiming, for the game menu
+    public com.clue.input.gyro.GyroAim gyro() {
+        return clueGyro;
+    }
+
+    // CLUE: the first connected pad whose own sensors have a gyroscope (null: none, the tablet's is used)
+    private SensorManager cluePadGyro() {
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            SensorManager sm = inputDeviceContexts.valueAt(i).sensorManager;
+            if (sm != null && sm != deviceSensorManager && sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null) {
+                return sm;
+            }
+        }
+        return null;
+    }
+
     // CLUE: the stream's window has focus again: mouse emulation resumes where it was on
     public void resumeAfterFocusLoss() {
         if (stopped) {
             return;
         }
+        clueGyro.setPaused(false); // CLUE
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext c = inputDeviceContexts.valueAt(i);
             if (c.mouseEmulationActive) {
@@ -505,6 +551,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     public void disableSensors() {
+        clueGyro.setPaused(true); // CLUE: picture in picture
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
             deviceContext.disableSensors();
@@ -515,6 +562,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+        clueGyro.setPaused(false); // CLUE
 
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
@@ -1251,6 +1299,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // Otherwise create a new context
         context = createInputDeviceContextForDevice(event.getDevice());
         inputDeviceContexts.put(event.getDeviceId(), context);
+        clueGyro.refreshSource(); // CLUE: a pad with a gyroscope takes over from the tablet's
 
         return context;
     }
@@ -1481,6 +1530,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     (short)0, (byte)0, (byte)0, (short)0, (short)0, (short)0, (short)0);
         }
         else {
+            // CLUE: gyro aiming rides on player 1: its button turns it on (and stays off the PC
+            // when so set), and its share adds to the right stick
+            if (controllerNumber == 0) {
+                clueGyroPad = originalContext;
+                int keep = clueGyro.onButtons(inputMap | com.clue.input.Shortcut.triggerBytes(leftTrigger, rightTrigger));
+                if (keep != 0) {
+                    inputMap &= ~keep;
+                    if ((keep & com.clue.input.Shortcut.LT) != 0) {
+                        leftTrigger = 0;
+                    }
+                    if ((keep & com.clue.input.Shortcut.RT) != 0) {
+                        rightTrigger = 0;
+                    }
+                }
+                int g = clueGyro.stick();
+                if (g != 0) {
+                    rightStickX = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickX + com.clue.input.gyro.GyroFilter.mouseX(g)));
+                    rightStickY = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickY + com.clue.input.gyro.GyroFilter.mouseY(g)));
+                }
+            }
             conn.sendControllerInput(controllerNumber, getActiveControllerMask(),
                     inputMap,
                     leftTrigger, rightTrigger,

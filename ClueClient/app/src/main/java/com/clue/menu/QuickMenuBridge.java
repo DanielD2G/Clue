@@ -41,6 +41,34 @@ public final class QuickMenuBridge {
     private long streamStartMs; // when the stream started, for the menu's session clock
     private StreamBitrate bitrate;
 
+    private com.clue.input.gyro.GyroAim gyro;
+
+    /** Gyro aiming; Game sets it once, before the menu can open. */
+    public void setGyro(com.clue.input.gyro.GyroAim gyro) {
+        this.gyro = gyro;
+    }
+
+    /** Gyro aiming's settings now. */
+    public com.clue.input.gyro.GyroSettings gyroSettings() {
+        return gyro != null ? gyro.settings() : com.clue.input.gyro.GyroSettings.load(activity);
+    }
+
+    /** Changes one gyro setting now and for the next streams (the same as in Settings). */
+    public void setGyroSetting(String key, Object value) {
+        android.content.SharedPreferences.Editor e = android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit();
+        if (value instanceof Boolean) {
+            e.putBoolean(key, (Boolean) value);
+        } else if (value instanceof Integer) {
+            e.putInt(key, (Integer) value);
+        } else {
+            e.putString(key, String.valueOf(value));
+        }
+        e.apply();
+        if (gyro != null) {
+            gyro.apply(com.clue.input.gyro.GyroSettings.load(activity));
+        }
+    }
+
     /** The live bitrate of the stream; Game sets it once, before the menu can open. */
     public void setStreamBitrate(StreamBitrate bitrate) {
         this.bitrate = bitrate;

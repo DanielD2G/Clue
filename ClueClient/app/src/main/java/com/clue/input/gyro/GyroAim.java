@@ -1,0 +1,281 @@
+package com.clue.input.gyro;
+
+import android.app.Activity;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Handler;
+import android.view.Surface;
+
+/**
+ * CLUE: gyro aiming, as the Switch's games do it: turning the tablet (or a pad with a gyroscope)
+ * turns the camera, while a button is held, toggled on, or always (Settings › Controller and the
+ * game menu choose). The motion goes to the PC as mouse motion (1:1 with the hands, the default)
+ * or as a share of player 1's right stick.
+ *
+ * The sensors run on the main thread, where ControllerHandler keeps the pads' state, at 200 Hz
+ * (Android's cap without the high sampling rate permission), and only while gyro aiming is on and
+ * the stream has the window. Each sample goes through {@link GyroFilter}; nothing allocates.
+ * {@link #onButtons} comes from wherever a pad's state is sent (the main thread, or a USB
+ * driver's input thread) and only flips {@link #active}.
+ */
+public final class GyroAim implements SensorEventListener {
+    /** What ControllerHandler does for it. */
+    public interface Output {
+        /** Relative mouse motion (main thread). */
+        void gyroMouse(short dx, short dy);
+
+        /** The stick share changed: player 1's state goes out again (main thread). */
+        void gyroStick();
+
+        /** A connected pad's own sensors when it has a gyroscope, or null. */
+        SensorManager padSensors();
+    }
+
+    private static final int PERIOD_US = 5000;
+    private static final float RAD_TO_DEG = 57.2957795f;
+    private static final float MAX_DT = 0.05f; // a gap longer than this (a pause) counts as this
+
+    private final Activity activity;
+    private final Handler main;
+    private final SensorManager tablet;
+    private final Output out;
+    private final GyroFilter filter = new GyroFilter();
+
+    private volatile GyroSettings s;
+    private volatile boolean active; // what the button says
+    private boolean held;            // the button, last seen (toggle edges)
+    private volatile int stick;      // the right stick's share, packed (GyroFilter.toStick)
+
+    // Main thread
+    private boolean paused = true;
+    private boolean stopped;
+    private SensorManager registered;
+    private boolean fromPad;
+    private boolean wasOn;
+    private long lastGyroNs, lastAccelNs;
+
+    public GyroAim(Activity activity, Handler main, SensorManager tablet, Output out) {
+        this.activity = activity;
+        this.main = main;
+        this.tablet = tablet;
+        this.out = out;
+        apply(GyroSettings.load(activity));
+    }
+
+    public GyroSettings settings() {
+        return s;
+    }
+
+    /** New settings (main thread): the game menu or the stream's start. */
+    public void apply(GyroSettings settings) {
+        s = settings;
+        filter.setSpace(settings.space);
+        filter.setSmoothing(settings.smoothing);
+        held = false;
+        active = GyroSettings.MODE_PAUSE.equals(settings.mode) || GyroSettings.MODE_ALWAYS.equals(settings.mode);
+        update();
+    }
+
+    /** The stream lost (true) or got back (false) the window, or went to picture in picture. */
+    public void setPaused(boolean p) {
+        paused = p;
+        update();
+    }
+
+    /** A pad came or went: the gyro may move to it or back to the tablet. */
+    public void refreshSource() {
+        update();
+    }
+
+    public void stop() {
+        stopped = true;
+        update();
+    }
+
+    /** Whether the gyro moves the camera now (for the game menu's tile). */
+    public boolean aiming() {
+        return wasOn;
+    }
+
+    /**
+     * Player 1's buttons as they go to the PC ({@link com.clue.input.Shortcut} bits, the triggers
+     * past half way included). Returns the bits to keep from the PC (the gyro's button when it
+     * doesn't reach the game).
+     */
+    public int onButtons(int mask) {
+        GyroSettings c = s;
+        if (!c.on) {
+            return 0;
+        }
+        boolean h = (mask & c.button) != 0;
+        switch (c.mode) {
+            case GyroSettings.MODE_TOGGLE:
+                if (h && !held) {
+                    active = !active;
+                }
+                break;
+            case GyroSettings.MODE_PAUSE:
+                active = !h;
+                break;
+            case GyroSettings.MODE_ALWAYS:
+                active = true;
+                return 0; // no button of its own
+            default:
+                active = h;
+                break;
+        }
+        held = h;
+        return c.buttonToGame ? 0 : c.button;
+    }
+
+    /** The right stick's share now, packed as {@link GyroFilter#toStick} (0: none). */
+    public int stick() {
+        return stick;
+    }
+
+    // ---------- sensors ----------
+
+    private void update() {
+        GyroSettings c = s;
+        SensorManager want = null;
+        boolean pad = false;
+        if (!stopped && !paused && c.on) {
+            SensorManager padSm = GyroSettings.SOURCE_TABLET.equals(c.source) ? null : out.padSensors();
+            if (padSm != null) {
+                want = padSm;
+                pad = true;
+            } else {
+                want = tablet;
+            }
+        }
+        if (want == registered && pad == fromPad) {
+            return;
+        }
+        if (registered != null) {
+            registered.unregisterListener(this);
+        }
+        registered = null;
+        lastGyroNs = lastAccelNs = 0;
+        endAiming();
+        if (want == null) {
+            return;
+        }
+        Sensor gyro = want.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+        if (gyro == null && pad) {
+            want = tablet; // the pad lost it: the tablet's
+            pad = false;
+            gyro = want.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+        }
+        if (gyro == null) {
+            return;
+        }
+        registered = want;
+        fromPad = pad;
+        want.registerListener(this, gyro, PERIOD_US, main);
+        Sensor accel = want.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (accel != null) {
+            want.registerListener(this, accel, PERIOD_US, main);
+        }
+    }
+
+    private void endAiming() {
+        if (wasOn) {
+            wasOn = false;
+            filter.reset();
+        }
+        if (stick != 0) {
+            stick = 0;
+            out.gyroStick();
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent e) {
+        if (registered == null) {
+            return;
+        }
+        float[] v = e.values;
+        // Into the pad's axes: x right, y toward its top edge, z out of its face
+        float x, y, z;
+        if (fromPad) {
+            // A pad's sensors come as a DualShock's (y out of the face, z toward the player)
+            x = v[0];
+            y = -v[2];
+            z = v[1];
+        } else {
+            // The tablet's, turned with the screen
+            switch (activity.getWindowManager().getDefaultDisplay().getRotation()) {
+                case Surface.ROTATION_90:
+                    x = -v[1];
+                    y = v[0];
+                    break;
+                case Surface.ROTATION_180:
+                    x = -v[0];
+                    y = -v[1];
+                    break;
+                case Surface.ROTATION_270:
+                    x = v[1];
+                    y = -v[0];
+                    break;
+                default:
+                    x = v[0];
+                    y = v[1];
+                    break;
+            }
+            z = v[2];
+        }
+        if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+            filter.accel(x, y, z, dt(e.timestamp, lastAccelNs));
+            lastAccelNs = e.timestamp;
+            return;
+        }
+        float dt = dt(e.timestamp, lastGyroNs);
+        lastGyroNs = e.timestamp;
+        GyroSettings c = s;
+        boolean on = active && c.on;
+        if (on != wasOn) {
+            filter.reset();
+            wasOn = on;
+        }
+        filter.sample(x * RAD_TO_DEG, y * RAD_TO_DEG, z * RAD_TO_DEG, dt, on);
+        if (!on) {
+            if (stick != 0) {
+                stick = 0;
+                out.gyroStick();
+            }
+            return;
+        }
+        if (c.invertX) {
+            filter.yaw = -filter.yaw;
+        }
+        if (c.invertY) {
+            filter.pitch = -filter.pitch;
+        }
+        if (c.mouse) {
+            int m = filter.toMouse(dt, GyroSettings.MOUSE_COUNTS_PER_DEGREE * c.sensitivity, c.vertical);
+            if (m != 0) {
+                out.gyroMouse(GyroFilter.mouseX(m), GyroFilter.mouseY(m));
+            }
+        } else {
+            int st = filter.toStick(c.sensitivity, c.vertical);
+            if (st != stick) {
+                stick = st;
+                out.gyroStick();
+            }
+        }
+    }
+
+    private static float dt(long now, long last) {
+        if (last == 0) {
+            return 0.005f;
+        }
+        return Math.max(0f, Math.min(MAX_DT, (now - last) / 1e9f));
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // nothing
+    }
+}
