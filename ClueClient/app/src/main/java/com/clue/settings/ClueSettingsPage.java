@@ -103,6 +103,7 @@ public final class ClueSettingsPage {
     private TextView summaryValue;
     private boolean leaving;
     private boolean entered;
+    private int swallowUp = KeyEvent.KEYCODE_UNKNOWN; // the key whose press only brought the focus back
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -856,10 +857,26 @@ public final class ClueSettingsPage {
         if (StepOut.dispatchKey(root, e)) {
             return true;
         }
+        int code = e.getKeyCode();
+        if (SettingsKeys.unused(code)) {
+            return true; // X, Y and Start: nothing the legend shows
+        }
         if (StepOut.isOpen(root)) {
             return false; // the step-out's own keys
         }
-        int code = e.getKeyCode();
+        // After a touch nothing holds focus: the first D-pad or A press brings it back to the
+        // current section (the window would pick the first section, and A did nothing), and its
+        // key up goes with it
+        if (e.getAction() == KeyEvent.ACTION_UP && code == swallowUp) {
+            swallowUp = KeyEvent.KEYCODE_UNKNOWN;
+            return true;
+        }
+        if (e.getAction() == KeyEvent.ACTION_DOWN && a.getCurrentFocus() == null
+                && SettingsKeys.bringsFocusBack(code) && !navItems.isEmpty()) {
+            navItems.get(current).requestFocusFromTouch();
+            swallowUp = code;
+            return true;
+        }
         switch (code) {
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_BUTTON_R1:
@@ -880,7 +897,13 @@ public final class ClueSettingsPage {
                 RowView rv = focusedRow();
                 if (rv != null && rv.row.type == ClueSettingsSpec.SLIDER) {
                     if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                        nudge(rv, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                        SeekBarPreference sp = (SeekBarPreference) rv.pref;
+                        if (code == KeyEvent.KEYCODE_DPAD_LEFT
+                                && SettingsKeys.sliderLeftLeaves(sp.getValue(), sp.getMin(), enabled(rv), e.getRepeatCount())) {
+                            navItems.get(current).requestFocus(); // at its minimum, Left leaves as from other rows
+                        } else {
+                            nudge(rv, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                        }
                     }
                     return true;
                 }
