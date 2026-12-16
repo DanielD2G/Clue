@@ -169,9 +169,10 @@ public final class PcsPage extends PageKit.Overlay {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setClipChildren(false);
         wrap.setClipToPadding(false);
-        wrap.setPadding(ClueUi.dp(c, 44), 0, ClueUi.dp(c, 32), ClueUi.dp(c, 96));
+        wrap.setPadding(ClueUi.dp(c, 44), 0, ClueUi.dp(c, 32), ClueUi.dp(c, 112)); // the last row can scroll above the legend scrim
         viewport.addView(wrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        vtrack = new PageKit.VTrack(viewport, wrap, 0, ClueUi.dpf(c, 76));
+        vtrack = new PageKit.VTrack(viewport, wrap, 0, ClueUi.dpf(c, 108)); // clear of the legend scrim
+        PageKit.addLegendScrim(this);
 
         // pcs-top: back, "PCS", the status cluster
         LinearLayout top = new LinearLayout(c);

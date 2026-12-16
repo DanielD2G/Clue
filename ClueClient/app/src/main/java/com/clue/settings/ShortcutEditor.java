@@ -184,6 +184,7 @@ final class ShortcutEditor extends SettingsOverlay {
         card.addView(secondsRow, full(10, 0)); // aligned with Record and Save
 
         error = wrap(13, ClueUi.DANGER, 500);
+        error.setVisibility(View.GONE); // takes no room until there is a problem
         card.addView(error, lp(0, 10));
 
         // Remove, Cancel, Save
@@ -280,7 +281,7 @@ final class ShortcutEditor extends SettingsOverlay {
         if (!recording) {
             buttons ^= bit;
             noteMsg = 0;
-            error.setText(null);
+            showError(null);
             showState();
         }
     }
@@ -289,7 +290,7 @@ final class ShortcutEditor extends SettingsOverlay {
         if (!recording) {
             gesture = g;
             noteMsg = 0;
-            error.setText(null);
+            showError(null);
             showState();
         }
     }
@@ -298,7 +299,7 @@ final class ShortcutEditor extends SettingsOverlay {
         int n = Shortcut.clampHold(ms);
         if (n != holdMs) {
             holdMs = n;
-            error.setText(null);
+            showError(null);
             showState();
         }
     }
@@ -306,16 +307,16 @@ final class ShortcutEditor extends SettingsOverlay {
     private void save(Shortcut s) {
         if (s != null) {
             if (s.buttons == 0) {
-                error.setText(R.string.clue_shortcut_need_buttons);
+                showError(R.string.clue_shortcut_need_buttons);
                 return;
             }
             if (s.gesture == Shortcut.TOGETHER && Integer.bitCount(s.buttons) < 2) {
-                error.setText(R.string.clue_shortcut_need_two);
+                showError(R.string.clue_shortcut_need_two);
                 return;
             }
             int other = Shortcuts.clash(Shortcuts.load(prefs), action, s);
             if (other >= 0) {
-                error.setText(a.getString(R.string.clue_shortcut_clash, a.getString(ACTION_TITLES[other])));
+                showError(a.getString(R.string.clue_shortcut_clash, a.getString(ACTION_TITLES[other])));
                 return;
             }
             if (!s.isValid()) {
@@ -340,7 +341,7 @@ final class ShortcutEditor extends SettingsOverlay {
         pad.clear();
         largest = 0;
         recordSeen = false;
-        error.setText(null);
+        showError(null);
         showState();
         updateLegend();
     }
@@ -490,6 +491,16 @@ final class ShortcutEditor extends SettingsOverlay {
         b.setFocusable(true);
         b.setClickable(true);
         return b;
+    }
+
+    // The error line shows only with a problem, so the buttons sit right under the hold row
+    private void showError(CharSequence msg) {
+        error.setText(msg);
+        error.setVisibility(msg == null || msg.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private void showError(int res) {
+        showError(a.getString(res));
     }
 
     private TextView wrap(float sp, int color, int weight) {
