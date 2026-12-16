@@ -135,6 +135,7 @@ public final class HostUpdateDialogs {
                             : mode == com.clue.net.LaunchModes.SECOND_SCREEN_ID ? c.getString(R.string.clue_mode_second_screen)
                             : mode == com.clue.net.LaunchModes.XBOX_ID ? c.getString(R.string.clue_mode_xbox)
                             : mode == com.clue.net.LaunchModes.MIRROR_ID ? c.getString(R.string.clue_mode_mirror)
+                            : mode == com.clue.net.LaunchModes.BIG_PICTURE_ID ? c.getString(R.string.clue_mode_big_picture)
                             : com.clue.ui.AppNames.display(app.getAppName());
                 }
             }

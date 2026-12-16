@@ -113,6 +113,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
         int launchMode = bridge.modeId();
         if (launchMode == com.clue.net.LaunchModes.XBOX_ID) {
             panel.setHeader(panel.artGradient(0xFF1D9A1D, 0xFF0B4F0B), R.drawable.clue_home_ic_xbox, app, bridge::sessionLine);
+        } else if (launchMode == com.clue.net.LaunchModes.BIG_PICTURE_ID) {
+            // Steam's own blues, as Xbox mode has its green
+            panel.setHeader(panel.artGradient(0xFF2A475E, 0xFF171D25), R.drawable.clue_ic_steam, app, bridge::sessionLine);
         } else if (launchMode != 0) {
             panel.setHeader(panel.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, app, bridge::sessionLine);
         } else {

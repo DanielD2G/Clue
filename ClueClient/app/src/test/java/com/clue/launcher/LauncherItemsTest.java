@@ -98,7 +98,7 @@ public class LauncherItemsTest {
         NvApp mirror = app("Mirror", LaunchModes.MIRROR_ID);
         NvApp xbox = app("Xbox mode", LaunchModes.XBOX_ID);
 
-        List<LauncherHome.Item> cards = LauncherItems.modes(desktop, xbox, second, mirror,
+        List<LauncherHome.Item> cards = LauncherItems.modes(desktop, xbox, null, second, mirror,
                 LaunchModes.XBOX_ID, res -> "s" + res);
         assertEquals(4, cards.size());
         assertSame(desktop, cards.get(0).payload);
@@ -124,9 +124,34 @@ public class LauncherItemsTest {
     }
 
     @Test
+    public void steamBigPictureIsAModeCardAfterXboxMode() {
+        NvApp desktop = app("Desktop", LaunchModes.DESKTOP_ID);
+        NvApp xbox = app("Xbox mode", LaunchModes.XBOX_ID);
+        NvApp bigPicture = app("Steam Big Picture", 1880399436);
+        NvApp game = app("Game", 5);
+
+        LauncherItems.Modes m = LauncherItems.split(Arrays.asList(desktop, bigPicture, game, xbox));
+        assertSame(bigPicture, m.bigPicture);
+        assertEquals(Collections.singletonList(game), m.apps);
+
+        List<LauncherHome.Item> cards = LauncherItems.modes(m.desktop, m.xbox, m.bigPicture, null, null,
+                1880399436, res -> "s" + res);
+        assertEquals(3, cards.size());
+        assertSame(bigPicture, cards.get(2).payload);
+        LauncherHome.Item bp = cards.get(2);
+        assertEquals(LauncherHome.KIND_MODE, bp.kind);
+        assertEquals(1880399436, bp.id); // the host's own ID is what gets launched
+        assertEquals("s" + R.string.clue_mode_big_picture, bp.name);
+        assertEquals("s" + R.string.clue_mode_big_picture_line, bp.line);
+        assertEquals(LauncherHome.STYLE_SECONDARY, bp.style);
+        assertEquals(R.drawable.clue_ic_steam, bp.icon);
+        assertTrue(bp.running);
+    }
+
+    @Test
     public void missingModesGetNoCard() {
         NvApp mirror = app("Mirror", LaunchModes.MIRROR_ID);
-        List<LauncherHome.Item> cards = LauncherItems.modes(null, null, null, mirror, 0, res -> "");
+        List<LauncherHome.Item> cards = LauncherItems.modes(null, null, null, null, mirror, 0, res -> "");
         assertEquals(1, cards.size());
         assertSame(mirror, cards.get(0).payload);
     }

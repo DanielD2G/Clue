@@ -81,7 +81,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private boolean showHiddenApps;
     private HashSet<Integer> hiddenAppIds = new HashSet<>();
     // CLUE: the host's launch modes (null until its app list has them) and the PC's name
-    private NvApp desktopMode, secondScreenMode, mirrorMode, xboxMode;
+    private NvApp desktopMode, secondScreenMode, mirrorMode, xboxMode, bigPictureMode; // CLUE: + Big Picture
     private boolean modesShown;
     private String computerName;
 
@@ -546,6 +546,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 secondScreenMode = split.secondScreen;
                 mirrorMode = split.mirror;
                 xboxMode = split.xbox;
+                bigPictureMode = split.bigPicture; // CLUE
 
                 // First handle app updates and additions
                 for (NvApp app : appList) {
@@ -725,7 +726,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (LaunchModes.isModeId(appId)) {
             return appId;
         }
-        for (NvApp m : new NvApp[]{desktopMode, secondScreenMode, mirrorMode, xboxMode}) {
+        for (NvApp m : new NvApp[]{desktopMode, secondScreenMode, mirrorMode, xboxMode, bigPictureMode}) {
             if (m != null && m.getAppId() == appId) {
                 return LaunchModes.modeOf(m);
             }
@@ -738,7 +739,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (mode != 0) {
             return getString(mode == LaunchModes.DESKTOP_ID ? R.string.clue_mode_desktop :
                     mode == LaunchModes.SECOND_SCREEN_ID ? R.string.clue_mode_second_screen :
-                    mode == LaunchModes.XBOX_ID ? R.string.clue_mode_xbox : R.string.clue_mode_mirror);
+                    mode == LaunchModes.XBOX_ID ? R.string.clue_mode_xbox :
+                    mode == LaunchModes.BIG_PICTURE_ID ? R.string.clue_mode_big_picture : R.string.clue_mode_mirror);
         }
         if (appGridAdapter != null) {
             for (int i = 0; i < appGridAdapter.getCount(); i++) {
@@ -958,7 +960,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return;
         }
         List<com.clue.launcher.LauncherHome.Item> modes = com.clue.launcher.LauncherItems.modes(
-                desktopMode, xboxMode, secondScreenMode, mirrorMode, lastRunningAppId, this::getString);
+                desktopMode, xboxMode, bigPictureMode, secondScreenMode, mirrorMode, lastRunningAppId, this::getString);
         java.util.Map<String, Long> played = store.history();
         List<com.clue.launcher.LauncherHome.Item> library = new ArrayList<>();
         if (appGridAdapter != null) {

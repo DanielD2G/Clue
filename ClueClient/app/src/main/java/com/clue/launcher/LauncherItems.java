@@ -19,9 +19,9 @@ public final class LauncherItems {
     private LauncherItems() {
     }
 
-    /** The host's app list split into the four launch modes (null when the host has none) and the apps. */
+    /** The host's app list split into the launch modes (null when the host has none) and the apps. */
     public static final class Modes {
-        public NvApp desktop, secondScreen, mirror, xbox;
+        public NvApp desktop, secondScreen, mirror, xbox, bigPicture;
         public final List<NvApp> apps = new ArrayList<>();
     }
 
@@ -49,6 +49,9 @@ public final class LauncherItems {
             else if (mode == LaunchModes.MIRROR_ID) {
                 out.mirror = app;
             }
+            else if (mode == LaunchModes.BIG_PICTURE_ID) {
+                out.bigPicture = app;
+            }
             else if (mode == LaunchModes.XBOX_ID) {
                 out.xbox = app;
             }
@@ -59,8 +62,11 @@ public final class LauncherItems {
         return out;
     }
 
-    /** The mode cards: Desktop, Xbox mode, Second screen, Mirror, each only when the host has it. */
-    public static List<LauncherHome.Item> modes(NvApp desktopMode, NvApp xboxMode, NvApp secondScreenMode,
+    /**
+     * The mode cards: Desktop, Xbox mode, Steam Big Picture, Second screen, Mirror, each only when the
+     * host has it.
+     */
+    public static List<LauncherHome.Item> modes(NvApp desktopMode, NvApp xboxMode, NvApp bigPictureMode, NvApp secondScreenMode,
                                                 NvApp mirrorMode, int lastRunningAppId, Strings strings) {
         List<LauncherHome.Item> modes = new ArrayList<>();
         if (desktopMode != null) {
@@ -70,6 +76,10 @@ public final class LauncherItems {
         if (xboxMode != null) {
             modes.add(modeItem(xboxMode, R.string.clue_mode_xbox, R.string.clue_mode_xbox_line,
                     LauncherHome.STYLE_XBOX, R.drawable.clue_ic_xbox, lastRunningAppId, strings));
+        }
+        if (bigPictureMode != null) {
+            modes.add(modeItem(bigPictureMode, R.string.clue_mode_big_picture, R.string.clue_mode_big_picture_line,
+                    LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_steam, lastRunningAppId, strings));
         }
         if (secondScreenMode != null) {
             modes.add(modeItem(secondScreenMode, R.string.clue_mode_second_screen, R.string.clue_mode_second_screen_line,
