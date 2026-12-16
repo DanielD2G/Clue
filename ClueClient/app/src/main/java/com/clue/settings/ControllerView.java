@@ -46,6 +46,7 @@ final class ControllerView extends View {
     private int holdButton;
     private float holdFraction;
     private String title, sub, device;
+    private boolean testMode = true;
 
     ControllerView(Context c) {
         super(c);
@@ -98,6 +99,97 @@ final class ControllerView extends View {
         invalidate();
     }
 
+    /**
+     * The test page shows each stick's dead zone and what a stream sends; the shortcut editor shows
+     * only the buttons (false).
+     */
+    void setTestMode(boolean on) {
+        testMode = on;
+        invalidate();
+    }
+
+    /**
+     * The button drawn under the view point ({@code vx}, {@code vy}), as a {@link Shortcut} bit, or 0.
+     * Each control's area is a little larger than its drawing, for fingers.
+     */
+    int buttonAt(float vx, float vy) {
+        float s = Math.min(getWidth() / W, getHeight() / H);
+        if (s <= 0) {
+            return 0;
+        }
+        float x = (vx - (getWidth() - W * s) / 2) / s, y = (vy - (getHeight() - H * s) / 2) / s;
+        final float t = 10; // extra reach, in drawing units
+        if (in(x, y, 70, 4, 210, 34, t)) {
+            return Shortcut.LT;
+        }
+        if (in(x, y, 790, 4, 930, 34, t)) {
+            return Shortcut.RT;
+        }
+        if (in(x, y, 50, 40, 232, 62, t)) {
+            return ControllerPacket.LB_FLAG;
+        }
+        if (in(x, y, 768, 40, 950, 62, t)) {
+            return ControllerPacket.RB_FLAG;
+        }
+        if (near(x, y, FX, FY + 45, FACE_R + t)) {
+            return ControllerPacket.A_FLAG;
+        }
+        if (near(x, y, FX + 45, FY, FACE_R + t)) {
+            return ControllerPacket.B_FLAG;
+        }
+        if (near(x, y, FX - 45, FY, FACE_R + t)) {
+            return ControllerPacket.X_FLAG;
+        }
+        if (near(x, y, FX, FY - 45, FACE_R + t)) {
+            return ControllerPacket.Y_FLAG;
+        }
+        if (in(x, y, SELX - 34, SELY - 16, SELX + 34, SELY + 16, t)) {
+            return ControllerPacket.BACK_FLAG;
+        }
+        if (in(x, y, STX - 34, STY - 16, STX + 34, STY + 16, t)) {
+            return ControllerPacket.PLAY_FLAG;
+        }
+        if (near(x, y, GX, GY, 14 + t)) {
+            return ControllerPacket.SPECIAL_BUTTON_FLAG;
+        }
+        // The D-pad's arms: whichever side of the centre the touch is on
+        if (near(x, y, DPX, DPY, 43 + t) && !near(x, y, DPX, DPY, 9)) {
+            float dx = x - DPX, dy = y - DPY;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                return dx < 0 ? ControllerPacket.LEFT_FLAG : ControllerPacket.RIGHT_FLAG;
+            }
+            return dy < 0 ? ControllerPacket.UP_FLAG : ControllerPacket.DOWN_FLAG;
+        }
+        if (near(x, y, LSX, LSY, STICK_TRAVEL + 24)) {
+            return ControllerPacket.LS_CLK_FLAG;
+        }
+        if (near(x, y, RSX, RSY, STICK_TRAVEL + 24)) {
+            return ControllerPacket.RS_CLK_FLAG;
+        }
+        if (in(x, y, 55, 456, 135, 484, t)) {
+            return ControllerPacket.PADDLE3_FLAG;
+        }
+        if (in(x, y, 145, 456, 225, 484, t)) {
+            return ControllerPacket.PADDLE4_FLAG;
+        }
+        if (in(x, y, 775, 456, 855, 484, t)) {
+            return ControllerPacket.PADDLE2_FLAG;
+        }
+        if (in(x, y, 865, 456, 945, 484, t)) {
+            return ControllerPacket.PADDLE1_FLAG;
+        }
+        return 0;
+    }
+
+    private static boolean in(float x, float y, float l, float t, float r, float b, float reach) {
+        return x >= l - reach && x <= r + reach && y >= t - reach && y <= b + reach;
+    }
+
+    private static boolean near(float x, float y, float cx, float cy, float radius) {
+        float dx = x - cx, dy = y - cy;
+        return dx * dx + dy * dy <= radius * radius;
+    }
+
     /** The value a stream sends for this stick: nothing inside the dead zone, as ControllerHandler. */
     static boolean outside(float x, float y, float deadzone) {
         return x * x + y * y > deadzone * deadzone;
@@ -141,14 +233,14 @@ final class ControllerView extends View {
         face(c, FX + 45, FY, ControllerPacket.B_FLAG, "B");
         face(c, FX - 45, FY, ControllerPacket.X_FLAG, "X");
         face(c, FX, FY - 45, ControllerPacket.Y_FLAG, "Y");
-        pill(c, SELX, SELY, 34, 16, ControllerPacket.BACK_FLAG, "Select", 11);
-        pill(c, STX, STY, 34, 16, ControllerPacket.PLAY_FLAG, "Start", 11);
-        round(c, GX, GY, 14, ControllerPacket.SPECIAL_BUTTON_FLAG, "⌂", 15);
+        pill(c, SELX, SELY, 34, 16, ControllerPacket.BACK_FLAG, "Select", 14);
+        pill(c, STX, STY, 34, 16, ControllerPacket.PLAY_FLAG, "Start", 14);
+        round(c, GX, GY, 14, ControllerPacket.SPECIAL_BUTTON_FLAG, "⌂", 19);
         // Paddles under the grips: P3 / P4 on the left, P1 / P2 on the right (as an Elite's)
-        pill(c, 95, 470, 40, 14, ControllerPacket.PADDLE3_FLAG, "P3", 11);
-        pill(c, 185, 470, 40, 14, ControllerPacket.PADDLE4_FLAG, "P4", 11);
-        pill(c, 815, 470, 40, 14, ControllerPacket.PADDLE2_FLAG, "P2", 11);
-        pill(c, 905, 470, 40, 14, ControllerPacket.PADDLE1_FLAG, "P1", 11);
+        pill(c, 95, 470, 40, 14, ControllerPacket.PADDLE3_FLAG, "P3", 15);
+        pill(c, 185, 470, 40, 14, ControllerPacket.PADDLE4_FLAG, "P4", 15);
+        pill(c, 815, 470, 40, 14, ControllerPacket.PADDLE2_FLAG, "P2", 15);
+        pill(c, 905, 470, 40, 14, ControllerPacket.PADDLE1_FLAG, "P1", 15);
         c.restore();
     }
 
@@ -173,7 +265,7 @@ final class ControllerView extends View {
         }
         line.setColor(on ? ClueUi.ACCENT : ClueUi.LINE2);
         c.drawRoundRect(r, 12, 12, line);
-        text(c, name, (l + rr) / 2, 19, 14, on ? ClueUi.INK : ClueUi.TEXT_DIM);
+        text(c, name, (l + rr) / 2, 19, 20, on ? ClueUi.INK : ClueUi.TEXT_DIM);
     }
 
     private void bumper(Canvas c, float l, float rr, int flag, String name) {
@@ -183,18 +275,18 @@ final class ControllerView extends View {
         c.drawRoundRect(r, 11, 11, fill);
         line.setColor(on ? ClueUi.ACCENT : ClueUi.LINE2);
         c.drawRoundRect(r, 11, 11, line);
-        text(c, name, (l + rr) / 2, 51, 13, on ? ClueUi.INK : ClueUi.TEXT_DIM);
+        text(c, name, (l + rr) / 2, 51, 18, on ? ClueUi.INK : ClueUi.TEXT_DIM);
         hold(c, flag, (l + rr) / 2, 51, (rr - l) / 2 + 6);
     }
 
     private void drawScreen(Canvas c) {
         if (title != null) {
-            text(c, title, 500, sub != null ? 240 : 256, 30, ClueUi.TEXT);
+            fit(c, title, sub != null ? 236 : 256, 40, ClueUi.TEXT);
             if (sub != null) {
-                text(c, sub, 500, 282, 17, ClueUi.TEXT_DIM);
+                fit(c, sub, 290, 22, ClueUi.TEXT_DIM);
             }
         } else if (device != null) {
-            text(c, device, 500, 256, 18, ClueUi.TEXT_DIM);
+            fit(c, device, 256, 24, ClueUi.TEXT_DIM);
         }
     }
 
@@ -207,25 +299,29 @@ final class ControllerView extends View {
         c.drawCircle(cx, cy, STICK_TRAVEL + 24, line);
         line.setColor(ClueUi.alpha(ClueUi.TEXT_DIM, 0.25f));
         c.drawCircle(cx, cy, STICK_TRAVEL, line);
-        // The dead zone
-        float dzr = Math.max(1f, STICK_TRAVEL * dz);
-        fill.setColor(ClueUi.alpha(ClueUi.DANGER, 0.16f));
-        c.drawCircle(cx, cy, dzr, fill);
-        line.setColor(ClueUi.alpha(ClueUi.DANGER, 0.55f));
-        c.drawCircle(cx, cy, dzr, line);
+        if (testMode) {
+            // The dead zone
+            float dzr = Math.max(1f, STICK_TRAVEL * dz);
+            fill.setColor(ClueUi.alpha(ClueUi.DANGER, 0.16f));
+            c.drawCircle(cx, cy, dzr, fill);
+            line.setColor(ClueUi.alpha(ClueUi.DANGER, 0.55f));
+            c.drawCircle(cx, cy, dzr, line);
+        }
         // The cap where the stick really is
         float px = cx + clamp(x) * STICK_TRAVEL, py = cy + clamp(y) * STICK_TRAVEL;
         fill.setColor(pressed ? ClueUi.alpha(ClueUi.ACCENT, 0.35f) : ClueUi.alpha(ClueUi.SURFACE_PRESSED, 0.85f));
         c.drawCircle(px, py, 26, fill);
         line.setColor(pressed ? ClueUi.ACCENT : ClueUi.alpha(ClueUi.TEXT_DIM, 0.6f));
         c.drawCircle(px, py, 26, line);
-        fill.setColor(ClueUi.TEXT_DIM);
+        fill.setColor(pressed && !testMode ? ClueUi.ACCENT : ClueUi.TEXT_DIM);
         c.drawCircle(px, py, 5, fill);
-        // What a stream sends
-        boolean out = outside(x, y, dz);
-        fill.setColor(ClueUi.ACCENT);
-        c.drawCircle(out ? px : cx, out ? py : cy, 7, fill);
-        text(c, click == ControllerPacket.LS_CLK_FLAG ? "L3" : "R3", cx, cy + STICK_TRAVEL + 40, 12,
+        if (testMode) {
+            // What a stream sends
+            boolean out = outside(x, y, dz);
+            fill.setColor(ClueUi.ACCENT);
+            c.drawCircle(out ? px : cx, out ? py : cy, 7, fill);
+        }
+        text(c, click == ControllerPacket.LS_CLK_FLAG ? "L3" : "R3", cx, cy + STICK_TRAVEL + 40, 16,
                 pressed ? ClueUi.ACCENT : ClueUi.alpha(ClueUi.TEXT_DIM, 0.7f));
     }
 
@@ -259,7 +355,7 @@ final class ControllerView extends View {
     }
 
     private void face(Canvas c, float x, float y, int flag, String name) {
-        round(c, x, y, FACE_R, flag, name, 16);
+        round(c, x, y, FACE_R, flag, name, 21);
     }
 
     private void round(Canvas c, float x, float y, float radius, int flag, String name, float size) {
@@ -296,6 +392,13 @@ final class ControllerView extends View {
         r.set(x - radius, y - radius, x + radius, y + radius);
         c.drawArc(r, -90, 360 * Math.min(1f, holdFraction), false, line);
         line.setStrokeWidth(w);
+    }
+
+    // A line on the tablet's screen, centred, smaller when it would not fit its width
+    private void fit(Canvas c, String s, float y, float size, int color) {
+        label.setTextSize(size);
+        float w = label.measureText(s), max = 470;
+        text(c, s, 500, y, w > max ? size * max / w : size, color);
     }
 
     private void text(Canvas c, String s, float x, float y, float size, int color) {

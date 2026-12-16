@@ -117,6 +117,9 @@ public final class ClueSettingsPage {
     private final Runnable launchTimeout = this::launchTimedOut;
     // The test page or a shortcut editor, open over the page (null: none), and the row that opened it
     private SettingsOverlay overlay;
+    // The Controller section's live controller on top (null on the other sections), and the pad it shows
+    private ControllerView live;
+    private final PadInput livePad = new PadInput();
     private RowView overlayRow;
 
     // The current PC, and its hidden games (built once the PC is known)
@@ -275,8 +278,6 @@ public final class ClueSettingsPage {
                 return true;
             case ClueSettingsSpec.KEY_OSC_RESET:
                 return oscReset() != null;
-            case ClueSettingsSpec.KEY_TEST_CONTROLLER:
-                return host.find(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING) != null;
             default:
                 return host.find(r.key) != null;
         }
@@ -406,6 +407,7 @@ public final class ClueSettingsPage {
         rows.clear();
         summaryValue = null;
         scroll.removeAllViews();
+        live = null;
         content = new LinearLayout(a);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(4), dp(6), dp(4), dp(140));
@@ -438,6 +440,10 @@ public final class ClueSettingsPage {
             content.addView(card, margins(0, 16, 0, 0));
         }
 
+        if ("controller".equals(s.id)) {
+            addLiveController();
+        }
+
         for (ClueSettingsSpec.Group g : s.groups) {
             content.addView(ClueUi.sectionLabel(a, a.getString(g.label)), margins(6, 22, 0, 8));
             SettingsCard card = new SettingsCard(a);
@@ -454,6 +460,40 @@ public final class ClueSettingsPage {
         if (animate) {
             // The section swaps in: fade, rising 6dp, 220ms on the Clue ease
             ClueUi.riseIn(content, 6, 220);
+        }
+    }
+
+    // ---------- the Controller section's live controller ----------
+
+    // On top of the section, above its rows: the pad as it moves now, each stick with its dead zone
+    // (the sliders below resize them). It only watches: the pad still moves through the rows.
+    private void addLiveController() {
+        live = new ControllerView(a);
+        livePad.clear();
+        FrameLayout card = new FrameLayout(a);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 16), ClueUi.STROKE, Math.max(1, dp(1))));
+        card.addView(live, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(250)));
+        content.addView(card, margins(0, 18, 0, 0));
+        updateLive();
+    }
+
+    private void updateLive() {
+        if (live == null) {
+            return;
+        }
+        Preference l = host.find(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING);
+        Preference r = host.find(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING);
+        live.setDeadzones(l instanceof SeekBarPreference ? ((SeekBarPreference) l).getValue() / 100f : 0.07f,
+                r instanceof SeekBarPreference ? ((SeekBarPreference) r).getValue() / 100f : 0.07f);
+        live.setState(livePad.mask(), livePad.lx, livePad.ly, livePad.rx, livePad.ry, livePad.lt, livePad.rt);
+        if (livePad.deviceName != null) {
+            live.setMessage(null, null);
+            live.setDevice(livePad.deviceName);
+        } else if (PadInput.anyPad()) {
+            live.setMessage(a.getString(R.string.clue_live_move), null);
+        } else {
+            live.setMessage(a.getString(R.string.clue_test_connect), a.getString(R.string.clue_test_connect_sub));
         }
     }
 
@@ -608,6 +648,7 @@ public final class ClueSettingsPage {
         for (RowView rv : rows) {
             refresh(rv, animate);
         }
+        updateLive(); // the dead-zone sliders resize its circles
         if (summaryValue != null) {
             summaryValue.setText(text.summary(host));
         }
@@ -720,10 +761,6 @@ public final class ClueSettingsPage {
                             p.onClick(null, DialogInterface.BUTTON_POSITIVE);
                         }
                     });
-        } else if (ClueSettingsSpec.KEY_TEST_CONTROLLER.equals(key)) {
-            openOverlay(rv, new ControllerTestPage(a, legend,
-                    (SeekBarPreference) host.find(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING),
-                    (SeekBarPreference) host.find(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING)));
         } else if (ClueSettingsSpec.KEY_SHORTCUTS_RESET.equals(key)) {
             confirm(a.getString(R.string.clue_shortcuts_reset_title), a.getString(R.string.clue_shortcuts_reset_text),
                     a.getString(R.string.clue_shortcuts_reset_action), () -> {
@@ -1000,6 +1037,9 @@ public final class ClueSettingsPage {
             // The editor moves and clicks through its views; X, Y, LB, RB and Start mean nothing there
             return !overlay.usesFocus() || StepOut.isUnusedPadKey(code);
         }
+        if (live != null && livePad.onKey(e)) {
+            updateLive(); // only watched: the key goes on as before
+        }
         if (StepOut.dispatchKey(root, e)) {
             return true;
         }
@@ -1060,7 +1100,13 @@ public final class ClueSettingsPage {
      * the pad's sticks, triggers and hat. True when it used the event (nothing navigates with it).
      */
     public boolean dispatchMotion(MotionEvent e) {
-        return overlay != null && overlay.dispatchMotion(e);
+        if (overlay != null) {
+            return overlay.dispatchMotion(e);
+        }
+        if (live != null && livePad.onMotion(e)) {
+            updateLive(); // only watched: the sticks still move through the rows
+        }
+        return false;
     }
 
     /**

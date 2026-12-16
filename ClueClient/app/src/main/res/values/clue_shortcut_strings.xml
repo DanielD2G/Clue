@@ -17,6 +17,7 @@
 
     <!-- Summaries: the buttons, then the gesture -->
     <string name="clue_shortcut_none">Not set</string>
+    <string name="clue_shortcut_empty_sub">Tap buttons on the controller, or press Record</string>
     <string name="clue_shortcut_together">%1$s · together</string>
     <string name="clue_shortcut_hold">%1$s · hold %2$s s</string>
     <string name="clue_shortcut_tap_hold">%1$s · tap, then hold %2$s s</string>
@@ -27,8 +28,6 @@
     <string name="clue_shortcut_recording">Press the buttons together, then let go of them all</string>
     <string name="clue_shortcut_recorded">Recorded. Check the gesture, then save</string>
     <string name="clue_shortcut_no_pad">Connect a controller to record. Pads on Clue\'s USB drivers are read only while streaming</string>
-    <string name="clue_shortcut_buttons">Buttons</string>
-    <string name="clue_shortcut_gesture">Gesture</string>
     <string name="clue_shortcut_g_together">Together</string>
     <string name="clue_shortcut_g_hold">Hold</string>
     <string name="clue_shortcut_g_tap_hold">Tap, then hold</string>
@@ -43,25 +42,10 @@
     <string name="clue_shortcut_need_buttons">Choose at least one button</string>
     <string name="clue_shortcut_need_two">Together needs at least two buttons</string>
     <string name="clue_shortcut_exact">Fires only when these are the only buttons held. The buttons still reach the game.</string>
-    <string name="clue_shortcut_legend_toggle">Toggle</string>
     <string name="clue_shortcut_legend_stop">Stop</string>
 
     <!-- The controller test page -->
-    <string name="clue_test_title">Test controller</string>
-    <string name="clue_test_sub">Press anything: every button, stick and trigger shows here</string>
     <string name="clue_test_connect">Connect a controller</string>
     <string name="clue_test_connect_sub">Pads on Clue\'s USB drivers show here only while streaming</string>
-    <string name="clue_test_left">Left stick</string>
-    <string name="clue_test_right">Right stick</string>
-    <string name="clue_test_axis">%1$s %2$s</string>
-    <string name="clue_test_trigger">%1$s %2$d %%</string>
-    <string name="clue_test_deadzone">Dead zone</string>
-    <string name="clue_test_in_deadzone">Inside the dead zone</string>
-    <string name="clue_test_active">Moving</string>
-    <string name="clue_test_rest">At rest</string>
-    <string name="clue_test_legend_leave">Hold to leave</string>
-    <string name="clue_test_legend_adjust">Hold for dead zones</string>
-    <string name="clue_test_legend_test">Test buttons</string>
-    <string name="clue_test_legend_choose">Choose</string>
-    <string name="clue_test_back">Back</string>
+    <string name="clue_live_move">Move a stick or press a button</string>
 </resources>

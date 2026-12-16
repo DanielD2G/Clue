@@ -96,8 +96,6 @@
     <string name="clue_settings_deadzone_left">Left stick dead zone</string>
     <string name="clue_settings_deadzone_right">Right stick dead zone</string>
     <string name="clue_settings_deadzone_sub">How far the stick moves before it counts</string>
-    <string name="clue_settings_test_controller">Test controller</string>
-    <string name="clue_settings_test_controller_sub">See every button, stick and trigger live, with the dead zones</string>
     <string name="clue_settings_flip">Swap A/B and X/Y</string>
     <string name="clue_settings_flip_sub">For Nintendo-style controllers</string>
     <string name="clue_settings_scroll">Scroll with a stick</string>

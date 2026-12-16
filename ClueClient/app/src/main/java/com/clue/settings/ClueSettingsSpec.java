@@ -20,7 +20,6 @@ final class ClueSettingsSpec {
     static final String KEY_OSC_RESET = "clue:osc_reset";
     static final String KEY_VERSION = "clue:version";
     static final String KEY_HELP = "clue:help";
-    static final String KEY_TEST_CONTROLLER = "clue:test_controller";
     static final String KEY_SHORTCUTS_RESET = "clue:shortcuts_reset";
     /** A shortcut row's key: this, then the action (com.clue.input.Shortcuts). */
     static final String KEY_SHORTCUT = "clue:shortcut:";
@@ -148,7 +147,6 @@ final class ClueSettingsSpec {
                                 R.string.clue_settings_microphone_sub))));
         s.add(new Section("controller", R.string.clue_settings_controller, R.drawable.clue_ic_gamepad, R.string.clue_settings_controller_line, false,
                 new Group(R.string.clue_settings_group_sticks,
-                        action(KEY_TEST_CONTROLLER, R.string.clue_settings_test_controller, R.string.clue_settings_test_controller_sub),
                         slider(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING,
                                 R.string.clue_settings_deadzone_left, R.string.clue_settings_deadzone_sub, 1),
                         slider(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING,

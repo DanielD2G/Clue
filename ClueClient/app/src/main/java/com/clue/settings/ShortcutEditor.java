@@ -24,12 +24,13 @@ import com.limelight.R;
 
 /**
  * CLUE: the editor a shortcut row opens (Settings > Controller > Shortcuts). A card over a scrim:
- * Record, the buttons as chips (A toggles one), the gesture (together, hold, tap then hold), how
+ * the controller drawn on top (the shortcut's buttons lit, a tap on one adds or removes it, its
+ * screen saying the shortcut), Record, the gesture (together, hold, tap then hold), how
  * long the hold lasts, and Remove / Cancel / Save. A shortcut another action already uses with the
  * same buttons and gesture is refused with a message.
  *
  * Record reads the pad the way the test page does ({@link PadInput}): it keeps the largest set of
- * buttons held at once and ends when they are all let go, the chips following live. Meanwhile the
+ * buttons held at once and ends when they are all let go, the drawing following live. Meanwhile the
  * pad's keys and sticks only record; a tap on Record or the legend's Stop, or Back, stops it.
  */
 final class ShortcutEditor extends SettingsOverlay {
@@ -38,8 +39,6 @@ final class ShortcutEditor extends SettingsOverlay {
             R.string.clue_shortcut_g_tap_hold};
     private static final int[] GESTURE_SUBS = {R.string.clue_shortcut_g_together_sub, R.string.clue_shortcut_g_hold_sub,
             R.string.clue_shortcut_g_tap_hold_sub};
-    private static final int CHIPS_PER_ROW = 7;
-
     /** The action names, by action (com.clue.input.Shortcuts). */
     static final int[] ACTION_TITLES = {R.string.clue_shortcut_menu, R.string.clue_shortcut_mouse, R.string.clue_shortcut_quit};
 
@@ -56,8 +55,10 @@ final class ShortcutEditor extends SettingsOverlay {
     private boolean recordSeen;
 
     private final TextView record;
-    private final TextView recordNote;
-    private final View[] chips = new View[Shortcut.ORDER.length];
+    private final TextView note;
+    private int noteMsg;        // a message from Record in place of the gesture's line (0: none)
+    private boolean noteDanger;
+    private final ControllerView drawing;
     private final View[] gestureViews = new View[GESTURES.length];
     private final LinearLayout secondsRow;
     private final SettingsSlider seconds;
@@ -85,7 +86,7 @@ final class ShortcutEditor extends SettingsOverlay {
         card.setBackground(ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 18), ClueUi.STROKE, Math.max(1, dp(1))));
         card.setClickable(true);
         scroll.addView(card, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(600), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(720), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         slp.topMargin = slp.bottomMargin = dp(24);
         addView(scroll, slp);
 
@@ -96,10 +97,27 @@ final class ShortcutEditor extends SettingsOverlay {
         exact.setText(R.string.clue_shortcut_exact);
         card.addView(exact, lp(0, 6));
 
-        // Record, and what it is doing
-        LinearLayout recordRow = new LinearLayout(a);
-        recordRow.setOrientation(LinearLayout.HORIZONTAL);
-        recordRow.setGravity(Gravity.CENTER_VERTICAL);
+        // The controller on top: the shortcut's buttons light up, a tap on one adds or removes it,
+        // and its screen says the shortcut (or what Record waits for)
+        drawing = new ControllerView(a);
+        drawing.setTestMode(false);
+        drawing.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                int bit = drawing.buttonAt(e.getX(), e.getY());
+                if (bit != 0) {
+                    toggle(bit);
+                }
+            }
+            return true;
+        });
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(236));
+        dlp.topMargin = dp(14);
+        card.addView(drawing, dlp);
+
+        // Record beside the gesture, a three-way switch
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         record = button(R.string.clue_shortcut_record, false);
         record.setOnClickListener(v -> {
             if (recording) {
@@ -108,70 +126,35 @@ final class ShortcutEditor extends SettingsOverlay {
                 startRecording();
             }
         });
-        recordRow.addView(record, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
-        recordNote = wrap(13, ClueUi.TEXT_DIM, 400);
-        recordNote.setText(R.string.clue_shortcut_record_hint);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nlp.leftMargin = dp(14);
-        recordRow.addView(recordNote, nlp);
-        card.addView(recordRow, lp(0, 16));
-
-        // The buttons
-        card.addView(ClueUi.sectionLabel(a, a.getString(R.string.clue_shortcut_buttons)), lp(0, 18));
-        LinearLayout chipRow = null;
-        for (int i = 0; i < Shortcut.ORDER.length; i++) {
-            if (i % CHIPS_PER_ROW == 0) {
-                chipRow = new LinearLayout(a);
-                chipRow.setOrientation(LinearLayout.HORIZONTAL);
-                card.addView(chipRow, lp(0, 8));
-            }
-            final int bit = Shortcut.ORDER[i];
-            TextView chip = ClueUi.text(a, 14, ClueUi.TEXT, 500);
-            chip.setText(Shortcut.name(bit));
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(4), 0, dp(4), 0);
-            chip.setBackground(choiceBackground(18));
-            chip.setTextColor(choiceText());
-            chip.setFocusable(true);
-            chip.setClickable(true);
-            ClueUi.pressSubtle(chip);
-            chip.setOnClickListener(v -> toggle(bit));
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, dp(36), 1f);
-            clp.rightMargin = i % CHIPS_PER_ROW == CHIPS_PER_ROW - 1 ? 0 : dp(8);
-            chipRow.addView(chip, clp);
-            chips[i] = chip;
-        }
-
-        // The gesture
-        card.addView(ClueUi.sectionLabel(a, a.getString(R.string.clue_shortcut_gesture)), lp(0, 18));
-        LinearLayout gestureRow = new LinearLayout(a);
-        gestureRow.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(record, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        LinearLayout segments = new LinearLayout(a);
+        segments.setOrientation(LinearLayout.HORIZONTAL);
+        segments.setPadding(dp(3), dp(3), dp(3), dp(3));
+        segments.setBackground(ClueUi.round(ClueUi.RAIL_BG, ClueUi.dpf(a, 13), ClueUi.LINE2, Math.max(1, dp(1))));
         for (int i = 0; i < GESTURES.length; i++) {
             final int g = GESTURES[i];
-            LinearLayout pill = new LinearLayout(a);
-            pill.setOrientation(LinearLayout.VERTICAL);
-            pill.setPadding(dp(12), dp(10), dp(12), dp(10));
-            pill.setBackground(choiceBackground(12));
-            pill.setFocusable(true);
-            pill.setClickable(true);
-            ClueUi.pressSubtle(pill);
-            TextView t = ClueUi.text(a, 14, ClueUi.TEXT, 500);
-            t.setText(GESTURE_TITLES[i]);
-            t.setTextColor(choiceText());
-            t.setDuplicateParentStateEnabled(true);
-            pill.addView(t);
-            TextView s = wrap(12, ClueUi.TEXT_DIM, 400);
-            s.setText(GESTURE_SUBS[i]);
-            s.setTextColor(choiceSub());
-            s.setDuplicateParentStateEnabled(true);
-            pill.addView(s, lp(0, 3));
-            pill.setOnClickListener(v -> choose(g));
-            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            plp.rightMargin = i == GESTURES.length - 1 ? 0 : dp(8);
-            gestureRow.addView(pill, plp);
-            gestureViews[i] = pill;
+            TextView seg = ClueUi.text(a, 14, ClueUi.TEXT, 600);
+            seg.setText(GESTURE_TITLES[i]);
+            seg.setGravity(Gravity.CENTER);
+            seg.setTextColor(choiceText());
+            seg.setBackground(segmentBackground());
+            seg.setFocusable(true);
+            seg.setClickable(true);
+            ClueUi.pressSubtle(seg);
+            seg.setOnClickListener(v -> choose(g));
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            glp.leftMargin = i == 0 ? 0 : dp(3);
+            segments.addView(seg, glp);
+            gestureViews[i] = seg;
         }
-        card.addView(gestureRow, full(8, 0));
+        LinearLayout.LayoutParams sglp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        sglp.leftMargin = dp(12);
+        row.addView(segments, sglp);
+        card.addView(row, full(16, 0));
+
+        // What the gesture does, or what Record is doing
+        note = wrap(13, ClueUi.TEXT_DIM, 400);
+        card.addView(note, lp(2, 8));
 
         // How long: a slider row that left and right move while it holds focus
         secondsRow = new LinearLayout(a);
@@ -245,13 +228,32 @@ final class ShortcutEditor extends SettingsOverlay {
 
     private void showState() {
         int shown = recording ? (pad.mask() != 0 ? pad.mask() : largest) : buttons;
-        for (int i = 0; i < chips.length; i++) {
-            chips[i].setSelected((shown & Shortcut.ORDER[i]) != 0);
+        drawing.setState(shown, 0, 0, 0, 0, (shown & Shortcut.LT) != 0 ? 1f : 0f, (shown & Shortcut.RT) != 0 ? 1f : 0f);
+        boolean hold = gesture != Shortcut.TOGETHER;
+        // The drawing's screen: the shortcut as it stands, or what Record waits for
+        if (recording) {
+            drawing.setMessage(shown != 0 ? Shortcut.names(shown) : a.getString(R.string.clue_shortcut_record_hint), null);
+        } else if (buttons == 0) {
+            drawing.setMessage(a.getString(R.string.clue_shortcut_none), a.getString(R.string.clue_shortcut_empty_sub));
+        } else {
+            String how = a.getString(GESTURE_TITLES[gestureIndex()]);
+            drawing.setMessage(Shortcut.names(buttons), hold
+                    ? how + " · " + a.getString(R.string.clue_shortcut_seconds_value, Shortcut.seconds(holdMs)) : how);
         }
         for (int i = 0; i < GESTURES.length; i++) {
             gestureViews[i].setSelected(GESTURES[i] == gesture);
         }
-        boolean hold = gesture != Shortcut.TOGETHER;
+        // Under the switch: Record's state, else what the chosen gesture does
+        if (recording) {
+            note.setText(R.string.clue_shortcut_recording);
+            note.setTextColor(ClueUi.ACCENT);
+        } else if (noteMsg != 0) {
+            note.setText(noteMsg);
+            note.setTextColor(noteDanger ? ClueUi.DANGER : ClueUi.TEXT_DIM);
+        } else {
+            note.setText(GESTURE_SUBS[gestureIndex()]);
+            note.setTextColor(ClueUi.TEXT_DIM);
+        }
         if (!hold && secondsRow.hasFocus()) {
             gestureViews[0].requestFocus();
         }
@@ -262,9 +264,19 @@ final class ShortcutEditor extends SettingsOverlay {
         record.setSelected(recording);
     }
 
+    private int gestureIndex() {
+        for (int i = 0; i < GESTURES.length; i++) {
+            if (GESTURES[i] == gesture) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
     private void toggle(int bit) {
         if (!recording) {
             buttons ^= bit;
+            noteMsg = 0;
             error.setText(null);
             showState();
         }
@@ -273,6 +285,7 @@ final class ShortcutEditor extends SettingsOverlay {
     private void choose(int g) {
         if (!recording) {
             gesture = g;
+            noteMsg = 0;
             error.setText(null);
             showState();
         }
@@ -315,8 +328,9 @@ final class ShortcutEditor extends SettingsOverlay {
 
     private void startRecording() {
         if (!PadInput.anyPad()) {
-            recordNote.setText(R.string.clue_shortcut_no_pad);
-            recordNote.setTextColor(ClueUi.DANGER);
+            noteMsg = R.string.clue_shortcut_no_pad;
+            noteDanger = true;
+            showState();
             return;
         }
         recording = true;
@@ -324,8 +338,6 @@ final class ShortcutEditor extends SettingsOverlay {
         largest = 0;
         recordSeen = false;
         error.setText(null);
-        recordNote.setText(R.string.clue_shortcut_recording);
-        recordNote.setTextColor(ClueUi.ACCENT);
         showState();
         updateLegend();
     }
@@ -338,11 +350,10 @@ final class ShortcutEditor extends SettingsOverlay {
             if (gesture == Shortcut.TOGETHER && Integer.bitCount(buttons) < 2) {
                 gesture = Shortcut.HOLD;
             }
-            recordNote.setText(R.string.clue_shortcut_recorded);
-            recordNote.setTextColor(ClueUi.TEXT_DIM);
+            noteMsg = R.string.clue_shortcut_recorded;
+            noteDanger = false;
         } else {
-            recordNote.setText(R.string.clue_shortcut_record_hint);
-            recordNote.setTextColor(ClueUi.TEXT_DIM);
+            noteMsg = 0;
         }
         showState();
         updateLegend();
@@ -431,12 +442,7 @@ final class ShortcutEditor extends SettingsOverlay {
             legend.set(new ClueLegend.Hint("↔", a.getString(R.string.clue_settings_legend_adjust), null), back);
             return;
         }
-        boolean chip = false;
-        for (View c : chips) {
-            chip |= c == f;
-        }
-        legend.set(back, new ClueLegend.Hint("A", a.getString(chip ? R.string.clue_shortcut_legend_toggle
-                : R.string.clue_settings_legend_select), () -> {
+        legend.set(back, new ClueLegend.Hint("A", a.getString(R.string.clue_settings_legend_select), () -> {
             View v = a.getCurrentFocus();
             if (v != null) {
                 v.performClick();
@@ -446,16 +452,17 @@ final class ShortcutEditor extends SettingsOverlay {
 
     // ---------- small builders ----------
 
-    // A chip or a gesture: in the shortcut (selected) it is accent; focus adds the ring
-    private StateListDrawable choiceBackground(float radiusDp) {
-        float r = ClueUi.dpf(a, radiusDp);
-        int line = Math.max(1, dp(1)), ring = dp(2);
+    // A segment of the gesture switch: bare inside the switch's own frame, accent when chosen, a ring
+    // when focused
+    private StateListDrawable segmentBackground() {
+        float r = ClueUi.dpf(a, 10);
+        int ring = dp(2);
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_selected, android.R.attr.state_focused},
                 ClueUi.round(ClueUi.ACCENT, r, ClueUi.TEXT, ring));
-        s.addState(new int[]{android.R.attr.state_selected}, ClueUi.round(ClueUi.ACCENT, r, ClueUi.ACCENT, line));
+        s.addState(new int[]{android.R.attr.state_selected}, ClueUi.round(ClueUi.ACCENT, r, ClueUi.ACCENT, 0));
         s.addState(new int[]{android.R.attr.state_focused}, ClueUi.round(ClueUi.SURFACE_RAISED, r, ClueUi.ACCENT, ring));
-        s.addState(new int[]{}, ClueUi.round(ClueUi.RAIL_BG, r, ClueUi.LINE2, line));
+        s.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
         s.setEnterFadeDuration(120);
         s.setExitFadeDuration(120);
         return s;
@@ -463,11 +470,6 @@ final class ShortcutEditor extends SettingsOverlay {
 
     private static ColorStateList choiceText() {
         return new ColorStateList(new int[][]{{android.R.attr.state_selected}, {}}, new int[]{ClueUi.INK, ClueUi.TEXT});
-    }
-
-    private static ColorStateList choiceSub() {
-        return new ColorStateList(new int[][]{{android.R.attr.state_selected}, {}},
-                new int[]{ClueUi.alpha(ClueUi.INK, 0.75f), ClueUi.TEXT_DIM});
     }
 
     private TextView button(int text, boolean primary) {
