@@ -41,7 +41,6 @@
     <string name="conn_terminated_title">Conexão Encerrada</string>
     <string name="conn_terminated_msg">A conexão foi encerrada</string>
     <string name="ip_hint">Endereço de IP do PC GeForce</string>
-    <string name="applist_menu_scut">Criar Atalho</string>
     <string name="applist_refresh_msg">A recarregar apps…</string>
     <string name="applist_quit_app">Saindo</string>
     <string name="applist_quit_success">Saiu com sucesso</string>
@@ -109,17 +108,12 @@
     <string name="yes">Sim</string>
     <string name="no">Não</string>
     <string name="lost_connection">Conexão perdida com o PC</string>
-    <string name="title_details">Detalhes</string>
     <string name="help">Ajuda</string>
     <string name="poor_connection_msg">Conexão ruim com o PC</string>
     <string name="slow_connection_msg">Conexão lenta com o PC
 \nReduza sua taxa de bits</string>
     <string name="applist_connect_msg">Conectando ao PC…</string>
-    <string name="applist_menu_resume">Retomar Sessão</string>
     <string name="applist_menu_quit">Sair da Sessão</string>
-    <string name="applist_menu_quit_and_start">Sair do Jogo Atual e Iniciar</string>
-    <string name="applist_menu_details">Ver Detalhes</string>
-    <string name="applist_menu_hide_app">Esconder app</string>
     <string name="applist_refresh_title">Lista de apps</string>
     <string name="applist_quit_confirmation">Tem certeza de que deseja sair da app em execução\? Todos os dados não salvos serão perdidos.</string>
     <string name="title_add_pc">Adicionar PC Manualmente</string>

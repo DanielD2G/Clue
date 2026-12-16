@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: texts of the stock dialogs and toasts now drawn by com.clue.ui.ClueDialog and ClueToast -->
+<resources>
+    <!-- UiHelper.displayQuitConfirmationDialog: Cancel and this action -->
+    <string name="clue_quit_running_title">Quit the running game?</string>
+    <string name="clue_quit_running_action">Quit game</string>
+    <!-- ServerHelper.doQuit: the host answered 599 (was hard-coded English) -->
+    <string name="clue_quit_not_this_device">This session wasn\'t started by this device, so it can\'t be quit here. End it on the device that started it or on the PC. (Error code: %1$d)</string>
+
+    <!-- Game: what the stream can't do on this device (were hard-coded English toasts) -->
+    <string name="clue_stream_no_hdr_display">This display doesn\'t support HDR10</string>
+    <string name="clue_stream_no_hdr_decoder">The video decoder doesn\'t support the HDR10 profile</string>
+    <string name="clue_stream_no_hevc">No HEVC decoder found</string>
+    <string name="clue_stream_no_av1">No AV1 decoder found</string>
+    <string name="clue_stream_no_h264">This device or ROM doesn\'t support hardware accelerated H.264 playback.</string>
+
+    <!-- ControllerHandler: the controller drives the mouse -->
+    <string name="clue_mouse_emulation_on">Mouse emulation on</string>
+    <string name="clue_mouse_emulation_off">Mouse emulation off</string>
+
+    <!-- VirtualController: the on-screen controls' configure button -->
+    <string name="clue_osc_config_move">Editing the on-screen controls: move buttons</string>
+    <string name="clue_osc_config_resize">Editing the on-screen controls: resize buttons</string>
+    <string name="clue_osc_config_done">On-screen controls saved</string>
+</resources>

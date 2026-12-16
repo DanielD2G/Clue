@@ -27,7 +27,6 @@
 \n
 \nΟι ακόλουθες θύρες δικτύου αποκλείστηκαν:
 \n</string>
-    <string name="applist_menu_hide_app">Απόκρυψη εφαρμογής</string>
     <string name="applist_refresh_title">Λίστα εφαρμογών</string>
     <string name="applist_quit_fail">Αποτυχία διακοπής</string>
     <string name="applist_quit_confirmation">Είστε σίγουροι ότι θέλετε να τερματίσετε την τρέχουσα εφαρμογή; Όλα τα μη αποθηκευμένα δεδομένα θα χαθούν.</string>
@@ -117,8 +116,6 @@
     <string name="video_decoder_init_failed">Απέτυχε η προετοιμασία του αποκωδικοποιητή βίντεο. Η συσκευή σας ενδέχεται να μην υποστηρίζει την επιλεγμένη ανάλυση ή ρυθμό καρέ.</string>
     <string name="title_add_pc">Προσθήκη υπολογιστή χειροκίνητα</string>
     <string name="lost_connection">Χάθηκε η σύνδεση με τον υπολογιστή</string>
-    <string name="title_details">Λεπτομέρειες</string>
-    <string name="applist_menu_resume">Συνέχιση περιόδου λειτουργίας</string>
     <string name="applist_menu_quit">Έξοδος από τη συνεδρία</string>
     <string name="addpc_wrong_sitelocal">Αυτή η διεύθυνση δεν φαίνεται σωστή. Πρέπει να χρησιμοποιείτε τη δημόσια διεύθυνση IP του δρομολογητή σας για ροή μέσω του Διαδικτύου.</string>
     <string name="conn_error_title">Σφάλμα σύνδεσης</string>
@@ -128,11 +125,8 @@
 \nΜειώστε το bitrate σας</string>
     <string name="poor_connection_msg">Κακή σύνδεση με τον υπολογιστή</string>
     <string name="applist_connect_msg">Σύνδεση σε υπολογιστή…</string>
-    <string name="applist_menu_quit_and_start">Τερματισμός τρέχοντος παιχνιδιού και έναρξη</string>
     <string name="title_checkbox_multi_controller">Αυτόματη ανίχνευση παρουσίας gamepad</string>
-    <string name="applist_menu_details">Προβολή λεπτομερειών</string>
     <string name="applist_quit_success">Επιτυχής έξοδος</string>
-    <string name="applist_menu_scut">Δημιουργία συντόμευσης</string>
     <string name="addpc_fail">Αδυναμία σύνδεσης με τον καθορισμένο υπολογιστή. Βεβαιωθείτε ότι οι απαιτούμενες θύρες επιτρέπονται μέσω του τείχους προστασίας.</string>
     <string name="addpc_enter_ip">Πρέπει να εισαγάγετε μια διεύθυνση IP</string>
     <string name="title_resolution_list">Ανάλυση βίντεο</string>

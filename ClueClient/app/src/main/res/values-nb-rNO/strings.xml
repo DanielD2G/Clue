@@ -60,18 +60,12 @@
     <string name="applist_quit_success">Avsluttet</string>
     <string name="applist_quit_app">Avslutter …</string>
     <string name="applist_refresh_title">Programliste</string>
-    <string name="applist_menu_hide_app">Skjul prgram</string>
-    <string name="applist_menu_scut">Opprett snarvei</string>
-    <string name="applist_menu_details">Vis detaljer</string>
-    <string name="applist_menu_quit_and_start">Avslutt nåværende spill og start</string>
     <string name="applist_menu_quit">Avslutt økt</string>
-    <string name="applist_menu_resume">Fortsett økt</string>
     <string name="applist_connect_msg">Kobler til PC …</string>
     <string name="poor_connection_msg">Dårlig tilknytning til PC</string>
     <string name="slow_connection_msg">Vis tilkobling til PC
 \nReduser bitraten din</string>
     <string name="help">Hjelp</string>
-    <string name="title_details">Detaljer</string>
     <string name="no">Nei</string>
     <string name="yes">Ja</string>
     <string name="ip_hint">IP-adresse for GeForce PC</string>

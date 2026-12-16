@@ -45,9 +45,7 @@
     <string name="no">Нет</string>
     <string name="lost_connection">Потеряно соединение с ПК</string>
     <!-- AppList activity -->
-    <string name="applist_menu_resume">Возобновить сессию</string>
     <string name="applist_menu_quit">Выйти из сессии</string>
-    <string name="applist_menu_quit_and_start">Выйти из текущей игры и запустить</string>
     <string name="applist_refresh_title">Список приложений</string>
     <string name="applist_refresh_msg">Обновление приложений…</string>
     <string name="applist_quit_app">Выход из</string>
@@ -125,11 +123,8 @@
     <string name="summary_enable_hdr">Потоковая передача с HDR, когда игра и графический процессор ПК поддерживают эту функцию. Для HDR требуется графический процессор с поддержкой кодирования HEVC Main 10.</string>
     <string name="title_checkbox_vibrate_osc">Включить вибрацию</string>
     <string name="title_fps_list">Частота кадров</string>
-    <string name="applist_menu_details">Посмотреть детали</string>
-    <string name="applist_menu_scut">Создать ярлык</string>
     <string name="category_input_settings">Настройки ввода</string>
     <string name="poor_connection_msg">Слабое соединение с ПК</string>
-    <string name="title_details">Детали</string>
     <string name="title_enable_perf_overlay">Включить отображение статистики</string>
     <string name="title_checkbox_vibrate_fallback">Эмуляция виброотдачи</string>
     <string name="summary_checkbox_vibrate_osc">Вибрировать устройство для эмуляции виброотдачи при экранном управлении</string>
@@ -146,7 +141,6 @@
     <string name="scut_invalid_app_id">Указанное приложение недействительно</string>
     <string name="suffix_osc_opacity">%</string>
     <string name="suffix_seekbar_bitrate_mbps">Мбит/с</string>
-    <string name="applist_menu_hide_app">Скрыть приложение</string>
     <string name="check_ports_msg">Проверьте свой брандмауэр и правила переадресации портов для порта(ов):</string>
     <string name="early_termination_error">При запуске потока на вашем хост-компьютере что-то пошло не так.
 \n

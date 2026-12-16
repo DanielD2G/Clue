@@ -3,7 +3,7 @@ package com.clue.launcher;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.widget.Toast;
+import com.clue.ui.ClueToast;
 
 import com.clue.net.HostUpdateFollower;
 import com.clue.net.NativePower;
@@ -255,7 +255,11 @@ public final class NativePcActions {
                             break;
                     }
                 }
-                toast(a, m);
+                if (result != null && result.outcome == NativePower.Outcome.ACCEPTED) {
+                    ClueToast.done(a, m);
+                } else {
+                    toast(a, m);
+                }
                 if (result != null && result.outcome == NativePower.Outcome.ACCEPTED && accepted != null
                         && !a.isFinishing() && !a.isDestroyed()) {
                     accepted.accepted(action);
@@ -265,6 +269,6 @@ public final class NativePcActions {
     }
 
     private static void toast(Activity a, String message) {
-        Toast.makeText(a, message, Toast.LENGTH_LONG).show();
+        ClueToast.note(a, message); // something that did not happen
     }
 }

@@ -4,7 +4,6 @@
     <string name="category_input_settings">Girdi Ayarları</string>
     <string name="summary_language_list">Clue için kullanılacak olan dil</string>
     <string name="ip_hint">Ana bilgisayarın IP adresi</string>
-    <string name="title_details">Detaylar</string>
     <string name="dialog_title_osc_opacity">Saydamlığı değiştir</string>
     <string name="conn_error_title">Bağlantı Hatası</string>
     <string name="conn_starting">Başlatılıyor</string>
@@ -77,12 +76,7 @@
     <string name="slow_connection_msg">Bilgisayara yavaş bağlantı
 \nBit hızınızı düşürün</string>
     <string name="poor_connection_msg">Bilgisayar ile zayıf bağlantı</string>
-    <string name="applist_menu_resume">Oturumu Sürdür</string>
     <string name="applist_menu_quit">Oturumu Sonlandır</string>
-    <string name="applist_menu_quit_and_start">Mevcut Oyundan Çık ve Başlat</string>
-    <string name="applist_menu_details">Ayrıntıları Göster</string>
-    <string name="applist_menu_scut">Kısayol Oluştur</string>
-    <string name="applist_menu_hide_app">Uygulamayı Gizle</string>
     <string name="applist_refresh_title">Uygulama Listesi</string>
     <string name="applist_quit_success">Başarıyla çıkıldı</string>
     <string name="applist_quit_app">Çıkılıyor</string>

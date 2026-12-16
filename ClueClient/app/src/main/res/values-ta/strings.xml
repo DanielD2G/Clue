@@ -65,17 +65,11 @@
     <string name="yes">ஆம்</string>
     <string name="no">இல்லை</string>
     <string name="lost_connection">பிசி உடனான இணைப்பு இழந்தது</string>
-    <string name="title_details">விவரங்கள்</string>
     <string name="help">உதவி</string>
     <string name="slow_connection_msg">பிசிக்கு மெதுவான இணைப்பு\n உங்கள் பிட்ரேட்டைக் குறைக்கவும்</string>
     <string name="poor_connection_msg">பிசிக்கு மோசமான இணைப்பு</string>
     <string name="applist_connect_msg">பிசியுடன் இணைக்கிறது…</string>
-    <string name="applist_menu_resume">அமர்வு மீண்டும் தொடங்குங்கள்</string>
     <string name="applist_menu_quit">அமர்விலிருந்து வெளியேறுதல்</string>
-    <string name="applist_menu_quit_and_start">தற்போதைய விளையாட்டை விட்டுவிட்டு தொடங்குங்கள்</string>
-    <string name="applist_menu_details">விவரங்களைக் காண்க</string>
-    <string name="applist_menu_scut">குறுக்குவழியை உருவாக்கவும்</string>
-    <string name="applist_menu_hide_app">பயன்பாட்டை மறைக்கவும்</string>
     <string name="applist_refresh_title">பயன்பாட்டு பட்டியல்</string>
     <string name="applist_refresh_msg">புத்துணர்ச்சியூட்டும் பயன்பாடுகள்…</string>
     <string name="applist_quit_app">வெளியேறுதல்</string>

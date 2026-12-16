@@ -9,7 +9,6 @@ import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.touch.TouchContext;
-import com.clue.input.MouseModeOption; // CLUE
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
@@ -38,7 +37,6 @@ import com.limelight.utils.UiHelper;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.AlertDialog; // CLUE
 import android.app.PictureInPictureParams;
 import android.app.Service;
 import android.content.ComponentName;
@@ -73,7 +71,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -329,6 +326,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Start the spinner
         spinner = new com.clue.ui.ConnectingScreen(this, this::finish); // CLUE
+        com.clue.ui.ClueToast.track(this); // CLUE: results that come after the stream closes show on the next screen
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
@@ -496,7 +494,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             if (!willStreamHdr) {
                 // Nope, no HDR for us :(
-                Toast.makeText(this, "Display does not support HDR10", Toast.LENGTH_LONG).show();
+                com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_hdr_display); // CLUE: a Clue toast, a string resource
             }
         }
 
@@ -513,7 +511,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (willStreamHdr && !decoderRenderer.isHevcMain10Hdr10Supported() && !decoderRenderer.isAv1Main10Supported()) {
             willStreamHdr = false;
             clueRendererHdr = false; // CLUE
-            Toast.makeText(this, "Decoder does not support HDR10 profile", Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_hdr_decoder); // CLUE: a Clue toast, a string resource
         }
 
         // CLUE: Rubylight Dolby Vision and HLG, each an explicit setting, off by default. With both
@@ -538,12 +536,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Display a message to the user if HEVC was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_HEVC && !decoderRenderer.isHevcSupported()) {
-            Toast.makeText(this, "No HEVC decoder found", Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_hevc); // CLUE: a Clue toast, a string resource
         }
 
         // Display a message to the user if AV1 was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_AV1 && !decoderRenderer.isAv1Supported()) {
-            Toast.makeText(this, "No AV1 decoder found", Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_av1); // CLUE: a Clue toast, a string resource
         }
 
         // H.264 is always supported
@@ -683,7 +681,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             // If we can't find an AVC decoder, we can't proceed
             Dialog.displayDialog(this, getResources().getString(R.string.conn_error_title),
-                    "This device or ROM doesn't support hardware accelerated H.264 playback.", true);
+                    getResources().getString(R.string.clue_stream_no_h264), true); // CLUE: a string resource
             return;
         }
 
@@ -2300,45 +2298,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         applyMouseMode(com.clue.input.TouchMode.parse(savedMouseModeIndexStr));
     }
 
-    // CLUE: ported from Artemis Game.selectMouseMode() for the in-stream menu. Clue has no
-    // external display mode, so every touchscreen mode is offered.
-    public void selectMouseMode(Context context) {
-        String[] allModes = getResources().getStringArray(R.array.mouse_mode_names);
-
-        List<MouseModeOption> options = new ArrayList<>();
-
-        for (int i = 0; i < allModes.length; i++) {
-            options.add(new MouseModeOption(i, allModes[i]));
-        }
-
-        options.add(new MouseModeOption(-1, getString(R.string.toggle_local_mouse_cursor)));
-
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < options.size(); i++) {
-            labels[i] = options.get(i).label;
-        }
-        final MouseModeOption[] optionArray = options.toArray(new MouseModeOption[0]);
-
-        new AlertDialog.Builder(context)
-                .setTitle(getString(R.string.game_menu_select_mouse_mode))
-                .setItems(labels, (dialog, which) -> {
-                    dialog.dismiss();
-                    MouseModeOption selected = optionArray[which];
-                    if (selected.index == -1) {
-                        toggleMouseLocalCursor();
-                    } else {
-                        applyMouseMode(selected.index);
-                        if (prefConfig.rememberMouseMode) {
-                            android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                                    .edit()
-                                    .putString(com.clue.input.TouchMode.PREF, String.valueOf(selected.index))
-                                    .apply();
-                        }
-                    }
-                })
-                .create()
-                .show();
-    }
+    // CLUE: Artemis' selectMouseMode() (a stock list dialog) is gone: nothing called it; the quick
+    // menu's Input tab chooses the touchscreen mode
 
     // CLUE: ported from Artemis Game.toggleMouseLocalCursor()
     private void toggleMouseLocalCursor() {
@@ -2509,15 +2470,18 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         try {
                             sleep(1000);
                             // CLUE: Rubylight's Close game where the host allows it, else /cancel
-                            final String msg = com.clue.net.HostSession.quitNatively(clueSessionHost()) != null
-                                    || httpConn.quitApp() ?
-                                    getResources().getString(R.string.applist_quit_success) + " " + appName :
-                                    getResources().getString(R.string.applist_quit_fail) + " " + appName;
-                            Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
+                            boolean quit = com.clue.net.HostSession.quitNatively(clueSessionHost()) != null
+                                    || httpConn.quitApp();
+                            // CLUE: Clue toasts, on the screen the user went back to (ClueToast)
+                            if (quit) {
+                                com.clue.ui.ClueToast.done(Game.this, getResources().getString(R.string.applist_quit_success) + " " + appName);
+                            } else {
+                                com.clue.ui.ClueToast.note(Game.this, getResources().getString(R.string.applist_quit_fail) + " " + appName);
+                            }
                         } catch (Exception e) {
                             final String msg = e.getMessage() != null ? e.getMessage() :
                                     getResources().getString(R.string.applist_quit_fail) + " " + appName;
-                            Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
+                            com.clue.ui.ClueToast.note(Game.this, msg); // CLUE
                         }
                     } else if (httpConn != null && endSessionOnStop) {
                         // CLUE: End session once the stream is down: the game keeps running
@@ -2531,7 +2495,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         final String msg = r.done ? getResources().getString(R.string.clue_session_ended, appName, cluePcName())
                                 : r.message != null ? r.message
                                 : getResources().getString(R.string.clue_session_end_failed, appName);
-                        Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
+                        if (r.done) { // CLUE: a Clue toast, on the screen the user went back to
+                            com.clue.ui.ClueToast.done(Game.this, msg);
+                        } else {
+                            com.clue.ui.ClueToast.note(Game.this, msg);
+                        }
                     }
                 }
             }.start();
@@ -2545,17 +2513,15 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (isFinishing()) {
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clue_replace_title)
-                .setMessage(getString(R.string.clue_replace_message, pcName,
-                        com.clue.ui.AppNames.display(appName != null ? appName : "")))
-                .setPositiveButton(R.string.clue_replace_confirm, (dialog, which) -> {
+        // A Clue confirm: Cancel and Replace, Replace focused and in the danger colour (it closes
+        // the other device's game); Cancel, Back and a tap outside close the stream screen
+        com.clue.ui.ClueDialog.confirm(this, getString(R.string.clue_replace_title),
+                getString(R.string.clue_replace_message, pcName,
+                        com.clue.ui.AppNames.display(appName != null ? appName : "")),
+                getString(R.string.clue_replace_confirm), true, () -> {
                     conn.confirmReplace();
                     conn.start(new AndroidAudioRenderer(Game.this), decoderRenderer, Game.this);
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> finish())
-                .setOnCancelListener(dialog -> finish())
-                .show();
+                }, this::finish);
     }
 
     @Override
@@ -2591,7 +2557,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                     // If video initialization failed and the surface is still valid, display extra information for the user
                     if (stage.contains("video") && streamView.getHolder().getSurface().isValid()) {
-                        Toast.makeText(Game.this, getResources().getText(R.string.video_decoder_init_failed), Toast.LENGTH_LONG).show();
+                        com.clue.ui.ClueToast.note(Game.this, R.string.video_decoder_init_failed); // CLUE: a Clue toast
                     }
 
                     String dialogText = getResources().getString(R.string.conn_error_msg) + " " + stage +" (error "+errorCode+")";
@@ -2941,7 +2907,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                com.clue.ui.ClueToast.note(Game.this, message); // CLUE: a Clue toast, over the stream
             }
         });
     }
@@ -2952,7 +2918,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(Game.this, message); // CLUE: a Clue toast, over the stream
                 }
             });
         }
@@ -3329,27 +3295,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return pcName != null && !pcName.isEmpty() ? pcName : getResources().getString(R.string.clue_qm_the_pc);
     }
 
-    public void quit() {
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
-        builder.setTitle(R.string.game_dialog_title_quit_confirm);
-        builder.setMessage(R.string.game_dialog_message_quit_confirm);
-
-        builder.setPositiveButton(getString(R.string.yes), (dialog, which) -> {
-            quitOnStop = true;
-            dialog.dismiss();
-            finish();
-        });
-
-        builder.setNegativeButton(getString(R.string.no), (dialog, which) -> dialog.dismiss());
-
-        android.app.AlertDialog dialog = builder.create();
-        dialog.show();
-    }
+    // CLUE: Artemis' quit() (a stock Yes/No dialog) is gone: nothing called it; the quick menu's Quit
+    // asks with a Clue confirm and calls quitConfirmed()
 
     public void sendExecServerCmd(int cmdId) {
         // CLUE: Artemis ignores the result; we tell the user when the host can't take it
         if (!connected || !conn.sendExecServerCmd(cmdId)) {
-            Toast.makeText(this, getString(R.string.game_menu_server_cmd_failed), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(this, R.string.game_menu_server_cmd_failed); // CLUE: a Clue toast
         }
     }
 
@@ -3439,11 +3391,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     try {
                         if (!httpConn.sendClipboard(clipboardText)) {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.clipboard_sync_unsupported), Toast.LENGTH_SHORT).show());
+                                com.clue.ui.ClueToast.note(Game.this, R.string.clipboard_sync_unsupported); // CLUE: a Clue toast
                             }
                         } else {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_success), Toast.LENGTH_SHORT).show());
+                                com.clue.ui.ClueToast.done(Game.this, getString(R.string.send_clipboard_success)); // CLUE: a Clue toast
                             }
                         }
                     } catch (Exception e) {
@@ -3451,7 +3403,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         if (prefConfig.smartClipboardSyncToast) {
                             final String msg = isClipboardUnsupported(e) ? getString(R.string.clipboard_sync_unsupported) :
                                     getString(R.string.send_clipboard_failed) + e.getMessage();
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, msg, Toast.LENGTH_SHORT).show());
+                            com.clue.ui.ClueToast.note(Game.this, msg); // CLUE: a Clue toast
                         }
                     }
                 }
@@ -3498,14 +3450,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                     clipboardManager.setPrimaryClip(clipData);
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_success), Toast.LENGTH_SHORT).show());
+                        com.clue.ui.ClueToast.done(Game.this, getString(R.string.get_clipboard_success)); // CLUE: a Clue toast
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
                     if (prefConfig.smartClipboardSyncToast) {
                         final String msg = isClipboardUnsupported(e) ? getString(R.string.clipboard_sync_unsupported) :
                                 getString(R.string.get_clipboard_failed) + e.getMessage();
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, msg, Toast.LENGTH_SHORT).show());
+                        com.clue.ui.ClueToast.note(Game.this, msg); // CLUE: a Clue toast
                     }
                 }
                 clipboardSyncRunning = false;

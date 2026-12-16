@@ -886,6 +886,21 @@ public final class QuickMenuPanel {
         }
     }
 
+    /**
+     * An info toast over the stream (something that did not work), left of the card while the
+     * menu is open. Waits for the menu's first layout, so it can follow {@link #show}.
+     */
+    public void note(String message) {
+        root.post(() -> {
+            if (dialog.isShowing() && !closing) {
+                int streamWidth = root.getWidth() - px(436);
+                ClueToast.show(root, message, Math.max(0, streamWidth / 2), R.drawable.clue_ic_info);
+            } else {
+                ClueToast.note(activity, message);
+            }
+        });
+    }
+
     // ---------- open / close ----------
 
     public void setOnClosed(Runnable r) {

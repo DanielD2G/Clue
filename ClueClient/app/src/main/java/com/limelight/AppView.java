@@ -46,18 +46,12 @@ import android.view.ViewGroup;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
-import android.view.ContextMenu;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
-import android.view.ContextMenu.ContextMenuInfo;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
-import android.widget.AdapterView.AdapterContextMenuInfo;
 import android.widget.Button;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -91,13 +85,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private boolean modesShown;
     private String computerName;
 
-    private final static int START_OR_RESUME_ID = 1;
-    private final static int QUIT_ID = 2;
-    private final static int START_WITH_QUIT = 4;
-    private final static int VIEW_DETAILS_ID = 5;
-    private final static int CREATE_SHORTCUT_ID = 6;
-    private final static int HIDE_APP_ID = 7;
-
+    // CLUE: the stock long-press menu (start, quit, details, hide, shortcut) is gone with its item
+    // ids: nothing registered it for a context menu, and the game page offers those actions
     public final static String HIDDEN_APPS_PREF_FILENAME = "HiddenApps";
 
     public final static String NAME_EXTRA = "Name";
@@ -286,8 +275,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                                     getResources().getString(R.string.scut_not_paired));
 
                             // Display a toast to the user and quit the activity
-                            Toast.makeText(AppView.this, getResources().getText(R.string.scut_not_paired), Toast.LENGTH_SHORT).show();
                             toPcsPage(uuidString); // CLUE: where it can be paired again
+                            // CLUE: a Clue toast, which the PCs page shows once it is up
+                            com.clue.ui.ClueToast.note(AppView.this, R.string.scut_not_paired);
                         }
                     });
 
@@ -496,125 +486,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
         inForeground = false;
         stopComputerUpdates();
-    }
-
-    @Override
-    public void onCreateContextMenu(ContextMenu menu, View v, ContextMenuInfo menuInfo) {
-        if (menuInfo == null) {
-            return; // CLUE: nothing selected in the launcher carousel
-        }
-
-        super.onCreateContextMenu(menu, v, menuInfo);
-
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
-        AppObject selectedApp = (AppObject) appGridAdapter.getItem(info.position);
-
-        menu.setHeaderTitle(com.clue.ui.AppNames.display(selectedApp.app.getAppName())); // CLUE: displayed title
-
-        if (lastRunningAppId != 0) {
-            if (lastRunningAppId == selectedApp.app.getAppId()) {
-                menu.add(Menu.NONE, START_OR_RESUME_ID, 1, getResources().getString(R.string.applist_menu_resume));
-                menu.add(Menu.NONE, QUIT_ID, 2, getResources().getString(R.string.applist_menu_quit));
-            }
-            else {
-                menu.add(Menu.NONE, START_WITH_QUIT, 1, getResources().getString(R.string.applist_menu_quit_and_start));
-            }
-        }
-
-        // Only show the hide checkbox if this is not the currently running app or it's already hidden
-        if (lastRunningAppId != selectedApp.app.getAppId() || selectedApp.isHidden) {
-            MenuItem hideAppItem = menu.add(Menu.NONE, HIDE_APP_ID, 3, getResources().getString(R.string.applist_menu_hide_app));
-            hideAppItem.setCheckable(true);
-            hideAppItem.setChecked(selectedApp.isHidden);
-        }
-
-        menu.add(Menu.NONE, VIEW_DETAILS_ID, 4, getResources().getString(R.string.applist_menu_details));
-
-        // Only add an option to create shortcut if box art is loaded
-        // and when we're in grid-mode (not list-mode).
-        ImageView appImageView = info.targetView.findViewById(R.id.grid_image);
-        if (appImageView != null) {
-            // We have a grid ImageView, so we must be in grid-mode
-            BitmapDrawable drawable = (BitmapDrawable)appImageView.getDrawable();
-            if (drawable != null && drawable.getBitmap() != null) {
-                // We have a bitmap loaded too
-                menu.add(Menu.NONE, CREATE_SHORTCUT_ID, 5, getResources().getString(R.string.applist_menu_scut));
-            }
-        }
-    }
-
-    @Override
-    public void onContextMenuClosed(Menu menu) {
-    }
-
-    @Override
-    public boolean onContextItemSelected(MenuItem item) {
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) item.getMenuInfo();
-        final AppObject app = (AppObject) appGridAdapter.getItem(info.position);
-        switch (item.getItemId()) {
-            case START_WITH_QUIT:
-                // Display a confirmation dialog first
-                UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                    @Override
-                    public void run() {
-                        ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
-                    }
-                }, null);
-                return true;
-
-            case START_OR_RESUME_ID:
-                // Resume is the same as start for us
-                ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
-                return true;
-
-            case QUIT_ID:
-                // Display a confirmation dialog first
-                UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                    @Override
-                    public void run() {
-                        suspendGridUpdates = true;
-                        ServerHelper.doQuit(AppView.this, computer,
-                                app.app, managerBinder, new Runnable() {
-                            @Override
-                            public void run() {
-                                // Trigger a poll immediately
-                                suspendGridUpdates = false;
-                                if (poller != null) {
-                                    poller.pollNow();
-                                }
-                            }
-                        });
-                    }
-                }, null);
-                return true;
-
-            case VIEW_DETAILS_ID:
-                Dialog.displayDialog(AppView.this, getResources().getString(R.string.title_details), app.app.toString(), false);
-                return true;
-
-            case HIDE_APP_ID:
-                if (item.isChecked()) {
-                    // Transitioning hidden to shown
-                    hiddenAppIds.remove(app.app.getAppId());
-                }
-                else {
-                    // Transitioning shown to hidden
-                    hiddenAppIds.add(app.app.getAppId());
-                }
-                updateHiddenApps(false);
-                return true;
-
-            case CREATE_SHORTCUT_ID:
-                ImageView appImageView = info.targetView.findViewById(R.id.grid_image);
-                Bitmap appBits = ((BitmapDrawable)appImageView.getDrawable()).getBitmap();
-                if (!shortcutHelper.createPinnedGameShortcut(computer, app.app, appBits)) {
-                    Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
-                }
-                return true;
-
-            default:
-                return super.onContextItemSelected(item);
-        }
     }
 
     private void updateUiWithServerinfo(final ComputerDetails details) {
@@ -964,7 +835,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private void doSleep(final boolean quitRunningApp) {
         // Quit first when an app is retained for Resume, and wait while the host tears it down
         com.clue.launcher.PcPower.sleep(this, managerBinder, computer, quitRunningApp, true, (message, accepted) -> {
-            Toast.makeText(AppView.this, message, Toast.LENGTH_LONG).show();
+            if (accepted) { // CLUE: a Clue toast
+                com.clue.ui.ClueToast.done(AppView.this, message);
+            } else {
+                com.clue.ui.ClueToast.note(AppView.this, message);
+            }
             if (accepted) {
                 pcLeaving(); // the launcher shows it asleep, with Wake
             }
@@ -1033,11 +908,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void help() {
-                new AlertDialog.Builder(AppView.this)
-                        .setTitle(R.string.clue_tab_help)
-                        .setMessage(R.string.clue_help_text)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
+                // CLUE: a Clue dialog, OK focused
+                com.clue.ui.ClueDialog.show(AppView.this, getString(R.string.clue_tab_help), getText(R.string.clue_help_text),
+                        null, null, null);
             }
 
             @Override
@@ -1175,7 +1048,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         if (!pcCanWake()) {
             // CLUE: say why instead of sending a wake that can't arrive
-            Toast.makeText(this, getString(R.string.clue_pc_cant_wake, computerName), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, getString(R.string.clue_pc_cant_wake, computerName));
             return;
         }
         pcWaking = true; // CLUE: the wake resets its state in the service, so its next answer counts
@@ -1293,7 +1166,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onCreateShortcut(com.clue.launcher.GamePage.Item item) {
                 if (computer == null || !shortcutHelper.createPinnedGameShortcut(computer, app, cover)) {
-                    Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(AppView.this, R.string.unable_to_pin_shortcut); // CLUE: a Clue toast
                 }
             }
 
@@ -1362,11 +1235,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         playItem(it);
                         return;
                     }
-                    Toast.makeText(AppView.this, getString(R.string.clue_gp_session_done), Toast.LENGTH_SHORT).show();
+                    com.clue.ui.ClueToast.done(AppView.this, getString(R.string.clue_gp_session_done));
                 } else {
                     String msg = result != null && result.message != null ? result.message
                             : getString(R.string.clue_gp_session_failed, computerName);
-                    Toast.makeText(AppView.this, msg, Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(AppView.this, msg);
                 }
                 if (poller != null) {
                     poller.pollNow();
@@ -1440,25 +1313,18 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         home.menu(anchor, rows, 330);
     }
 
+    // CLUE: a Clue dialog with Clue's text field: Clear and OK, the field focused with the
+    // keyboard up; the Library filters as you type and the keyboard's Search closes it
     private void showSearch() {
-        final EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setHint(R.string.launcher_search_hint);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        final EditText input = com.clue.ui.ClueDialog.field(this, getString(R.string.launcher_search_hint),
+                EditorInfo.IME_ACTION_SEARCH);
         input.setText(home.query());
         input.setSelection(input.getText().length());
 
-        FrameLayout container = new FrameLayout(this);
-        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
-        container.setPadding(padding, padding / 2, padding, 0);
-        container.addView(input);
-
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.launcher_search)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.launcher_search_clear, (d, which) -> home.setQuery(""))
-                .create();
+        final AlertDialog dialog = com.clue.ui.ClueDialog.show(this, getString(R.string.launcher_search), null,
+                com.clue.ui.ClueDialog.fieldBox(this, input),
+                new CharSequence[]{getString(R.string.launcher_search_clear), getString(android.R.string.ok)},
+                new Runnable[]{() -> home.setQuery(""), null});
 
         // Results replace the Library as you type
         input.addTextChangedListener(new TextWatcher() {
@@ -1483,7 +1349,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         });
 
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-        dialog.show();
         input.requestFocus();
     }
 
@@ -1631,6 +1496,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         // CLUE: an open step-out (sleep confirm, PC menu, item menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(launcherRoot, event)) {
             return true;
+        }
+        // CLUE: a step-out holding the focus takes every key itself (B closes it, as Settings and the
+        // Quick Menu do). Handing B to the launcher first did nothing on Home ("B does nothing there"),
+        // went to Home from the Library with the menu left open, and X, Y, LB and RB acted behind it.
+        if (com.clue.ui.StepOut.isOpen(launcherRoot)) {
+            return super.dispatchKeyEvent(event);
         }
         // CLUE: an open game page takes the controller until it closes
         if (com.clue.launcher.GamePage.dispatchKey(launcherRoot, event)) {

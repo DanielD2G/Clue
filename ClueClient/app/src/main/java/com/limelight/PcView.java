@@ -36,7 +36,6 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
 import android.view.KeyEvent;
-import android.widget.Toast;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -192,6 +191,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: an open step-out (the PCs page's menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
+        }
+        // CLUE: a step-out holding the focus takes every key itself; the PCs page behind it would
+        // close on B instead of the menu
+        if (com.clue.ui.StepOut.isOpen(findViewById(R.id.launcher_root))) {
+            return super.dispatchKeyEvent(event);
         }
         // CLUE: then the PCs page, while it is open (B, Y, and LB/RB stop there)
         if (com.clue.launcher.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
@@ -393,11 +397,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
 
     private void doPair(final ComputerDetails computer) {
         if (computer.state == ComputerDetails.State.OFFLINE || computer.activeAddress == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.pair_pc_offline), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.pair_pc_offline); // CLUE: a Clue toast
             return;
         }
         if (managerBinder == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.error_manager_not_running); // CLUE: a Clue toast
             return;
         }
         // CLUE: one pairing at a time. The PIN dialog shows only after a round trip to the PC, so a
@@ -407,7 +411,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         }
         pairingInProgress = true;
 
-        Toast.makeText(PcView.this, getResources().getString(R.string.pairing), Toast.LENGTH_SHORT).show();
+        com.clue.ui.ClueToast.note(PcView.this, R.string.pairing); // CLUE: a Clue toast
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -495,7 +499,12 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                             pairDialog = null;
                         }
                         if (toastMessage != null) {
-                            Toast.makeText(PcView.this, toastMessage, Toast.LENGTH_LONG).show();
+                            // CLUE: a Clue toast
+                            if (toastSuccess) {
+                                com.clue.ui.ClueToast.done(PcView.this, toastMessage);
+                            } else {
+                                com.clue.ui.ClueToast.note(PcView.this, toastMessage);
+                            }
                         }
 
                         if (toastSuccess) {
@@ -514,12 +523,12 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
 
     private void doWakeOnLan(final ComputerDetails computer) {
         if (computer.state == ComputerDetails.State.ONLINE) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.wol_pc_online), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.wol_pc_online); // CLUE: a Clue toast
             return;
         }
 
         if (computer.macAddress == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.wol_no_mac), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.wol_no_mac); // CLUE: a Clue toast
             return;
         }
 
@@ -533,11 +542,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
 
     private void doAppList(ComputerDetails computer, boolean newlyPaired, boolean showHiddenGames) {
         if (computer.state == ComputerDetails.State.OFFLINE) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.error_pc_offline), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.error_pc_offline); // CLUE: a Clue toast
             return;
         }
         if (managerBinder == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.error_manager_not_running); // CLUE: a Clue toast
             return;
         }
 
@@ -915,7 +924,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                     return;
                 }
                 if (managerBinder == null) {
-                    Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(PcView.this, R.string.error_manager_not_running); // CLUE: a Clue toast
                     return;
                 }
                 removeComputer(d);

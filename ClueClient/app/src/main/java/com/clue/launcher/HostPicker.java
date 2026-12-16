@@ -62,7 +62,7 @@ public final class HostPicker {
     // send clears it. Once sent, runs {@code onSent} on the UI thread (to poll it again right away).
     public static void wake(final Activity activity, final ComputerDetails details, final Runnable onSent) {
         if (details.macAddress == null) {
-            android.widget.Toast.makeText(activity, R.string.wol_no_mac, android.widget.Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(activity, R.string.wol_no_mac);
             return;
         }
         markWaking(details.uuid);
@@ -78,12 +78,14 @@ public final class HostPicker {
             }
             final boolean wakeSent = sent;
             activity.runOnUiThread(() -> {
-                android.widget.Toast.makeText(activity, wakeSent ? R.string.wol_waking_msg : R.string.wol_fail,
-                        android.widget.Toast.LENGTH_LONG).show();
-                if (!wakeSent) {
+                if (wakeSent) {
+                    com.clue.ui.ClueToast.done(activity, activity.getText(R.string.wol_waking_msg));
+                    if (onSent != null) {
+                        onSent.run();
+                    }
+                } else {
+                    com.clue.ui.ClueToast.note(activity, R.string.wol_fail);
                     clearWaking(details.uuid);
-                } else if (onSent != null) {
-                    onSent.run();
                 }
             });
         }).start();

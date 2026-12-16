@@ -12,7 +12,8 @@ import android.view.animation.PathInterpolator;
 /**
  * DroidDeck's loading segments: a row of short 3dp bars, one per stage. Finished stages are
  * filled; the active one carries a 40%-wide runner sweeping across it (1300 ms, fast-out-slow-in),
- * as in DroidDeck's LoadSegments. Only animates while visible (the connect screen).
+ * as in DroidDeck's LoadSegments. Only animates while visible (the connect screen). Indeterminate,
+ * for the busy dialog ({@link ClueDialog#busy}), the runner sweeps across the whole row instead.
  */
 public class SegmentedProgressView extends View {
     private static final int SEGMENTS = 4;
@@ -26,6 +27,7 @@ public class SegmentedProgressView extends View {
     private final RectF r = new RectF();
     private int active;
     private float run;
+    private boolean indeterminate;
     private final ValueAnimator runner;
 
     public SegmentedProgressView(Context context, AttributeSet attrs) {
@@ -41,6 +43,15 @@ public class SegmentedProgressView extends View {
             run = (float) a.getAnimatedValue();
             invalidate();
         });
+    }
+
+    /** No stages: the runner sweeps across every segment, for work of unknown length. */
+    public void setIndeterminate(boolean on) {
+        if (on != indeterminate) {
+            indeterminate = on;
+            runner.setDuration(on ? 1600 : 1300);
+            invalidate();
+        }
     }
 
     /** Progress 0..1: segments below it are done, the one it falls in is active. */
@@ -82,6 +93,19 @@ public class SegmentedProgressView extends View {
     @Override
     protected void onDraw(Canvas c) {
         float seg = SEG_W * dp, gap = GAP * dp, h = getHeight(), radius = 2 * dp;
+        if (indeterminate) {
+            float width = getWidth(), left = width * run, right = left + width * 0.4f;
+            for (int i = 0; i < SEGMENTS; i++) {
+                float x = i * (seg + gap);
+                r.set(x, 0, x + seg, h);
+                c.drawRoundRect(r, radius, radius, track);
+                c.save();
+                c.clipRect(r);
+                c.drawRect(left, 0, right, h, fill);
+                c.restore();
+            }
+            return;
+        }
         for (int i = 0; i < SEGMENTS; i++) {
             float x = i * (seg + gap);
             r.set(x, 0, x + seg, h);

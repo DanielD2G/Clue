@@ -4,9 +4,8 @@ import java.util.ArrayList;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
-import android.widget.Button;
 
+import com.clue.ui.ClueDialog;
 import com.limelight.R;
 
 public class Dialog implements Runnable {
@@ -30,8 +29,9 @@ public class Dialog implements Runnable {
     public static void closeDialogs()
     {
         synchronized (rundownDialogs) {
-            for (Dialog d : rundownDialogs) {
-                if (d.alert.isShowing()) {
+            // CLUE: a copy, since a dismissed dialog takes itself off the list
+            for (Dialog d : new ArrayList<>(rundownDialogs)) {
+                if (d.alert != null && d.alert.isShowing()) {
                     d.alert.dismiss();
                 }
             }
@@ -63,50 +63,31 @@ public class Dialog implements Runnable {
         if (activity.isFinishing())
             return;
 
-        alert = new AlertDialog.Builder(activity).create();
-
-        alert.setTitle(title);
-        alert.setMessage(message);
-        alert.setCancelable(false);
-        alert.setCanceledOnTouchOutside(false);
- 
-        alert.setButton(AlertDialog.BUTTON_POSITIVE, activity.getResources().getText(android.R.string.ok), new DialogInterface.OnClickListener() {
-              public void onClick(DialogInterface dialog, int which) {
-                  synchronized (rundownDialogs) {
-                      rundownDialogs.remove(Dialog.this);
-                      alert.dismiss();
-                  }
-
-                  runOnDismiss.run();
-              }
-        });
-        alert.setButton(AlertDialog.BUTTON_NEUTRAL, activity.getResources().getText(R.string.help), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                synchronized (rundownDialogs) {
-                    rundownDialogs.remove(Dialog.this);
-                    alert.dismiss();
-                }
-
+        // CLUE: drawn as a Clue dialog (com.clue.ui.ClueDialog): Help and OK, OK focused. Back
+        // (B on a controller) does what OK does, so a controller user is never stuck on it; a tap
+        // outside still does nothing.
+        final Runnable ok = () -> {
+            if (runOnDismiss != null) {
                 runOnDismiss.run();
-
-                HelpLauncher.launchTroubleshooting(activity);
             }
-        });
-        alert.setOnShowListener(new DialogInterface.OnShowListener(){
-
-            @Override
-            public void onShow(DialogInterface dialog) {
-                // Set focus to the OK button by default
-                Button button = alert.getButton(AlertDialog.BUTTON_POSITIVE);
-                button.setFocusable(true);
-                button.setFocusableInTouchMode(true);
-                button.requestFocus();
+        };
+        alert = ClueDialog.show(activity, title, message, null,
+                new CharSequence[]{activity.getResources().getText(R.string.help),
+                        activity.getResources().getText(android.R.string.ok)},
+                new Runnable[]{() -> {
+                    ok.run();
+                    HelpLauncher.launchTroubleshooting(activity);
+                }, ok});
+        alert.setCanceledOnTouchOutside(false);
+        alert.setOnCancelListener(d -> ok.run());
+        alert.setOnDismissListener(d -> {
+            synchronized (rundownDialogs) {
+                rundownDialogs.remove(Dialog.this);
             }
         });
 
         synchronized (rundownDialogs) {
             rundownDialogs.add(this);
-            alert.show();
         }
     }
 

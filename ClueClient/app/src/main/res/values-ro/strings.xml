@@ -52,17 +52,12 @@
     <string name="yes">Da</string>
     <string name="no">Nu</string>
     <string name="lost_connection">S-a pierdut conexiunea catre PC</string>
-    <string name="title_details">Detalii</string>
     <string name="help">Ajutor</string>
     <string name="slow_connection_msg">Conexiune inceată catre PC\nRedu rata de biți</string>
     <string name="poor_connection_msg">Conexiune slabă catre PC</string>
     <!-- AppList activity -->
     <string name="applist_connect_msg">Se conectează la PC…</string>
-    <string name="applist_menu_resume">Continuă Sesiunea</string>
     <string name="applist_menu_quit">Închide Sesiunea</string>
-    <string name="applist_menu_quit_and_start">Închide Jocul Curent si Pornește</string>
-    <string name="applist_menu_details">Vezi detalii</string>
-    <string name="applist_menu_scut">Creează o scurtătură</string>
     <string name="applist_refresh_title">Lista de aplicații</string>
     <string name="applist_refresh_msg">Reîmprospătare aplicații…</string>
     <string name="applist_quit_app">Închidere în curs</string>
