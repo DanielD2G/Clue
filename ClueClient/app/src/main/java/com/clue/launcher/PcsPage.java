@@ -381,7 +381,8 @@ public final class PcsPage extends PageKit.Overlay {
             boolean update = on && pc.updateLine != null;
             status.setText(update ? pc.updateLine : on ? c.getString(pc.inGame ? R.string.clue_pcs_in_game : R.string.clue_pcs_idle) : "");
             status.setTextColor(update ? ClueUi.ACCENT : ClueUi.TEXT);
-            aLabel = c.getString(pc.state == WAKING || pc.state == ASLEEP ? R.string.clue_pcs_wake : !pc.paired ? R.string.clue_pcs_pair
+            // CLUE: while waking A does nothing: the legend says so instead of offering Wake again
+            aLabel = c.getString(pc.state == WAKING ? R.string.clue_pcs_waking : pc.state == ASLEEP ? R.string.clue_pcs_wake : !pc.paired ? R.string.clue_pcs_pair
                     : on ? (pc.id.equals(currentId) ? R.string.clue_pcs_open : R.string.clue_pcs_use) : R.string.clue_pcs_details);
         }
     }
@@ -672,7 +673,8 @@ public final class PcsPage extends PageKit.Overlay {
 
     /**
      * The pairing dialog (mockups' "Pair with ..."): the PIN to type on the PC, big. The caller
-     * dismisses it when pairing ends.
+     * dismisses it when pairing ends. Close only hides it: pairing goes on until the PC answers or
+     * times out, and the caller shows it again for another A on the PC.
      */
     public static AlertDialog showPairing(Activity activity, String pcName, String pin) {
         Context c = activity;
@@ -682,7 +684,7 @@ public final class PcsPage extends PageKit.Overlay {
         int side = ClueUi.dp(c, 24);
         p.setPadding(side, ClueUi.dp(c, 10), side, 0);
         return PageKit.dialog(activity, c.getString(R.string.clue_pcs_pair_title, pcName), c.getString(R.string.clue_pcs_pair_text, pcName), p,
-                new CharSequence[]{c.getString(R.string.clue_gp_cancel)}, null);
+                new CharSequence[]{c.getString(R.string.clue_gp_close)}, null);
     }
 
     // ---------- pcs-grid: cards left to right, wrapping, 14dp apart ----------

@@ -163,6 +163,9 @@ public class UiHelper {
         // display the crash dialog every time the app is started until
         // they stream again
         if (crashCount != 0 && crashCount != lastNotifiedCrashCount) {
+            // CLUE: marked as notified when shown, not on dismissal: until then every onResume (PcView, then
+            // AppView, or back from Settings) showed it again and, at 3 crashes, reset the settings again
+            prefs.edit().putInt("LastNotifiedCrashCount", crashCount).apply();
             if (crashCount % 3 == 0) {
                 // At 3 consecutive crashes, we'll forcefully reset their settings
                 PreferenceConfiguration.resetStreamingSettings(activity);

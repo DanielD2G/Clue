@@ -1429,7 +1429,7 @@ public final class LauncherHome {
         }
         List<String[]> filters = new ArrayList<>();
         if (!query.isEmpty()) {
-            filters.add(new String[]{"query", "“" + query + "”  ✕"});
+            filters.add(new String[]{"query", c.getString(R.string.clue_filter_query, query)}); // CLUE: a string resource
         }
         filters.add(new String[]{"all", c.getString(R.string.clue_filter_all)});
         if (anyFav) {
@@ -2075,10 +2075,10 @@ public final class LauncherHome {
                 }
             }), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         } else if (f != null && libCovers.contains(f)) {
-            legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(asleep ? asleepLegend() : checking ? R.string.clue_pcs_checking
+            legend.set(lb, rb, x, y, libraryB(), new ClueLegend.Hint("A", c.getString(asleep ? asleepLegend() : checking ? R.string.clue_pcs_checking
                     : it != null && it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), click));
         } else if (f != null && libPills.contains(f)) {
-            legend.set(lb, rb, x, new ClueLegend.Hint("A", c.getString(R.string.clue_legend_filter), click));
+            legend.set(lb, rb, x, libraryB(), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_filter), click));
         } else if (f != null && shelfOf(f) != null && it != null) {
             int a = asleep ? asleepLegend() : checking ? R.string.clue_pcs_checking : it.running ? R.string.clue_legend_resume
                     : it.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
@@ -2090,13 +2090,18 @@ public final class LauncherHome {
                     : heroItem.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (tab != TopBar.HOME) {
-            legend.set(lb, rb, new ClueLegend.Hint("B", c.getString(R.string.clue_legend_home), () -> {
-                goTab(TopBar.HOME, false);
-                bar.tab(TopBar.HOME).requestFocus();
-            }), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
+            legend.set(lb, rb, libraryB(), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         } else {
             legend.set(lb, rb, x, new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         }
+    }
+
+    // B in the Library: back to Home (CLUE: shown on the covers and filters too, where it works the same)
+    private ClueLegend.Hint libraryB() {
+        return new ClueLegend.Hint("B", c.getString(R.string.clue_legend_home), () -> {
+            goTab(TopBar.HOME, false);
+            bar.tab(TopBar.HOME).requestFocus();
+        });
     }
 
     // ---------- step-out menus ----------

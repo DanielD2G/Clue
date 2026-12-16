@@ -407,6 +407,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: one pairing at a time. The PIN dialog shows only after a round trip to the PC, so a
         // second A (or Y > Pair) started another pairing with its own PIN and a dialog over the first.
         if (pairingInProgress) {
+            // CLUE: its PIN dialog was closed (Close only hides it: the PC still waits for the PIN), so
+            // A brings the same PIN back instead of doing nothing until the pairing times out
+            if (pairDialog != null && !pairDialog.isShowing()) {
+                pairDialog.show();
+            }
             return;
         }
         pairingInProgress = true;

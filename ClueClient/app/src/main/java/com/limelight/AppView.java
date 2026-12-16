@@ -458,6 +458,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     @Override
     protected void onResume() {
         super.onResume();
+        settingsOpening = false; // CLUE: back in front, Settings may be opened again
         // CLUE: back from Settings, the top bar's pill finishes its glide
         if (home != null) {
             home.onResume();
@@ -467,6 +468,17 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             com.clue.launcher.GamePage page = com.clue.launcher.GamePage.find(launcherRoot);
             if (page != null) {
                 page.refreshMain();
+            }
+        }
+
+        // CLUE: Settings' Hidden games may have unhidden some: read them again, or the Library kept
+        // them hidden and the next Hide wrote them back as hidden
+        if (appGridAdapter != null && store != null) {
+            java.util.Set<Integer> saved = new HashSet<>(store.hiddenAppIds());
+            if (!saved.equals(hiddenAppIds)) {
+                hiddenAppIds.clear();
+                hiddenAppIds.addAll(saved);
+                appGridAdapter.updateHiddenApps(hiddenAppIds, true);
             }
         }
 
@@ -495,8 +507,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 boolean updated = false;
 
                     // Look through our current app list to tag the running app
-                for (int i = 0; i < appGridAdapter.getCount(); i++) {
-                    AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
+                // CLUE: hidden apps too (getCount reaches only the shown ones), so a hidden game that
+                // runs shows as running when hidden games are listed
+                for (AppObject existingApp : appGridAdapter.allApps()) {
 
                     // There can only be one or zero apps running.
                     if (existingApp.isRunning &&
@@ -743,8 +756,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     mode == LaunchModes.BIG_PICTURE_ID ? R.string.clue_mode_big_picture : R.string.clue_mode_mirror);
         }
         if (appGridAdapter != null) {
-            for (int i = 0; i < appGridAdapter.getCount(); i++) {
-                AppObject app = (AppObject) appGridAdapter.getItem(i);
+            // CLUE: hidden apps too: a hidden game running on the PC is not "Desktop"
+            for (AppObject app : appGridAdapter.allApps()) {
                 if (app.app.getAppId() == appId) {
                     return com.clue.ui.AppNames.display(app.app.getAppName()); // CLUE: displayed title
                 }
@@ -930,6 +943,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
         });
         home.setPc(computerName, false, false, true, pcChecking); // CLUE: checking until the PC answers
+        // CLUE: the bar remembers the last PC's power button (for Settings); this one shows it once it
+        // says what it allows
+        updatePowerButton();
     }
 
     private void setFavourite(com.clue.launcher.LauncherHome.Item it, boolean favourite) {
@@ -1128,6 +1144,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         page.modeLine = it.line;
         page.store = it.store;
         page.installed = it.installed;
+        page.running = it.running; // CLUE: Resume, and Quit in Options
+        page.hidden = it.hidden; // CLUE: Unhide in Options instead of Hide
         // CLUE: the PC takes a per-launch display choice and scale (com.clue.net.HostDisplayChoice)
         page.hostDisplay = computer != null && computer.hostDisplayChoice;
         if (it.lastPlayed > 0) {
@@ -1173,12 +1191,21 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             }
 
             @Override
+            public void onQuit(com.clue.launcher.GamePage.Item item) {
+                quitRunning(appOf(it)); // CLUE: asks first
+            }
+
+            @Override
             public void onStorePage(com.clue.launcher.GamePage.Item item) {
                 // Only offered with a host library API, which this client does not read yet
             }
 
             @Override
             public void onControllerSettings(com.clue.launcher.GamePage.Item item) {
+                if (settingsOpening) {
+                    return; // CLUE: one Settings at a time
+                }
+                settingsOpening = true;
                 com.clue.settings.ClueSettingsPage.startAt("controller");
                 startActivity(settingsIntent()); // CLUE: with the PC chip's state
             }
@@ -1277,9 +1304,16 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private void openSettings() {
+        if (settingsOpening) {
+            return; // CLUE: a second RB or tap before Settings came up opened a second Settings
+        }
+        settingsOpening = true;
         home.topBar().leave(com.clue.launcher.TopBar.SETTINGS, null, false,
                 () -> startActivityForResult(settingsIntent(), SETTINGS_REQUEST)); // CLUE: with the PC chip's state
     }
+
+    // CLUE: Settings was asked for and this screen hasn't come back to the front since
+    private boolean settingsOpening;
 
     private static final int SETTINGS_REQUEST = 41;
 

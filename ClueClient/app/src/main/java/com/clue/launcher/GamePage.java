@@ -68,6 +68,8 @@ public final class GamePage extends PageKit.Overlay {
     /** The PC's state. {@code PC_OFFLINE}: unreachable and can't be woken from here (no wake address). */
     // CLUE: PC_CHECKING: not known yet whether it is on (the app just opened); Play waits for it
     public static final int PC_ONLINE = 0, PC_ASLEEP = 1, PC_WAKING = 2, PC_OFFLINE = 3, PC_CHECKING = 4;
+    // CLUE: whether Options offers "Store page"; off until the launcher opens one (onStorePage)
+    private static final boolean STORE_PAGE_READY = false;
 
     /** What the page shows. Only {@code title} is required. */
     public static final class Item {
@@ -93,6 +95,8 @@ public final class GamePage extends PageKit.Overlay {
         public Drawable hero;
         /** The PC takes a display choice and scale for one launch (com.clue.net.HostDisplayChoice). Not for modes. */
         public boolean hostDisplay;
+        /** CLUE: running on the PC now (Play says Resume, Options offers Quit) and hidden from the library (Options offers Unhide). */
+        public boolean running, hidden;
     }
 
     public interface Callbacks {
@@ -117,6 +121,10 @@ public final class GamePage extends PageKit.Overlay {
 
         /** The page has closed and focus is back on the tile. */
         void onClosed(Item item);
+
+        /** Quit the running game from Options (asks first); when the host's own Close game isn't offered. */
+        default void onQuit(Item item) {
+        }
 
         /**
          * The user confirmed a host session action from Options ({@code com.clue.net.HostSession}
@@ -788,7 +796,7 @@ public final class GamePage extends PageKit.Overlay {
             ClueUi.pressPrimary(play);
             playIcon.setImageResource(R.drawable.clue_ic_power);
             playText.setText(pcState == PC_WAKING ? c.getString(R.string.clue_gp_waking) : c.getString(R.string.clue_gp_wake_pc, pcName));
-            play.setTag(c.getString(R.string.clue_gp_wake));
+            play.setTag(c.getString(pcState == PC_WAKING ? R.string.clue_gp_waking : R.string.clue_gp_wake)); // CLUE: A waits while waking
         } else if (item.kind == KIND_MODE) {
             if (item.modeStyle == STYLE_DESKTOP) {
                 play.setBackground(ClueUi.gradientButton(c, ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, 12));
@@ -804,14 +812,14 @@ public final class GamePage extends PageKit.Overlay {
                 ink = ClueUi.TEXT;
             }
             playIcon.setImageResource(item.modeIcon != 0 ? item.modeIcon : R.drawable.clue_ic_play);
-            playText.setText(R.string.clue_gp_launch);
-            play.setTag(c.getString(R.string.clue_gp_launch));
+            playText.setText(item.running ? R.string.clue_legend_resume : R.string.clue_gp_launch); // CLUE: running
+            play.setTag(c.getString(item.running ? R.string.clue_legend_resume : R.string.clue_gp_launch));
         } else {
             play.setBackground(ClueUi.gradientButton(c, ClueUi.ACCENT, ClueUi.ACCENT_DARK, ClueUi.ACCENT_FOCUS_A, ClueUi.ACCENT_FOCUS_B, 12));
             ClueUi.pressPrimary(play);
             playIcon.setImageResource(R.drawable.clue_ic_play);
-            playText.setText(R.string.clue_gp_play);
-            play.setTag(c.getString(R.string.clue_gp_play));
+            playText.setText(item.running ? R.string.clue_legend_resume : R.string.clue_gp_play); // CLUE: running
+            play.setTag(c.getString(item.running ? R.string.clue_legend_resume : R.string.clue_gp_play));
         }
         playText.setTextColor(ink);
         boolean secondaryMode = online && item.kind == KIND_MODE && item.modeStyle == STYLE_SECONDARY;
@@ -1012,8 +1020,21 @@ public final class GamePage extends PageKit.Overlay {
                     new CharSequence[]{c.getString(R.string.clue_gp_cancel), c.getString(label)},
                     new Runnable[]{null, () -> cb.onSessionAction(item, action)})));
         }
+        // CLUE: a running game can be quit from here too, as from its long-press menu, unless the host's
+        // own Close game is already offered above (it asks before quitting)
+        if (item.running && item.kind != KIND_MODE && !sessionActions.contains(HostSession.CLOSE_GAME)) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_stop, c.getString(R.string.applist_menu_quit), null, false,
+                    () -> cb.onQuit(item)));
+        }
         String noun = c.getString(noun(R.string.clue_gp_hide_game, R.string.clue_gp_hide_app, R.string.clue_gp_hide_app));
-        if (item.kind != KIND_MODE) {
+        if (item.kind != KIND_MODE && item.hidden) {
+            // CLUE: a hidden game's page (hidden games listed) brings it back instead of hiding it again
+            items.add(new PageKit.Item(R.drawable.clue_ic_lock, c.getString(R.string.clue_menu_unhide),
+                    c.getString(R.string.clue_menu_unhide_sub), false, () -> {
+                        cb.onHide(item);
+                        item.hidden = false;
+                    }));
+        } else if (item.kind != KIND_MODE) {
             items.add(new PageKit.Item(R.drawable.clue_ic_lock, noun, null, false, () -> PageKit.dialog(activity,
                     c.getString(R.string.clue_gp_hide_title, item.title),
                     c.getString(item.kind == KIND_APP ? R.string.clue_gp_hide_text_app : R.string.clue_gp_hide_text_game, pcName), null,
@@ -1025,7 +1046,9 @@ public final class GamePage extends PageKit.Overlay {
         }
         items.add(new PageKit.Item(R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_shortcut), c.getString(R.string.clue_gp_shortcut_sub),
                 false, () -> cb.onCreateShortcut(item)));
-        if (item.kind == KIND_GAME && item.store != null) {
+        // CLUE: not offered until onStorePage opens something: AppView's does nothing yet, and a row
+        // that does nothing was shown for every Rubylight game
+        if (STORE_PAGE_READY && item.kind == KIND_GAME && item.store != null) {
             int icon = storeIcon(item.store);
             items.add(new PageKit.Item(icon != 0 ? icon : R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_store),
                     c.getString(R.string.clue_gp_store_sub, item.store, pcName), false, () -> cb.onStorePage(item)));

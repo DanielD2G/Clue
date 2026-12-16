@@ -9,6 +9,7 @@
     <string name="clue_legend_tabs">Tabs</string>
     <string name="clue_legend_search">Search</string>
     <string name="clue_legend_game_page">Game page</string>
+    <string name="clue_filter_query">“%1$s”  ✕</string>
     <string name="clue_legend_play">Play</string>
     <string name="clue_legend_launch">Launch</string>
     <string name="clue_legend_wake">Wake</string>
@@ -18,7 +19,7 @@
     <string name="clue_legend_filter">Filter</string>
     <string name="clue_legend_favourite">Favourite</string>
     <string name="clue_legend_resume">Resume</string>
-    <string name="clue_help_text">Move with the D-pad. A selects, B goes back, Y shows options and X searches. LB and RB switch between Home, Library and Settings.</string>
+    <string name="clue_help_text">Move with the D-pad. A selects, B goes back, Y opens the game page (its options are there too) and X searches. Hold A on a game for its menu. LB and RB switch between Home, Library and Settings.</string>
     <string name="clue_shelf_modes">Modes</string>
     <string name="clue_shelf_continue">Continue</string>
     <string name="clue_on_pc">On %1$s</string>
