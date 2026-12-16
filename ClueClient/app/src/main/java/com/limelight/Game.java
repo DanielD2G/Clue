@@ -890,6 +890,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // With Android native pointer capture, capture is lost when focus is lost,
         // so it must be requested again when focus is regained.
         inputCaptureProvider.onWindowFocusChanged(hasFocus);
+
+        // CLUE: the game menu or a dialog took the window. A stick, trigger or button held now
+        // would stay held on the PC, since its release goes to the other window: the pads go
+        // neutral, and mouse emulation pauses until the window is back. Only on the focus change.
+        if (controllerHandler != null) {
+            if (hasFocus) {
+                controllerHandler.resumeAfterFocusLoss();
+            } else {
+                controllerHandler.releaseHeldInput();
+            }
+        }
     }
 
     private boolean isRefreshRateEqualMatch(float refreshRate) {
