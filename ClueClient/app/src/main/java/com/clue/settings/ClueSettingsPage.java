@@ -182,6 +182,9 @@ public final class ClueSettingsPage {
                 // The PC menu lives on Home and the Library
             }
         });
+        // Search and the PC chip do nothing here: they show, but the controller passes them by
+        bar.search().setFocusable(false);
+        bar.host().setFocusable(false);
         legend = new ClueLegend(root);
 
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> onFocus(newFocus));
@@ -1045,7 +1048,9 @@ public final class ClueSettingsPage {
         if (name == null) {
             bar.setHost(a.getString(R.string.launcher_host_choose), TopBar.HOST_ASLEEP);
         } else {
-            bar.setHost(name, state);
+            // Nothing polls the PC here, so a "checking" dot would pulse for good: it shows dim and
+            // still, as it does for a PC that is not known to be on
+            bar.setHost(name, state == TopBar.HOST_CHECKING ? TopBar.HOST_ASLEEP : state);
         }
     }
 
