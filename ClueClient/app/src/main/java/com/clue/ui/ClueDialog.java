@@ -38,7 +38,7 @@ public final class ClueDialog {
                 focusPositive(d);
             }
         });
-        showImmersive(d);
+        showImmersive(activity, d);
         return d;
     }
 
@@ -60,7 +60,7 @@ public final class ClueDialog {
             }
             focusPositive(d);
         });
-        showImmersive(d);
+        showImmersive(activity, d);
         return d;
     }
 
@@ -91,7 +91,7 @@ public final class ClueDialog {
             d = new AlertDialog.Builder(activity, R.style.ClueDialog).setTitle(title).setMessage(text).setView(box).create();
             d.setCancelable(false);
         }
-        showImmersive(d);
+        showImmersive(activity, d);
         return d;
     }
 
@@ -184,8 +184,13 @@ public final class ClueDialog {
 
     // Shows the dialog with the system bars hidden in its window too: a dialog window that asks
     // for nothing brings the navigation bar back over an immersive screen (the stream, the launcher)
+    // Not shown over a screen that is going away (a result that arrives late): showing then threw
+    // BadTokenException, or leaked the window
     @SuppressWarnings("deprecation")
-    static void showImmersive(android.app.Dialog d) {
+    static void showImmersive(Activity activity, android.app.Dialog d) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
         // X, Y, LB, RB and Start mean nothing here (the buttons take A, Back takes B); unhandled,
         // Android turned X into A on the focused button, "Quit game" included
         d.setOnKeyListener((dialog, code, event) -> StepOut.isUnusedPadKey(code));
@@ -197,6 +202,66 @@ public final class ClueDialog {
                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         }
         d.show();
+        track(activity, d);
+    }
+
+    // The dialogs on screen and their screens, so one still open when its screen is destroyed is
+    // closed with it instead of leaking its window. UI thread only.
+    private static final java.util.ArrayList<android.app.Dialog> open = new java.util.ArrayList<>();
+    private static final java.util.ArrayList<Activity> owners = new java.util.ArrayList<>();
+    private static boolean watching;
+
+    private static void track(Activity activity, android.app.Dialog d) {
+        for (int i = open.size() - 1; i >= 0; i--) {
+            if (!open.get(i).isShowing()) {
+                open.remove(i);
+                owners.remove(i);
+            }
+        }
+        open.add(d);
+        owners.add(activity);
+        if (watching) {
+            return;
+        }
+        watching = true;
+        activity.getApplication().registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityDestroyed(Activity a) {
+                for (int i = open.size() - 1; i >= 0; i--) {
+                    if (owners.get(i) == a) {
+                        android.app.Dialog gone = open.remove(i);
+                        owners.remove(i);
+                        if (gone.isShowing()) {
+                            gone.dismiss();
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onActivityCreated(Activity a, android.os.Bundle state) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity a) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity a) {
+            }
+
+            @Override
+            public void onActivityPaused(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, android.os.Bundle state) {
+            }
+        });
     }
 
     private static void run(Runnable r) {
