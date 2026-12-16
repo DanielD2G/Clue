@@ -47,6 +47,8 @@ final class ControllerView extends View {
     private float holdFraction;
     private String title, sub, device;
     private boolean testMode = true;
+    private boolean flipped; // the face buttons carry the letters a stream sends (Swap A/B and X/Y)
+    private String hint;
 
     ControllerView(Context c) {
         super(c);
@@ -91,6 +93,18 @@ final class ControllerView extends View {
     void setMessage(String title, String sub) {
         this.title = title;
         this.sub = sub;
+        invalidate();
+    }
+
+    /** A line at the bottom of the tablet's screen (null: none). */
+    void setHint(String hint) {
+        this.hint = hint;
+        invalidate();
+    }
+
+    /** Swap A/B and X/Y: each face button shows the letter a stream sends for it. */
+    void setFlipped(boolean on) {
+        flipped = on;
         invalidate();
     }
 
@@ -229,10 +243,10 @@ final class ControllerView extends View {
         drawStick(c, LSX, LSY, lx, ly, leftDz, ControllerPacket.LS_CLK_FLAG);
         drawStick(c, RSX, RSY, rx, ry, rightDz, ControllerPacket.RS_CLK_FLAG);
         drawDpad(c);
-        face(c, FX, FY + 45, ControllerPacket.A_FLAG, "A");
-        face(c, FX + 45, FY, ControllerPacket.B_FLAG, "B");
-        face(c, FX - 45, FY, ControllerPacket.X_FLAG, "X");
-        face(c, FX, FY - 45, ControllerPacket.Y_FLAG, "Y");
+        face(c, FX, FY + 45, ControllerPacket.A_FLAG, flipped ? "B" : "A");
+        face(c, FX + 45, FY, ControllerPacket.B_FLAG, flipped ? "A" : "B");
+        face(c, FX - 45, FY, ControllerPacket.X_FLAG, flipped ? "Y" : "X");
+        face(c, FX, FY - 45, ControllerPacket.Y_FLAG, flipped ? "X" : "Y");
         pill(c, SELX, SELY, 34, 16, ControllerPacket.BACK_FLAG, "Select", 14);
         pill(c, STX, STY, 34, 16, ControllerPacket.PLAY_FLAG, "Start", 14);
         round(c, GX, GY, 14, ControllerPacket.SPECIAL_BUTTON_FLAG, "⌂", 19);
@@ -287,6 +301,9 @@ final class ControllerView extends View {
             }
         } else if (device != null) {
             fit(c, device, 256, 24, ClueUi.TEXT_DIM);
+        }
+        if (hint != null) {
+            fit(c, hint, 378, 20, ClueUi.alpha(ClueUi.TEXT_DIM, 0.8f));
         }
     }
 

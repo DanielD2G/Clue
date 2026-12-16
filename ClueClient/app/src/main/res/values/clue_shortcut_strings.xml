@@ -48,4 +48,11 @@
     <string name="clue_test_connect">Connect a controller</string>
     <string name="clue_test_connect_sub">Pads on Clue\'s USB drivers show here only while streaming</string>
     <string name="clue_live_move">Move a stick or press a button</string>
+    <string name="clue_live_hold">Hold B to leave the test</string>
+    <string name="clue_live_legend_leave">Hold to leave</string>
+    <string name="clue_live_stick_left">Left stick</string>
+    <string name="clue_live_stick_right">Right stick</string>
+    <string name="clue_live_deadzone">Dead zone %1$d%%</string>
+    <string name="clue_live_now">Stick %1$d%%</string>
+    <string name="clue_live_now_inside">Stick %1$d%% · not sent</string>
 </resources>
