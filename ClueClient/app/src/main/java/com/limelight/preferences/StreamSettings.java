@@ -223,6 +223,7 @@ public class StreamSettings extends Activity {
         if (hasFocus) {
             ClueScreen.applyImmersive(this);
         }
+        page.onWindowFocusChanged(hasFocus); // CLUE: A works again once a row's screen is gone
     }
 
     public static class SettingsFragment extends PreferenceFragment {

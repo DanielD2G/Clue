@@ -105,6 +105,11 @@ public final class ClueSettingsPage {
     private boolean entered;
     private int swallowUp = KeyEvent.KEYCODE_UNKNOWN; // the key whose press only brought the focus back
     private RowView legendRow; // the row the legend describes
+    // A row opened another screen (browser, file picker, language page) or a dialog: a second A
+    // that arrives before it takes over does nothing
+    private boolean launching;
+    private boolean dialogUp;
+    private final Runnable launchTimeout = this::launchTimedOut;
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -171,7 +176,10 @@ public final class ClueSettingsPage {
 
             @Override
             public void onHelp() {
-                HelpLauncher.launchSetupGuide(a);
+                if (!opening()) {
+                    HelpLauncher.launchSetupGuide(a);
+                    opened();
+                }
             }
 
             @Override
@@ -632,7 +640,7 @@ public final class ClueSettingsPage {
     // ---------- actions ----------
 
     private void activate(RowView rv) {
-        if (leaving || !enabled(rv)) {
+        if (leaving || opening() || !enabled(rv)) {
             return;
         }
         if (rv.view.isInTouchMode()) {
@@ -651,6 +659,7 @@ public final class ClueSettingsPage {
             case ClueSettingsSpec.CHOICE:
                 if (ClueSettingsSpec.KEY_LANGUAGE.equals(r.key) && rv.pref instanceof LanguagePreference
                         && ((LanguagePreference) rv.pref).openAppLocaleSettings()) {
+                    opened();
                     break;
                 }
                 openChoice(rv);
@@ -678,11 +687,40 @@ public final class ClueSettingsPage {
                     });
         } else if (ClueSettingsSpec.KEY_HELP.equals(key)) {
             HelpLauncher.launchSetupGuide(a);
+            opened();
         } else if (rv.pref instanceof WebLauncherPreference) {
             ((WebLauncherPreference) rv.pref).onClick();
+            opened();
         } else if (rv.pref != null && rv.pref.getOnPreferenceClickListener() != null) {
             // Import custom keys: the fragment opens the file picker and reads the file
             rv.pref.getOnPreferenceClickListener().onPreferenceClick(rv.pref);
+            opened();
+        }
+    }
+
+    private boolean opening() {
+        return launching || dialogUp;
+    }
+
+    // Another screen was asked for: until it is up and back (onResume, the window's focus), or
+    // a second has passed with nothing over this one
+    private void opened() {
+        launching = true;
+        main.removeCallbacks(launchTimeout);
+        main.postDelayed(launchTimeout, 1000);
+    }
+
+    private void launchTimedOut() {
+        // Nothing came over the page (no app took the intent): A works again
+        if (a.hasWindowFocus()) {
+            launching = false;
+        }
+    }
+
+    /** From the activity's onWindowFocusChanged: back from the screen a row opened. */
+    public void onWindowFocusChanged(boolean hasFocus) {
+        if (hasFocus) {
+            launching = false;
         }
     }
 
@@ -849,7 +887,11 @@ public final class ClueSettingsPage {
 
     // A dialog is up: its legend until it closes
     private void shown(AlertDialog d) {
-        d.setOnDismissListener(x -> updateLegend());
+        dialogUp = true; // a second A before it takes the focus opens no second one
+        d.setOnDismissListener(x -> {
+            dialogUp = false;
+            updateLegend();
+        });
         setLegend(hint("B", R.string.clue_settings_legend_back, null), hint("A", R.string.clue_settings_legend_select, null));
     }
 
@@ -966,6 +1008,7 @@ public final class ClueSettingsPage {
             l.animate().alpha(1f).setDuration(300).setInterpolator(ClueUi.EASE).start();
         }
         entered = true;
+        launching = false;
         if (!rows.isEmpty()) {
             refreshAll(false);
             updateLegend();
