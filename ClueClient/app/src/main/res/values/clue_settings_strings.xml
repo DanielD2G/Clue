@@ -198,6 +198,7 @@
     <string name="clue_settings_legend_change">Change</string>
     <string name="clue_settings_legend_open">Open</string>
     <string name="clue_settings_legend_adjust">Adjust</string>
+    <string name="clue_settings_legend_done">Done</string>
     <string name="clue_settings_legend_tabs">Tabs</string>
     <string name="clue_settings_legend_home">Home</string>
     <string name="clue_settings_legend_select">Select</string>

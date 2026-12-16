@@ -30,13 +30,4 @@ public class SettingsKeysTest {
         assertFalse(SettingsKeys.bringsFocusBack(KeyEvent.KEYCODE_BUTTON_L1));
     }
 
-    @Test
-    public void leftLeavesASliderAtItsMinimum() {
-        assertTrue(SettingsKeys.sliderLeftLeaves(0, 0, true, 0));
-        assertFalse(SettingsKeys.sliderLeftLeaves(5, 0, true, 0));
-        // Held Left stops at the minimum instead of running on into the section list
-        assertFalse(SettingsKeys.sliderLeftLeaves(0, 0, true, 3));
-        // A slider that is off can't move: Left leaves it
-        assertTrue(SettingsKeys.sliderLeftLeaves(5, 0, false, 0));
-    }
 }

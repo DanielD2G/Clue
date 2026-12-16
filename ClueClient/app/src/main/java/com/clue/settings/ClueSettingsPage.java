@@ -128,6 +128,10 @@ public final class ClueSettingsPage {
     private final Runnable liveHoldTick = this::liveHoldTick;
     private static final long LIVE_HOLD_MS = 1000;
     private RowView overlayRow;
+    // The slider row A put in editing: Left and Right move it, nothing else leaves it; B or A ends it
+    private RowView editing;
+    private int editRepeatDir; // the hat held while editing (-1, 1; 0: none)
+    private final Runnable editRepeat = this::editRepeatTick;
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -414,6 +418,7 @@ public final class ClueSettingsPage {
         rows.clear();
         summaryValue = null;
         scroll.removeAllViews();
+        stopEditing();
         live = null;
         liveCard = null;
         leftGauge = rightGauge = null;
@@ -498,6 +503,73 @@ public final class ClueSettingsPage {
         content.addView(card, lp);
         liveCard = card;
         updateLive();
+    }
+
+    // ---------- a held slider ----------
+
+    private void startEditing(RowView rv) {
+        if (editing != null) {
+            stopEditing();
+        }
+        editing = rv;
+        rv.slider.setEditing(true);
+        updateLegend();
+    }
+
+    private void stopEditing() {
+        if (editing == null) {
+            return;
+        }
+        if (editing.slider != null) {
+            editing.slider.setEditing(false);
+        }
+        editing = null;
+        editRepeatDir = 0;
+        scroll.removeCallbacks(editRepeat);
+        updateLegend();
+    }
+
+    // The hat held while editing moves on, as a held key repeats
+    private void editRepeatTick() {
+        if (editing == null || editRepeatDir == 0) {
+            return;
+        }
+        nudge(editing, editRepeatDir);
+        scroll.postDelayed(editRepeat, 60);
+    }
+
+    /** Keys while a slider is held: Left and Right move it, B or A lets it go, nothing else moves. */
+    private boolean editKey(KeyEvent e) {
+        if (focusedRow() != editing) {
+            stopEditing(); // the focus moved without us (a touch)
+            return false;
+        }
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (down) {
+                    nudge(editing, e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_BACK:
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    stopEditing();
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+                if (down && e.getRepeatCount() == 0) {
+                    stopEditing();
+                    swallowUp = e.getKeyCode(); // its release must not click the row again
+                }
+                return true;
+            default:
+                return true; // Up, Down, the bumpers: the slider keeps the focus
+        }
     }
 
     /** Whether the live controller holds the pad (its card has focus). */
@@ -594,7 +666,7 @@ public final class ClueSettingsPage {
         bar.setNextFocusDown(nav.getId());
         for (int i = 0; i < rows.size(); i++) {
             View v = rows.get(i).view;
-            v.setNextFocusLeftId(rows.get(i).row.type == ClueSettingsSpec.SLIDER ? v.getId() : nav.getId());
+            v.setNextFocusLeftId(nav.getId());
             v.setNextFocusRightId(v.getId());
             if (i == 0) {
                 v.setNextFocusUpId(liveCard != null ? liveCard.getId() : R.id.clue_tab_settings);
@@ -815,6 +887,16 @@ public final class ClueSettingsPage {
         }
         ClueSettingsSpec.Row r = rv.row;
         switch (r.type) {
+            case ClueSettingsSpec.SLIDER:
+                // A holds the slider (a finger drags it instead); A again lets it go
+                if (!rv.view.isInTouchMode()) {
+                    if (editing == rv) {
+                        stopEditing();
+                    } else {
+                        startEditing(rv);
+                    }
+                }
+                break;
             case ClueSettingsSpec.SWITCH: {
                 boolean on = !checked(rv);
                 if (change(rv.pref, r.inverted != on)) {
@@ -1137,6 +1219,9 @@ public final class ClueSettingsPage {
         if (liveLocked()) {
             return liveKey(e);
         }
+        if (editing != null) {
+            return editKey(e);
+        }
         if (StepOut.dispatchKey(root, e)) {
             return true;
         }
@@ -1169,24 +1254,6 @@ public final class ClueSettingsPage {
                     back();
                 }
                 return true;
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_RIGHT: {
-                // Sliders take left and right while their row holds focus
-                RowView rv = focusedRow();
-                if (rv != null && rv.row.type == ClueSettingsSpec.SLIDER) {
-                    if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                        SeekBarPreference sp = (SeekBarPreference) rv.pref;
-                        if (code == KeyEvent.KEYCODE_DPAD_LEFT
-                                && SettingsKeys.sliderLeftLeaves(sp.getValue(), sp.getMin(), enabled(rv), e.getRepeatCount())) {
-                            navItems.get(current).requestFocus(); // at its minimum, Left leaves as from other rows
-                        } else {
-                            nudge(rv, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
-                        }
-                    }
-                    return true;
-                }
-                return false;
-            }
             default:
                 return false;
         }
@@ -1199,6 +1266,24 @@ public final class ClueSettingsPage {
     public boolean dispatchMotion(MotionEvent e) {
         if (overlay != null) {
             return overlay.dispatchMotion(e);
+        }
+        if (editing != null) {
+            // A held slider keeps the sticks (the live controller still shows them) and moves on the hat
+            if (livePad.onMotion(e)) {
+                updateLive();
+                int hat = livePad.buttons & (com.limelight.nvstream.input.ControllerPacket.LEFT_FLAG | com.limelight.nvstream.input.ControllerPacket.RIGHT_FLAG);
+                int dir = hat == com.limelight.nvstream.input.ControllerPacket.LEFT_FLAG ? -1 : hat == com.limelight.nvstream.input.ControllerPacket.RIGHT_FLAG ? 1 : 0;
+                if (dir != editRepeatDir) {
+                    editRepeatDir = dir;
+                    scroll.removeCallbacks(editRepeat);
+                    if (dir != 0) {
+                        nudge(editing, dir);
+                        scroll.postDelayed(editRepeat, 350);
+                    }
+                }
+                return true;
+            }
+            return false;
         }
         if (live != null && livePad.onMotion(e)) {
             updateLive();
@@ -1222,6 +1307,10 @@ public final class ClueSettingsPage {
         }
         if (liveLocked()) {
             leaveLive(); // the system's Back: out of the held controller, not out of Settings
+            return;
+        }
+        if (editing != null) {
+            stopEditing(); // the system's Back lets the slider go
             return;
         }
         View f = a.getCurrentFocus();
@@ -1359,6 +1448,9 @@ public final class ClueSettingsPage {
         if (i >= 0) {
             selectSection(i); // the section follows focus, as on the rail
         }
+        if (editing != null && f != editing.view) {
+            stopEditing(); // a touch moved the focus
+        }
         if (liveCard != null) {
             if (f != liveCard) {
                 stopLiveHold();
@@ -1417,8 +1509,16 @@ public final class ClueSettingsPage {
             final RowView row = rv;
             ClueLegend.Hint back = hint("B", R.string.clue_settings_legend_back, this::backToSections);
             int type = rv.row.type;
-            if (type == ClueSettingsSpec.SLIDER) {
-                setLegend(hint("↔", R.string.clue_settings_legend_adjust, null), back);
+            if (type == ClueSettingsSpec.SLIDER && editing == rv) {
+                setLegend(hint("↔", R.string.clue_settings_legend_adjust, null), hint("B", R.string.clue_settings_legend_done, this::stopEditing));
+            } else if (type == ClueSettingsSpec.SLIDER && enabled(rv)) {
+                setLegend(back, hint("A", R.string.clue_settings_legend_adjust, () -> {
+                    if (rows.contains(row)) {
+                        startEditing(row);
+                    }
+                }));
+            } else if (type == ClueSettingsSpec.SLIDER) {
+                setLegend(back);
             } else if (type == ClueSettingsSpec.INFO || !enabled(rv)) {
                 setLegend(back);
             } else {
