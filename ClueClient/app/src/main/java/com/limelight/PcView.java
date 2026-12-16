@@ -69,6 +69,8 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
     private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
     // CLUE: the pairing PIN dialog, while pairing runs
     private android.app.AlertDialog pairDialog;
+    // CLUE: a pairing is running (UI thread)
+    private boolean pairingInProgress;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
             final ComputerManagerService.ComputerManagerBinder localBinder =
@@ -85,7 +87,10 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                     managerBinder = localBinder;
 
                     // Start updates
-                    startComputerUpdates();
+                    // CLUE: on the UI thread, where onPause stops them: started from here it could
+                    // pass the foreground check, then replace the library's listener after this
+                    // screen had already paused, and the library got no more PC updates
+                    runOnUiThread(PcView.this::startComputerUpdates);
 
                     // Force a keypair to be generated early to avoid discovery delays
                     new AndroidCryptoProvider(PcView.this).getClientCertificate();
@@ -395,6 +400,12 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
             Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
             return;
         }
+        // CLUE: one pairing at a time. The PIN dialog shows only after a round trip to the PC, so a
+        // second A (or Y > Pair) started another pairing with its own PIN and a dialog over the first.
+        if (pairingInProgress) {
+            return;
+        }
+        pairingInProgress = true;
 
         Toast.makeText(PcView.this, getResources().getString(R.string.pairing), Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
@@ -475,6 +486,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        pairingInProgress = false; // CLUE
                         // CLUE: pairing ended, so the PIN is no longer needed
                         if (pairDialog != null) {
                             if (pairDialog.isShowing()) {
@@ -585,6 +597,13 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: the PCs page follows every PC's state
         if (pcsPage != null) {
             pcsPage.update(toPcsModel(details));
+            // and asks a PC that just became ready what it offers; one that went away is asked again
+            // when it comes back
+            if (!com.clue.launcher.PcPriority.isReady(details)) {
+                pcsProbed.remove(details.uuid);
+            } else if (managerBinder != null && pcsProbed.add(details.uuid)) {
+                probePc(details);
+            }
         }
 
         // CLUE: the start-up jump to the last host
@@ -826,6 +845,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                     com.clue.launcher.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
                         if (ok && managerBinder != null) {
                             // CLUE: asleep now on every screen, though it still answers for a few seconds
+                            HostPicker.clearWaking(d.uuid); // CLUE: not waking any more
                             managerBinder.markLeaving(d.uuid);
                         }
                     });
@@ -844,6 +864,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                         // CLUE: Shut down and Hibernate take it away (offline now, everywhere); a restart
                         // comes back, so its state is only polled again
                         if (a != com.clue.net.NativePower.Action.RESTART) {
+                            HostPicker.clearWaking(d.uuid); // CLUE: not waking any more
                             managerBinder.markLeaving(d.uuid);
                         } else {
                             managerBinder.invalidateStateForComputer(d.uuid);
@@ -933,23 +954,32 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         if (asScreen) {
             pcsPage.setOnBack(this::leaveClue);
         }
-        // Which online PCs accept "Put PC to sleep" from here
+        // Which online PCs accept "Put PC to sleep" from here (asked again each time the page opens)
+        pcsProbed.clear();
         for (final ComputerDetails d : sorted) {
-            if (com.clue.launcher.PcPriority.isReady(d)) {
-                com.clue.launcher.PcPower.querySleep(this, managerBinder, d, ok -> {
-                    if (ok) {
-                        pcsCanSleep.add(d.uuid);
-                    } else {
-                        pcsCanSleep.remove(d.uuid);
-                    }
-                    refreshPcsCard(d.uuid);
-                });
-                // CLUE: and whether its host offers this device an update (asked again each time the page opens)
-                com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, d, true, this::refreshPcsCard);
-                // CLUE: and the native API's power actions and wake targets (stored for Wake)
-                com.clue.launcher.NativePcActions.refresh(this, managerBinder, d, offered -> refreshPcsCard(d.uuid));
+            if (com.clue.launcher.PcPriority.isReady(d) && pcsProbed.add(d.uuid)) {
+                probePc(d);
             }
         }
+    }
+
+    // CLUE: the PCs asked what they offer (Sleep, power actions, update) while the PCs page is open;
+    // a PC that becomes ready later (woken, paired, or found after a cold start) is asked then
+    private final java.util.Set<String> pcsProbed = new java.util.HashSet<>();
+
+    private void probePc(final ComputerDetails d) {
+        com.clue.launcher.PcPower.querySleep(this, managerBinder, d, ok -> {
+            if (ok) {
+                pcsCanSleep.add(d.uuid);
+            } else {
+                pcsCanSleep.remove(d.uuid);
+            }
+            refreshPcsCard(d.uuid);
+        });
+        // CLUE: and whether its host offers this device an update
+        com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, d, true, this::refreshPcsCard);
+        // CLUE: and the native API's power actions and wake targets (stored for Wake)
+        com.clue.launcher.NativePcActions.refresh(this, managerBinder, d, offered -> refreshPcsCard(d.uuid));
     }
 
     // CLUE: the document picker's answer for Send a file / Get a file (com.clue.files.PcFiles)

@@ -1166,6 +1166,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs();
+        // CLUE: the game menu and its confirmations go with the stream (no leaked windows when the
+        // host ends it while the menu is open)
+        hideGameMenu();
 
         if (virtualController != null) {
             virtualController.hide();

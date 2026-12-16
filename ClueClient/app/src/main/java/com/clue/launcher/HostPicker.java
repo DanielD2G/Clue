@@ -36,6 +36,13 @@ public final class HostPicker {
         wakingSince.put(uuid, android.os.SystemClock.elapsedRealtime());
     }
 
+    /** The wake failed, or the PC was just put to sleep or off: it is not waking. */
+    public static void clearWaking(String uuid) {
+        if (uuid != null) {
+            wakingSince.remove(uuid);
+        }
+    }
+
     // True while a Wake-on-LAN sent from here is still waiting for the PC to answer
     public static boolean isWaking(ComputerDetails details) {
         Long since = wakingSince.get(details.uuid);
@@ -50,13 +57,15 @@ public final class HostPicker {
         return true;
     }
 
-    // Sends one Wake-on-LAN packet off the UI thread, toasts the result and, once sent, marks the PC
-    // as waking and runs {@code onSent} on the UI thread (to poll it again right away).
+    // Sends one Wake-on-LAN packet off the UI thread and toasts the result. The PC shows "Waking…" from
+    // the tap, so a poll that lands before the packet is out doesn't show it asleep again; a failed
+    // send clears it. Once sent, runs {@code onSent} on the UI thread (to poll it again right away).
     public static void wake(final Activity activity, final ComputerDetails details, final Runnable onSent) {
         if (details.macAddress == null) {
             android.widget.Toast.makeText(activity, R.string.wol_no_mac, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
+        markWaking(details.uuid);
         new Thread(() -> {
             boolean sent;
             try {
@@ -71,11 +80,10 @@ public final class HostPicker {
             activity.runOnUiThread(() -> {
                 android.widget.Toast.makeText(activity, wakeSent ? R.string.wol_waking_msg : R.string.wol_fail,
                         android.widget.Toast.LENGTH_LONG).show();
-                if (wakeSent) {
-                    markWaking(details.uuid);
-                    if (onSent != null) {
-                        onSent.run();
-                    }
+                if (!wakeSent) {
+                    clearWaking(details.uuid);
+                } else if (onSent != null) {
+                    onSent.run();
                 }
             });
         }).start();

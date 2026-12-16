@@ -162,7 +162,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     populateAppGridWithCache();
 
                     // Start updates
-                    startComputerUpdates();
+                    // CLUE: on the UI thread, after the cached list above (also posted there), where
+                    // onPause stops them; from this thread they could start after a pause and stay on
+                    runOnUiThread(AppView.this::startComputerUpdates);
 
                     // CLUE: show the sleep button if this host lets us put the PC to sleep
                     refreshSleepAction();
@@ -448,6 +450,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (home != null) {
             home.onResume();
         }
+        // CLUE: an open game page shows the main settings, which Settings may have just changed
+        if (launcherRoot != null) {
+            com.clue.launcher.GamePage page = com.clue.launcher.GamePage.find(launcherRoot);
+            if (page != null) {
+                page.refreshMain();
+            }
+        }
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
@@ -592,9 +601,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             public void run() {
                 boolean updated = false;
 
-                // CLUE: a running launch mode shows on its card and in the hero
-                refreshHome();
-
                     // Look through our current app list to tag the running app
                 for (int i = 0; i < appGridAdapter.getCount(); i++) {
                     AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
@@ -603,7 +609,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     if (existingApp.isRunning &&
                             existingApp.app.getAppId() == details.runningGameId) {
                         // This app was running and still is, so we're done now
-                        return;
+                        break; // CLUE: and Home is refreshed below
                     }
                     else if (existingApp.app.getAppId() == details.runningGameId) {
                         // This app wasn't running but now is
@@ -620,8 +626,14 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     }
                 }
 
+                // CLUE: Home once, with the running state of both the modes and the games: the
+                // adapter's change rebuilds it, else refreshHome does (a running mode shows on its
+                // card and in the hero). It used to rebuild before the loop and again after it.
                 if (updated) {
                     appGridAdapter.notifyDataSetChanged();
+                }
+                else {
+                    refreshHome();
                 }
             }
         });
@@ -647,8 +659,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     boolean foundExistingApp = false;
 
                     // Try to update an existing app in the list first
-                    for (int i = 0; i < appGridAdapter.getCount(); i++) {
-                        AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
+                    // CLUE: among all apps: the shown list leaves hidden ones out, so a hidden app
+                    // was added again on every list change
+                    for (AppObject existingApp : appGridAdapter.allApps()) {
                         if (existingApp.app.getAppId() == app.getAppId()) {
                             // Found the app; update its properties
                             if (!existingApp.app.getAppName().equals(app.getAppName())) {
@@ -675,10 +688,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
 
                 // Next handle app removals
-                int i = 0;
-                while (i < appGridAdapter.getCount()) {
+                // CLUE: hidden apps included (allApps is a copy, so removing while walking it is safe)
+                for (AppObject existingApp : appGridAdapter.allApps()) {
                     boolean foundExistingApp = false;
-                    AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
 
                     // Check if this app is in the latest list
                     for (NvApp app : appList) {
@@ -693,14 +705,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         shortcutHelper.disableAppShortcut(computer, existingApp.app, "App removed from PC");
                         appGridAdapter.removeApp(existingApp);
                         updated = true;
-
-                        // Check this same index again because the item at i+1 is now at i after
-                        // the removal
-                        continue;
                     }
-
-                    // Move on to the next item
-                    i++;
                 }
 
                 if (updated) {
@@ -1076,6 +1081,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // it offline, here and on every other screen, while it still answers on its way down.
     private void pcLeaving() {
         if (managerBinder != null) {
+            HostPicker.clearWaking(uuidString); // CLUE: not waking any more
             managerBinder.markLeaving(uuidString);
         }
         setPcAsleep(true);
@@ -1085,16 +1091,22 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (home == null) {
             return;
         }
+        boolean wasWaking = pcWaking;
         if (!asleep) {
             pcWaking = false;
         }
-        else if (blockingLoadSpinner != null) {
-            // CLUE: no cached library and the PC doesn't answer: the list can't arrive, so show
-            // its unreachable Home (Wake, or why it can't be woken) instead of waiting on it
-            blockingLoadSpinner.dismiss();
-            blockingLoadSpinner = null;
+        else {
+            // CLUE: "Waking…" ends when the wake failed or nothing answered in 90 s (HostPicker), so
+            // Wake can be pressed again instead of staying stuck
+            pcWaking = pcWaking && computer != null && HostPicker.isWaking(computer);
+            if (blockingLoadSpinner != null) {
+                // CLUE: no cached library and the PC doesn't answer: the list can't arrive, so show
+                // its unreachable Home (Wake, or why it can't be woken) instead of waiting on it
+                blockingLoadSpinner.dismiss();
+                blockingLoadSpinner = null;
+            }
         }
-        if (asleep != pcAsleep || !asleep) {
+        if (asleep != pcAsleep || !asleep || wasWaking != pcWaking) {
             pcAsleep = asleep;
             home.setPc(computerName, pcAsleep, pcWaking, pcCanWake());
             updatePowerButton(); // CLUE: no power actions for a PC that is asleep
@@ -1105,7 +1117,18 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private void updatePageState() {
         com.clue.launcher.GamePage page = com.clue.launcher.GamePage.find(launcherRoot);
         if (page != null) {
-            page.setPcState(pcPageState());
+            int before = page.pcState();
+            int now = pcPageState();
+            page.setPcState(now);
+            // CLUE: the session actions are asked while the PC answers; asked when the page opened on
+            // a sleeping PC, they came only after reopening it, and stayed offered once it slept
+            if (now != before) {
+                if (now == com.clue.launcher.GamePage.PC_ONLINE) {
+                    loadSessionActions(page, page.item().appId);
+                } else {
+                    page.setSessionActions(null);
+                }
+            }
         }
     }
 
@@ -1242,11 +1265,16 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onControllerSettings(com.clue.launcher.GamePage.Item item) {
                 com.clue.settings.ClueSettingsPage.startAt("controller");
-                startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
+                startActivity(settingsIntent()); // CLUE: with the PC chip's state
             }
 
             @Override
             public void onClosed(com.clue.launcher.GamePage.Item item) {
+                // CLUE: Home was rebuilt while the page was open, so its tile is a new view: focus
+                // goes back to the same item there, not to the first button on screen
+                if (from == null || !from.isAttachedToWindow()) {
+                    home.focusContent();
+                }
             }
         });
         loadSessionActions(opened, it.id);
@@ -1334,10 +1362,19 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void openSettings() {
         home.topBar().leave(com.clue.launcher.TopBar.SETTINGS, null, false,
-                () -> startActivityForResult(new Intent(this, com.limelight.preferences.StreamSettings.class), SETTINGS_REQUEST));
+                () -> startActivityForResult(settingsIntent(), SETTINGS_REQUEST)); // CLUE: with the PC chip's state
     }
 
     private static final int SETTINGS_REQUEST = 41;
+
+    // CLUE: Settings' PC chip shows this PC as the top bar does here; without these it always showed
+    // the PC online
+    private Intent settingsIntent() {
+        return new Intent(this, com.limelight.preferences.StreamSettings.class)
+                .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_NAME, computerName)
+                .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_STATE, !pcAsleep ? com.clue.launcher.TopBar.HOST_ONLINE
+                        : pcCanWake() ? com.clue.launcher.TopBar.HOST_ASLEEP : com.clue.launcher.TopBar.HOST_OFFLINE);
+    }
 
     // CLUE: Settings left for Home or Library from its top bar: that tab is shown before onResume,
     // where the pill finishes its glide and the page rises

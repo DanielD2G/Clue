@@ -62,6 +62,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
     private final Context dialogScreenContext;
 
     private android.app.Dialog currentDialog; // CLUE: the quick menu panel or a list dialog
+    private android.app.Dialog confirmDialog; // CLUE: a Quit / Disconnect / End session confirmation
 
     public GameMenu(Game game, QuickMenuBridge bridge) {
         this.game = game;
@@ -548,6 +549,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 .setNegativeButton(R.string.clue_qm_cancel, null)
                 .setPositiveButton(action, (dialog, which) -> onAction.run())
                 .create();
+        confirmDialog = d; // CLUE: hideMenu closes it with the menu
         d.show();
         android.widget.Button b = d.getButton(AlertDialog.BUTTON_POSITIVE);
         if (b != null) b.requestFocus();
@@ -559,6 +561,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
             currentDialog.dismiss();
         }
         currentDialog = null;
+        if (confirmDialog != null && confirmDialog.isShowing()) {
+            confirmDialog.dismiss();
+        }
+        confirmDialog = null;
     }
 
     @Override
