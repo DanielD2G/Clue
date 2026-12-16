@@ -370,6 +370,8 @@ public final class ClueSettingsPage {
                     if (f != null) {
                         f.clearFocus();
                     }
+                    legendRow = null; // the hints go back to the section list's, not a row of the last section
+                    updateLegend();
                 }
             });
             item.setOnFocusChangeListener((v, has) -> tintNav(index, true));
