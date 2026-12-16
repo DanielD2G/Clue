@@ -51,7 +51,7 @@ public final class PadMenu {
 
     /**
      * Whether the pads drive the menu. The driver threads read it for every report; GameMenu sets
-     * it on the UI thread, and a pad's Start combo sets it as it asks for the menu, so the reports
+     * it on the UI thread, and a pad's menu shortcut sets it as it asks for the menu, so the reports
      * that follow go nowhere while the menu is being built.
      */
     public volatile boolean open;

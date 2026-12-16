@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: controller shortcuts (Settings > Controller > Shortcuts, com.clue.settings.ShortcutEditor)
+     and the controller test page (com.clue.settings.ControllerTestPage). -->
+<resources>
+    <!-- The actions -->
+    <string name="clue_shortcut_menu">Open the game menu</string>
+    <string name="clue_shortcut_menu_sub">Back and a five-finger tap open it too</string>
+    <string name="clue_shortcut_mouse">Mouse with the controller</string>
+    <string name="clue_shortcut_mouse_sub">The sticks move the PC\'s pointer, A and B click</string>
+    <string name="clue_shortcut_quit">Quit the stream</string>
+    <string name="clue_shortcut_quit_sub">Ends once you let go of the buttons</string>
+    <string name="clue_shortcuts_reset">Reset shortcuts</string>
+    <string name="clue_shortcuts_reset_sub">Back to the shortcuts Clue starts with</string>
+    <string name="clue_shortcuts_reset_title">Reset the shortcuts?</string>
+    <string name="clue_shortcuts_reset_text">The game menu goes back to Start (tap, then hold), quitting to Start + Select + LB + RB together, and the mouse to no shortcut.</string>
+    <string name="clue_shortcuts_reset_action">Reset</string>
+
+    <!-- Summaries: the buttons, then the gesture -->
+    <string name="clue_shortcut_none">Not set</string>
+    <string name="clue_shortcut_together">%1$s · together</string>
+    <string name="clue_shortcut_hold">%1$s · hold %2$s s</string>
+    <string name="clue_shortcut_tap_hold">%1$s · tap, then hold %2$s s</string>
+
+    <!-- The editor -->
+    <string name="clue_shortcut_record">Record</string>
+    <string name="clue_shortcut_record_hint">Press the buttons on your controller</string>
+    <string name="clue_shortcut_recording">Press the buttons together, then let go of them all</string>
+    <string name="clue_shortcut_recorded">Recorded. Check the gesture, then save</string>
+    <string name="clue_shortcut_no_pad">Connect a controller to record. Pads on Clue\'s USB drivers are read only while streaming</string>
+    <string name="clue_shortcut_buttons">Buttons</string>
+    <string name="clue_shortcut_gesture">Gesture</string>
+    <string name="clue_shortcut_g_together">Together</string>
+    <string name="clue_shortcut_g_hold">Hold</string>
+    <string name="clue_shortcut_g_tap_hold">Tap, then hold</string>
+    <string name="clue_shortcut_g_together_sub">Fires when all the buttons are down</string>
+    <string name="clue_shortcut_g_hold_sub">Fires once they are held long enough</string>
+    <string name="clue_shortcut_g_tap_hold_sub">Tap them, press again right away and hold</string>
+    <string name="clue_shortcut_seconds">Hold for</string>
+    <string name="clue_shortcut_seconds_value">%1$s s</string>
+    <string name="clue_shortcut_remove">Remove</string>
+    <string name="clue_shortcut_save">Save</string>
+    <string name="clue_shortcut_clash">%1$s already uses these buttons with this gesture</string>
+    <string name="clue_shortcut_need_buttons">Choose at least one button</string>
+    <string name="clue_shortcut_need_two">Together needs at least two buttons</string>
+    <string name="clue_shortcut_exact">Fires only when these are the only buttons held. The buttons still reach the game.</string>
+    <string name="clue_shortcut_legend_toggle">Toggle</string>
+    <string name="clue_shortcut_legend_stop">Stop</string>
+
+    <!-- The controller test page -->
+    <string name="clue_test_title">Test controller</string>
+    <string name="clue_test_sub">Press anything: every button, stick and trigger shows here</string>
+    <string name="clue_test_connect">Connect a controller</string>
+    <string name="clue_test_connect_sub">Pads on Clue\'s USB drivers show here only while streaming</string>
+    <string name="clue_test_left">Left stick</string>
+    <string name="clue_test_right">Right stick</string>
+    <string name="clue_test_axis">%1$s %2$s</string>
+    <string name="clue_test_trigger">%1$s %2$d %%</string>
+    <string name="clue_test_deadzone">Dead zone</string>
+    <string name="clue_test_in_deadzone">Inside the dead zone</string>
+    <string name="clue_test_active">Moving</string>
+    <string name="clue_test_rest">At rest</string>
+    <string name="clue_test_legend_leave">Hold to leave</string>
+    <string name="clue_test_legend_adjust">Hold for dead zones</string>
+    <string name="clue_test_legend_test">Test buttons</string>
+    <string name="clue_test_legend_choose">Choose</string>
+    <string name="clue_test_back">Back</string>
+</resources>

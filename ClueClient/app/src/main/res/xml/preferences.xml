@@ -45,13 +45,21 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_gamepad_settings"
         android:key="category_gamepad_settings">
+        <!-- CLUE: one dead zone per stick (seekbar_deadzone moves to both, com.clue.defaults.PreferenceMigrations) -->
         <com.limelight.preferences.SeekBarPreference
-            android:key="seekbar_deadzone"
+            android:key="seekbar_deadzone_left"
             android:defaultValue="7"
             android:max="20"
             android:summary="@string/summary_seekbar_deadzone"
             android:text="@string/suffix_seekbar_deadzone"
-            android:title="@string/title_seekbar_deadzone"/>
+            android:title="@string/clue_settings_deadzone_left"/>
+        <com.limelight.preferences.SeekBarPreference
+            android:key="seekbar_deadzone_right"
+            android:defaultValue="7"
+            android:max="20"
+            android:summary="@string/summary_seekbar_deadzone"
+            android:text="@string/suffix_seekbar_deadzone"
+            android:title="@string/clue_settings_deadzone_right"/>
         <CheckBoxPreference
             android:key="checkbox_multi_controller"
             android:title="@string/title_checkbox_multi_controller"
@@ -74,14 +82,9 @@
             android:title="@string/clue_settings_usb_dualsense"
             android:summary="@string/clue_settings_usb_dualsense_sub"
             android:defaultValue="false" />
-        <CheckBoxPreference
-            android:key="checkbox_mouse_emulation"
-            android:title="@string/title_checkbox_mouse_emulation"
-            android:summary="@string/summary_checkbox_mouse_emulation"
-            android:defaultValue="true" />
+        <!-- CLUE: checkbox_mouse_emulation is gone: a controller shortcut turns mouse emulation on and off -->
         <ListPreference
             android:key="analog_scrolling"
-            android:dependency="checkbox_mouse_emulation"
             android:title="@string/title_analog_scrolling"
             android:summary="@string/summary_analog_scrolling"
             android:entries="@array/analog_scrolling_names"
@@ -135,7 +138,6 @@
             android:key="checkbox_remember_mouse_mode"
             android:title="@string/title_checkbox_remember_mouse_mode"
             android:summary="@string/summary_checkbox_remember_mouse_mode"
-            android:dependency="checkbox_mouse_emulation"
             android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_multi_touch_gestures"

@@ -924,6 +924,7 @@ public final class QuickMenuPanel {
 
     /** Opens it; {@code fromKeys} (opened with a controller or keyboard) focuses the first entry. */
     public void show(boolean fromKeys) {
+        backDown.clear(); // keys held as it opens close nothing when released
         updateDefaultFocus();
         wireFirstLine();
         dialog.show();
@@ -997,6 +998,10 @@ public final class QuickMenuPanel {
         a.start();
     }
 
+    // The back keys pressed in the menu (by key code). A shortcut opens the menu while its buttons
+    // are still held: their releases come here, and only a release whose press was seen closes it.
+    private final java.util.BitSet backDown = new java.util.BitSet();
+
     private boolean onKey(int keyCode, KeyEvent event) {
         // Start (the button that opened it) closes it too
         boolean back = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE
@@ -1005,7 +1010,12 @@ public final class QuickMenuPanel {
             return StepOut.dispatchKey(root, event);
         }
         if (back) {
-            if (event.getAction() == KeyEvent.ACTION_UP) close(null);
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                backDown.set(keyCode);
+            } else if (event.getAction() == KeyEvent.ACTION_UP && backDown.get(keyCode)) {
+                backDown.clear(keyCode);
+                close(null);
+            }
             return true;
         }
         // The first D-pad or A press after touching the screen (or after a touch-opened menu) lands

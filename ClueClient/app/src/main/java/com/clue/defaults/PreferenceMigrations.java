@@ -10,7 +10,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 /**
  * First-run defaults that the preference XML can't express (the native resolution and a fixed
  * bitrate) and the one-shot moves of stored settings: to the Clue presenter, to the panel's native
- * frame rate, and to the Artemis touchscreen modes. They must run before
+ * frame rate, to the Artemis touchscreen modes and to one dead zone per stick. They must run before
  * PreferenceManager.setDefaultValues(), which only fills keys that are still missing.
  *
  * The rules read the stored values as they were before this run and write through one editor,
@@ -23,6 +23,8 @@ public final class PreferenceMigrations {
         String getString(String key, String fallback);
 
         boolean getBoolean(String key, boolean fallback);
+
+        int getInt(String key, int fallback);
     }
 
     public interface Editor {
@@ -47,6 +49,9 @@ public final class PreferenceMigrations {
         float peakRefreshRate();
     }
 
+    /** The removed mouse emulation switch. */
+    static final String LEGACY_MOUSE_EMULATION_PREF = "checkbox_mouse_emulation";
+
     private PreferenceMigrations() {
     }
 
@@ -68,6 +73,11 @@ public final class PreferenceMigrations {
             @Override
             public boolean getBoolean(String key, boolean fallback) {
                 return prefs.getBoolean(key, fallback);
+            }
+
+            @Override
+            public int getInt(String key, int fallback) {
+                return prefs.getInt(key, fallback);
             }
         }, new Editor() {
             @Override
@@ -154,6 +164,27 @@ public final class PreferenceMigrations {
             editor.putString(TouchMode.PREF, touchMode);
             editor.remove(TouchMode.LEGACY_TRACKPAD_PREF);
             editor.putBoolean(TouchMode.MIGRATION_PREF, true);
+            changed = true;
+        }
+
+        // One dead zone per stick replaces the single slider: its value goes to both sticks
+        if (prefs.contains(PreferenceConfiguration.LEGACY_DEADZONE_PREF_STRING)) {
+            int deadzone = prefs.getInt(PreferenceConfiguration.LEGACY_DEADZONE_PREF_STRING,
+                    PreferenceConfiguration.DEFAULT_DEADZONE);
+            if (!prefs.contains(PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING)) {
+                editor.putInt(PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING, deadzone);
+            }
+            if (!prefs.contains(PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING)) {
+                editor.putInt(PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING, deadzone);
+            }
+            editor.remove(PreferenceConfiguration.LEGACY_DEADZONE_PREF_STRING);
+            changed = true;
+        }
+
+        // Mouse emulation is turned on by giving it a controller shortcut (com.clue.input.Shortcuts):
+        // its switch is gone
+        if (prefs.contains(LEGACY_MOUSE_EMULATION_PREF)) {
+            editor.remove(LEGACY_MOUSE_EMULATION_PREF);
             changed = true;
         }
 

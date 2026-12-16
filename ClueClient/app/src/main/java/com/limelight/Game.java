@@ -3191,7 +3191,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     public void showGameMenu(com.clue.menu.GameInputDevice device) {
         // CLUE: only over a running stream: not over the connecting or reconnect screen, where its
-        // entries would act on no stream (the Start combo, the five-finger tap, Back)
+        // entries would act on no stream (the controller shortcut, the five-finger tap, Back)
         if (!connected) {
             return;
         }
