@@ -33,7 +33,8 @@ import java.lang.ref.WeakReference;
  */
 public final class TopBar {
     public static final int HOME = 0, LIBRARY = 1, SETTINGS = 2;
-    public static final int HOST_ONLINE = 0, HOST_ASLEEP = 1, HOST_OFFLINE = 2;
+    /** {@code HOST_CHECKING}: not known yet whether the PC is on (just opened); its dot pulses. */
+    public static final int HOST_ONLINE = 0, HOST_ASLEEP = 1, HOST_OFFLINE = 2, HOST_CHECKING = 3;
 
     public interface Listener {
         /** A tab was chosen (tap or A). {@code tab} is never the current one. */
@@ -76,6 +77,7 @@ public final class TopBar {
     private final ImageView[] tabIcon = new ImageView[3];
     private final LinearLayout help, search, power, host;
     private final View hostDot;
+    private Runnable hostDotPulse; // stops the dot's pulse (HOST_CHECKING)
     private final TextView hostName;
     private int current;
     private boolean pillBehind;
@@ -311,11 +313,17 @@ public final class TopBar {
         updatePillBehind(activity.getCurrentFocus());
     }
 
-    /** The PC chip: its name and the dot (online green, asleep dim, offline coral). */
+    /** The PC chip: its name and the dot (online green, asleep dim, offline coral, checking dim and pulsing). */
     public void setHost(CharSequence name, int state) {
         hostName.setText(name);
-        int col = state == HOST_ONLINE ? ClueUi.ONLINE : state == HOST_ASLEEP ? ClueUi.TEXT_DIM : ClueUi.DANGER;
+        int col = state == HOST_ONLINE ? ClueUi.ONLINE : state == HOST_OFFLINE ? ClueUi.DANGER : ClueUi.TEXT_DIM;
         hostDot.setBackground(ClueUi.round(col, ClueUi.dpf(activity, 4), 0, 0));
+        if (state == HOST_CHECKING && hostDotPulse == null) {
+            hostDotPulse = ClueUi.breathe(hostDot);
+        } else if (state != HOST_CHECKING && hostDotPulse != null) {
+            hostDotPulse.run();
+            hostDotPulse = null;
+        }
     }
 
     /** Down from any control of the bar goes to {@code target} (the page's first control). */

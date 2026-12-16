@@ -24,6 +24,7 @@
     <string name="clue_on_pc">On %1$s</string>
     <string name="clue_pc_asleep">PC asleep</string>
     <string name="clue_chip_online">%1$s · Online</string>
+    <string name="clue_chip_checking">%1$s · Checking…</string>
     <string name="clue_chip_idle">%1$s · Idle</string>
     <string name="clue_chip_running">Running on %1$s</string>
     <string name="clue_chip_installed">Installed</string>

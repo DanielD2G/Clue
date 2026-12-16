@@ -68,6 +68,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private FrameLayout launcherRoot;
     // CLUE: the PC is unreachable (asleep or off), and a wake was sent
     private boolean pcAsleep, pcWaking;
+    // CLUE: not known yet whether the PC is on: from opening until the service first says (Home
+    // shows "Checking…" instead of showing a sleeping PC online)
+    private boolean pcChecking = true;
     private boolean sleepPermitted;
     private com.clue.launcher.LauncherStore store; // CLUE: what the launcher keeps for this PC
     private AppGridAdapter appGridAdapter;
@@ -106,6 +109,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private volatile boolean launcherReady;
     // CLUE: the host has answered at least once since this screen opened
     private volatile boolean seenOnline;
+    // CLUE: counts the service's answers (online or offline), so a reset it answers at once shows nothing
+    private volatile int pcAnswers;
+    private static final int CHECKING_AFTER_MS = 400;
     // CLUE: Sleep and the native power actions were asked while the PC was online and reachable.
     // Asked too early (a cold start, before the first poll finds the PC's address) the question
     // fails, so the first online update asks again.
@@ -236,8 +242,24 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     // CLUE: the PC is asleep or off. The launcher stays, showing its cached library
                     // faded with a Wake button, and comes back to life when the PC answers again.
                     powerAskedOnline = false; // CLUE: ask again once it answers
+                    pcAnswers++; // CLUE: an answer (see the UNKNOWN case below)
                     AppView.this.runOnUiThread(() -> setPcAsleep(true));
                     return;
+                }
+
+                if (details.state == ComputerDetails.State.UNKNOWN) {
+                    // CLUE: its state was reset (back after 30 s away, or the network changed):
+                    // "Checking…" until it answers, instead of the state from before. Only if it
+                    // hasn't answered in CHECKING_AFTER_MS: an online PC answers at once, and
+                    // flashing "Checking…" on every return from a stream would be noise.
+                    final int answers = pcAnswers;
+                    launcherRoot.postDelayed(() -> {
+                        if (pcAnswers == answers && !isFinishing()) {
+                            setPcChecking();
+                        }
+                    }, CHECKING_AFTER_MS);
+                } else {
+                    pcAnswers++; // a lost increment between two polling threads only delays "Checking…"
                 }
 
                 // CLUE: a PC on its way to sleep or off is reported offline by the service itself
@@ -1032,7 +1054,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
             }
         });
-        home.setPc(computerName, false, false);
+        home.setPc(computerName, false, false, true, pcChecking); // CLUE: checking until the PC answers
     }
 
     private void setFavourite(com.clue.launcher.LauncherHome.Item it, boolean favourite) {
@@ -1106,11 +1128,26 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 blockingLoadSpinner = null;
             }
         }
-        if (asleep != pcAsleep || !asleep || wasWaking != pcWaking) {
+        boolean wasChecking = pcChecking;
+        pcChecking = false; // CLUE: the service has said
+        if (asleep != pcAsleep || !asleep || wasWaking != pcWaking || wasChecking) {
             pcAsleep = asleep;
-            home.setPc(computerName, pcAsleep, pcWaking, pcCanWake());
+            home.setPc(computerName, pcAsleep, pcWaking, pcCanWake(), false);
             updatePowerButton(); // CLUE: no power actions for a PC that is asleep
         }
+        updatePageState();
+    }
+
+    // CLUE: the service reset the PC's state (it just started, or the network changed): Home says
+    // "Checking…" until the PC answers or a poll fails. A wake in progress keeps showing "Waking…".
+    private void setPcChecking() {
+        if (home == null || pcChecking || pcWaking) {
+            return;
+        }
+        pcChecking = true;
+        pcAsleep = false;
+        home.setPc(computerName, false, false, pcCanWake(), true);
+        updatePowerButton();
         updatePageState();
     }
 
@@ -1153,6 +1190,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     // Starts (or resumes) an item; another running app is quit first, after asking
     private void playItem(com.clue.launcher.LauncherHome.Item it) {
+        if (pcChecking) {
+            return; // CLUE: nothing to start until the PC answers; Home says "Checking…"
+        }
         if (pcAsleep) {
             wakePc();
             return;
@@ -1284,7 +1324,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // asked once when its page opens, off the UI thread. Hosts without the native API answer
     // nothing and the page offers nothing extra.
     private void loadSessionActions(final com.clue.launcher.GamePage opened, final int appId) {
-        if (opened == null || computer == null || managerBinder == null || pcAsleep) {
+        if (opened == null || computer == null || managerBinder == null || pcAsleep || pcChecking) {
             return;
         }
         new Thread(() -> {
@@ -1336,7 +1376,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private int pcPageState() {
-        return !pcAsleep ? com.clue.launcher.GamePage.PC_ONLINE
+        return pcChecking ? com.clue.launcher.GamePage.PC_CHECKING // CLUE
+                : !pcAsleep ? com.clue.launcher.GamePage.PC_ONLINE
                 : pcWaking ? com.clue.launcher.GamePage.PC_WAKING
                 : pcCanWake() ? com.clue.launcher.GamePage.PC_ASLEEP : com.clue.launcher.GamePage.PC_OFFLINE;
     }
@@ -1372,7 +1413,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private Intent settingsIntent() {
         return new Intent(this, com.limelight.preferences.StreamSettings.class)
                 .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_NAME, computerName)
-                .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_STATE, !pcAsleep ? com.clue.launcher.TopBar.HOST_ONLINE
+                .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_STATE, pcChecking ? com.clue.launcher.TopBar.HOST_CHECKING
+                        : !pcAsleep ? com.clue.launcher.TopBar.HOST_ONLINE
                         : pcCanWake() ? com.clue.launcher.TopBar.HOST_ASLEEP : com.clue.launcher.TopBar.HOST_OFFLINE);
     }
 
@@ -1458,7 +1500,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
         rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, computerName,
                 getString(pcAsleep ? (!pcCanWake() ? R.string.clue_pc_offline_no_wake
-                        : pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake) : R.string.clue_pc_online_this,
+                        : pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake)
+                        : pcChecking ? R.string.clue_chip_checking : R.string.clue_pc_online_this, // CLUE: checking
                         computerName), true, () -> {
                     if (pcAsleep) {
                         wakePc();
@@ -1521,7 +1564,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // from the native API; each confirms before it is sent. Empty while the PC is asleep.
     private List<com.clue.launcher.LauncherHome.MenuRow> powerRows() {
         List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
-        if (pcAsleep || computer == null) {
+        if (pcAsleep || pcChecking || computer == null) { // CLUE: nor before it answers
             return rows;
         }
         if (sleepPermitted) {

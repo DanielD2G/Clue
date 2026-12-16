@@ -1,6 +1,7 @@
 package com.clue.ui;
 
 import android.animation.AnimatorInflater;
+import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -248,5 +249,38 @@ public final class ClueUi {
         v.setAlpha(0f);
         v.setTranslationY(dpf(v.getContext(), riseDp));
         v.animate().alpha(1f).translationY(0f).setDuration(ms).setInterpolator(EASE).start();
+    }
+
+    /**
+     * A slow pulse (alpha 1 to 0.35 and back, 900 ms each way) while {@code v} is on screen, for a
+     * state still being found out (the PC chip's dot while Clue checks whether the PC is on). It
+     * runs only while the view is attached. The returned stop ends it and restores the alpha.
+     */
+    public static Runnable breathe(View v) {
+        ObjectAnimator a = ObjectAnimator.ofFloat(v, View.ALPHA, 1f, 0.35f);
+        a.setDuration(900);
+        a.setRepeatMode(ValueAnimator.REVERSE);
+        a.setRepeatCount(ValueAnimator.INFINITE);
+        a.setInterpolator(EASE);
+        View.OnAttachStateChangeListener l = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                a.start();
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                a.cancel();
+            }
+        };
+        v.addOnAttachStateChangeListener(l);
+        if (v.isAttachedToWindow()) {
+            a.start();
+        }
+        return () -> {
+            v.removeOnAttachStateChangeListener(l);
+            a.cancel();
+            v.setAlpha(1f);
+        };
     }
 }
