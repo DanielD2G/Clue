@@ -8,17 +8,20 @@ import android.hardware.SensorManager;
 import android.os.Handler;
 import android.view.Surface;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * CLUE: gyro aiming, as the Switch's games do it: turning the tablet (or a pad with a gyroscope)
  * turns the camera, while a button is held, toggled on, or always (Settings › Controller and the
- * game menu choose). The motion goes to the PC as mouse motion (1:1 with the hands, the default)
- * or as a share of player 1's right stick.
+ * game menu choose). The motion goes to the PC as a share of player 1's right stick (the default,
+ * which every game takes) or as mouse motion (1:1 with the hands).
  *
  * The sensors run on the main thread, where ControllerHandler keeps the pads' state, at 200 Hz
  * (Android's cap without the high sampling rate permission), and only while gyro aiming is on and
  * the stream has the window. Each sample goes through {@link GyroFilter}; nothing allocates.
  * {@link #onButtons} comes from wherever a pad's state is sent (the main thread, or a USB
- * driver's input thread) and only flips {@link #active}.
+ * driver's input thread) and only sets {@link #active} and {@link #held}, the latter atomically so
+ * a toggle flips once per press.
  */
 public final class GyroAim implements SensorEventListener {
     /** What ControllerHandler does for it. */
@@ -57,18 +60,23 @@ public final class GyroAim implements SensorEventListener {
 
     private volatile GyroSettings s;
     private volatile boolean active; // what the button says
-    private boolean held;            // the button, last seen (toggle edges)
+    private final AtomicBoolean held = new AtomicBoolean(); // the button, last seen (toggle edges)
     private volatile int stick;      // the right stick's share, packed (GyroFilter.toStick)
 
     // Main thread
     private boolean paused = true;
     private boolean stopped;
     private SensorManager registered;
+    private SensorManager lastSource; // the gyroscope the filter's calibration belongs to
     private boolean fromPad;
     private boolean nintendo; // the pad's sensors come in the Switch's own axes
     private boolean wasOn;
     private long lastGyroNs, lastAccelNs;
+    private int rotation;      // the screen's, read again every ROTATION_NS of samples
+    private long rotationNs;
     private Preview preview;
+
+    private static final long ROTATION_NS = 250_000_000L;
 
     public GyroAim(Activity activity, Handler main, SensorManager tablet, Output out) {
         this.activity = activity;
@@ -84,11 +92,15 @@ public final class GyroAim implements SensorEventListener {
 
     /** New settings (main thread): the game menu or the stream's start. */
     public void apply(GyroSettings settings) {
+        GyroSettings old = s;
         s = settings;
         filter.setSpace(settings.space);
         filter.setSmoothing(settings.smoothing);
-        held = false;
-        active = GyroSettings.MODE_PAUSE.equals(settings.mode) || GyroSettings.MODE_ALWAYS.equals(settings.mode);
+        // A new sensitivity or invert keeps a toggled aim on; a new switch, mode or button starts over
+        if (old == null || old.on != settings.on || !old.mode.equals(settings.mode) || old.button != settings.button) {
+            held.set(false);
+            active = GyroSettings.MODE_PAUSE.equals(settings.mode) || GyroSettings.MODE_ALWAYS.equals(settings.mode);
+        }
         update();
     }
 
@@ -146,7 +158,8 @@ public final class GyroAim implements SensorEventListener {
         boolean h = (mask & c.button) != 0;
         switch (c.mode) {
             case GyroSettings.MODE_TOGGLE:
-                if (h && !held) {
+                // One flip per press, even when a resend of the same state races the pad's thread
+                if (h && held.compareAndSet(false, true)) {
                     active = !active;
                 }
                 break;
@@ -160,7 +173,7 @@ public final class GyroAim implements SensorEventListener {
                 active = h;
                 break;
         }
-        held = h;
+        held.set(h);
         return c.buttonToGame ? 0 : c.button;
     }
 
@@ -192,7 +205,7 @@ public final class GyroAim implements SensorEventListener {
             registered.unregisterListener(this);
         }
         registered = null;
-        lastGyroNs = lastAccelNs = 0;
+        lastGyroNs = lastAccelNs = rotationNs = 0;
         endAiming();
         if (want == null) {
             return;
@@ -205,6 +218,10 @@ public final class GyroAim implements SensorEventListener {
         }
         if (gyro == null) {
             return;
+        }
+        if (want != lastSource) {
+            filter.forget(); // another gyroscope: its own bias, its own gravity
+            lastSource = want;
         }
         registered = want;
         fromPad = pad;
@@ -240,8 +257,12 @@ public final class GyroAim implements SensorEventListener {
             y = padAxis(a, 1, v);
             z = padAxis(a, 2, v);
         } else {
-            // The tablet's, turned with the screen
-            switch (activity.getWindowManager().getDefaultDisplay().getRotation()) {
+            // The tablet's, turned with the screen (asked a few times a second, not per sample)
+            if (rotationNs == 0 || e.timestamp - rotationNs > ROTATION_NS) {
+                rotation = activity.getWindowManager().getDefaultDisplay().getRotation();
+                rotationNs = e.timestamp;
+            }
+            switch (rotation) {
                 case Surface.ROTATION_90:
                     x = -v[1];
                     y = v[0];

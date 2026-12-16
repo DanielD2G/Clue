@@ -28,9 +28,11 @@ public class ControllerTypeTest {
 
     @Test
     public void clickpadOnlyWhenThePcMakesAPlayStationPadFromAnother() {
-        assertTrue(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_UNKNOWN, MoonBridge.LI_CTYPE_NINTENDO));
-        assertTrue(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_PS, MoonBridge.LI_CTYPE_XBOX));
-        assertFalse(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_XBOX, MoonBridge.LI_CTYPE_NINTENDO));
-        assertFalse(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_PS, MoonBridge.LI_CTYPE_PS));
+        assertTrue(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_UNKNOWN, MoonBridge.LI_CTYPE_NINTENDO, true));
+        // A generic pad without motion: the PC makes an Xbox pad, which has no touchpad to click
+        assertFalse(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_UNKNOWN, MoonBridge.LI_CTYPE_UNKNOWN, false));
+        assertTrue(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_PS, MoonBridge.LI_CTYPE_XBOX, false));
+        assertFalse(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_XBOX, MoonBridge.LI_CTYPE_NINTENDO, true));
+        assertFalse(ControllerType.emulatesClickpad(MoonBridge.LI_CTYPE_PS, MoonBridge.LI_CTYPE_PS, true));
     }
 }

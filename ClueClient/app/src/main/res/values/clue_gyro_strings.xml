@@ -10,7 +10,7 @@
     <string name="clue_gyro_button_to_game">The button also goes to the game</string>
     <string name="clue_gyro_button_to_game_sub">On, a trigger can aim down sights and turn on the gyro at once</string>
     <string name="clue_gyro_output">The PC gets</string>
-    <string name="clue_gyro_output_sub">Mouse follows your hands 1:1. Use the right stick for games that ignore the mouse while a controller plays</string>
+    <string name="clue_gyro_output_sub">The right stick works in every game. The mouse follows your hands 1:1, for games that take it while a controller plays</string>
     <string name="clue_gyro_sensitivity">Sensitivity</string>
     <string name="clue_gyro_vertical">Up and down</string>
     <string name="clue_gyro_vertical_sub">Of the sensitivity left and right</string>
@@ -125,13 +125,12 @@
     <string name="clue_live_gyro">Gyro</string>
     <string name="clue_live_gyro_tablet">This tablet\'s gyroscope</string>
     <string name="clue_live_gyro_pad">%1$s\'s gyroscope</string>
-    <string name="clue_live_gyro_off">Off. Turn on Gyro aiming below to try it here</string>
     <string name="clue_live_gyro_hold">Hold %1$s to aim</string>
     <string name="clue_live_gyro_toggle">Press %1$s to aim</string>
     <string name="clue_live_gyro_pause">Aiming. Hold %1$s to pause</string>
     <string name="clue_live_gyro_paused">Paused while %1$s is held</string>
     <string name="clue_live_gyro_aiming">Aiming</string>
-    <string name="clue_live_gyro_waiting">Waiting for the gyroscope</string>
+    <string name="clue_live_gyro_waiting">No gyroscope. Connect a controller that has one</string>
     <string name="clue_live_gyro_rates">Turn %1$d°/s · Tilt %2$d°/s</string>
     <string name="clue_live_gyro_speed">Moving %1$d°/s</string>
     <string name="clue_live_gyro_calibrated">%1$s · Calibrated</string>

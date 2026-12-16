@@ -43,11 +43,12 @@ public final class ControllerType {
     }
 
     /**
-     * Whether the PC makes a PlayStation pad from one that isn't: Select + LB then clicks its
+     * Whether the PC makes a PlayStation pad from one that isn't (it does for "unknown" only when the
+     * pad reports motion; otherwise it makes an Xbox pad): Select + LB then clicks its
      * touchpad (Moonlight's clickpad emulation).
      */
-    public static boolean emulatesClickpad(byte reported, byte detected) {
+    public static boolean emulatesClickpad(byte reported, byte detected, boolean motion) {
         return detected != MoonBridge.LI_CTYPE_PS
-                && (reported == MoonBridge.LI_CTYPE_UNKNOWN || reported == MoonBridge.LI_CTYPE_PS);
+                && (reported == MoonBridge.LI_CTYPE_PS || (reported == MoonBridge.LI_CTYPE_UNKNOWN && motion));
     }
 }

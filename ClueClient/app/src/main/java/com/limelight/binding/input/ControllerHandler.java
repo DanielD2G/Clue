@@ -493,18 +493,29 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return clueGyro;
     }
 
-    // CLUE: the first connected pad whose own sensors have a gyroscope (null: none, the tablet's is used)
+    // CLUE: player 1's pad when its own sensors have a gyroscope, as gyro aiming follows player 1's
+    // buttons; before any pad is player 1, the first pad with one. Null: the tablet's is used.
     private int cluePadGyroVendor; // CLUE: the vendor of the pad cluePadGyro() last found
 
     private SensorManager cluePadGyro() {
+        InputDeviceContext first = null;
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
-            SensorManager sm = inputDeviceContexts.valueAt(i).sensorManager;
-            if (sm != null && sm != deviceSensorManager && sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null) {
-                cluePadGyroVendor = inputDeviceContexts.valueAt(i).vendorId;
-                return sm;
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            boolean gyro = c.sensorManager != null && c.sensorManager != deviceSensorManager
+                    && c.sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null;
+            if (c.assignedControllerNumber && c.controllerNumber == 0) {
+                first = gyro ? c : null; // player 1 decides, even when it has none
+                break;
+            }
+            if (gyro && first == null) {
+                first = c;
             }
         }
-        return null;
+        if (first == null) {
+            return null;
+        }
+        cluePadGyroVendor = first.vendorId;
+        return first.sensorManager;
     }
 
     // CLUE: the stream's window has focus again: mouse emulation resumes where it was on
@@ -826,6 +837,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Report attributes of this new controller to the host
         context.sendControllerArrival();
+
+        // CLUE: player 1 is known now: gyro aiming uses its gyroscope (main thread: an Android pad)
+        if (context instanceof InputDeviceContext && context.controllerNumber == 0) {
+            clueGyro.refreshSource();
+        }
     }
 
     private UsbDeviceContext createUsbDeviceContextForDevice(AbstractController device) {
@@ -1558,8 +1574,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 }
                 int g = clueGyro.stick();
                 if (g != 0) {
-                    rightStickX = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickX + com.clue.input.gyro.GyroFilter.mouseX(g)));
-                    rightStickY = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickY + com.clue.input.gyro.GyroFilter.mouseY(g)));
+                    rightStickX = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickX + com.clue.input.gyro.GyroFilter.stickX(g)));
+                    rightStickY = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickY + com.clue.input.gyro.GyroFilter.stickY(g)));
                 }
             }
             conn.sendControllerInput(controllerNumber, getActiveControllerMask(),
@@ -3613,7 +3629,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 com.clue.ui.ClueToast.note(activityContext, R.string.toast_controller_type_changed); // CLUE: a Clue toast
             }
             // Remember that we should enable the clickpad emulation combo (Select+LB) for this device
-            needsClickpadEmulation = com.clue.input.ControllerType.emulatesClickpad(reportedType, type);
+            needsClickpadEmulation = com.clue.input.ControllerType.emulatesClickpad(reportedType, type, sensorManager != null);
 
             // We can perform basic rumble with any vibrator
             if (vibrator != null) {

@@ -37,6 +37,8 @@ public final class GyroFilter {
     static final float STICK_FULL_RATE = 270f;
     /** The deflection a stick output starts from, past a game's own inner dead zone. */
     static final float STICK_MIN = 0.12f;
+    /** The turn rate (deg/s) from which a stick output gets all of {@link #STICK_MIN}. */
+    static final float STICK_RAMP = 2f;
 
     private int space = SPACE_PLAYER;
     private float smooth = 4f; // deg/s
@@ -182,6 +184,17 @@ public final class GyroFilter {
         yaw = pitch = 0;
     }
 
+    /** Another gyroscope: forgets the calibration and gravity too, as well as {@link #reset}. */
+    public void forget() {
+        reset();
+        biasX = biasY = biasZ = 0;
+        calibrated = false;
+        windowOpen = false;
+        ux = uy = 0;
+        uz = 1f;
+        speed = 0;
+    }
+
     /**
      * The last sample as mouse counts over {@code dt} seconds, {@code countsPerDegree} each way
      * ({@code vertical} scales up and down), fractions carried to the next. Packed as
@@ -208,19 +221,30 @@ public final class GyroFilter {
 
     /**
      * The last sample as a right-stick deflection: the turn rate over {@link #STICK_FULL_RATE} /
-     * {@code sensitivity}, from {@link #STICK_MIN} so a slow turn passes a game's dead zone. Packed
-     * as {@code x << 16 | (y & 0xFFFF)} in the PC's stick units (±0x7FFE, y + up).
+     * {@code sensitivity}, from {@link #STICK_MIN} so a slow turn passes a game's dead zone. Below
+     * {@link #STICK_RAMP} that floor fades to nothing, so a bias the calibration hasn't caught yet
+     * (or a hand's tremor) doesn't hold the stick off centre. Packed as
+     * {@code x << 16 | (y & 0xFFFF)} in the PC's stick units (±0x7FFE, y + up).
      */
     public int toStick(float sensitivity, float vertical) {
+        float rate = (float) Math.sqrt(yaw * yaw + pitch * vertical * pitch * vertical);
         float sx = yaw * sensitivity / STICK_FULL_RATE;
         float sy = pitch * sensitivity * vertical / STICK_FULL_RATE;
         float m = (float) Math.sqrt(sx * sx + sy * sy);
         if (m < 1e-4f) {
             return 0;
         }
-        float out = STICK_MIN + (1 - STICK_MIN) * Math.min(1f, m);
+        float out = STICK_MIN * Math.min(1f, rate / STICK_RAMP) + (1 - STICK_MIN) * Math.min(1f, m);
         int x = Math.round(sx / m * out * 0x7FFE), y = Math.round(sy / m * out * 0x7FFE);
         return x << 16 | (y & 0xFFFF);
+    }
+
+    public static short stickX(int packed) {
+        return (short) (packed >> 16);
+    }
+
+    public static short stickY(int packed) {
+        return (short) packed;
     }
 
     /** Whether a still second has set the bias yet. */

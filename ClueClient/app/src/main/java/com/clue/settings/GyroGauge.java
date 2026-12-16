@@ -26,8 +26,9 @@ final class GyroGauge extends View {
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
 
+    private final String title, fieldMouse, fieldStick; // labels, upper case
     private String source = "", state = "";
-    private boolean on, aiming, mouse = true, calibrated;
+    private boolean listening, aiming, mouse = true, calibrated;
     private float yaw, pitch, speed;
     private float mx, my;      // the reticle, in mouse counts from the centre
     private float aspect = 0.4f; // the screen's half height over its half width
@@ -43,14 +44,18 @@ final class GyroGauge extends View {
         line.setStyle(Paint.Style.STROKE);
         label.setTypeface(ClueUi.font(500));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        java.util.Locale l = c.getResources().getConfiguration().getLocales().get(0);
+        title = c.getString(R.string.clue_live_gyro).toUpperCase(l);
+        fieldMouse = c.getString(R.string.clue_live_gyro_field_mouse).toUpperCase(l);
+        fieldStick = c.getString(R.string.clue_live_gyro_field_stick).toUpperCase(l);
     }
 
-    /** Which gyroscope, and what aiming does now (both already worded). */
-    void setText(String source, String state, boolean on, boolean aiming) {
-        if (!source.equals(this.source) || !state.equals(this.state) || on != this.on || aiming != this.aiming) {
+    /** Which gyroscope, whether it gets its samples, and what aiming does now (already worded). */
+    void setText(String source, String state, boolean listening, boolean aiming) {
+        if (!source.equals(this.source) || !state.equals(this.state) || listening != this.listening || aiming != this.aiming) {
             this.source = source;
             this.state = state;
-            this.on = on;
+            this.listening = listening;
             if (aiming != this.aiming) {
                 this.aiming = aiming;
                 if (!aiming) {
@@ -73,12 +78,18 @@ final class GyroGauge extends View {
 
     /** One gyro sample, as {@link com.clue.input.gyro.GyroAim.Preview} gives it. */
     void setMotion(float yaw, float pitch, float speed, boolean aiming, boolean calibrated) {
+        // Drawn again only when what shows changes: a pad lying still sends 200 samples a second
+        boolean redraw = aiming != this.aiming || calibrated != this.calibrated
+                || Math.round(yaw) != Math.round(this.yaw) || Math.round(pitch) != Math.round(this.pitch)
+                || Math.round(speed) != Math.round(this.speed);
         this.yaw = yaw;
         this.pitch = pitch;
         this.speed = speed;
         this.aiming = aiming;
         this.calibrated = calibrated;
-        postInvalidateOnAnimation();
+        if (redraw) {
+            postInvalidateOnAnimation();
+        }
     }
 
     /** The mouse moved the reticle (counts, y down). */
@@ -109,10 +120,10 @@ final class GyroGauge extends View {
         }
         // The words
         float textW = Math.min(w * 0.45f, dp(380));
-        text(c, getResources().getString(R.string.clue_live_gyro).toUpperCase(), 0, dp(10), dp(11), ClueUi.TEXT_DIM, textW);
+        text(c, title, 0, dp(10), dp(11), ClueUi.TEXT_DIM, textW);
         text(c, source, 0, dp(34), dp(16), ClueUi.TEXT, textW);
-        text(c, state, 0, dp(60), dp(14), aiming ? ClueUi.ACCENT : on ? ClueUi.TEXT : ClueUi.TEXT_DIM, textW);
-        if (on) {
+        text(c, state, 0, dp(60), dp(14), aiming ? ClueUi.ACCENT : listening ? ClueUi.TEXT : ClueUi.TEXT_DIM, textW);
+        if (listening) {
             text(c, details(), 0, dp(84), dp(12), ClueUi.TEXT_DIM, textW);
         }
 
@@ -125,9 +136,9 @@ final class GyroGauge extends View {
         line.setColor(ClueUi.LINE2);
         c.drawRoundRect(r, dp(12), dp(12), line);
         float cx = (fl + fr) / 2, cy = (ft + fb) / 2;
-        String what = getResources().getString(mouse ? R.string.clue_live_gyro_field_mouse : R.string.clue_live_gyro_field_stick);
-        text(c, what.toUpperCase(), fl + dp(12), ft + dp(14), dp(10), ClueUi.alpha(ClueUi.TEXT_DIM, 0.7f), (fr - fl) / 2);
-        int color = aiming ? ClueUi.ACCENT : ClueUi.alpha(ClueUi.TEXT_DIM, on ? 0.6f : 0.3f);
+        String what = mouse ? fieldMouse : fieldStick;
+        text(c, what, fl + dp(12), ft + dp(14), dp(10), ClueUi.alpha(ClueUi.TEXT_DIM, 0.7f), (fr - fl) / 2);
+        int color = aiming ? ClueUi.ACCENT : ClueUi.alpha(ClueUi.TEXT_DIM, listening ? 0.6f : 0.3f);
         line.setColor(ClueUi.alpha(ClueUi.TEXT_DIM, 0.12f));
         if (mouse) {
             float hw = (fr - fl) / 2 - dp(14), hh = (fb - ft) / 2 - dp(14);
@@ -162,7 +173,7 @@ final class GyroGauge extends View {
             // The least a turn sends, so a slow one passes a game's dead zone
             line.setColor(ClueUi.alpha(ClueUi.ACCENT, 0.3f));
             c.drawCircle(cx, cy, radius * 0.12f, line);
-            float sx = GyroFilter.mouseX(stick) / (float) 0x7FFE, sy = GyroFilter.mouseY(stick) / (float) 0x7FFE;
+            float sx = GyroFilter.stickX(stick) / (float) 0x7FFE, sy = GyroFilter.stickY(stick) / (float) 0x7FFE;
             float px = cx + sx * radius, py = cy - sy * radius;
             line.setColor(ClueUi.alpha(ClueUi.TEXT_DIM, 0.35f));
             c.drawLine(cx, cy, px, py, line);

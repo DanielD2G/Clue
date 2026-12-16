@@ -129,10 +129,33 @@ public class GyroFilterTest {
     @Test
     public void theStickStartsPastAGameDeadZone() {
         GyroFilter f = upright();
-        f.sample(0, -1, 0, DT, true);
+        f.sample(0, -GyroFilter.STICK_RAMP, 0, DT, true);
         int st = f.toStick(1, 1);
-        assertTrue(GyroFilter.mouseX(st) >= Math.round(GyroFilter.STICK_MIN * 0x7FFE) - 1);
-        assertEquals(0, GyroFilter.mouseY(st));
+        assertTrue(GyroFilter.stickX(st) >= Math.round(GyroFilter.STICK_MIN * 0x7FFE) - 1);
+        assertEquals(0, GyroFilter.stickY(st));
+    }
+
+    @Test
+    public void aLeftoverBiasDoesNotHoldTheStick() {
+        // 0.2°/s the calibration hasn't caught yet: tightened to 0.1°/s, far under any game's dead zone
+        GyroFilter f = upright();
+        for (int i = 0; i < GyroFilter.RING; i++) {
+            f.sample(0, -0.2f, 0, DT, true);
+        }
+        int st = f.toStick(1, 1);
+        assertTrue(GyroFilter.stickX(st) < 0.01f * 0x7FFE);
+    }
+
+    @Test
+    public void anotherGyroscopeCalibratesAgain() {
+        GyroFilter f = new GyroFilter();
+        for (int i = 0; i < 250; i++) {
+            f.sample(3, 0, 0, DT, false);
+        }
+        assertTrue(f.calibrated());
+        f.forget();
+        assertFalse(f.calibrated());
+        assertEquals(0, f.biasX(), 0);
     }
 
     @Test

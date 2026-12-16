@@ -8,7 +8,7 @@ import com.clue.input.Shortcut;
 
 /**
  * CLUE: gyro aiming's settings, kept with the app's other preferences (Settings › Controller shows
- * them all; the game menu changes the switch, the mode and the button). Read once a stream starts
+ * them all; the game menu changes the switch, the mode, the button and the sensitivity). Read once a stream starts
  * and again whenever the game menu changes one.
  */
 public final class GyroSettings {
@@ -114,15 +114,6 @@ public final class GyroSettings {
             // falls to the default
         }
         return Shortcut.LT;
-    }
-
-    /** Writes what the game menu changes. */
-    public static void save(Context c, boolean on, String mode, int button) {
-        PreferenceManager.getDefaultSharedPreferences(c).edit()
-                .putBoolean(KEY_ON, on)
-                .putString(KEY_MODE, mode)
-                .putString(KEY_BUTTON, String.valueOf(button))
-                .apply();
     }
 
     /** The mode's position in {@link #MODES} (0 when unknown). */
