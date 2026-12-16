@@ -640,6 +640,9 @@ public final class PcFiles {
                     t.interrupt();
                 }
             }));
+            if (total > 0) {
+                ClueDialog.setBusyProgress(dialog, 0f); // the size is known: the bar fills as the text counts
+            }
         }
 
         private String line(long done) {
@@ -655,9 +658,13 @@ public final class PcFiles {
             }
             lastShownMs = now;
             final String text = line(done);
+            final float fraction = total > 0 ? (float) done / total : -1f;
             activity.runOnUiThread(() -> {
                 if (dialog.isShowing()) {
                     dialog.setMessage(text);
+                    if (fraction >= 0f) {
+                        ClueDialog.setBusyProgress(dialog, fraction);
+                    }
                 }
             });
         }

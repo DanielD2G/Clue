@@ -66,12 +66,14 @@ public final class ClueDialog {
 
     /**
      * A busy dialog: title, text and the connect screen's segmented bar running without end.
+     * {@link #setBusyProgress} turns the bar into a fill when the work knows how far it got.
      * With {@code onCancel} it has a focused Cancel button and Back cancels; without it, it can't
      * be dismissed by the user and closes when the work ends.
      */
     public static AlertDialog busy(Activity activity, CharSequence title, CharSequence text, Runnable onCancel) {
         SegmentedProgressView bar = new SegmentedProgressView(activity, null);
         bar.setIndeterminate(true);
+        bar.setId(R.id.clue_busy_bar);
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         int side = ClueUi.dp(activity, 24);
@@ -93,6 +95,14 @@ public final class ClueDialog {
         }
         showImmersive(activity, d);
         return d;
+    }
+
+    /** How far the work of a {@link #busy} dialog got, 0..1, once it is known: its bar stops sweeping and fills. UI thread. */
+    public static void setBusyProgress(android.app.Dialog busy, float fraction) {
+        View bar = busy.findViewById(R.id.clue_busy_bar);
+        if (bar instanceof SegmentedProgressView) {
+            ((SegmentedProgressView) bar).setFraction(fraction);
+        }
     }
 
     /** The single-line text field Clue's dialogs use (PCs page's Add PC, Library search). */
