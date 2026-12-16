@@ -328,7 +328,7 @@ public final class TopBar {
         update.setVisibility(shown ? View.VISIBLE : View.GONE);
     }
 
-    // What the update button says: the new version, and the release page to get it from
+    // What the update button says: the new version, and Download to install it
     private void showUpdate() {
         String version = com.clue.appupdate.AppUpdateCheck.available(activity);
         if (version == null) {
@@ -338,14 +338,7 @@ public final class TopBar {
         com.clue.ui.ClueDialog.show(activity, activity.getString(R.string.clue_app_update_title, version),
                 activity.getString(R.string.clue_app_update_text, com.limelight.BuildConfig.VERSION_NAME), null,
                 new CharSequence[]{activity.getString(R.string.clue_app_update_later), activity.getString(R.string.clue_app_update_download)},
-                new Runnable[]{null, () -> {
-                    try {
-                        activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(com.clue.appupdate.AppUpdateCheck.RELEASE_PAGE)));
-                    } catch (android.content.ActivityNotFoundException e) {
-                        com.clue.ui.ClueToast.show(activity, activity.getString(R.string.clue_app_update_no_browser));
-                    }
-                }});
+                new Runnable[]{null, () -> com.clue.appupdate.AppUpdateInstall.start(activity)});
     }
 
     /** Shows the power button while the PC offers this device a power action; Settings keeps the same. */

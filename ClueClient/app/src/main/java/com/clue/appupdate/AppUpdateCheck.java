@@ -52,12 +52,31 @@ public final class AppUpdateCheck {
 
     /** The newer version the last check found ("0.1.2"), or null: none, unknown, or checks off. */
     public static String available(Context c) {
+        String tag = availableTag(c);
+        return tag != null ? ReleaseVersion.name(tag) : null;
+    }
+
+    /** The same release's tag ("v0.1.2"), or null. */
+    public static String availableTag(Context c) {
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(c);
         if (!p.getBoolean(PREF_ENABLED, true)) {
             return null;
         }
         String tag = p.getString(KEY_TAG, null);
-        return ReleaseVersion.code(tag) > com.limelight.BuildConfig.VERSION_CODE ? ReleaseVersion.name(tag) : null;
+        return ReleaseVersion.code(tag) > com.limelight.BuildConfig.VERSION_CODE ? tag : null;
+    }
+
+    private static OkHttpClient http;
+
+    // One client for the check and the download (any thread)
+    static synchronized OkHttpClient http() {
+        if (http == null) {
+            http = new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .build();
+        }
+        return http;
     }
 
     /**
@@ -110,16 +129,12 @@ public final class AppUpdateCheck {
 
     // The latest release's tag, or null when GitHub can't say
     private static String fetchLatestTag() {
-        OkHttpClient client = new OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(10, TimeUnit.SECONDS)
-                .build();
         Request request = new Request.Builder()
                 .url(LATEST_API)
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "Clue")
                 .build();
-        try (Response response = client.newCall(request).execute()) {
+        try (Response response = http().newCall(request).execute()) {
             ResponseBody body = response.body();
             if (!response.isSuccessful() || body == null) {
                 return null;
