@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: controller shortcuts (Settings > Controller > Shortcuts, com.clue.settings.ShortcutEditor)
-     and the controller test page (com.clue.settings.ControllerTestPage). -->
+     and the Controller section's live controller (com.clue.settings.ClueSettingsPage). -->
 <resources>
     <!-- The actions -->
     <string name="clue_shortcut_menu">Open the game menu</string>
@@ -17,6 +17,7 @@
 
     <!-- Summaries: the buttons, then the gesture -->
     <string name="clue_shortcut_none">Not set</string>
+    <string name="clue_shortcut_menu_off">Off in Interface</string>
     <string name="clue_shortcut_empty_sub">Tap buttons on the controller, or press Record</string>
     <string name="clue_shortcut_together">%1$s · together</string>
     <string name="clue_shortcut_hold">%1$s · hold %2$s s</string>
@@ -38,15 +39,15 @@
     <string name="clue_shortcut_seconds_value">%1$s s</string>
     <string name="clue_shortcut_remove">Remove</string>
     <string name="clue_shortcut_save">Save</string>
-    <string name="clue_shortcut_clash">%1$s already uses these buttons with this gesture</string>
+    <string name="clue_shortcut_clash">%1$s already uses these buttons, and one would keep the other from working</string>
     <string name="clue_shortcut_need_buttons">Choose at least one button</string>
     <string name="clue_shortcut_need_two">Together needs at least two buttons</string>
     <string name="clue_shortcut_exact">Fires only when these are the only buttons held. The buttons still reach the game.</string>
     <string name="clue_shortcut_legend_stop">Stop</string>
 
-    <!-- The controller test page -->
+    <!-- The live controller -->
     <string name="clue_test_connect">Connect a controller</string>
-    <string name="clue_test_connect_sub">Pads on Clue\'s USB drivers show here only while streaming</string>
+    <string name="clue_test_connect_sub">Pads on Clue\'s USB drivers don\'t show in Settings</string>
     <string name="clue_live_move">Move a stick or press a button</string>
     <string name="clue_live_hold">Hold B to leave the test</string>
     <string name="clue_live_legend_leave">Hold to leave</string>

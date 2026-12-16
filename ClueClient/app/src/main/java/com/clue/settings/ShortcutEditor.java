@@ -26,10 +26,10 @@ import com.limelight.R;
  * CLUE: the editor a shortcut row opens (Settings > Controller > Shortcuts). A card over a scrim:
  * the controller drawn on top (the shortcut's buttons lit, a tap on one adds or removes it, its
  * screen saying the shortcut), Record, the gesture (together, hold, tap then hold), how
- * long the hold lasts, and Remove / Cancel / Save. A shortcut another action already uses with the
- * same buttons and gesture is refused with a message.
+ * long the hold lasts, and Remove / Cancel / Save. A shortcut that clashes with another action's
+ * ({@link Shortcut#clashesWith}) is refused with a message.
  *
- * Record reads the pad the way the test page does ({@link PadInput}): it keeps the largest set of
+ * Record reads the pad the way the live controller does ({@link PadInput}): it keeps the largest set of
  * buttons held at once and ends when they are all let go, the drawing following live. Meanwhile the
  * pad's keys and sticks only record; a tap on Record or the legend's Stop, or Back, stops it.
  */
@@ -199,7 +199,7 @@ final class ShortcutEditor extends SettingsOverlay {
         actions.addView(remove, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
         actions.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         TextView cancel = button(android.R.string.cancel, false);
-        cancel.setOnClickListener(v -> close(KeyEvent.KEYCODE_UNKNOWN));
+        cancel.setOnClickListener(v -> close());
         actions.addView(cancel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
         TextView saveButton = button(R.string.clue_shortcut_save, true);
         saveButton.setOnClickListener(v -> save(new Shortcut(buttons, gesture, holdMs)));
@@ -210,6 +210,11 @@ final class ShortcutEditor extends SettingsOverlay {
 
         // Focus changes inside move the legend (the page's listener asks this overlay)
         showState();
+    }
+
+    /** Whether the menu shortcut works: Interface's "Back button opens the stream menu" turns it off too. */
+    static boolean menuOn(SharedPreferences prefs) {
+        return prefs.getBoolean(com.limelight.preferences.PreferenceConfiguration.CHECKBOX_ENABLE_QUIT_DIALOG, true);
     }
 
     /** A row's summary: "Start · tap, then hold 0.75 s", or "Not set". */
@@ -314,7 +319,11 @@ final class ShortcutEditor extends SettingsOverlay {
                 showError(R.string.clue_shortcut_need_two);
                 return;
             }
-            int other = Shortcuts.clash(Shortcuts.load(prefs), action, s);
+            Shortcut[] all = Shortcuts.load(prefs);
+            if (!menuOn(prefs)) {
+                all[Shortcuts.MENU] = null; // off, as during a stream: it blocks nothing
+            }
+            int other = Shortcuts.clash(all, action, s);
             if (other >= 0) {
                 showError(a.getString(R.string.clue_shortcut_clash, a.getString(ACTION_TITLES[other])));
                 return;
@@ -324,7 +333,7 @@ final class ShortcutEditor extends SettingsOverlay {
             }
         }
         Shortcuts.save(prefs, action, s);
-        close(KeyEvent.KEYCODE_UNKNOWN);
+        close();
         onSaved.run();
     }
 
@@ -387,11 +396,6 @@ final class ShortcutEditor extends SettingsOverlay {
     }
 
     @Override
-    boolean usesFocus() {
-        return true;
-    }
-
-    @Override
     boolean dispatchKey(KeyEvent e) {
         if (recording) {
             if (pad.onKey(e)) {
@@ -430,7 +434,7 @@ final class ShortcutEditor extends SettingsOverlay {
         if (recording) {
             stopRecording(false);
         } else {
-            close(KeyEvent.KEYCODE_UNKNOWN);
+            close();
         }
     }
 

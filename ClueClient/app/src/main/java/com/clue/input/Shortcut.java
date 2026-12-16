@@ -37,8 +37,8 @@ public final class Shortcut {
     /** How far a trigger goes down (0..1) before it counts as held. */
     public static final float TRIGGER_THRESHOLD = 0.5f;
 
-    /** The buttons a shortcut can use, in the order the editor shows them. */
-    public static final int[] ORDER = {
+    // The buttons a shortcut can use, in the order a summary names them
+    private static final int[] ORDER = {
             ControllerPacket.PLAY_FLAG, ControllerPacket.BACK_FLAG, ControllerPacket.SPECIAL_BUTTON_FLAG,
             ControllerPacket.LB_FLAG, ControllerPacket.RB_FLAG, LT, RT,
             ControllerPacket.A_FLAG, ControllerPacket.B_FLAG, ControllerPacket.X_FLAG, ControllerPacket.Y_FLAG,
@@ -90,9 +90,20 @@ public final class Shortcut {
         }
     }
 
-    /** The same buttons and gesture (the hold time aside): two actions can't share that. */
+    /**
+     * Whether one of the two, on the same buttons, would keep the other from ever firing
+     * ({@link ShortcutEngine}): the same gesture (the hold time aside); Together, which fires at once,
+     * with any hold; or a hold no longer than a tap-then-hold's, which ends first on its second press.
+     */
     public boolean clashesWith(Shortcut other) {
-        return other != null && other.buttons == buttons && other.gesture == gesture;
+        if (other == null || other.buttons != buttons) {
+            return false;
+        }
+        if (other.gesture == gesture || gesture == TOGETHER || other.gesture == TOGETHER) {
+            return true;
+        }
+        Shortcut hold = gesture == HOLD ? this : other, tapHold = gesture == HOLD ? other : this;
+        return hold.holdMs <= tapHold.holdMs;
     }
 
     public String encode() {

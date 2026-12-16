@@ -12,10 +12,11 @@ import com.clue.ui.ClueUi;
 import com.limelight.nvstream.input.ControllerPacket;
 
 /**
- * CLUE: the controller test page's drawing. An original telescopic handheld (a tablet held between
- * two grips, no brand): the left stick and the D-pad on the left grip, the face buttons and the
- * right stick on the right one, bumpers and triggers on top, Select and Start on the grips' inner
- * edges by the tablet, Guide under Select and the paddles under the grips.
+ * CLUE: the controller Settings draws (the Controller section's live controller, the shortcut
+ * editor). An original telescopic handheld (a tablet held between two grips, no brand): the left
+ * stick and the D-pad on the left grip, the face buttons and the right stick on the right one,
+ * bumpers and triggers on top, Select and Start on the grips' inner edges by the tablet, Guide
+ * under Select and the paddles under the grips.
  *
  * It draws what it is given: pressed buttons light up, the triggers fill, and each stick shows its
  * travel, its dead zone, where it really is (a dim dot under the ring of its cap) and what a stream
@@ -114,7 +115,7 @@ final class ControllerView extends View {
     }
 
     /**
-     * The test page shows each stick's dead zone and what a stream sends; the shortcut editor shows
+     * The live controller shows each stick's dead zone and what a stream sends; the shortcut editor shows
      * only the buttons (false).
      */
     void setTestMode(boolean on) {

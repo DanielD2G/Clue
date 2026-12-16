@@ -235,7 +235,7 @@ public class StreamSettings extends Activity {
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
-        // CLUE: the controller test page and a recording shortcut editor read the pad's sticks and hat
+        // CLUE: the live controller and a recording shortcut editor read the pad's sticks and hat
         if (page.dispatchMotion(event)) {
             return true;
         }

@@ -420,6 +420,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private void clueExitIfReleased(GenericControllerContext c) {
         if (c.pendingExit && clueShortcutMask(c) == 0) {
+            c.pendingExit = false; // once
             activityContext.finish();
         }
     }
@@ -457,6 +458,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             case com.clue.input.Shortcuts.QUIT:
                 u.pendingExit = true;
                 if (u.clueShortcuts.mask() == 0) {
+                    u.pendingExit = false;
                     activityContext.finish(); // released as the timer ran
                 }
                 break;
@@ -3136,7 +3138,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 return;
             }
         }
-        context.clueKeys = buttonFlags;
         int clueMask = buttonFlags | com.clue.input.Shortcut.triggers(leftTrigger, rightTrigger);
         int clueAction = context.clueShortcuts.update(clueMask, android.os.SystemClock.uptimeMillis());
 
@@ -3172,6 +3173,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (clueAction != com.clue.input.ShortcutEngine.NONE) {
             clueUsbShortcut(context, clueAction, buttonFlags, leftStickX, leftStickY);
         } else if (context.pendingExit && clueMask == 0) {
+            context.pendingExit = false; // once
             mainThreadHandler.post(clueFinish);
         }
     }
@@ -3290,10 +3292,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public short leftStickX = 0x0000;
         public short leftStickY = 0x0000;
 
-        // CLUE: the controller shortcuts on this pad (com.clue.input.ShortcutEngine). clueKeys holds the
-        // buttons physically down, before the button emulation below rewrites inputMap; the timer is
-        // one prebuilt Runnable on the main thread. pendingExit (the quit shortcut fired) waits for
-        // every button to be released. USB-driver pads use these on their input thread.
+        // CLUE: the controller shortcuts on this pad (com.clue.input.ShortcutEngine). clueKeys holds an
+        // Android pad's buttons physically down, before the button emulation below rewrites inputMap
+        // (USB-driver pads hand their report to the engine as is); the timer is one prebuilt Runnable
+        // on the main thread. pendingExit (the quit shortcut fired) waits for every button to be
+        // released. USB-driver pads use the engine and pendingExit on their input thread.
         public int clueKeys;
         public volatile boolean pendingExit;
         public final com.clue.input.ShortcutEngine clueShortcuts;

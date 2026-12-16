@@ -62,7 +62,6 @@
     <string name="summary_audio_config_list">Увімкнути 5.1 або 7.1 об\'ємний звук для систем домашнього кінотеатру</string>
     <string name="title_checkbox_multi_controller">Підтримка декількох контролерів</string>
     <string name="summary_checkbox_multi_controller">Коли вимкнено, усі контролери працюють як один</string>
-    <string name="title_seekbar_deadzone">Змінити мертву зону аналогового соску</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Драйвер для контролерів Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Вмикає вбудований USB драйвер для пристроїв без власної підтримки контролерів Xbox</string>
@@ -97,8 +96,6 @@
     <string name="summary_checkbox_enable_pip">Дозволяє переглядати стрім (але не контролювати) під час багатозадачності</string>
     <string name="title_checkbox_usb_bind_all">Вимкнути рідну підтримку Xbox контролерів від Андроїда</string>
     <string name="summary_checkbox_usb_bind_all">Використовувати USB драйвер Clue для усіх підтриманих контролерів, навіть якщо існує рідна підтримка</string>
-    <string name="title_checkbox_mouse_emulation">Емуляція миші через контролер</string>
-    <string name="summary_checkbox_mouse_emulation">Довге натиснення ґудзика Start, перемкне контролер в режим миші</string>
     <string name="title_reset_osc">Скинути власне розташування ґудзиків на екрані</string>
     <string name="summary_reset_osc">Повертає всі екранні елементи керування до їх розташуванням за замовчуванням</string>
     <string name="dialog_title_reset_osc">Скинути розташування</string>

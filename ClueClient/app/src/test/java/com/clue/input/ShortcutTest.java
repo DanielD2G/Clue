@@ -45,12 +45,24 @@ public class ShortcutTest {
     }
 
     @Test
-    public void clashIsTheSameButtonsAndGesture() {
+    public void clashIsWhatKeepsAShortcutFromFiring() {
         Shortcut hold1 = new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.HOLD, 1000);
         Shortcut hold2 = new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.HOLD, 2000);
-        Shortcut tap = new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.TAP_HOLD, 1000);
+        Shortcut tap = new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.TAP_HOLD, 750);
         assertTrue(hold1.clashesWith(hold2));
+        // A hold longer than the tap-then-hold: the tap's second press ends first, a plain hold later
         assertFalse(hold1.clashesWith(tap));
+        assertFalse(tap.clashesWith(hold1));
+        // A hold as short as the tap-then-hold's would end first on its second press
+        Shortcut hold05 = new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.HOLD, 500);
+        assertTrue(hold05.clashesWith(tap));
+        assertTrue(tap.clashesWith(new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.HOLD, 750)));
+        // Together fires at once: no hold on the same buttons ever would
+        int ab = ControllerPacket.A_FLAG | ControllerPacket.B_FLAG;
+        Shortcut together = new Shortcut(ab, Shortcut.TOGETHER, 0);
+        assertTrue(together.clashesWith(new Shortcut(ab, Shortcut.HOLD, 2000)));
+        assertTrue(new Shortcut(ab, Shortcut.TAP_HOLD, 1000).clashesWith(together));
+        assertFalse(together.clashesWith(new Shortcut(ControllerPacket.A_FLAG, Shortcut.HOLD, 2000)));
         Shortcut[] all = {Shortcuts.DEFAULT_MENU, null, Shortcuts.DEFAULT_QUIT};
         assertEquals(Shortcuts.MENU, Shortcuts.clash(all, Shortcuts.MOUSE,
                 new Shortcut(ControllerPacket.PLAY_FLAG, Shortcut.TAP_HOLD, 2000)));
