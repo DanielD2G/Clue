@@ -95,6 +95,13 @@ public final class GyroSettings {
         return s;
     }
 
+    /** Whether every setting is the same as {@code o}'s (Settings applies only a change). */
+    public boolean sameAs(GyroSettings o) {
+        return o != null && on == o.on && mode.equals(o.mode) && button == o.button && buttonToGame == o.buttonToGame
+                && mouse == o.mouse && sensitivity == o.sensitivity && vertical == o.vertical && invertX == o.invertX
+                && invertY == o.invertY && space == o.space && smoothing == o.smoothing && source.equals(o.source);
+    }
+
     static int parseButton(String v) {
         try {
             int b = Integer.parseInt(v);

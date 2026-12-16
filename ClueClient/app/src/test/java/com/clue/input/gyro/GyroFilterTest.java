@@ -1,6 +1,7 @@
 package com.clue.input.gyro;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -147,5 +148,19 @@ public class GyroFilterTest {
         f.sample(0, -40, 0, DT, false);
         assertEquals(0, f.yaw, 0);
         assertEquals(0, f.toMouse(DT, 16, 1));
+    }
+
+    @Test
+    public void speedAndCalibrationShowWithoutAiming() {
+        GyroFilter f = new GyroFilter();
+        assertFalse(f.calibrated());
+        for (int i = 0; i < 260; i++) {
+            f.sample(2f, -1.5f, 0.7f, DT, false); // 1.3 s still, with a bias
+        }
+        assertTrue(f.calibrated());
+        assertEquals(0, f.speed, 0.01f);
+        f.sample(2f + 30f, -1.5f + 40f, 0.7f, DT, false); // turning, not aiming
+        assertEquals(50f, f.speed, 0.01f);
+        assertEquals(0, f.yaw, 0);
     }
 }

@@ -33,6 +33,15 @@ public final class GyroAim implements SensorEventListener {
         SensorManager padSensors();
     }
 
+    /** Settings' test card: each gyro sample as the stream would use it. Null during a stream. */
+    public interface Preview {
+        /** Turn rates after the inverts (deg/s, + right, + up; 0 unless aiming) and how fast the pad turns. */
+        void gyroSample(float yaw, float pitch, float speed, boolean aiming);
+    }
+
+    /** Which gyroscope it listens to: none (off, paused, or there is none), the tablet's or a pad's. */
+    public static final int FROM_NONE = 0, FROM_TABLET = 1, FROM_PAD = 2;
+
     private static final int PERIOD_US = 5000;
     private static final float RAD_TO_DEG = 57.2957795f;
     private static final float MAX_DT = 0.05f; // a gap longer than this (a pause) counts as this
@@ -55,6 +64,7 @@ public final class GyroAim implements SensorEventListener {
     private boolean fromPad;
     private boolean wasOn;
     private long lastGyroNs, lastAccelNs;
+    private Preview preview;
 
     public GyroAim(Activity activity, Handler main, SensorManager tablet, Output out) {
         this.activity = activity;
@@ -97,6 +107,26 @@ public final class GyroAim implements SensorEventListener {
     /** Whether the gyro moves the camera now (for the game menu's tile). */
     public boolean aiming() {
         return wasOn;
+    }
+
+    /** Whether the button (or the mode) says to aim now, whatever the sensors are doing. */
+    public boolean active() {
+        return active && s.on;
+    }
+
+    /** Settings' test card follows each sample (main thread). */
+    public void setPreview(Preview p) {
+        preview = p;
+    }
+
+    /** {@link #FROM_NONE}, {@link #FROM_TABLET} or {@link #FROM_PAD}. */
+    public int from() {
+        return registered == null ? FROM_NONE : fromPad ? FROM_PAD : FROM_TABLET;
+    }
+
+    /** Whether a still second has calibrated the gyroscope it listens to. */
+    public boolean calibrated() {
+        return filter.calibrated();
     }
 
     /**
@@ -245,6 +275,9 @@ public final class GyroAim implements SensorEventListener {
                 stick = 0;
                 out.gyroStick();
             }
+            if (preview != null) {
+                preview.gyroSample(0, 0, filter.speed, false);
+            }
             return;
         }
         if (c.invertX) {
@@ -252,6 +285,9 @@ public final class GyroAim implements SensorEventListener {
         }
         if (c.invertY) {
             filter.pitch = -filter.pitch;
+        }
+        if (preview != null) {
+            preview.gyroSample(filter.yaw, filter.pitch, filter.speed, true);
         }
         if (c.mouse) {
             int m = filter.toMouse(dt, GyroSettings.MOUSE_COUNTS_PER_DEGREE * c.sensitivity, c.vertical);

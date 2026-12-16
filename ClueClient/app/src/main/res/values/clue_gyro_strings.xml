@@ -120,4 +120,22 @@
     <string name="clue_gyro_state_toggle">Toggle with %1$s</string>
     <string name="clue_gyro_state_pause">On, %1$s pauses</string>
     <string name="clue_gyro_state_always">Always on</string>
+
+    <!-- The gyro strip of Settings › Controller's live controller -->
+    <string name="clue_live_gyro">Gyro</string>
+    <string name="clue_live_gyro_tablet">This tablet\'s gyroscope</string>
+    <string name="clue_live_gyro_pad">%1$s\'s gyroscope</string>
+    <string name="clue_live_gyro_off">Off. Turn on Gyro aiming below to try it here</string>
+    <string name="clue_live_gyro_hold">Hold %1$s to aim</string>
+    <string name="clue_live_gyro_toggle">Press %1$s to aim</string>
+    <string name="clue_live_gyro_pause">Aiming. Hold %1$s to pause</string>
+    <string name="clue_live_gyro_paused">Paused while %1$s is held</string>
+    <string name="clue_live_gyro_aiming">Aiming</string>
+    <string name="clue_live_gyro_waiting">Waiting for the gyroscope</string>
+    <string name="clue_live_gyro_rates">Turn %1$d°/s · Tilt %2$d°/s</string>
+    <string name="clue_live_gyro_speed">Moving %1$d°/s</string>
+    <string name="clue_live_gyro_calibrated">%1$s · Calibrated</string>
+    <string name="clue_live_gyro_calibrating">%1$s · Set it down still a second to calibrate</string>
+    <string name="clue_live_gyro_field_mouse">The PC\'s mouse</string>
+    <string name="clue_live_gyro_field_stick">The PC\'s right stick</string>
 </resources>

@@ -61,6 +61,11 @@ public final class GyroFilter {
     /** The last sample's turn rates, deg/s (+ right, + up). */
     public float yaw, pitch;
 
+    /** How fast the pad turns, deg/s, calibrated, whether aiming or not (Settings shows it). */
+    public float speed;
+
+    private boolean calibrated;
+
     public void setSpace(int space) {
         this.space = space;
     }
@@ -87,6 +92,7 @@ public final class GyroFilter {
         x -= biasX;
         y -= biasY;
         z -= biasZ;
+        speed = (float) Math.sqrt(x * x + y * y + z * z);
         if (!active) {
             yaw = pitch = 0;
             return;
@@ -161,6 +167,7 @@ public final class GyroFilter {
                 biasX = mx;
                 biasY = my;
                 biasZ = mz;
+                calibrated = true;
             }
             windowOpen = false;
         }
@@ -214,6 +221,11 @@ public final class GyroFilter {
         float out = STICK_MIN + (1 - STICK_MIN) * Math.min(1f, m);
         int x = Math.round(sx / m * out * 0x7FFE), y = Math.round(sy / m * out * 0x7FFE);
         return x << 16 | (y & 0xFFFF);
+    }
+
+    /** Whether a still second has set the bias yet. */
+    public boolean calibrated() {
+        return calibrated;
     }
 
     float biasX() {

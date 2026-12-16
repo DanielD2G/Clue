@@ -80,6 +80,13 @@ public class StreamSettings extends Activity {
         page.onResume();
     }
 
+    // CLUE: the Controller section's gyro strip lets its sensors go
+    @Override
+    protected void onPause() {
+        page.onPause();
+        super.onPause();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
