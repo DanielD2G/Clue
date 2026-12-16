@@ -33,7 +33,9 @@ final class ControllerView extends View {
     // Where the controls sit
     private static final float LSX = 120, LSY = 190, RSX = 835, RSY = 340;
     private static final float DPX = 165, DPY = 340, FX = 880, FY = 190;
-    private static final float SELX = 205, SELY = 112, STX = 795, STY = 112, GX = 196, GY = 412;
+    // Select and Start sit on the grips above the stick and the face buttons, clear of the tablet (230..770)
+    private static final float SELX = 192, SELY = 98, STX = 808, STY = 98, PILL_HW = 30, PILL_HH = 15;
+    private static final float GX = 196, GY = 412;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -158,10 +160,10 @@ final class ControllerView extends View {
         if (near(x, y, FX, FY - 45, FACE_R + t)) {
             return ControllerPacket.Y_FLAG;
         }
-        if (in(x, y, SELX - 34, SELY - 16, SELX + 34, SELY + 16, t)) {
+        if (in(x, y, SELX - PILL_HW, SELY - PILL_HH, SELX + PILL_HW, SELY + PILL_HH, t)) {
             return ControllerPacket.BACK_FLAG;
         }
-        if (in(x, y, STX - 34, STY - 16, STX + 34, STY + 16, t)) {
+        if (in(x, y, STX - PILL_HW, STY - PILL_HH, STX + PILL_HW, STY + PILL_HH, t)) {
             return ControllerPacket.PLAY_FLAG;
         }
         if (near(x, y, GX, GY, 14 + t)) {
@@ -248,8 +250,8 @@ final class ControllerView extends View {
         face(c, FX + 45, FY, ControllerPacket.B_FLAG, flipped ? "A" : "B");
         face(c, FX - 45, FY, ControllerPacket.X_FLAG, flipped ? "Y" : "X");
         face(c, FX, FY - 45, ControllerPacket.Y_FLAG, flipped ? "X" : "Y");
-        pill(c, SELX, SELY, 34, 16, ControllerPacket.BACK_FLAG, "Select", 14);
-        pill(c, STX, STY, 34, 16, ControllerPacket.PLAY_FLAG, "Start", 14);
+        pill(c, SELX, SELY, PILL_HW, PILL_HH, ControllerPacket.BACK_FLAG, "Select", 14);
+        pill(c, STX, STY, PILL_HW, PILL_HH, ControllerPacket.PLAY_FLAG, "Start", 14);
         round(c, GX, GY, 14, ControllerPacket.SPECIAL_BUTTON_FLAG, "⌂", 19);
         // Paddles under the grips: P3 / P4 on the left, P1 / P2 on the right (as an Elite's)
         pill(c, 95, 470, 40, 14, ControllerPacket.PADDLE3_FLAG, "P3", 15);
