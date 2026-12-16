@@ -345,6 +345,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
     @Override
     public void onDestroy() {
         super.onDestroy();
+        pcFiles.closeDialogs(); // CLUE: no leaked windows when Android destroys the page
 
         if (managerBinder != null) {
             unbindService(serviceConnection);
@@ -393,6 +394,12 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         forwardingToLibrary = false; // CLUE: the library is in front now
 
         Dialog.closeDialogs();
+        // CLUE: Send a file's, Get a file's and Shared folders' dialogs go with a page that is
+        // leaving. Only then: the file pickers and Home stop it too, and a running transfer's
+        // dialog (its progress and Cancel) must still be there when the user comes back.
+        if (isFinishing()) {
+            pcFiles.closeDialogs();
+        }
     }
 
     private void doPair(final ComputerDetails computer) {
