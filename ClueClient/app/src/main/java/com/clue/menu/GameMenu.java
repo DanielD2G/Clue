@@ -305,8 +305,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 final int index = i;
                 final String cmd = serverCmds.get(i);
                 panel.addActionRow(pcTab, R.drawable.clue_ic_terminal, cmd, null, v -> {
-                    game.sendExecServerCmd(index);
-                    panel.toast(game.getString(R.string.clue_qm_ran, cmd));
+                    // CLUE: one toast, over the menu: what ran, or that the PC could not take it
+                    if (game.sendExecServerCmd(index)) {
+                        panel.toast(game.getString(R.string.clue_qm_ran, cmd));
+                    } else {
+                        panel.note(getString(R.string.game_menu_server_cmd_failed));
+                    }
                 });
             }
         } else {

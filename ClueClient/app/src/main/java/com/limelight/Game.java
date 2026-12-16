@@ -3301,11 +3301,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: Artemis' quit() (a stock Yes/No dialog) is gone: nothing called it; the quick menu's Quit
     // asks with a Clue confirm and calls quitConfirmed()
 
-    public void sendExecServerCmd(int cmdId) {
-        // CLUE: Artemis ignores the result; we tell the user when the host can't take it
-        if (!connected || !conn.sendExecServerCmd(cmdId)) {
-            com.clue.ui.ClueToast.note(this, R.string.game_menu_server_cmd_failed); // CLUE: a Clue toast
-        }
+    // CLUE: Artemis ignores the result; this says whether the host took it, and the game menu tells
+    // the user over the menu
+    public boolean sendExecServerCmd(int cmdId) {
+        return connected && conn.sendExecServerCmd(cmdId);
     }
 
     public java.util.ArrayList<String> getServerCmds() {
