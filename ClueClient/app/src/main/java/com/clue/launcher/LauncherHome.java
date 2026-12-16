@@ -193,6 +193,8 @@ public final class LauncherHome {
 
     // Data
     private List<Item> modes = new ArrayList<>();
+    /** LauncherItems.homeSignature of what the shelves show now. */
+    private String homeShown;
     private List<Item> recent = new ArrayList<>();
     private List<Item> library = new ArrayList<>();
     private Set<String> favourites = new HashSet<>();
@@ -407,11 +409,18 @@ public final class LauncherHome {
 
     /** Replaces the content; focus stays on the same item when it is still there. */
     public void setItems(List<Item> modes, List<Item> recent, List<Item> library, Set<String> favourites) {
-        this.modes = modes;
-        this.recent = recent;
+        // CLUE: polls hand in the same content as new items; rebuilding Home for them dropped the
+        // focus for a moment and redrew the screen for no visible reason
+        String shown = LauncherItems.homeSignature(modes, recent, favourites);
+        boolean changed = !shown.equals(homeShown);
+        homeShown = shown;
         this.library = library;
         this.favourites = favourites;
-        rerender();
+        if (changed) {
+            this.modes = modes;
+            this.recent = recent;
+            rerender();
+        }
         if (tab == TopBar.LIBRARY) {
             refreshLibrary();
         }
