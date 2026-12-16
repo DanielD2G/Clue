@@ -115,6 +115,33 @@ public final class LauncherItems {
         return it;
     }
 
+    /**
+     * Everything Home's shelves and hero show from these lists. The host's list comes in again on
+     * polls with nothing new, as fresh items; LauncherHome rebuilds Home only when this changes.
+     */
+    public static String homeSignature(List<LauncherHome.Item> modes, List<LauncherHome.Item> recent,
+                                       java.util.Set<String> favourites) {
+        StringBuilder b = new StringBuilder(64 + (modes.size() + recent.size()) * 48);
+        b.append("modes");
+        for (LauncherHome.Item it : modes) {
+            append(b, it);
+        }
+        b.append("|continue");
+        for (LauncherHome.Item it : recent) {
+            append(b, it);
+        }
+        // Sorted, so the set's own order never counts as a change
+        b.append("|favourites").append(new java.util.TreeSet<>(favourites));
+        return b.toString();
+    }
+
+    private static void append(StringBuilder b, LauncherHome.Item it) {
+        b.append('|').append(it.key()).append(':').append(it.name).append(':').append(it.line)
+                .append(':').append(it.style).append(':').append(it.icon).append(':').append(it.store)
+                .append(':').append(it.installed).append(':').append(it.art).append(':').append(it.running)
+                .append(it.hidden).append(':').append(it.lastPlayed);
+    }
+
     // Continue: the games played last, here or on the host, newest first (no modes, no hidden games)
     public static List<LauncherHome.Item> continueShelf(List<LauncherHome.Item> library) {
         List<LauncherHome.Item> recent = new ArrayList<>();

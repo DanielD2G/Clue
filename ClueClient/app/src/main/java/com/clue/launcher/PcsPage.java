@@ -236,11 +236,8 @@ public final class PcsPage extends PageKit.Overlay {
     public void update(Pc pc) {
         for (int i = 0; i < pcs.size(); i++) {
             if (pcs.get(i).id.equals(pc.id)) {
-                Pc old = pcs.get(i);
-                // A wake sent from here keeps "Waking…" until the PC answers
-                if (old.state == WAKING && pc.state != ONLINE && pc.state != WAKING) {
-                    pc.state = WAKING;
-                }
+                // CLUE: "Waking…" comes from HostPicker.isWaking in the model, which ends when the PC
+                // answers, the wake fails or 90 s pass; keeping it here too left a card stuck on it
                 pcs.set(i, pc);
                 cards.get(i).pc = pc;
                 cards.get(i).paint();
@@ -302,6 +299,8 @@ public final class PcsPage extends PageKit.Overlay {
         final TextView badge, cur, name, addr, status;
         Pc pc;
         String aLabel;
+        /** What paint() last drew. */
+        String painted;
 
         Card(Context c, Pc pc) {
             this.pc = pc;
@@ -363,6 +362,14 @@ public final class PcsPage extends PageKit.Overlay {
         void paint() {
             Context c = activity;
             boolean on = on();
+            // Every poll of an online PC (1.5 s) sends the same model again: no relayout and no
+            // fade for nothing
+            String sig = pc.name + "|" + pc.address + "|" + pc.state + "|" + pc.paired + "|" + pc.inGame
+                    + "|" + pc.updateLine + "|" + pc.id.equals(currentId);
+            if (sig.equals(painted)) {
+                return;
+            }
+            painted = sig;
             badge.setText(stateLabel(pc));
             badge.setTextColor(on ? ClueUi.INK : ClueUi.TEXT_DIM);
             badge.setBackground(on ? ClueUi.round(ClueUi.ACCENT, ClueUi.dpf(c, 12), 0, 0)
@@ -474,10 +481,11 @@ public final class PcsPage extends PageKit.Overlay {
         if (pc.state == WAKING) {
             return;
         }
-        if (!pc.paired) {
-            cb.onPair(pc);
-        } else if (pc.state == ASLEEP) {
+        // CLUE: asleep first, as the legend says: an unpaired PC can only be paired once it answers
+        if (pc.state == ASLEEP) {
             wake(card);
+        } else if (!pc.paired) {
+            cb.onPair(pc);
         } else if (pc.state == ONLINE) {
             setCurrent(pc.id);
             refreshLegend();

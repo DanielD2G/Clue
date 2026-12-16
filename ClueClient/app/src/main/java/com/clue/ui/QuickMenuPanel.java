@@ -924,7 +924,13 @@ public final class QuickMenuPanel {
 
     /** Animates the card out, dismisses, then runs {@code then} (may be null). */
     public void close(Runnable then) {
-        if (closing || !dialog.isShowing()) {
+        // CLUE: already closing: the first close runs its action when the card is out. Running this
+        // one too did a quick double A twice (the keyboard opened and closed, a clipboard send went
+        // out twice).
+        if (closing) {
+            return;
+        }
+        if (!dialog.isShowing()) {
             if (then != null) then.run();
             return;
         }

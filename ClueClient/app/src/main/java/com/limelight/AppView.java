@@ -68,6 +68,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private FrameLayout launcherRoot;
     // CLUE: the PC is unreachable (asleep or off), and a wake was sent
     private boolean pcAsleep, pcWaking;
+    // CLUE: not known yet whether the PC is on: from opening until the service first says (Home
+    // shows "Checking…" instead of showing a sleeping PC online)
+    private boolean pcChecking = true;
     private boolean sleepPermitted;
     private com.clue.launcher.LauncherStore store; // CLUE: what the launcher keeps for this PC
     private AppGridAdapter appGridAdapter;
@@ -106,15 +109,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private volatile boolean launcherReady;
     // CLUE: the host has answered at least once since this screen opened
     private volatile boolean seenOnline;
+    // CLUE: counts the service's answers (online or offline), so a reset it answers at once shows nothing
+    private volatile int pcAnswers;
+    private static final int CHECKING_AFTER_MS = 400;
     // CLUE: Sleep and the native power actions were asked while the PC was online and reachable.
     // Asked too early (a cold start, before the first poll finds the PC's address) the question
     // fails, so the first online update asks again.
     private volatile boolean powerAskedOnline;
-    // CLUE: the host accepted Sleep, Shut down or Hibernate (uptime ms until which it is taken as going
-    // away). Polls can still reach it for a few seconds and offline needs several failed polls, so
-    // online updates are ignored until a poll finds it offline, Wake is pressed, or this time passes.
-    private volatile long pcLeavingUntil;
-    private static final long PC_LEAVING_MS = 60000;
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -167,7 +168,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     populateAppGridWithCache();
 
                     // Start updates
-                    startComputerUpdates();
+                    // CLUE: on the UI thread, after the cached list above (also posted there), where
+                    // onPause stops them; from this thread they could start after a pause and stay on
+                    runOnUiThread(AppView.this::startComputerUpdates);
 
                     // CLUE: show the sleep button if this host lets us put the PC to sleep
                     refreshSleepAction();
@@ -239,15 +242,29 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     // CLUE: the PC is asleep or off. The launcher stays, showing its cached library
                     // faded with a Wake button, and comes back to life when the PC answers again.
                     powerAskedOnline = false; // CLUE: ask again once it answers
-                    pcLeavingUntil = 0; // CLUE: it is gone; the next answer is the PC back
+                    pcAnswers++; // CLUE: an answer (see the UNKNOWN case below)
                     AppView.this.runOnUiThread(() -> setPcAsleep(true));
                     return;
                 }
 
+                if (details.state == ComputerDetails.State.UNKNOWN) {
+                    // CLUE: its state was reset (back after 30 s away, or the network changed):
+                    // "Checking…" until it answers, instead of the state from before. Only if it
+                    // hasn't answered in CHECKING_AFTER_MS: an online PC answers at once, and
+                    // flashing "Checking…" on every return from a stream would be noise.
+                    final int answers = pcAnswers;
+                    launcherRoot.postDelayed(() -> {
+                        if (pcAnswers == answers && !isFinishing()) {
+                            setPcChecking();
+                        }
+                    }, CHECKING_AFTER_MS);
+                } else {
+                    pcAnswers++; // a lost increment between two polling threads only delays "Checking…"
+                }
+
+                // CLUE: a PC on its way to sleep or off is reported offline by the service itself
+                // (ComputerManagerBinder.markLeaving), for every screen
                 if (details.state == ComputerDetails.State.ONLINE) {
-                    if (android.os.SystemClock.elapsedRealtime() < pcLeavingUntil) {
-                        return; // CLUE: the PC is still answering on its way to sleep or off
-                    }
                     seenOnline = true; // CLUE
                     AppView.this.runOnUiThread(() -> {
                         setPcAsleep(false);
@@ -455,6 +472,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (home != null) {
             home.onResume();
         }
+        // CLUE: an open game page shows the main settings, which Settings may have just changed
+        if (launcherRoot != null) {
+            com.clue.launcher.GamePage page = com.clue.launcher.GamePage.find(launcherRoot);
+            if (page != null) {
+                page.refreshMain();
+            }
+        }
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
@@ -599,9 +623,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             public void run() {
                 boolean updated = false;
 
-                // CLUE: a running launch mode shows on its card and in the hero
-                refreshHome();
-
                     // Look through our current app list to tag the running app
                 for (int i = 0; i < appGridAdapter.getCount(); i++) {
                     AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
@@ -610,7 +631,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     if (existingApp.isRunning &&
                             existingApp.app.getAppId() == details.runningGameId) {
                         // This app was running and still is, so we're done now
-                        return;
+                        break; // CLUE: and Home is refreshed below
                     }
                     else if (existingApp.app.getAppId() == details.runningGameId) {
                         // This app wasn't running but now is
@@ -627,8 +648,14 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     }
                 }
 
+                // CLUE: Home once, with the running state of both the modes and the games: the
+                // adapter's change rebuilds it, else refreshHome does (a running mode shows on its
+                // card and in the hero). It used to rebuild before the loop and again after it.
                 if (updated) {
                     appGridAdapter.notifyDataSetChanged();
+                }
+                else {
+                    refreshHome();
                 }
             }
         });
@@ -654,8 +681,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     boolean foundExistingApp = false;
 
                     // Try to update an existing app in the list first
-                    for (int i = 0; i < appGridAdapter.getCount(); i++) {
-                        AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
+                    // CLUE: among all apps: the shown list leaves hidden ones out, so a hidden app
+                    // was added again on every list change
+                    for (AppObject existingApp : appGridAdapter.allApps()) {
                         if (existingApp.app.getAppId() == app.getAppId()) {
                             // Found the app; update its properties
                             if (!existingApp.app.getAppName().equals(app.getAppName())) {
@@ -682,10 +710,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
 
                 // Next handle app removals
-                int i = 0;
-                while (i < appGridAdapter.getCount()) {
+                // CLUE: hidden apps included (allApps is a copy, so removing while walking it is safe)
+                for (AppObject existingApp : appGridAdapter.allApps()) {
                     boolean foundExistingApp = false;
-                    AppObject existingApp = (AppObject) appGridAdapter.getItem(i);
 
                     // Check if this app is in the latest list
                     for (NvApp app : appList) {
@@ -700,14 +727,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         shortcutHelper.disableAppShortcut(computer, existingApp.app, "App removed from PC");
                         appGridAdapter.removeApp(existingApp);
                         updated = true;
-
-                        // Check this same index again because the item at i+1 is now at i after
-                        // the removal
-                        continue;
                     }
-
-                    // Move on to the next item
-                    i++;
                 }
 
                 if (updated) {
@@ -1034,7 +1054,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
             }
         });
-        home.setPc(computerName, false, false);
+        home.setPc(computerName, false, false, true, pcChecking); // CLUE: checking until the PC answers
     }
 
     private void setFavourite(com.clue.launcher.LauncherHome.Item it, boolean favourite) {
@@ -1079,10 +1099,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         home.setItems(modes, recent, library, store.favourites());
     }
 
-    // CLUE: the host accepted Sleep, Shut down or Hibernate: show the PC asleep now and keep it so while
-    // it still answers on its way down (pcLeavingUntil)
+    // CLUE: the host accepted Sleep, Shut down or Hibernate: show the PC asleep now. The service keeps
+    // it offline, here and on every other screen, while it still answers on its way down.
     private void pcLeaving() {
-        pcLeavingUntil = android.os.SystemClock.elapsedRealtime() + PC_LEAVING_MS;
+        if (managerBinder != null) {
+            HostPicker.clearWaking(uuidString); // CLUE: not waking any more
+            managerBinder.markLeaving(uuidString);
+        }
         setPcAsleep(true);
     }
 
@@ -1090,27 +1113,59 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (home == null) {
             return;
         }
+        boolean wasWaking = pcWaking;
         if (!asleep) {
             pcWaking = false;
         }
-        else if (blockingLoadSpinner != null) {
-            // CLUE: no cached library and the PC doesn't answer: the list can't arrive, so show
-            // its unreachable Home (Wake, or why it can't be woken) instead of waiting on it
-            blockingLoadSpinner.dismiss();
-            blockingLoadSpinner = null;
+        else {
+            // CLUE: "Waking…" ends when the wake failed or nothing answered in 90 s (HostPicker), so
+            // Wake can be pressed again instead of staying stuck
+            pcWaking = pcWaking && computer != null && HostPicker.isWaking(computer);
+            if (blockingLoadSpinner != null) {
+                // CLUE: no cached library and the PC doesn't answer: the list can't arrive, so show
+                // its unreachable Home (Wake, or why it can't be woken) instead of waiting on it
+                blockingLoadSpinner.dismiss();
+                blockingLoadSpinner = null;
+            }
         }
-        if (asleep != pcAsleep || !asleep) {
+        boolean wasChecking = pcChecking;
+        pcChecking = false; // CLUE: the service has said
+        if (asleep != pcAsleep || !asleep || wasWaking != pcWaking || wasChecking) {
             pcAsleep = asleep;
-            home.setPc(computerName, pcAsleep, pcWaking, pcCanWake());
+            home.setPc(computerName, pcAsleep, pcWaking, pcCanWake(), false);
             updatePowerButton(); // CLUE: no power actions for a PC that is asleep
         }
+        updatePageState();
+    }
+
+    // CLUE: the service reset the PC's state (it just started, or the network changed): Home says
+    // "Checking…" until the PC answers or a poll fails. A wake in progress keeps showing "Waking…".
+    private void setPcChecking() {
+        if (home == null || pcChecking || pcWaking) {
+            return;
+        }
+        pcChecking = true;
+        pcAsleep = false;
+        home.setPc(computerName, false, false, pcCanWake(), true);
+        updatePowerButton();
         updatePageState();
     }
 
     private void updatePageState() {
         com.clue.launcher.GamePage page = com.clue.launcher.GamePage.find(launcherRoot);
         if (page != null) {
-            page.setPcState(pcPageState());
+            int before = page.pcState();
+            int now = pcPageState();
+            page.setPcState(now);
+            // CLUE: the session actions are asked while the PC answers; asked when the page opened on
+            // a sleeping PC, they came only after reopening it, and stayed offered once it slept
+            if (now != before) {
+                if (now == com.clue.launcher.GamePage.PC_ONLINE) {
+                    loadSessionActions(page, page.item().appId);
+                } else {
+                    page.setSessionActions(null);
+                }
+            }
         }
     }
 
@@ -1123,8 +1178,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             Toast.makeText(this, getString(R.string.clue_pc_cant_wake, computerName), Toast.LENGTH_LONG).show();
             return;
         }
-        pcLeavingUntil = 0; // CLUE: an answer from now on is the PC waking
-        pcWaking = true;
+        pcWaking = true; // CLUE: the wake resets its state in the service, so its next answer counts
         home.setPc(computerName, pcAsleep, true, true);
         updatePageState();
         HostPicker.wake(this, computer, () -> {
@@ -1136,6 +1190,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     // Starts (or resumes) an item; another running app is quit first, after asking
     private void playItem(com.clue.launcher.LauncherHome.Item it) {
+        if (pcChecking) {
+            return; // CLUE: nothing to start until the PC answers; Home says "Checking…"
+        }
         if (pcAsleep) {
             wakePc();
             return;
@@ -1248,11 +1305,16 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onControllerSettings(com.clue.launcher.GamePage.Item item) {
                 com.clue.settings.ClueSettingsPage.startAt("controller");
-                startActivity(new Intent(AppView.this, com.limelight.preferences.StreamSettings.class));
+                startActivity(settingsIntent()); // CLUE: with the PC chip's state
             }
 
             @Override
             public void onClosed(com.clue.launcher.GamePage.Item item) {
+                // CLUE: Home was rebuilt while the page was open, so its tile is a new view: focus
+                // goes back to the same item there, not to the first button on screen
+                if (from == null || !from.isAttachedToWindow()) {
+                    home.focusContent();
+                }
             }
         });
         loadSessionActions(opened, it.id);
@@ -1262,7 +1324,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // asked once when its page opens, off the UI thread. Hosts without the native API answer
     // nothing and the page offers nothing extra.
     private void loadSessionActions(final com.clue.launcher.GamePage opened, final int appId) {
-        if (opened == null || computer == null || managerBinder == null || pcAsleep) {
+        if (opened == null || computer == null || managerBinder == null || pcAsleep || pcChecking) {
             return;
         }
         new Thread(() -> {
@@ -1314,7 +1376,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     }
 
     private int pcPageState() {
-        return !pcAsleep ? com.clue.launcher.GamePage.PC_ONLINE
+        return pcChecking ? com.clue.launcher.GamePage.PC_CHECKING // CLUE
+                : !pcAsleep ? com.clue.launcher.GamePage.PC_ONLINE
                 : pcWaking ? com.clue.launcher.GamePage.PC_WAKING
                 : pcCanWake() ? com.clue.launcher.GamePage.PC_ASLEEP : com.clue.launcher.GamePage.PC_OFFLINE;
     }
@@ -1340,10 +1403,20 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void openSettings() {
         home.topBar().leave(com.clue.launcher.TopBar.SETTINGS, null, false,
-                () -> startActivityForResult(new Intent(this, com.limelight.preferences.StreamSettings.class), SETTINGS_REQUEST));
+                () -> startActivityForResult(settingsIntent(), SETTINGS_REQUEST)); // CLUE: with the PC chip's state
     }
 
     private static final int SETTINGS_REQUEST = 41;
+
+    // CLUE: Settings' PC chip shows this PC as the top bar does here; without these it always showed
+    // the PC online
+    private Intent settingsIntent() {
+        return new Intent(this, com.limelight.preferences.StreamSettings.class)
+                .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_NAME, computerName)
+                .putExtra(com.clue.settings.ClueSettingsPage.EXTRA_HOST_STATE, pcChecking ? com.clue.launcher.TopBar.HOST_CHECKING
+                        : !pcAsleep ? com.clue.launcher.TopBar.HOST_ONLINE
+                        : pcCanWake() ? com.clue.launcher.TopBar.HOST_ASLEEP : com.clue.launcher.TopBar.HOST_OFFLINE);
+    }
 
     // CLUE: Settings left for Home or Library from its top bar: that tab is shown before onResume,
     // where the pill finishes its glide and the page rises
@@ -1427,7 +1500,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
         rows.add(new com.clue.launcher.LauncherHome.MenuRow(R.drawable.clue_ic_monitor, computerName,
                 getString(pcAsleep ? (!pcCanWake() ? R.string.clue_pc_offline_no_wake
-                        : pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake) : R.string.clue_pc_online_this,
+                        : pcWaking ? R.string.clue_waking_pc : R.string.clue_pc_asleep_wake)
+                        : pcChecking ? R.string.clue_chip_checking : R.string.clue_pc_online_this, // CLUE: checking
                         computerName), true, () -> {
                     if (pcAsleep) {
                         wakePc();
@@ -1490,7 +1564,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // from the native API; each confirms before it is sent. Empty while the PC is asleep.
     private List<com.clue.launcher.LauncherHome.MenuRow> powerRows() {
         List<com.clue.launcher.LauncherHome.MenuRow> rows = new ArrayList<>();
-        if (pcAsleep || computer == null) {
+        if (pcAsleep || pcChecking || computer == null) { // CLUE: nor before it answers
             return rows;
         }
         if (sleepPermitted) {

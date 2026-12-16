@@ -66,7 +66,8 @@ public final class GamePage extends PageKit.Overlay {
     /** A launch mode's colours: Desktop blue, Xbox green, or the dark secondary style. */
     public static final int STYLE_DESKTOP = 0, STYLE_XBOX = 1, STYLE_SECONDARY = 2;
     /** The PC's state. {@code PC_OFFLINE}: unreachable and can't be woken from here (no wake address). */
-    public static final int PC_ONLINE = 0, PC_ASLEEP = 1, PC_WAKING = 2, PC_OFFLINE = 3;
+    // CLUE: PC_CHECKING: not known yet whether it is on (the app just opened); Play waits for it
+    public static final int PC_ONLINE = 0, PC_ASLEEP = 1, PC_WAKING = 2, PC_OFFLINE = 3, PC_CHECKING = 4;
 
     /** What the page shows. Only {@code title} is required. */
     public static final class Item {
@@ -134,7 +135,7 @@ public final class GamePage extends PageKit.Overlay {
     private final View from;
     private final String key;
     private final String pcName;
-    private final MainSettings main;
+    private MainSettings main; // read again when the launcher comes back (refreshMain)
     private final List<int[]> resolutions; // {w, h, fps}
     private GameOverrides.Values ov;
     private int pcState;
@@ -148,6 +149,7 @@ public final class GamePage extends PageKit.Overlay {
     private ImageView playIcon, favIcon;
     private TextView playText, favText, pcStateText, sum;
     private View pcDot;
+    private Runnable pcDotPulse; // stops the dot's pulse (PC_CHECKING)
     private LinearLayout src;
     private Row customise, res, bit, disp, scale, reset, quit, ctrl;
     private LinearLayout sub;
@@ -266,6 +268,20 @@ public final class GamePage extends PageKit.Overlay {
      */
     public void setSessionActions(List<String> actions) {
         sessionActions = actions != null ? actions : java.util.Collections.emptyList();
+    }
+
+    /**
+     * The launcher is back in front (from Settings, opened here by "Controller settings", or from a
+     * stream): the main settings may have changed, so the card's summary is read again.
+     */
+    public void refreshMain() {
+        main = MainSettings.read(activity);
+        paintSettings(false);
+    }
+
+    /** The PC's state now; setPcState does nothing for the same one. */
+    public int pcState() {
+        return pcState;
     }
 
     /** The PC's state changed (it woke, or went to sleep). */
@@ -749,7 +765,16 @@ public final class GamePage extends PageKit.Overlay {
         boolean online = pcState == PC_ONLINE;
         play.setAlpha(pcState == PC_WAKING ? 0.75f : 1f);
         int ink = ClueUi.INK;
-        if (pcState == PC_OFFLINE) {
+        if (pcState == PC_CHECKING) {
+            // CLUE: not known yet whether the PC is on: Play shows what it will be, dimmed, until it answers
+            play.setBackground(ClueUi.secondaryButton(c));
+            ClueUi.press(play);
+            play.setAlpha(0.5f);
+            ink = ClueUi.TEXT_DIM;
+            playIcon.setImageResource(item.kind == KIND_MODE && item.modeIcon != 0 ? item.modeIcon : R.drawable.clue_ic_play);
+            playText.setText(R.string.clue_pcs_checking);
+            play.setTag(c.getString(R.string.clue_pcs_checking));
+        } else if (pcState == PC_OFFLINE) {
             // The PC can't be woken from here (no wake address): say so, nothing to press
             play.setBackground(ClueUi.secondaryButton(c));
             ClueUi.press(play);
@@ -793,8 +818,15 @@ public final class GamePage extends PageKit.Overlay {
         playIcon.setImageTintList(android.content.res.ColorStateList.valueOf(secondaryMode ? ClueUi.ACCENT : ink));
         int dot = pcState == PC_ONLINE ? ClueUi.ONLINE : pcState == PC_OFFLINE ? ClueUi.DANGER : ClueUi.TEXT_DIM;
         pcDot.setBackground(ClueUi.round(dot, ClueUi.dpf(c, 4), 0, 0));
+        if (pcState == PC_CHECKING && pcDotPulse == null) {
+            pcDotPulse = ClueUi.breathe(pcDot); // CLUE
+        } else if (pcState != PC_CHECKING && pcDotPulse != null) {
+            pcDotPulse.run();
+            pcDotPulse = null;
+        }
         pcStateText.setText(pcState == PC_ONLINE ? R.string.clue_gp_online : pcState == PC_WAKING ? R.string.clue_gp_waking
-                : pcState == PC_OFFLINE ? R.string.clue_gp_offline : R.string.clue_gp_asleep);
+                : pcState == PC_OFFLINE ? R.string.clue_gp_offline : pcState == PC_CHECKING ? R.string.clue_pcs_checking
+                : R.string.clue_gp_asleep);
     }
 
     private void paintFav() {
