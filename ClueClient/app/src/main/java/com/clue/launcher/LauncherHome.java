@@ -57,6 +57,8 @@ public final class LauncherHome {
         public String name;
         /** Modes: what the mode does (the card's second line). */
         public String line;
+        /** Modes: which one, by its {@code com.clue.net.LaunchModes} id (the host's app id may differ). */
+        public int mode;
         public int style = STYLE_SECONDARY;
         public int icon;
         /** From a host library API when there is one; null hides the badge / chip. */
@@ -134,6 +136,13 @@ public final class LauncherHome {
 
         /** The hero's update button: the PC's streaming app has an update this device may install. */
         default void updateHost() {
+        }
+
+        /**
+         * Moves a mode card {@code delta} places along the Modes row (minus its index makes it the
+         * first, Home's main mode); the host stores the order and hands Home the new list.
+         */
+        default void moveMode(Item it, int delta) {
         }
     }
 
@@ -2177,7 +2186,22 @@ public final class LauncherHome {
         updateLegend(activity.getCurrentFocus());
     }
 
-    /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings). */
+    /** Where a mode is on the Modes row (0 is the main mode), or -1. */
+    public int modeIndex(Item it) {
+        for (int i = 0; i < modes.size(); i++) {
+            if (modes.get(i).key().equals(it.key())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** How many mode cards the Modes row has. */
+    public int modeCount() {
+        return modes.size();
+    }
+
+    /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings, the moves). */
     private void itemMenu(Item it, View anchor) {
         List<MenuRow> rows = new ArrayList<>();
         // nothing to start or wake while the PC can't be woken from here, or before it answers (CLUE)
@@ -2196,6 +2220,18 @@ public final class LauncherHome {
         if (it.kind == KIND_MODE) {
             rows.add(new MenuRow(R.drawable.clue_ic_tune, c.getString(R.string.clue_menu_stream_settings),
                     c.getString(R.string.clue_menu_for_this_mode), () -> host.openPage(it, anchor)));
+            // CLUE: the user's order of the modes (ModeOrder); posted, so Home rebuilds after the menu is gone
+            int at = modeIndex(it);
+            if (at > 0) {
+                rows.add(new MenuRow(R.drawable.clue_ic_home, c.getString(R.string.clue_mode_make_main),
+                        c.getString(R.string.clue_mode_make_main_sub), () -> root.post(() -> host.moveMode(it, -at))));
+                rows.add(new MenuRow(R.drawable.clue_ic_back, c.getString(R.string.clue_mode_move_left),
+                        c.getString(R.string.clue_mode_move_sub), () -> root.post(() -> host.moveMode(it, -1))));
+            }
+            if (at >= 0 && at < modes.size() - 1) {
+                rows.add(new MenuRow(R.drawable.clue_ic_chevron_right, c.getString(R.string.clue_mode_move_right),
+                        c.getString(R.string.clue_mode_move_sub), () -> root.post(() -> host.moveMode(it, 1))));
+            }
             menu(anchor, rows, 270);
             return;
         }

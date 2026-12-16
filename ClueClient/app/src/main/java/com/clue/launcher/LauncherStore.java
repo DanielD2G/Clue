@@ -98,6 +98,15 @@ public final class LauncherStore {
         launcherPrefs.edit().putString("searches", sb.toString()).apply();
     }
 
+    /** The order of Home's mode cards ({@link ModeOrder}), every known mode; the same for every PC. */
+    public List<Integer> modeOrder() {
+        return ModeOrder.parse(launcherPrefs.getString("mode_order", null));
+    }
+
+    public void setModeOrder(List<Integer> order) {
+        launcherPrefs.edit().putString("mode_order", ModeOrder.format(order)).apply();
+    }
+
     /** The PC's hidden app ids, from upstream's HiddenApps file (one string set per PC uuid). */
     public Set<Integer> hiddenAppIds() {
         Set<Integer> hiddenAppIds = new HashSet<>();

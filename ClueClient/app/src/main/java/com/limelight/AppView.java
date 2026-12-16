@@ -950,6 +950,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                             running != 0 ? runningAppName(running) : null, uuid -> showHostUpdate());
                 }
             }
+
+            // CLUE: the user's order of the mode cards (ModeOrder)
+            @Override
+            public void moveMode(com.clue.launcher.LauncherHome.Item it, int delta) {
+                AppView.this.moveMode(it, delta);
+            }
         });
         home.setPc(computerName, false, false, true, pcChecking); // CLUE: checking until the PC answers
         // CLUE: the bar remembers the last PC's power button (for Settings); this one shows it once it
@@ -985,7 +991,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             return;
         }
         List<com.clue.launcher.LauncherHome.Item> modes = com.clue.launcher.LauncherItems.modes(
-                desktopMode, xboxMode, bigPictureMode, secondScreenMode, mirrorMode, lastRunningAppId, this::getString);
+                desktopMode, xboxMode, bigPictureMode, secondScreenMode, mirrorMode, lastRunningAppId,
+                store.modeOrder(), this::getString); // CLUE: in the user's order (ModeOrder)
         java.util.Map<String, Long> played = store.history();
         List<com.clue.launcher.LauncherHome.Item> library = new ArrayList<>();
         if (appGridAdapter != null) {
@@ -997,6 +1004,21 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         List<com.clue.launcher.LauncherHome.Item> recent = com.clue.launcher.LauncherItems.continueShelf(library);
         home.setItems(modes, recent, library, store.favourites());
+    }
+
+    // CLUE: moves a mode card along Home's Modes row and stores the order (ModeOrder); Home rebuilds
+    // with the focus kept on the moved card
+    private void moveMode(com.clue.launcher.LauncherHome.Item it, int delta) {
+        if (home == null || it.kind != com.clue.launcher.LauncherHome.KIND_MODE) {
+            return;
+        }
+        List<Integer> shown = new ArrayList<>();
+        for (com.clue.launcher.LauncherHome.Item m : com.clue.launcher.LauncherItems.modes(desktopMode, xboxMode,
+                bigPictureMode, secondScreenMode, mirrorMode, lastRunningAppId, store.modeOrder(), this::getString)) {
+            shown.add(m.mode);
+        }
+        store.setModeOrder(com.clue.launcher.ModeOrder.move(store.modeOrder(), shown, it.mode, delta));
+        refreshHome();
     }
 
     // CLUE: the host accepted Sleep, Shut down or Hibernate: show the PC asleep now. The service keeps
@@ -1202,6 +1224,18 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onQuit(com.clue.launcher.GamePage.Item item) {
                 quitRunning(appOf(it)); // CLUE: asks first
+            }
+
+            // CLUE: a mode's page reorders the modes too (Options), for a controller
+            @Override
+            public int[] modePlace(com.clue.launcher.GamePage.Item item) {
+                int at = home.modeIndex(it);
+                return at >= 0 ? new int[]{at, home.modeCount()} : null;
+            }
+
+            @Override
+            public void onMoveMode(com.clue.launcher.GamePage.Item item, int delta) {
+                moveMode(it, delta);
             }
 
             @Override

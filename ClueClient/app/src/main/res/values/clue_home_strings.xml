@@ -57,6 +57,12 @@
     <string name="clue_library_empty">No games on %1$s yet.</string>
     <string name="clue_menu_stream_settings">Stream settings</string>
     <string name="clue_menu_for_this_mode">For this mode</string>
+    <!-- Reordering the mode cards (ModeOrder): the first is the main mode, the one Home opens on -->
+    <string name="clue_mode_make_main">Make main mode</string>
+    <string name="clue_mode_make_main_sub">Home opens on it</string>
+    <string name="clue_mode_move_left">Move left</string>
+    <string name="clue_mode_move_right">Move right</string>
+    <string name="clue_mode_move_sub">Reorder your modes</string>
     <string name="clue_menu_favourite">Add to favourites</string>
     <string name="clue_menu_unfavourite">Remove from favourites</string>
     <string name="clue_menu_hide">Hide</string>

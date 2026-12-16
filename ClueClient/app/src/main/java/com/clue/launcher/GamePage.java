@@ -132,6 +132,15 @@ public final class GamePage extends PageKit.Overlay {
          */
         default void onSessionAction(Item item, String action) {
         }
+
+        /** Modes: {index, count} of the mode on Home's Modes row (index 0 is the main mode), or null. */
+        default int[] modePlace(Item item) {
+            return null;
+        }
+
+        /** Modes: moves the mode {@code delta} places along Home's Modes row (minus its index makes it the main mode). */
+        default void onMoveMode(Item item, int delta) {
+        }
     }
 
     // The customise section stays open per item while the app runs, as in the mockup
@@ -1053,6 +1062,21 @@ public final class GamePage extends PageKit.Overlay {
             int icon = storeIcon(item.store);
             items.add(new PageKit.Item(icon != 0 ? icon : R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_store),
                     c.getString(R.string.clue_gp_store_sub, item.store, pcName), false, () -> cb.onStorePage(item)));
+        }
+        // CLUE: a mode's place on Home's Modes row (ModeOrder): the controller's way to reorder the modes
+        int[] place = item.kind == KIND_MODE ? cb.modePlace(item) : null;
+        if (place != null) {
+            final int at = place[0];
+            if (at > 0) {
+                items.add(new PageKit.Item(R.drawable.clue_ic_home, c.getString(R.string.clue_mode_make_main),
+                        c.getString(R.string.clue_mode_make_main_sub), false, () -> cb.onMoveMode(item, -at)));
+                items.add(new PageKit.Item(R.drawable.clue_ic_back, c.getString(R.string.clue_mode_move_left),
+                        c.getString(R.string.clue_mode_move_sub), false, () -> cb.onMoveMode(item, -1)));
+            }
+            if (at >= 0 && at < place[1] - 1) {
+                items.add(new PageKit.Item(R.drawable.clue_ic_chevron_right, c.getString(R.string.clue_mode_move_right),
+                        c.getString(R.string.clue_mode_move_sub), false, () -> cb.onMoveMode(item, 1)));
+            }
         }
         PageKit.menu(activity, root, more, 12, items, 300, 0, back);
     }
