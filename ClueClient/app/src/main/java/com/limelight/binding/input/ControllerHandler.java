@@ -2410,6 +2410,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     public boolean handleButtonUp(KeyEvent event) {
         clueTraceSlot = clueTraceEvent(event); // CLUE
+        boolean clueOpenMenu = false; // CLUE: this release opens the game menu
         InputDeviceContext context = getContextForEvent(event);
         if (context == null) {
             return true;
@@ -2461,7 +2462,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                             ControllerHandler.START_DOWN_TIME_MOUSE_MODE_MS)) {
                 if (prefConfig.enableBackMenu && context.backMenuPending) {
                     context.backMenuPending = false;
-                    gestures.showGameMenu(context);
+                    // CLUE: opened after Start's release goes to the PC (below), not before it
+                    clueOpenMenu = true;
                 } else if (prefConfig.mouseEmulation) {
                     context.toggleMouseEmulation();
                 }
@@ -2645,6 +2647,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         sendControllerInputPacket(context);
+
+        // CLUE: the game menu opens once the PC has Start's release, so the game doesn't keep it
+        // held while the menu is built
+        if (clueOpenMenu) {
+            gestures.showGameMenu(context);
+        }
 
         if (context.pendingExit && context.inputMap == 0) {
             // All buttons from the quit combo are lifted. Finish the activity now.
