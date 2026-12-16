@@ -380,6 +380,38 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         moveTaskToBack(true);
     }
 
+    // CLUE: B, Back or the back button on the PCs page. It closes onto a library when there is one
+    // to go to; with none (no PC paired, only the one whose library just failed, or only PCs that
+    // answer that this device is not paired) the page is the screen itself, so Back leaves Clue
+    // instead of closing the page onto this screen, which has nothing of its own.
+    private void pcsBack() {
+        if (pcsPage == null) {
+            return;
+        }
+        if (!pcsRoot && pcsLibraryHost() != null) {
+            pcsPage.close();
+            return;
+        }
+        pcsRoot = true;
+        leaveClue();
+    }
+
+    // CLUE: the library leaving the PCs page opens: the last host's, else the first paired PC's, never
+    // the one whose library just failed nor one that answers that this device is not paired (its
+    // library would only send the user back here)
+    private String pcsLibraryHost() {
+        java.util.List<String> ids = pairedPcIds();
+        if (managerBinder != null) {
+            for (java.util.Iterator<String> i = ids.iterator(); i.hasNext(); ) {
+                ComputerDetails live = managerBinder.getComputer(i.next());
+                if (live != null && live.state == ComputerDetails.State.ONLINE && live.pairState == PairState.NOT_PAIRED) {
+                    i.remove();
+                }
+            }
+        }
+        return com.clue.launcher.LauncherRoute.libraryHost(HostPicker.getLastHost(this), ids, pcsAvoid);
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -739,7 +771,6 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
             // CLUE: the page came up as the screen itself first (this activity was recreated under
             // the library that sent this): it becomes the regular page, so leaving it opens a library
             pcsRoot = false;
-            pcsPage.setOnBack(null);
         } else {
             openPcsPage(false);
         }
@@ -962,19 +993,21 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 // as the screen itself
                 boolean toLibrary = pcsPicked;
                 if (!pcsPicked && !pcsRoot) {
-                    toLibrary = openLibraryNow(com.clue.launcher.LauncherRoute.libraryHost(
-                            HostPicker.getLastHost(PcView.this), pairedPcIds(), pcsAvoid));
+                    toLibrary = openLibraryNow(pcsLibraryHost());
                 }
                 pcsRoot = false;
                 pcsAvoid = null;
                 if (!toLibrary) {
+                    // CLUE: no library is coming: a forward to one that never took over (its PC turned
+                    // out unpaired before this screen stopped) must not keep the page away, which
+                    // left this empty screen
+                    forwardingToLibrary = false;
                     findViewById(R.id.launcher_root).post(PcView.this::showPcsPageIfEmpty);
                 }
             }
         });
-        if (asScreen) {
-            pcsPage.setOnBack(this::leaveClue);
-        }
+        pcsPage.setOnBack(this::pcsBack); // CLUE
+
         // Which online PCs accept "Put PC to sleep" from here (asked again each time the page opens)
         pcsProbed.clear();
         for (final ComputerDetails d : sorted) {
