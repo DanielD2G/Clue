@@ -108,7 +108,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private final NvConnection conn;
     private final Activity activityContext;
-    private final String clueControllerType; // CLUE: com.clue.input.ControllerType
+    // CLUE: what the PC is told each pad is (com.clue.input.ControllerType). Read again when it
+    // changes, since the game menu's Settings can change it mid-stream; written on the main thread,
+    // read when a pad arrives (the main thread, or a USB driver's)
+    private volatile String clueControllerType;
+    private final android.content.SharedPreferences cluePrefs;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener clueTypeListener =
+            (prefs, key) -> {
+                if (com.clue.input.ControllerType.PREF.equals(key)) {
+                    clueControllerTypeChanged();
+                }
+            };
     // CLUE: one dead zone per stick
     private final double leftStickDeadzone, rightStickDeadzone;
     // CLUE: the controller shortcuts by action (com.clue.input.Shortcuts), the menu's left out when
@@ -141,9 +151,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.conn = conn;
         this.gestures = gestures;
         this.prefConfig = prefConfig;
-        // CLUE: what the PC is told each pad is (Settings › Controller)
-        this.clueControllerType = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext)
-                .getString(com.clue.input.ControllerType.PREF, com.clue.input.ControllerType.AUTO);
+        // CLUE: what the PC is told each pad is (Settings › Controller), followed while streaming
+        this.cluePrefs = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext);
+        this.clueControllerType = cluePrefs.getString(com.clue.input.ControllerType.PREF, com.clue.input.ControllerType.AUTO);
+        cluePrefs.registerOnSharedPreferenceChangeListener(clueTypeListener);
 		
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             this.deviceVibratorManager = (VibratorManager) activityContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
@@ -316,6 +327,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // Stop new device contexts from being created or used
         stopped = true;
         clueGyro.stop(); // CLUE
+        cluePrefs.unregisterOnSharedPreferenceChangeListener(clueTypeListener); // CLUE
 
         // Unregister our input device callbacks
         inputManager.unregisterInputDeviceListener(this);
@@ -331,6 +343,29 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         deviceVibrator.cancel();
+    }
+
+    // CLUE: "The PC sees" changed mid-stream (the game menu's Settings). Each pad the PC already has
+    // is announced again with the new kind, and the host replaces its virtual controller when the
+    // kind differs. Main thread, once per change.
+    private void clueControllerTypeChanged() {
+        String choice = cluePrefs.getString(com.clue.input.ControllerType.PREF, com.clue.input.ControllerType.AUTO);
+        if (stopped || choice.equals(clueControllerType)) {
+            return;
+        }
+        clueControllerType = choice;
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            if (c.assignedControllerNumber) {
+                c.sendControllerArrival();
+            }
+        }
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext c = usbDeviceContexts.valueAt(i);
+            if (c.assignedControllerNumber) {
+                c.sendControllerArrival();
+            }
+        }
     }
 
     public void destroy() {
@@ -3652,6 +3687,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     reportedType, supportedButtonFlags, capabilities);
 
             // After reporting arrival to the host, send initial battery state and begin monitoring
+            backgroundThreadHandler.removeCallbacks(batteryStateUpdateRunnable); // CLUE: arrival can repeat
             backgroundThreadHandler.post(batteryStateUpdateRunnable);
         }
 
