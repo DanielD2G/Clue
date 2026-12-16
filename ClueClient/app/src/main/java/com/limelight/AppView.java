@@ -1207,7 +1207,8 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                 }
                 settingsOpening = true;
                 com.clue.settings.ClueSettingsPage.startAt("controller");
-                startActivity(settingsIntent()); // CLUE: with the PC chip's state
+                // CLUE: with the PC chip's state; B comes back to this page instead of going Home
+                startActivity(settingsIntent().putExtra(com.clue.settings.ClueSettingsPage.EXTRA_OVER_PAGE, true));
             }
 
             @Override

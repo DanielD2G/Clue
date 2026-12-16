@@ -963,7 +963,10 @@ public final class ClueSettingsPage {
         }
     }
 
-    /** B / Back: from the rows to the current section, from anywhere else to Home. */
+    /**
+     * B / Back: from the rows to the current section, from anywhere else to Home, or back to the
+     * launcher page Settings was opened over ({@link #EXTRA_OVER_PAGE}).
+     */
     public void back() {
         if (leaving) {
             return;
@@ -973,7 +976,21 @@ public final class ClueSettingsPage {
             navItems.get(current).requestFocus();
             return;
         }
-        leaveTo(TopBar.HOME);
+        leaveBack();
+    }
+
+    // B from the section list. Opened over a launcher page, Settings just closes onto it: going
+    // Home switched the launcher's tab underneath and closed the game page it came from
+    private void leaveBack() {
+        if (!a.getIntent().getBooleanExtra(EXTRA_OVER_PAGE, false)) {
+            leaveTo(TopBar.HOME);
+            return;
+        }
+        if (leaving) {
+            return;
+        }
+        leaving = true;
+        a.finish();
     }
 
     // The rows' B hint: back to the current section, also when a touch left nothing focused
@@ -1150,7 +1167,8 @@ public final class ClueSettingsPage {
             return;
         }
         setLegend(hint("LB", 0, () -> leaveTo(TopBar.LIBRARY)), hint("RB", R.string.clue_settings_legend_tabs, null),
-                hint("B", R.string.clue_settings_legend_home, () -> leaveTo(TopBar.HOME)),
+                hint("B", a.getIntent().getBooleanExtra(EXTRA_OVER_PAGE, false) ? R.string.clue_settings_legend_back
+                        : R.string.clue_settings_legend_home, this::leaveBack),
                 hint("A", R.string.clue_settings_legend_select, clickFocused));
     }
 
@@ -1193,6 +1211,8 @@ public final class ClueSettingsPage {
     /** The launcher may pass the PC chip's name and state (TopBar.HOST_*), so the bar matches it exactly. */
     public static final String EXTRA_HOST_NAME = "com.clue.EXTRA_HOST_NAME";
     public static final String EXTRA_HOST_STATE = "com.clue.EXTRA_HOST_STATE";
+    /** Opened over a launcher page (the game page's Controller settings): B goes back to it, not Home. */
+    public static final String EXTRA_OVER_PAGE = "com.clue.EXTRA_OVER_PAGE";
 
     // ---------- small builders ----------
 
