@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.widget.ListView;
 
@@ -223,6 +224,15 @@ public class StreamSettings extends Activity {
                     event.getScanCode(), event.getFlags(), event.getSource()));
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        // CLUE: the controller test page and a recording shortcut editor read the pad's sticks and hat
+        if (page.dispatchMotion(event)) {
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(event);
     }
 
     @Override

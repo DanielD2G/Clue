@@ -14,6 +14,7 @@ import android.preference.TwoStatePreference;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -22,6 +23,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.clue.input.Shortcuts;
 import com.clue.launcher.TopBar;
 import com.clue.ui.ClueDialog;
 import com.clue.ui.ClueLegend;
@@ -55,7 +57,9 @@ import java.util.List;
  * and HDR checks, change listeners, dependencies), so that logic stays where it was.
  *
  * {@link RowText} formats the values, {@link HiddenApps} holds the Hidden games row's data and
- * {@link Backdrop} paints the background.
+ * {@link Backdrop} paints the background. The controller test page and the shortcut editor open over
+ * the page as a {@link SettingsOverlay}, which gets the keys, the pad's motion, Back and the legend
+ * first while it is up.
  *
  * UI only: nothing here runs while a stream is on.
  */
@@ -111,6 +115,9 @@ public final class ClueSettingsPage {
     private boolean launching;
     private boolean dialogUp;
     private final Runnable launchTimeout = this::launchTimedOut;
+    // The test page or a shortcut editor, open over the page (null: none), and the row that opened it
+    private SettingsOverlay overlay;
+    private RowView overlayRow;
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -257,13 +264,19 @@ public final class ClueSettingsPage {
     }
 
     private boolean available(ClueSettingsSpec.Row r) {
+        if (r.type == ClueSettingsSpec.SHORTCUT) {
+            return true;
+        }
         switch (r.key) {
             case ClueSettingsSpec.KEY_HIDDEN:
             case ClueSettingsSpec.KEY_VERSION:
             case ClueSettingsSpec.KEY_HELP:
+            case ClueSettingsSpec.KEY_SHORTCUTS_RESET:
                 return true;
             case ClueSettingsSpec.KEY_OSC_RESET:
                 return oscReset() != null;
+            case ClueSettingsSpec.KEY_TEST_CONTROLLER:
+                return host.find(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING) != null;
             default:
                 return host.find(r.key) != null;
         }
@@ -626,6 +639,9 @@ public final class ClueSettingsPage {
                         : a.getString(R.string.clue_settings_hidden_none));
                 break;
             }
+            case ClueSettingsSpec.SHORTCUT:
+                rv.pillText.setText(ShortcutEditor.summary(a, Shortcuts.load(prefs(), r.action)));
+                break;
             case ClueSettingsSpec.INFO:
                 rv.pillText.setText(a.getString(R.string.clue_settings_version_value, com.limelight.BuildConfig.VERSION_NAME));
                 break;
@@ -686,6 +702,9 @@ public final class ClueSettingsPage {
             case ClueSettingsSpec.ACTION:
                 runAction(rv);
                 break;
+            case ClueSettingsSpec.SHORTCUT:
+                openOverlay(rv, new ShortcutEditor(a, legend, r.action, () -> refreshAll(true)));
+                break;
             default:
                 break; // sliders move with left/right, info rows only show
         }
@@ -700,6 +719,16 @@ public final class ClueSettingsPage {
                         if (p != null) {
                             p.onClick(null, DialogInterface.BUTTON_POSITIVE);
                         }
+                    });
+        } else if (ClueSettingsSpec.KEY_TEST_CONTROLLER.equals(key)) {
+            openOverlay(rv, new ControllerTestPage(a, legend,
+                    (SeekBarPreference) host.find(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING),
+                    (SeekBarPreference) host.find(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING)));
+        } else if (ClueSettingsSpec.KEY_SHORTCUTS_RESET.equals(key)) {
+            confirm(a.getString(R.string.clue_shortcuts_reset_title), a.getString(R.string.clue_shortcuts_reset_text),
+                    a.getString(R.string.clue_shortcuts_reset_action), () -> {
+                        Shortcuts.reset(prefs());
+                        refreshAll(true);
                     });
         } else if (ClueSettingsSpec.KEY_HELP.equals(key)) {
             HelpLauncher.launchSetupGuide(a);
@@ -892,6 +921,35 @@ public final class ClueSettingsPage {
         updateLegend();
     }
 
+    // The test page or a shortcut editor over the page: it takes the keys, the motion, Back and the
+    // legend until it closes, then the row that opened it has the focus again
+    private void openOverlay(RowView rv, SettingsOverlay o) {
+        if (overlay != null) {
+            return;
+        }
+        overlay = o;
+        overlayRow = rv;
+        o.show(root, (closed, swallowKey) -> {
+            if (overlay != closed) {
+                return;
+            }
+            overlay = null;
+            swallowUp = swallowKey;
+            if (rows.contains(overlayRow)) {
+                overlayRow.view.requestFocus();
+            } else if (!navItems.isEmpty()) {
+                navItems.get(current).requestFocus();
+            }
+            overlayRow = null;
+            refreshAll(false);
+            updateLegend();
+        });
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(a);
+    }
+
     private void confirm(String title, String text, String action, final Runnable onAction) {
         shown(ClueDialog.confirm(a, title, text, action, true, onAction, null));
     }
@@ -918,10 +976,33 @@ public final class ClueSettingsPage {
         if (leaving) {
             return true;
         }
+        int code = e.getKeyCode();
+        // A key held when an overlay closed: the rest of its press does nothing here
+        if (code == swallowUp && swallowUp != KeyEvent.KEYCODE_UNKNOWN) {
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                swallowUp = KeyEvent.KEYCODE_UNKNOWN;
+                return true;
+            }
+            if (e.getRepeatCount() > 0) {
+                return true;
+            }
+        }
+        if (overlay != null) {
+            if (overlay.dispatchKey(e)) {
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_ESCAPE || code == KeyEvent.KEYCODE_BACK) {
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    overlay.back();
+                }
+                return true;
+            }
+            // The editor moves and clicks through its views; X, Y, LB, RB and Start mean nothing there
+            return !overlay.usesFocus() || StepOut.isUnusedPadKey(code);
+        }
         if (StepOut.dispatchKey(root, e)) {
             return true;
         }
-        int code = e.getKeyCode();
         if (SettingsKeys.unused(code)) {
             return true; // X, Y and Start: nothing the legend shows
         }
@@ -930,11 +1011,7 @@ public final class ClueSettingsPage {
         }
         // After a touch nothing holds focus: the first D-pad or A press brings it back to the
         // current section (the window would pick the first section, and A did nothing), and its
-        // key up goes with it
-        if (e.getAction() == KeyEvent.ACTION_UP && code == swallowUp) {
-            swallowUp = KeyEvent.KEYCODE_UNKNOWN;
-            return true;
-        }
+        // key up goes with it (swallowUp, above)
         if (e.getAction() == KeyEvent.ACTION_DOWN && a.getCurrentFocus() == null
                 && SettingsKeys.bringsFocusBack(code) && !navItems.isEmpty()) {
             navItems.get(current).requestFocusFromTouch();
@@ -979,11 +1056,23 @@ public final class ClueSettingsPage {
     }
 
     /**
-     * B / Back: from the rows to the current section, from anywhere else to Home, or back to the
+     * From the activity's dispatchGenericMotionEvent: an open test page or a recording editor reads
+     * the pad's sticks, triggers and hat. True when it used the event (nothing navigates with it).
+     */
+    public boolean dispatchMotion(MotionEvent e) {
+        return overlay != null && overlay.dispatchMotion(e);
+    }
+
+    /**
+     * B / Back (an open overlay's first): from the rows to the current section, from anywhere else to Home, or back to the
      * launcher page Settings was opened over ({@link #EXTRA_OVER_PAGE}).
      */
     public void back() {
         if (leaving) {
+            return;
+        }
+        if (overlay != null) {
+            overlay.back();
             return;
         }
         View f = a.getCurrentFocus();
@@ -1136,6 +1225,10 @@ public final class ClueSettingsPage {
     }
 
     private void updateLegend() {
+        if (overlay != null) {
+            overlay.updateLegend();
+            return;
+        }
         View f = a.getCurrentFocus();
         Runnable clickFocused = () -> {
             View v = a.getCurrentFocus();
@@ -1172,7 +1265,7 @@ public final class ClueSettingsPage {
             } else {
                 int label = type == ClueSettingsSpec.SWITCH
                         ? (checked(rv) ? R.string.clue_settings_legend_turn_off : R.string.clue_settings_legend_turn_on)
-                        : type == ClueSettingsSpec.CHOICE ? R.string.clue_settings_legend_change : R.string.clue_settings_legend_open;
+                        : type == ClueSettingsSpec.CHOICE || type == ClueSettingsSpec.SHORTCUT ? R.string.clue_settings_legend_change : R.string.clue_settings_legend_open;
                 setLegend(back, hint("A", label, () -> {
                     if (rows.contains(row)) {
                         row.view.performClick();
