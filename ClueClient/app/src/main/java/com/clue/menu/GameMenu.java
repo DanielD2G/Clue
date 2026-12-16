@@ -185,6 +185,9 @@ public class GameMenu implements Game.GameMenuCallbacks, PadMenu.Host {
         } else if (launchMode == com.clue.net.LaunchModes.BIG_PICTURE_ID) {
             // Steam's own blues, as Xbox mode has its green
             panel.setHeader(panel.artGradient(0xFF2A475E, 0xFF171D25), R.drawable.clue_ic_steam, app, bridge::sessionLine);
+        } else if (launchMode == com.clue.net.LaunchModes.DESKTOP_ID) {
+            // Desktop's turquoise, as on its Home card
+            panel.setHeader(panel.artGradient(com.clue.ui.ClueUi.DESKTOP, 0xFF0A7A8A), R.drawable.clue_ic_desktop, app, bridge::sessionLine);
         } else if (launchMode != 0) {
             panel.setHeader(panel.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, app, bridge::sessionLine);
         } else {

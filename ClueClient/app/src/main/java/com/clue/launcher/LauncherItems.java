@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Builds the lists the launcher's Home and Library show from the host's app list: which entries are
- * launch modes and which are remote-session entries (dropped), the mode cards in their fixed order, one library item per app with what the host's
+ * launch modes and which are remote-session entries (dropped), the mode cards in the user's order, one library item per app with what the host's
  * native library adds, and the Continue shelf. AppView calls these and hands the lists to LauncherHome.
  */
 public final class LauncherItems {
@@ -64,38 +64,54 @@ public final class LauncherItems {
 
     /**
      * The mode cards: Desktop, Xbox mode, Steam Big Picture, Second screen, Mirror, each only when the
-     * host has it.
+     * host has it, in Clue's own order.
      */
     public static List<LauncherHome.Item> modes(NvApp desktopMode, NvApp xboxMode, NvApp bigPictureMode, NvApp secondScreenMode,
                                                 NvApp mirrorMode, int lastRunningAppId, Strings strings) {
+        return modes(desktopMode, xboxMode, bigPictureMode, secondScreenMode, mirrorMode, lastRunningAppId,
+                ModeOrder.parse(null), strings);
+    }
+
+    /** {@link #modes}, in the user's {@code order} ({@link ModeOrder}): the first is Home's main mode. */
+    public static List<LauncherHome.Item> modes(NvApp desktopMode, NvApp xboxMode, NvApp bigPictureMode, NvApp secondScreenMode,
+                                                NvApp mirrorMode, int lastRunningAppId, List<Integer> order, Strings strings) {
         List<LauncherHome.Item> modes = new ArrayList<>();
         if (desktopMode != null) {
-            modes.add(modeItem(desktopMode, R.string.clue_mode_desktop, R.string.clue_mode_desktop_line,
+            modes.add(modeItem(desktopMode, LaunchModes.DESKTOP_ID, R.string.clue_mode_desktop, R.string.clue_mode_desktop_line,
                     LauncherHome.STYLE_DESKTOP, R.drawable.clue_ic_monitor, lastRunningAppId, strings));
         }
         if (xboxMode != null) {
-            modes.add(modeItem(xboxMode, R.string.clue_mode_xbox, R.string.clue_mode_xbox_line,
+            modes.add(modeItem(xboxMode, LaunchModes.XBOX_ID, R.string.clue_mode_xbox, R.string.clue_mode_xbox_line,
                     LauncherHome.STYLE_XBOX, R.drawable.clue_ic_xbox, lastRunningAppId, strings));
         }
         if (bigPictureMode != null) {
-            modes.add(modeItem(bigPictureMode, R.string.clue_mode_big_picture, R.string.clue_mode_big_picture_line,
+            modes.add(modeItem(bigPictureMode, LaunchModes.BIG_PICTURE_ID, R.string.clue_mode_big_picture, R.string.clue_mode_big_picture_line,
                     LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_steam, lastRunningAppId, strings));
         }
         if (secondScreenMode != null) {
-            modes.add(modeItem(secondScreenMode, R.string.clue_mode_second_screen, R.string.clue_mode_second_screen_line,
+            modes.add(modeItem(secondScreenMode, LaunchModes.SECOND_SCREEN_ID, R.string.clue_mode_second_screen, R.string.clue_mode_second_screen_line,
                     LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_second, lastRunningAppId, strings));
         }
         if (mirrorMode != null) {
-            modes.add(modeItem(mirrorMode, R.string.clue_mode_mirror, R.string.clue_mode_mirror_line,
+            modes.add(modeItem(mirrorMode, LaunchModes.MIRROR_ID, R.string.clue_mode_mirror, R.string.clue_mode_mirror_line,
                     LauncherHome.STYLE_SECONDARY, R.drawable.clue_ic_mirror, lastRunningAppId, strings));
         }
-        return modes;
+        List<Integer> ids = new ArrayList<>();
+        for (LauncherHome.Item it : modes) {
+            ids.add(it.mode);
+        }
+        List<LauncherHome.Item> sorted = new ArrayList<>();
+        for (int id : ModeOrder.sort(ids, order)) {
+            sorted.add(modes.get(ids.indexOf(id)));
+        }
+        return sorted;
     }
 
-    private static LauncherHome.Item modeItem(NvApp mode, int name, int line, int style, int icon,
+    private static LauncherHome.Item modeItem(NvApp mode, int modeId, int name, int line, int style, int icon,
                                               int lastRunningAppId, Strings strings) {
         LauncherHome.Item it = new LauncherHome.Item(LauncherHome.KIND_MODE,
                 mode.getAppId(), mode, strings.get(name));
+        it.mode = modeId;
         it.line = strings.get(line);
         it.style = style;
         it.icon = icon;

@@ -63,7 +63,7 @@ import java.util.Locale;
  */
 public final class GamePage extends PageKit.Overlay {
     public static final int KIND_GAME = 0, KIND_APP = 1, KIND_MODE = 2;
-    /** A launch mode's colours: Desktop blue, Xbox green, or the dark secondary style. */
+    /** A launch mode's colours: Desktop turquoise, Xbox green, or the dark secondary style. */
     public static final int STYLE_DESKTOP = 0, STYLE_XBOX = 1, STYLE_SECONDARY = 2;
     /** The PC's state. {@code PC_OFFLINE}: unreachable and can't be woken from here (no wake address). */
     // CLUE: PC_CHECKING: not known yet whether it is on (the app just opened); Play waits for it
@@ -131,6 +131,15 @@ public final class GamePage extends PageKit.Overlay {
          * END, CLOSE_GAME or CONTINUE_HERE). Only offered after {@link #setSessionActions}.
          */
         default void onSessionAction(Item item, String action) {
+        }
+
+        /** Modes: {index, count} of the mode on Home's Modes row (index 0 is the main mode), or null. */
+        default int[] modePlace(Item item) {
+            return null;
+        }
+
+        /** Modes: moves the mode {@code delta} places along Home's Modes row (minus its index makes it the main mode). */
+        default void onMoveMode(Item item, int delta) {
         }
     }
 
@@ -355,7 +364,7 @@ public final class GamePage extends PageKit.Overlay {
     private Drawable modeArt(Context c, float radius) {
         switch (item.modeStyle) {
             case STYLE_DESKTOP:
-                return ClueUi.gradient(ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, radius);
+                return ClueUi.gradient(ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, radius);
             case STYLE_XBOX:
                 return ClueUi.gradient(ClueUi.XBOX_A, ClueUi.XBOX_B, radius);
             default:
@@ -800,7 +809,7 @@ public final class GamePage extends PageKit.Overlay {
             play.setTag(c.getString(pcState == PC_WAKING ? R.string.clue_gp_waking : R.string.clue_gp_wake)); // CLUE: A waits while waking
         } else if (item.kind == KIND_MODE) {
             if (item.modeStyle == STYLE_DESKTOP) {
-                play.setBackground(ClueUi.gradientButton(c, ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, 12));
+                play.setBackground(ClueUi.gradientButton(c, ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, 12));
                 ClueUi.pressPrimary(play);
                 ink = ClueUi.DESKTOP_INK;
             } else if (item.modeStyle == STYLE_XBOX) {
@@ -1053,6 +1062,21 @@ public final class GamePage extends PageKit.Overlay {
             int icon = storeIcon(item.store);
             items.add(new PageKit.Item(icon != 0 ? icon : R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_store),
                     c.getString(R.string.clue_gp_store_sub, item.store, pcName), false, () -> cb.onStorePage(item)));
+        }
+        // CLUE: a mode's place on Home's Modes row (ModeOrder): the controller's way to reorder the modes
+        int[] place = item.kind == KIND_MODE ? cb.modePlace(item) : null;
+        if (place != null) {
+            final int at = place[0];
+            if (at > 0) {
+                items.add(new PageKit.Item(R.drawable.clue_ic_home, c.getString(R.string.clue_mode_make_main),
+                        c.getString(R.string.clue_mode_make_main_sub), false, () -> cb.onMoveMode(item, -at)));
+                items.add(new PageKit.Item(R.drawable.clue_ic_back, c.getString(R.string.clue_mode_move_left),
+                        c.getString(R.string.clue_mode_move_sub), false, () -> cb.onMoveMode(item, -1)));
+            }
+            if (at >= 0 && at < place[1] - 1) {
+                items.add(new PageKit.Item(R.drawable.clue_ic_chevron_right, c.getString(R.string.clue_mode_move_right),
+                        c.getString(R.string.clue_mode_move_sub), false, () -> cb.onMoveMode(item, 1)));
+            }
         }
         PageKit.menu(activity, root, more, 12, items, 300, 0, back);
     }

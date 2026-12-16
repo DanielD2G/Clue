@@ -57,6 +57,8 @@ public final class LauncherHome {
         public String name;
         /** Modes: what the mode does (the card's second line). */
         public String line;
+        /** Modes: which one, by its {@code com.clue.net.LaunchModes} id (the host's app id may differ). */
+        public int mode;
         public int style = STYLE_SECONDARY;
         public int icon;
         /** From a host library API when there is one; null hides the badge / chip. */
@@ -134,6 +136,13 @@ public final class LauncherHome {
 
         /** The hero's update button: the PC's streaming app has an update this device may install. */
         default void updateHost() {
+        }
+
+        /**
+         * Moves a mode card {@code delta} places along the Modes row (minus its index makes it the
+         * first, Home's main mode); the host stores the order and hands Home the new list.
+         */
+        default void moveMode(Item it, int delta) {
         }
     }
 
@@ -568,7 +577,7 @@ public final class LauncherHome {
         shelves.add(s);
     }
 
-    /** Mode cards: the launch buttons' look at card size (Desktop blue, Xbox green, the rest secondary). */
+    /** Mode cards: the launch buttons' look at card size (Desktop turquoise, Xbox green, the rest secondary). */
     private HomeViews.RingFrame modeCard(Item it) {
         boolean bright = it.style != STYLE_SECONDARY;
         HomeViews.RingFrame card = new HomeViews.RingFrame(c, ClueUi.dpf(c, 12),
@@ -578,7 +587,7 @@ public final class LauncherHome {
         if (bright) {
             card.setElevation(ClueUi.dpf(c, 6));
             if (Build.VERSION.SDK_INT >= 28) {
-                int glow = it.style == STYLE_DESKTOP ? ClueUi.DESKTOP_BLUE : ClueUi.XBOX_B;
+                int glow = it.style == STYLE_DESKTOP ? ClueUi.DESKTOP : ClueUi.XBOX_B;
                 card.setOutlineAmbientShadowColor(glow);
                 card.setOutlineSpotShadowColor(glow);
             }
@@ -600,7 +609,7 @@ public final class LauncherHome {
         nlp.leftMargin = dp(10);
         top.addView(name, nlp);
         col.addView(top);
-        TextView line = ClueUi.text(c, 12, it.style == STYLE_DESKTOP ? 0xB803111F : it.style == STYLE_XBOX ? 0xCCFFFFFF : ClueUi.TEXT_DIM, 400);
+        TextView line = ClueUi.text(c, 12, it.style == STYLE_DESKTOP ? 0xB802191C : it.style == STYLE_XBOX ? 0xCCFFFFFF : ClueUi.TEXT_DIM, 400);
         line.setSingleLine(false);
         line.setMaxLines(2);
         line.setLineSpacing(0, 1f);
@@ -615,7 +624,7 @@ public final class LauncherHome {
 
     private Drawable modeBackground(int style, float radiusDp) {
         if (style == STYLE_DESKTOP) {
-            return ClueUi.gradientButton(c, ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, radiusDp);
+            return ClueUi.gradientButton(c, ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, radiusDp);
         }
         if (style == STYLE_XBOX) {
             return ClueUi.gradientButton(c, ClueUi.XBOX_A, ClueUi.XBOX_B, ClueUi.XBOX_FOCUS_A, ClueUi.XBOX_FOCUS_B, radiusDp);
@@ -707,7 +716,7 @@ public final class LauncherHome {
 
     private Drawable modeArt(int style) {
         if (style == STYLE_DESKTOP) {
-            return ClueUi.gradient(ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, 0);
+            return ClueUi.gradient(ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, 0);
         }
         if (style == STYLE_XBOX) {
             return ClueUi.gradient(ClueUi.XBOX_A, ClueUi.XBOX_B, 0);
@@ -1067,7 +1076,7 @@ public final class LauncherHome {
         }
     }
 
-    /** 0 primary (accent), 1 Desktop blue, 2 Xbox green, 3 secondary. */
+    /** 0 primary (accent), 1 Desktop turquoise, 2 Xbox green, 3 secondary. */
     private Button heroButton(int kind, int icon, String label, String act) {
         int style = kind == 0 ? R.style.CluePrimaryButton : kind == 1 ? R.style.ClueDesktopButton
                 : kind == 2 ? R.style.ClueXboxButton : R.style.CluePrimaryButton;
@@ -2177,7 +2186,22 @@ public final class LauncherHome {
         updateLegend(activity.getCurrentFocus());
     }
 
-    /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings). */
+    /** Where a mode is on the Modes row (0 is the main mode), or -1. */
+    public int modeIndex(Item it) {
+        for (int i = 0; i < modes.size(); i++) {
+            if (modes.get(i).key().equals(it.key())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** How many mode cards the Modes row has. */
+    public int modeCount() {
+        return modes.size();
+    }
+
+    /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings, the moves). */
     private void itemMenu(Item it, View anchor) {
         List<MenuRow> rows = new ArrayList<>();
         // nothing to start or wake while the PC can't be woken from here, or before it answers (CLUE)
@@ -2196,6 +2220,18 @@ public final class LauncherHome {
         if (it.kind == KIND_MODE) {
             rows.add(new MenuRow(R.drawable.clue_ic_tune, c.getString(R.string.clue_menu_stream_settings),
                     c.getString(R.string.clue_menu_for_this_mode), () -> host.openPage(it, anchor)));
+            // CLUE: the user's order of the modes (ModeOrder); posted, so Home rebuilds after the menu is gone
+            int at = modeIndex(it);
+            if (at > 0) {
+                rows.add(new MenuRow(R.drawable.clue_ic_home, c.getString(R.string.clue_mode_make_main),
+                        c.getString(R.string.clue_mode_make_main_sub), () -> root.post(() -> host.moveMode(it, -at))));
+                rows.add(new MenuRow(R.drawable.clue_ic_back, c.getString(R.string.clue_mode_move_left),
+                        c.getString(R.string.clue_mode_move_sub), () -> root.post(() -> host.moveMode(it, -1))));
+            }
+            if (at >= 0 && at < modes.size() - 1) {
+                rows.add(new MenuRow(R.drawable.clue_ic_chevron_right, c.getString(R.string.clue_mode_move_right),
+                        c.getString(R.string.clue_mode_move_sub), () -> root.post(() -> host.moveMode(it, 1))));
+            }
             menu(anchor, rows, 270);
             return;
         }

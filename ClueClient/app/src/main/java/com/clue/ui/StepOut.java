@@ -119,6 +119,7 @@ public final class StepOut extends FrameLayout {
         setOnClickListener(v -> close());
         setFocusable(false);
         panel.setClickable(true);
+        panel.setFocusable(false); // clickable made it focusable: the first pad key after a touch went to the panel, not a row
         panel.setVisibility(INVISIBLE);
         for (View item : items) {
             item.setAlpha(0f);

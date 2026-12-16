@@ -132,6 +132,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         root.setId(R.id.launcher_root);
         root.setBackgroundResource(R.drawable.launcher_bg_default);
         setContentView(root);
+        com.clue.ui.FocusRoom.install(root); // CLUE: focus rings are never cut by a container
 
         UiHelper.notifyNewRootView(this);
         com.clue.launcher.ClueScreen.applyImmersive(this); // CLUE: full screen from the first frame
