@@ -152,6 +152,10 @@ final class ClueSettingsSpec {
                         slider(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING,
                                 R.string.clue_settings_deadzone_right, R.string.clue_settings_deadzone_sub, 1),
                         sw("checkbox_flip_face_buttons", R.string.clue_settings_flip, R.string.clue_settings_flip_sub),
+                        choice(com.clue.input.ControllerType.PREF, R.string.clue_controller_type, R.string.clue_controller_type_sub,
+                                new int[]{R.string.clue_controller_type_auto, R.string.clue_controller_type_xbox,
+                                        R.string.clue_controller_type_playstation, R.string.clue_controller_type_nintendo},
+                                com.clue.input.ControllerType.VALUES),
                         // The mockup's "Scroll with the right stick" switch: the preference picks a stick
                         choice("analog_scrolling", R.string.clue_settings_scroll, R.string.clue_settings_scroll_sub,
                                 new int[]{R.string.clue_settings_scroll_right, R.string.clue_settings_scroll_left, R.string.clue_settings_scroll_none},

@@ -188,6 +188,13 @@
             android:title="@string/title_checkbox_flip_face_buttons"
             android:summary="@string/summary_checkbox_flip_face_buttons"
             android:defaultValue="false" />
+        <!-- CLUE: what the PC is told each pad is (com.clue.input.ControllerType) -->
+        <ListPreference
+            android:key="clue_controller_type"
+            android:title="@string/clue_controller_type"
+            android:entries="@array/clue_controller_type_names"
+            android:entryValues="@array/clue_controller_type_values"
+            android:defaultValue="auto" />
         <CheckBoxPreference
             android:key="checkbox_gamepad_touchpad_as_mouse"
             android:title="@string/title_checkbox_gamepad_touchpad_as_mouse"

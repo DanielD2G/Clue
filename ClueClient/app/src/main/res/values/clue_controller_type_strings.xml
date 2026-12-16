@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Controller: what the PC is told each pad is (com.clue.input.ControllerType) -->
+    <string name="clue_controller_type">The PC sees</string>
+    <string name="clue_controller_type_sub">The controller the PC makes for yours: the buttons games show, and whether they get its motion</string>
+    <string name="clue_controller_type_auto">Your controller\'s kind</string>
+    <string name="clue_controller_type_xbox">An Xbox controller</string>
+    <string name="clue_controller_type_playstation">A PlayStation controller</string>
+    <string name="clue_controller_type_nintendo">A Nintendo controller</string>
+    <string-array name="clue_controller_type_names">
+        <item>@string/clue_controller_type_auto</item>
+        <item>@string/clue_controller_type_xbox</item>
+        <item>@string/clue_controller_type_playstation</item>
+        <item>@string/clue_controller_type_nintendo</item>
+    </string-array>
+    <string-array name="clue_controller_type_values" translatable="false">
+        <item>auto</item>
+        <item>xbox</item>
+        <item>playstation</item>
+        <item>nintendo</item>
+    </string-array>
+</resources>

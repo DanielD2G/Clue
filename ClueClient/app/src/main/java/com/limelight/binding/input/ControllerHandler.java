@@ -108,6 +108,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private final NvConnection conn;
     private final Activity activityContext;
+    private final String clueControllerType; // CLUE: com.clue.input.ControllerType
     // CLUE: one dead zone per stick
     private final double leftStickDeadzone, rightStickDeadzone;
     // CLUE: the controller shortcuts by action (com.clue.input.Shortcuts), the menu's left out when
@@ -140,6 +141,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.conn = conn;
         this.gestures = gestures;
         this.prefConfig = prefConfig;
+        // CLUE: what the PC is told each pad is (Settings › Controller)
+        this.clueControllerType = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext)
+                .getString(com.clue.input.ControllerType.PREF, com.clue.input.ControllerType.AUTO);
 		
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             this.deviceVibratorManager = (VibratorManager) activityContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
@@ -3602,19 +3606,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 capabilities |= MoonBridge.LI_CCAP_GYRO;
             }
 
-            byte reportedType;
-            if (type != MoonBridge.LI_CTYPE_PS && sensorManager != null) {
-                // Override the detected controller type if we're emulating motion sensors on an Xbox controller
+            // CLUE: the kind the PC is told comes from Settings (com.clue.input.ControllerType); Automatic
+            // keeps Moonlight's rule, which overrides the type of a non-PlayStation pad with motion sensors
+            byte reportedType = com.clue.input.ControllerType.reported(clueControllerType, type, sensorManager != null);
+            if (reportedType == MoonBridge.LI_CTYPE_UNKNOWN && type != MoonBridge.LI_CTYPE_UNKNOWN) {
                 com.clue.ui.ClueToast.note(activityContext, R.string.toast_controller_type_changed); // CLUE: a Clue toast
-                reportedType = MoonBridge.LI_CTYPE_UNKNOWN;
-
-                // Remember that we should enable the clickpad emulation combo (Select+LB) for this device
-                needsClickpadEmulation = true;
             }
-            else {
-                // Report the true type to the host PC if we're not emulating motion sensors
-                reportedType = type;
-            }
+            // Remember that we should enable the clickpad emulation combo (Select+LB) for this device
+            needsClickpadEmulation = com.clue.input.ControllerType.emulatesClickpad(reportedType, type);
 
             // We can perform basic rumble with any vibrator
             if (vibrator != null) {
@@ -3726,8 +3725,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         @Override
         public void sendControllerArrival() {
+            // CLUE: the kind the PC is told follows Settings (com.clue.input.ControllerType)
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
-                    device.getType(), device.getSupportedButtonFlags(), device.getCapabilities());
+                    com.clue.input.ControllerType.reported(clueControllerType, device.getType(), false),
+                    device.getSupportedButtonFlags(), device.getCapabilities());
             device.setPlayerNumber(controllerNumber); // CLUE: player lights, where the pad has them
         }
     }
