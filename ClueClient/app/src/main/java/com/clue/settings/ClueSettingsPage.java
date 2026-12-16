@@ -842,7 +842,8 @@ public final class ClueSettingsPage {
         shown(ClueDialog.confirm(a, title, text, action, true, onAction, null));
     }
 
-    private void info(String title, String text) {
+    /** A Clue dialog with an OK, the dialog's legend while it is up (also for StreamSettings' warnings). */
+    public void info(String title, String text) {
         shown(ClueDialog.show(a, title, text, null, new CharSequence[]{a.getString(R.string.clue_settings_ok)}, null));
     }
 
