@@ -357,6 +357,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         launcherRoot = new FrameLayout(this);
         launcherRoot.setId(R.id.launcher_root);
         setContentView(launcherRoot);
+        com.clue.ui.FocusRoom.install(launcherRoot); // CLUE: focus rings are never cut by a container
 
         // Allow floating expanded PiP overlays while browsing apps
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

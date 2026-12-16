@@ -49,6 +49,7 @@ final class HomeViews {
             corner = cornerPx;
             ringWidth = ClueUi.dpf(c, 2);
             this.focusScale = focusScale;
+            com.clue.ui.FocusRoom.setLift(this, focusScale);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(ringWidth);
             ring.setColor(ringColor);
@@ -176,6 +177,7 @@ final class HomeViews {
             bottom = bottomPx;
             paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
             setClipChildren(true);
+            setTag(com.limelight.R.id.clue_keep_clip, Boolean.TRUE); // shelves slide under the hero here: FocusRoom leaves this clip alone
             setWillNotDraw(false);
         }
 

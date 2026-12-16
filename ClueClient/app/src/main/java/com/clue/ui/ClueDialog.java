@@ -379,6 +379,7 @@ public final class ClueDialog {
             super.onCreate(savedInstanceState);
             // The card replaces the stock alert layout
             setContentView(card);
+            FocusRoom.install(card);
             Window w = getWindow();
             if (w != null) {
                 w.setBackgroundDrawable(new ColorDrawable(0));

@@ -96,6 +96,7 @@ public class StreamSettings extends Activity {
         UiHelper.setLocale(this);
 
         setContentView(R.layout.activity_stream_settings);
+        com.clue.ui.FocusRoom.install(findViewById(android.R.id.content)); // CLUE: focus rings are never cut by a container
 
         UiHelper.notifyNewRootView(this);
 

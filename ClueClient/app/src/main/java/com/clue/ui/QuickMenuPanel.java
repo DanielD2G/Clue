@@ -211,12 +211,14 @@ public final class QuickMenuPanel {
         scroll.setVerticalFadingEdgeEnabled(true);
         scroll.setFadingEdgeLength(px(18));
         scroll.setClipToPadding(false);
-        scroll.setPadding(px(2), px(2), px(2), px(12));
+        scroll.setPadding(px(8), px(4), px(8), px(12)); // room for a lifted full-width tile; the margins below keep the page aligned
         pageHolder = new FrameLayout(ctx);
         pageHolder.setClipChildren(false); // lifted tiles may use the scroll padding; the scroll still clips
         scroll.addView(pageHolder, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
-        bl.topMargin = px(12);
+        bl.topMargin = px(10);
+        bl.leftMargin = -px(6);
+        bl.rightMargin = -px(6);
         card.addView(scroll, bl);
 
         footer = new LinearLayout(ctx);
@@ -228,6 +230,7 @@ public final class QuickMenuPanel {
 
         dialog = new Dialog(ctx, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen);
         dialog.setContentView(root);
+        FocusRoom.install(root);
         dialog.setCancelable(true);
         dialog.setOnKeyListener((d, keyCode, event) -> onKey(keyCode, event));
         dialog.setOnDismissListener(d -> {

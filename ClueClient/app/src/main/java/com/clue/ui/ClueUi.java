@@ -167,14 +167,17 @@ public final class ClueUi {
 
     public static void press(View v) {
         v.setStateListAnimator(AnimatorInflater.loadStateListAnimator(v.getContext(), R.animator.clue_press));
+        FocusRoom.setLift(v, 1.02f);
     }
 
     public static void pressPrimary(View v) {
         v.setStateListAnimator(AnimatorInflater.loadStateListAnimator(v.getContext(), R.animator.clue_press_primary));
+        FocusRoom.setLift(v, 1.02f);
     }
 
     public static void pressSubtle(View v) {
         v.setStateListAnimator(AnimatorInflater.loadStateListAnimator(v.getContext(), R.animator.clue_press_subtle));
+        FocusRoom.setLift(v, 1f); // no lift when focused
     }
 
     public static TextView text(Context c, float sp, int color, int weight) {
