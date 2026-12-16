@@ -83,6 +83,7 @@ final class ShortcutEditor extends SettingsOverlay {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(24), dp(22), dp(24), dp(20));
+        card.setClipToPadding(false); // edge buttons lift past the padding line when focused
         card.setBackground(ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 18), ClueUi.STROKE, Math.max(1, dp(1))));
         card.setClickable(true);
         scroll.addView(card, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -117,6 +118,7 @@ final class ShortcutEditor extends SettingsOverlay {
         // Record beside the gesture, a three-way switch
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setClipChildren(false); // Record lifts 2% when focused
         row.setGravity(Gravity.CENTER_VERTICAL);
         record = button(R.string.clue_shortcut_record, false);
         record.setOnClickListener(v -> {
@@ -179,7 +181,7 @@ final class ShortcutEditor extends SettingsOverlay {
             seconds.setActive(has);
             updateLegend();
         });
-        card.addView(secondsRow, full(10, -12));
+        card.addView(secondsRow, full(10, 0)); // aligned with Record and Save
 
         error = wrap(13, ClueUi.DANGER, 500);
         card.addView(error, lp(0, 10));
@@ -187,6 +189,7 @@ final class ShortcutEditor extends SettingsOverlay {
         // Remove, Cancel, Save
         LinearLayout actions = new LinearLayout(a);
         actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setClipChildren(false);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         TextView remove = button(R.string.clue_shortcut_remove, false);
         remove.setTextColor(ClueUi.DANGER);

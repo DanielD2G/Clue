@@ -142,6 +142,7 @@ public final class QuickMenuPanel {
         card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(16), px(16), px(16), px(14));
+        card.setClipToPadding(false); // edge buttons lift past the padding line when focused; the scroll clips itself
         card.setClickable(true); // taps inside the card don't reach the dim
         GradientDrawable cardBg = shape(0xF2101215, 22, 1, 0x14FFFFFF);
         card.setBackground(cardBg);
@@ -212,6 +213,7 @@ public final class QuickMenuPanel {
         scroll.setClipToPadding(false);
         scroll.setPadding(px(2), px(2), px(2), px(12));
         pageHolder = new FrameLayout(ctx);
+        pageHolder.setClipChildren(false); // lifted tiles may use the scroll padding; the scroll still clips
         scroll.addView(pageHolder, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         bl.topMargin = px(12);
@@ -219,6 +221,7 @@ public final class QuickMenuPanel {
 
         footer = new LinearLayout(ctx);
         footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setClipChildren(false);
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fl.topMargin = px(12);
         card.addView(footer, fl);
@@ -297,6 +300,7 @@ public final class QuickMenuPanel {
         footer.addView(ret, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(60)));
         LinearLayout pair = new LinearLayout(activity);
         pair.setOrientation(LinearLayout.HORIZONTAL);
+        pair.setClipChildren(false); // a focused button lifts 2% past the row
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(48));
         pl.topMargin = px(7); // 10dp gap minus the primary button's 3dp ring inset
         footer.addView(pair, pl);
@@ -343,6 +347,7 @@ public final class QuickMenuPanel {
 
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
+        page.setClipChildren(false);
         pages.add(page);
         pageState.add(new Page());
         if (selected < 0) {
@@ -493,6 +498,7 @@ public final class QuickMenuPanel {
         if (p.tileRow == null || p.tileRow.getChildCount() >= 2) {
             p.tileRow = new LinearLayout(activity);
             p.tileRow.setOrientation(LinearLayout.HORIZONTAL);
+            p.tileRow.setClipChildren(false); // a focused tile lifts 2% past the row
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(68));
             rl.topMargin = page.getChildCount() == 0 ? 0 : px(10);
             page.addView(p.tileRow, rl);
@@ -766,6 +772,7 @@ public final class QuickMenuPanel {
         while (!left.isEmpty()) {
             LinearLayout rowView = new LinearLayout(activity);
             rowView.setOrientation(LinearLayout.HORIZONTAL);
+            rowView.setClipChildren(false); // a focused chip lifts 3% past the row
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(50));
             rl.topMargin = page.getChildCount() == 0 ? 0 : px(8);
             page.addView(rowView, rl);
