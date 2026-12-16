@@ -621,28 +621,14 @@ public final class PcsPage extends PageKit.Overlay {
 
     private void addDialog() {
         Context c = activity;
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int side = ClueUi.dp(c, 24);
-        box.setPadding(side, 0, side, 0);
-        EditText field = new EditText(c);
-        field.setSingleLine(true);
+        EditText field = com.clue.ui.ClueDialog.field(c, "192.168.0.", EditorInfo.IME_ACTION_DONE);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        field.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        field.setTextSize(18);
-        field.setTextColor(ClueUi.TEXT);
-        field.setHintTextColor(ClueUi.TEXT_DIM);
-        field.setHint("192.168.0.");
-        field.setPadding(ClueUi.dp(c, 16), 0, ClueUi.dp(c, 16), 0);
-        field.setBackground(ClueUi.round(0xFF0F2236, ClueUi.dpf(c, 10), ClueUi.ACCENT, ClueUi.dp(c, 2)));
         String prefix = subnetPrefix();
         if (prefix != null) {
             field.setText(prefix);
             field.setSelection(prefix.length());
         }
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 52));
-        flp.topMargin = ClueUi.dp(c, 16);
-        box.addView(field, flp);
+        LinearLayout box = com.clue.ui.ClueDialog.fieldBox(c, field);
         final AlertDialog[] d = new AlertDialog[1];
         Runnable submit = () -> {
             String text = field.getText().toString().trim();

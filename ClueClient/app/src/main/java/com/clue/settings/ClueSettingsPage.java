@@ -22,6 +22,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.clue.launcher.TopBar;
+import com.clue.ui.ClueDialog;
 import com.clue.ui.ClueLegend;
 import com.clue.ui.ClueSwitchView;
 import com.clue.ui.ClueUi;
@@ -829,31 +830,16 @@ public final class ClueSettingsPage {
     }
 
     private void confirm(String title, String text, String action, final Runnable onAction) {
-        AlertDialog d = new AlertDialog.Builder(a, R.style.ClueDialog)
-                .setTitle(title)
-                .setMessage(text)
-                .setNegativeButton(R.string.clue_settings_cancel, null)
-                .setPositiveButton(action, (dialog, which) -> onAction.run())
-                .create();
-        showDialog(d);
-        android.widget.Button b = d.getButton(AlertDialog.BUTTON_POSITIVE);
-        if (b != null) {
-            b.setTextColor(ClueUi.DANGER);
-            b.requestFocus();
-        }
+        shown(ClueDialog.confirm(a, title, text, action, true, onAction, null));
     }
 
     private void info(String title, String text) {
-        showDialog(new AlertDialog.Builder(a, R.style.ClueDialog)
-                .setTitle(title)
-                .setMessage(text)
-                .setPositiveButton(R.string.clue_settings_ok, null)
-                .create());
+        shown(ClueDialog.show(a, title, text, null, new CharSequence[]{a.getString(R.string.clue_settings_ok)}, null));
     }
 
-    private void showDialog(AlertDialog d) {
+    // A dialog is up: its legend until it closes
+    private void shown(AlertDialog d) {
         d.setOnDismissListener(x -> updateLegend());
-        d.show();
         setLegend(hint("B", R.string.clue_settings_legend_back, null), hint("A", R.string.clue_settings_legend_select, null));
     }
 
