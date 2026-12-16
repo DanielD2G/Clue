@@ -55,6 +55,8 @@ final class GyroGauge extends View {
                 this.aiming = aiming;
                 if (!aiming) {
                     yaw = pitch = 0;
+                    mx = my = 0; // hidden until it aims again: it comes back centred
+                    stick = 0;
                 }
             }
             invalidate();

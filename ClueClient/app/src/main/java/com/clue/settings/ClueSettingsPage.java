@@ -130,14 +130,13 @@ public final class ClueSettingsPage {
     private View liveCard;
     private StickGauge leftGauge, rightGauge;
     private final PadInput livePad = new PadInput();
-    // Its gyro strip, shown when the tablet or a pad has a gyroscope: gyro aiming runs here as in a stream
+    // Its gyro strip, shown while gyro aiming aims: it runs here as in a stream
     private GyroGauge gyroGauge;
     private GyroAim gyroAim;
     private GyroSettings gyroShown;
     private SensorManager padGyro;   // the pad's gyroscope it found (null: none)
     private String padGyroName;
     private int gyroPadFor = -2;     // the pad it last looked for one with
-    private boolean tabletGyro;
     private long liveHoldStart; // when B went down in the card (0: it isn't held)
     private final Runnable liveHoldTick = this::liveHoldTick;
     private static final long LIVE_HOLD_MS = 1000;
@@ -536,7 +535,6 @@ public final class ClueSettingsPage {
 
     private void startGyro() {
         SensorManager tablet = (SensorManager) a.getSystemService(Context.SENSOR_SERVICE);
-        tabletGyro = tablet != null && tablet.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null;
         gyroPadFor = -2;
         findPadGyro();
         gyroAim = new GyroAim(a, main, tablet, new GyroAim.Output() {
@@ -632,9 +630,17 @@ public final class ClueSettingsPage {
         GyroSettings s = gyroShown;
         boolean pad = s.on ? gyroAim.from() == GyroAim.FROM_PAD
                 : padGyro != null && !GyroSettings.SOURCE_TABLET.equals(s.source);
-        gyroGauge.setVisibility(tabletGyro || padGyro != null ? View.VISIBLE : View.GONE);
         String source = pad ? a.getString(R.string.clue_live_gyro_pad, padGyroName) : a.getString(R.string.clue_live_gyro_tablet);
         boolean aiming = s.on && gyroAim.active();
+        // Only while it aims (the button held, toggled on, or always): otherwise the strip has nothing to show
+        boolean show = aiming && gyroAim.from() != GyroAim.FROM_NONE;
+        if (show != (gyroGauge.getVisibility() == View.VISIBLE)) {
+            gyroGauge.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) {
+                gyroGauge.setAlpha(0f);
+                gyroGauge.animate().alpha(1f).setDuration(160).setInterpolator(ClueUi.EASE).start();
+            }
+        }
         String button = gyroButtonName(s.button);
         String state;
         if (!s.on) {
