@@ -62,6 +62,25 @@ public final class TopBar {
     private static WeakReference<TabsBelow> tabsBelow = new WeakReference<>(null);
     // Whether the PC offers power actions, so Settings draws the bar with the same buttons as the launcher
     private static boolean powerShown;
+    // Settings' power button was pressed: Settings closes and the launcher opens its power menu
+    private static boolean powerOnReturn;
+
+    /** From a screen over the launcher (Settings): the launcher opens the power menu when it is back. */
+    public static void openPowerOnReturn() {
+        powerOnReturn = true;
+    }
+
+    /** For the launcher's onResume: whether to open the power menu now (asked once). */
+    public static boolean takePowerOnReturn() {
+        boolean p = powerOnReturn;
+        powerOnReturn = false;
+        return p;
+    }
+
+    /** The launcher tab the last screen left from (Home or Library), to go back to it. */
+    public static int launcherTab() {
+        return leavingTab == LIBRARY ? LIBRARY : HOME;
+    }
 
     /** The launcher under a screen opened over it, which can show a tab before that screen closes. */
     public interface TabsBelow {
