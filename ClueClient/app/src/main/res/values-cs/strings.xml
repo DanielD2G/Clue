@@ -39,7 +39,6 @@
     <string name="addpc_enter_ip">Musíte zadat IP adresu</string>
     <string name="title_native_res_dialog">Varování pro nativní rozlišení</string>
     <string name="title_checkbox_vibrate_fallback">Emulovat podporu vibrací</string>
-    <string name="title_seekbar_deadzone">Upravit deadzone analogových páček</string>
     <string name="check_ports_msg">Zkontrolujte svůj firewall a pravidla přesměrování pro tyto porty:</string>
     <string name="conn_terminated_msg">Spojení bylo ukončeno</string>
     <string name="ip_hint">IP adresa GeForce PC</string>
@@ -52,9 +51,7 @@
     <string name="summary_seekbar_deadzone">Poznámka: Některé hry mohou vynutit větší deadzone, než jaká je nastavena v Clue.</string>
     <string name="title_checkbox_xb1_driver">Xbox 360/One USB gamepad ovladač</string>
     <string name="title_checkbox_usb_bind_all">Vynutit nativní podporu herního ovladače Xbox</string>
-    <string name="summary_checkbox_mouse_emulation">Dlouhým podržením tlačítka Start přepnete herní ovladač do režimu myši</string>
     <string name="summary_checkbox_usb_bind_all">Použít USB ovladač Clue pro všechny podporované gamepady, i když existuje nativní podpora pro Xbox ovladač</string>
-    <string name="title_checkbox_mouse_emulation">Emulace myši pomocí herního ovladače</string>
     <string name="title_checkbox_flip_face_buttons">Přehodit tlačítka A/B, X/Y</string>
     <string name="title_checkbox_absolute_mouse_mode">Režim myši pro vzdálenou plochu</string>
     <string name="summary_checkbox_absolute_mouse_mode">Tímto zapnete přirozenější zrychlování myši pro použití ve vzdálené ploše, ale možnost je nekompatibilní se spoustou her.</string>

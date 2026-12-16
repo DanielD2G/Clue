@@ -441,10 +441,6 @@ public final class PageKit {
     }
 
     /**
-     * A CSS linear-gradient: {@code angleDeg} as in CSS (180 = top to bottom, 90 = left to right),
-     * colours at {@code stops} (0..1).
-     */
-    /**
      * A band at the page's bottom that fades to the background, so content scrolled under the
      * legend's hints (40dp, 16dp off the bottom) is gone before it reaches them. It takes no touches.
      */
@@ -456,6 +452,10 @@ public final class PageKit {
         page.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 112), Gravity.BOTTOM));
     }
 
+    /**
+     * A CSS linear-gradient: {@code angleDeg} as in CSS (180 = top to bottom, 90 = left to right),
+     * colours at {@code stops} (0..1).
+     */
     static Drawable linear(final float angleDeg, final int[] colors, final float[] stops, float radiusPx) {
         PaintDrawable d = new PaintDrawable();
         d.setShape(new RectShape());

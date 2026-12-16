@@ -11,7 +11,10 @@ import com.limelight.nvstream.input.ControllerPacket;
  * CLUE: what an Android gamepad holds right now, read from the KeyEvents and MotionEvents Settings
  * receives: the buttons (as {@link Shortcut} bits, the triggers past half way included), both
  * sticks (-1..1, Y down) and both triggers (0..1). The axes are picked the way ControllerHandler
- * picks them for a stream. Used by the controller test page and by the shortcut editor's Record.
+ * picks them for a stream. Used by the Controller section's live controller and by the shortcut
+ * editor's Record. The key codes are read as Android gives them: the few pads ControllerHandler
+ * remaps for a stream (some 8BitDo and DualShock 4 models, Linux-standard face buttons) can show
+ * other buttons here than the stream matches.
  *
  * Pads on Clue's own USB drivers are not seen here: Android doesn't know them, and the drivers run
  * only during a stream. UI thread only; this is Settings, not the stream's input path.
@@ -59,7 +62,9 @@ final class PadInput {
     /** A pad's key: the state follows it. False when it isn't a pad's key (it is not used). */
     boolean onKey(KeyEvent e) {
         InputDevice d = e.getDevice();
-        if (!isPad(d)) {
+        // A key Android made up from one the app didn't take (Select or Guide as Menu, L3 as select)
+        // is no button of the pad's own
+        if (!isPad(d) || (e.getFlags() & KeyEvent.FLAG_FALLBACK) != 0) {
             return false;
         }
         int bit = Shortcut.fromKey(e.getKeyCode(), e.getScanCode());

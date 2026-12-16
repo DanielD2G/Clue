@@ -57,8 +57,8 @@ import java.util.List;
  * and HDR checks, change listeners, dependencies), so that logic stays where it was.
  *
  * {@link RowText} formats the values, {@link HiddenApps} holds the Hidden games row's data and
- * {@link Backdrop} paints the background. The controller test page and the shortcut editor open over
- * the page as a {@link SettingsOverlay}, which gets the keys, the pad's motion, Back and the legend
+ * {@link Backdrop} paints the background. The shortcut editor opens over the page as a
+ * {@link SettingsOverlay}, which gets the keys, the pad's motion, Back and the legend
  * first while it is up.
  *
  * UI only: nothing here runs while a stream is on.
@@ -115,7 +115,7 @@ public final class ClueSettingsPage {
     private boolean launching;
     private boolean dialogUp;
     private final Runnable launchTimeout = this::launchTimedOut;
-    // The test page or a shortcut editor, open over the page (null: none), and the row that opened it
+    // A shortcut editor, open over the page (null: none), and the row that opened it
     private SettingsOverlay overlay;
     // The Controller section's live controller on top (null on the other sections), and the pad it shows
     // Focused, the card holds the pad: every button and stick only shows there, until B is held
@@ -125,6 +125,7 @@ public final class ClueSettingsPage {
     private StickGauge leftGauge, rightGauge;
     private final PadInput livePad = new PadInput();
     private long liveHoldStart; // when B went down in the card (0: it isn't held)
+    private int liveHoldKey; // B, or a pad's Back key (its Select on most): the held key, ringed on its button
     private final Runnable liveHoldTick = this::liveHoldTick;
     private static final long LIVE_HOLD_MS = 1000;
     private RowView overlayRow;
@@ -577,7 +578,7 @@ public final class ClueSettingsPage {
         return liveCard != null && liveCard.isFocused();
     }
 
-    /** In the held card: B held LIVE_HOLD_MS leaves it, with a ring on B; Back from anything else at once. */
+    /** In the held card: B (or a pad's Back) held LIVE_HOLD_MS leaves it, with a ring on it; Back from anything else at once. */
     private boolean liveKey(KeyEvent e) {
         int code = e.getKeyCode();
         boolean pad = PadInput.isPad(e.getDevice());
@@ -590,6 +591,7 @@ public final class ClueSettingsPage {
         if (pad && (code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BACK)) {
             if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
                 liveHoldStart = android.os.SystemClock.uptimeMillis();
+                liveHoldKey = code;
                 live.removeCallbacks(liveHoldTick);
                 live.postOnAnimation(liveHoldTick);
             } else if (e.getAction() == KeyEvent.ACTION_UP) {
@@ -606,11 +608,12 @@ public final class ClueSettingsPage {
         }
         float f = (android.os.SystemClock.uptimeMillis() - liveHoldStart) / (float) LIVE_HOLD_MS;
         if (f >= 1f) {
-            swallowUp = KeyEvent.KEYCODE_BUTTON_B; // its release must not step back from the row
+            swallowUp = liveHoldKey; // its release must not step back from the row
             leaveLive();
             return;
         }
-        live.setHold(com.limelight.nvstream.input.ControllerPacket.B_FLAG, f);
+        live.setHold(liveHoldKey == KeyEvent.KEYCODE_BUTTON_B ? com.limelight.nvstream.input.ControllerPacket.B_FLAG
+                : com.limelight.nvstream.input.ControllerPacket.BACK_FLAG, f);
         live.postOnAnimation(liveHoldTick);
     }
 
@@ -847,7 +850,9 @@ public final class ClueSettingsPage {
                 break;
             }
             case ClueSettingsSpec.SHORTCUT:
-                rv.pillText.setText(ShortcutEditor.summary(a, Shortcuts.load(prefs(), r.action)));
+                rv.pillText.setText(r.action == Shortcuts.MENU && !ShortcutEditor.menuOn(prefs())
+                        ? a.getString(R.string.clue_shortcut_menu_off)
+                        : ShortcutEditor.summary(a, Shortcuts.load(prefs(), r.action)));
                 break;
             case ClueSettingsSpec.INFO:
                 rv.pillText.setText(a.getString(R.string.clue_settings_version_value, com.limelight.BuildConfig.VERSION_NAME));
@@ -1134,7 +1139,7 @@ public final class ClueSettingsPage {
         updateLegend();
     }
 
-    // The test page or a shortcut editor over the page: it takes the keys, the motion, Back and the
+    // A shortcut editor over the page: it takes the keys, the motion, Back and the
     // legend until it closes, then the row that opened it has the focus again
     private void openOverlay(RowView rv, SettingsOverlay o) {
         if (overlay != null) {
@@ -1142,12 +1147,11 @@ public final class ClueSettingsPage {
         }
         overlay = o;
         overlayRow = rv;
-        o.show(root, (closed, swallowKey) -> {
+        o.show(root, closed -> {
             if (overlay != closed) {
                 return;
             }
             overlay = null;
-            swallowUp = swallowKey;
             if (rows.contains(overlayRow)) {
                 overlayRow.view.requestFocus();
             } else if (!navItems.isEmpty()) {
@@ -1214,7 +1218,7 @@ public final class ClueSettingsPage {
                 return true;
             }
             // The editor moves and clicks through its views; X, Y, LB, RB and Start mean nothing there
-            return !overlay.usesFocus() || StepOut.isUnusedPadKey(code);
+            return StepOut.isUnusedPadKey(code);
         }
         if (liveLocked()) {
             return liveKey(e);
@@ -1260,8 +1264,8 @@ public final class ClueSettingsPage {
     }
 
     /**
-     * From the activity's dispatchGenericMotionEvent: an open test page or a recording editor reads
-     * the pad's sticks, triggers and hat. True when it used the event (nothing navigates with it).
+     * From the activity's dispatchGenericMotionEvent: a recording shortcut editor, or the live
+     * controller, reads the pad's sticks, triggers and hat. True when it used the event (nothing navigates with it).
      */
     public boolean dispatchMotion(MotionEvent e) {
         if (overlay != null) {
