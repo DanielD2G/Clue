@@ -24,7 +24,8 @@ import java.util.Random;
  * with jitter and an occasional repeated frame, through the real TraceSession/FrameMeterStats path.
  *
  * adb shell am start -n com.clue.client.debug/com.clue.ui.UiPreviewActivity --es screen meter
- * screens: meter (default, compact), detail (full meter), menu, connecting, game, pcs
+ * screens: meter (default, compact), detail (full meter), menu, connecting, game, pcs, dialog
+ * dialog extras: --es dialog busy (default)|wait|pair|confirm|action|help|add, --ef fraction 0.45 (busy; -1 sweeps)
  * game extras: --es kind game|app|mode (default game), --ez asleep true, --ez library false (no
  * store, installed, play time or hero art), --es mode desktop|xbox|second|mirror
  */
@@ -42,6 +43,10 @@ public class UiPreviewActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
         String first = getIntent().getStringExtra("screen");
+        if ("dialog".equals(first)) {
+            showDialog(getIntent().getStringExtra("dialog"));
+            return;
+        }
         if ("game".equals(first) || "pcs".equals(first)) {
             PagePreviews.show(this, first, ui, root -> pageRoot = root);
             return;
@@ -73,6 +78,50 @@ public class UiPreviewActivity extends Activity {
                 findViewById(R.id.connectingOverlay).setVisibility(View.GONE);
                 startMeter(false);
         }
+    }
+
+    // Clue's dialogs over the launcher's background, as the launcher shows them
+    private void showDialog(String which) {
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundResource(R.drawable.launcher_bg_default);
+        setContentView(root);
+        ui.postDelayed(() -> {
+            switch (which == null ? "busy" : which) {
+                case "pair":
+                    com.clue.launcher.PcsPage.showPairing(this, "DanielsPC", "2002");
+                    break;
+                case "confirm":
+                    ClueDialog.confirm(this, "Quit Desktop?", "Anything not saved on DanielsPC is lost.", "Quit",
+                            true, null, null);
+                    break;
+                case "action":
+                    ClueDialog.show(this, "Clue 0.2.2 is available", "You have 0.2.1. Download it now?", null,
+                            new CharSequence[]{"Later", "Download"}, null);
+                    break;
+                case "help":
+                    ClueDialog.show(this, getString(R.string.clue_tab_help), getText(R.string.clue_help_text), null, null, null);
+                    break;
+                case "add": {
+                    android.widget.EditText field = ClueDialog.field(this, "192.168.0.",
+                            android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                    ClueDialog.show(this, getString(R.string.clue_pcs_add), getString(R.string.clue_pcs_add_text),
+                            ClueDialog.fieldBox(this, field), new CharSequence[]{"Cancel", getString(R.string.clue_pcs_add_button)}, null);
+                    field.requestFocus();
+                    break;
+                }
+                case "wait":
+                    ClueDialog.busy(this, "Connecting to DanielsPC", "Starting the stream…", null);
+                    break;
+                default: {
+                    android.app.Dialog d = ClueDialog.busy(this, "Downloading Clue 0.2.1", "clue-0.2.1-game.apk", () -> {
+                    });
+                    float f = getIntent().getFloatExtra("fraction", 0.45f);
+                    if (f >= 0f) {
+                        ui.postDelayed(() -> ClueDialog.setBusyProgress(d, f), 600);
+                    }
+                }
+            }
+        }, 300);
     }
 
     private void showConnecting() {

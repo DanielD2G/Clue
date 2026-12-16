@@ -679,11 +679,13 @@ public final class PcsPage extends PageKit.Overlay {
      */
     public static AlertDialog showPairing(Activity activity, String pcName, String pin) {
         Context c = activity;
-        TextView p = ClueUi.text(c, 34, ClueUi.TEXT, 700);
-        p.setLetterSpacing(0.18f);
+        // The PIN on a sunken plate across the card, big and spaced like a code
+        TextView p = ClueUi.text(c, 44, ClueUi.TEXT, 700);
+        p.setLetterSpacing(0.32f);
         p.setText(pin);
-        int side = ClueUi.dp(c, 24);
-        p.setPadding(side, ClueUi.dp(c, 10), side, 0);
+        p.setGravity(Gravity.CENTER);
+        p.setPadding(0, ClueUi.dp(c, 18), 0, ClueUi.dp(c, 18));
+        p.setBackground(ClueUi.round(0x0AFFFFFF, ClueUi.dpf(c, 16), 0x1FFFFFFF, ClueUi.dp(c, 1)));
         return PageKit.dialog(activity, c.getString(R.string.clue_pcs_pair_title, pcName), c.getString(R.string.clue_pcs_pair_text, pcName), p,
                 new CharSequence[]{c.getString(R.string.clue_gp_close)}, null);
     }

@@ -105,14 +105,20 @@ public class SegmentedProgressView extends View {
         }
     }
 
+    // Wrap content: the connect screen's 4 x 44dp row. An exact size (match parent in a dialog) stretches
+    // the segments across it, the gaps kept.
     @Override
     protected void onMeasure(int w, int h) {
-        setMeasuredDimension((int) ((SEGMENTS * SEG_W + (SEGMENTS - 1) * GAP) * dp), (int) (SEG_H * dp));
+        int width = MeasureSpec.getMode(w) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(w)
+                : (int) ((SEGMENTS * SEG_W + (SEGMENTS - 1) * GAP) * dp);
+        int height = MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(h) : (int) (SEG_H * dp);
+        setMeasuredDimension(width, height);
     }
 
     @Override
     protected void onDraw(Canvas c) {
-        float seg = SEG_W * dp, gap = GAP * dp, h = getHeight(), radius = 2 * dp;
+        float gap = GAP * dp, h = getHeight(), radius = Math.min(2 * dp, h / 2f);
+        float seg = Math.max(0f, (getWidth() - (SEGMENTS - 1) * gap) / SEGMENTS);
         if (fraction >= 0f) {
             float right = getWidth() * fraction;
             for (int i = 0; i < SEGMENTS; i++) {

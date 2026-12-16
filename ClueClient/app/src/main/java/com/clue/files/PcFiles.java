@@ -553,8 +553,10 @@ public final class PcFiles {
     private AlertDialog list(CharSequence title, CharSequence[] names, CharSequence[] details, final Pick pick) {
         LinearLayout rows = new LinearLayout(activity);
         rows.setOrientation(LinearLayout.VERTICAL);
-        int side = ClueUi.dp(activity, 16);
-        rows.setPadding(side, ClueUi.dp(activity, 8), side, 0);
+        // The dialog's card pads its content; the rows only keep room for a focused row's lift
+        int side = ClueUi.dp(activity, 4);
+        rows.setPadding(side, side, side, side);
+        rows.setClipChildren(false);
         final AlertDialog[] shown = new AlertDialog[1];
         LayoutInflater inflater = LayoutInflater.from(activity);
         View first = null;
