@@ -103,6 +103,8 @@ public class StreamSettings extends Activity {
                 leaveTo(tab);
             }
         });
+        // CLUE: recreated (a language change on Android 13+): back to the same section and row
+        page.restoreState(savedInstanceState);
         // Android 9 needs the cutout from onAttachedToWindow() before it can build the lists
         if (Build.VERSION.SDK_INT != Build.VERSION_CODES.P) {
             reloadSettings();
@@ -117,6 +119,13 @@ public class StreamSettings extends Activity {
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
             backCallback = callback;
         }
+    }
+
+    // CLUE: the section and row to come back to when Android recreates the screen
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        page.saveState(outState);
     }
 
     // CLUE: the microphone permission asked for by the microphone setting

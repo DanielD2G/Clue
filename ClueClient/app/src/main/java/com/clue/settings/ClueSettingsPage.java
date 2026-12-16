@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.preference.ListPreference;
@@ -1016,11 +1017,50 @@ public final class ClueSettingsPage {
         hidden.loadHiddenNames();
     }
 
+    // Where the screen was when Android recreated it (a language change on Android 13+)
+    private static final String STATE_SECTION = "com.clue.settings.SECTION", STATE_ROW = "com.clue.settings.ROW";
+    private boolean restored;
+    private String restoreRow;
+
+    /** From onSaveInstanceState: the section and the row the user was on. */
+    public void saveState(Bundle out) {
+        if (current < sections.size()) {
+            out.putString(STATE_SECTION, sections.get(current).id);
+        }
+        RowView rv = focusedRow();
+        if (rv == null && a.getCurrentFocus() == null && rows.contains(legendRow)) {
+            rv = legendRow; // the row a tap opened the language page from
+        }
+        if (rv != null) {
+            out.putString(STATE_ROW, rv.row.key);
+        }
+    }
+
+    /**
+     * From onCreate, before the first {@link #build}: a recreated screen (a language change)
+     * comes back to the same section and row instead of where the launcher opened it.
+     */
+    public void restoreState(Bundle in) {
+        if (in == null || in.getString(STATE_SECTION) == null) {
+            return;
+        }
+        restored = true;
+        lastSection = in.getString(STATE_SECTION);
+        restoreRow = in.getString(STATE_ROW);
+    }
+
     /** First focus: the current section, or the Settings tab when the launcher asked for it. */
     public void focusStart(final boolean onTab) {
         // Once the window is attached, so the focus (and the legend that follows it) take
         root.post(() -> {
-            View target = onTab ? bar.tab(TopBar.SETTINGS) : navItems.isEmpty() ? null : navItems.get(current);
+            View target = onTab && !restored ? bar.tab(TopBar.SETTINGS) : navItems.isEmpty() ? null : navItems.get(current);
+            for (RowView rv : rows) {
+                if (rv.row.key.equals(restoreRow)) {
+                    target = rv.view;
+                }
+            }
+            restored = false;
+            restoreRow = null;
             if (target != null && !target.requestFocus()) {
                 // Touch mode: nothing takes focus until a key is pressed
                 target.requestFocusFromTouch();
