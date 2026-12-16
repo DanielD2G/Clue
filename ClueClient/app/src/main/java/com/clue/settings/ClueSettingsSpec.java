@@ -229,7 +229,8 @@ final class ClueSettingsSpec {
                         choice(KEY_LANGUAGE, R.string.clue_settings_language, 0, null, null),
                         new Row(KEY_HIDDEN, HIDDEN, R.string.clue_settings_hidden, 0),
                         sw("checkbox_enable_pip", R.string.clue_settings_pip, R.string.clue_settings_pip_sub),
-                        sw("checkbox_enable_quit_dialog", R.string.clue_settings_back_menu, 0))));
+                        sw("checkbox_enable_quit_dialog", R.string.clue_settings_back_menu, 0),
+                        sw(com.clue.appupdate.AppUpdateCheck.PREF_ENABLED, R.string.clue_settings_update_check, R.string.clue_settings_update_check_sub))));
         s.add(new Section("keys", R.string.clue_settings_keys, R.drawable.clue_ic_set_keys, R.string.clue_settings_keys_line, false,
                 new Group(R.string.clue_settings_group_onscreen_keyboard,
                         sw("checkbox_clue_host_keyboard", R.string.clue_settings_host_keyboard, R.string.clue_settings_host_keyboard_sub)),

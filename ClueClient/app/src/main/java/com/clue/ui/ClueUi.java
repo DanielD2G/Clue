@@ -139,6 +139,14 @@ public final class ClueUi {
                 round(SURFACE_PRESSED, r, LINE2, line), 160, 160);
     }
 
+    /** A boxButton lit in the accent: a 14% accent fill and a 55% accent line, the full ring focused. */
+    public static StateListDrawable litBoxButton(Context c) {
+        float r = dpf(c, 10);
+        int line = dp(c, 1), ring = dp(c, 2);
+        return states(round(alpha(ACCENT, 0.14f), r, alpha(ACCENT, 0.55f), line), round(alpha(ACCENT, 0.24f), r, ACCENT, ring),
+                round(alpha(ACCENT, 0.32f), r, ACCENT, line), 160, 160);
+    }
+
     /** btn-secondary: dark 90% box, 1dp line; focused raised with the accent ring. */
     public static StateListDrawable secondaryButton(Context c) {
         float r = dpf(c, 12);

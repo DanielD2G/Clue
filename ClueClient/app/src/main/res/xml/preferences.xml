@@ -329,6 +329,12 @@
             android:title="@string/title_quit_dialog"
             android:summary="@string/summary_quit_dialog"
             android:defaultValue="true" />
+        <!-- CLUE: ask GitHub for a newer release when the launcher opens (com.clue.appupdate.AppUpdateCheck) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_update_check"
+            android:title="@string/clue_settings_update_check"
+            android:summary="@string/clue_settings_update_check_sub"
+            android:defaultValue="true" />
     </PreferenceCategory>
     <!-- CLUE: Apollo clipboard sync (Artemis' general settings) -->
     <PreferenceCategory android:title="@string/category_general_settings"
