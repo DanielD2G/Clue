@@ -58,12 +58,9 @@
     <string name="title_audio_config_list">Configurações de som Surround</string>
     <string name="title_checkbox_multi_controller">Detecção automática de gamepad</string>
     <string name="summary_checkbox_vibrate_fallback">Vibra o seu aparelho para emular rumble se o seu gamepad não suportar</string>
-    <string name="title_seekbar_deadzone">Ajustar zona morta do analógico</string>
     <string name="summary_checkbox_xb1_driver">Ativa um driver USB integrado para aparelhos sem suporte nativo aos controles Xbox</string>
     <string name="title_checkbox_usb_bind_all">Substituir o suporte nativo ao gamepad do Xbox</string>
     <string name="summary_checkbox_usb_bind_all">Use o driver USB do Clue para todos os gamepads suportados, mesmo se houver suporte nativo ao controle Xbox</string>
-    <string name="title_checkbox_mouse_emulation">Emulação de rato pelo gamepad</string>
-    <string name="summary_checkbox_mouse_emulation">Segure o botão Start para mudar o gamepad ao modo de rato</string>
     <string name="summary_checkbox_flip_face_buttons">Inverte os botões A/B e X/Y dos gamepads e controles de ecrã</string>
     <string name="title_checkbox_absolute_mouse_mode">Modo de rato para área de trabalho remota</string>
     <string name="summary_checkbox_absolute_mouse_mode">Isso pode alterar a aceleração do rato para se comportar mais naturalmente para uso em desktop remoto, mas é incompatível com muitos jogos.</string>

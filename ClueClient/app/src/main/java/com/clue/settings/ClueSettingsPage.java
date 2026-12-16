@@ -14,6 +14,7 @@ import android.preference.TwoStatePreference;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -22,6 +23,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.clue.input.Shortcuts;
 import com.clue.launcher.TopBar;
 import com.clue.ui.ClueDialog;
 import com.clue.ui.ClueLegend;
@@ -55,7 +57,9 @@ import java.util.List;
  * and HDR checks, change listeners, dependencies), so that logic stays where it was.
  *
  * {@link RowText} formats the values, {@link HiddenApps} holds the Hidden games row's data and
- * {@link Backdrop} paints the background.
+ * {@link Backdrop} paints the background. The shortcut editor opens over the page as a
+ * {@link SettingsOverlay}, which gets the keys, the pad's motion, Back and the legend
+ * first while it is up.
  *
  * UI only: nothing here runs while a stream is on.
  */
@@ -111,6 +115,24 @@ public final class ClueSettingsPage {
     private boolean launching;
     private boolean dialogUp;
     private final Runnable launchTimeout = this::launchTimedOut;
+    // A shortcut editor, open over the page (null: none), and the row that opened it
+    private SettingsOverlay overlay;
+    // The Controller section's live controller on top (null on the other sections), and the pad it shows
+    // Focused, the card holds the pad: every button and stick only shows there, until B is held
+    // (LIVE_HOLD_MS) or Back comes from something else
+    private ControllerView live;
+    private View liveCard;
+    private StickGauge leftGauge, rightGauge;
+    private final PadInput livePad = new PadInput();
+    private long liveHoldStart; // when B went down in the card (0: it isn't held)
+    private int liveHoldKey; // B, or a pad's Back key (its Select on most): the held key, ringed on its button
+    private final Runnable liveHoldTick = this::liveHoldTick;
+    private static final long LIVE_HOLD_MS = 1000;
+    private RowView overlayRow;
+    // The slider row A put in editing: Left and Right move it, nothing else leaves it; B or A ends it
+    private RowView editing;
+    private int editRepeatDir; // the hat held while editing (-1, 1; 0: none)
+    private final Runnable editRepeat = this::editRepeatTick;
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -257,10 +279,14 @@ public final class ClueSettingsPage {
     }
 
     private boolean available(ClueSettingsSpec.Row r) {
+        if (r.type == ClueSettingsSpec.SHORTCUT) {
+            return true;
+        }
         switch (r.key) {
             case ClueSettingsSpec.KEY_HIDDEN:
             case ClueSettingsSpec.KEY_VERSION:
             case ClueSettingsSpec.KEY_HELP:
+            case ClueSettingsSpec.KEY_SHORTCUTS_RESET:
                 return true;
             case ClueSettingsSpec.KEY_OSC_RESET:
                 return oscReset() != null;
@@ -393,6 +419,11 @@ public final class ClueSettingsPage {
         rows.clear();
         summaryValue = null;
         scroll.removeAllViews();
+        stopEditing();
+        live = null;
+        liveCard = null;
+        leftGauge = rightGauge = null;
+        liveHoldStart = 0;
         content = new LinearLayout(a);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(4), dp(6), dp(4), dp(140));
@@ -425,6 +456,10 @@ public final class ClueSettingsPage {
             content.addView(card, margins(0, 16, 0, 0));
         }
 
+        if ("controller".equals(s.id)) {
+            addLiveController();
+        }
+
         for (ClueSettingsSpec.Group g : s.groups) {
             content.addView(ClueUi.sectionLabel(a, a.getString(g.label)), margins(6, 22, 0, 8));
             SettingsCard card = new SettingsCard(a);
@@ -444,6 +479,187 @@ public final class ClueSettingsPage {
         }
     }
 
+    // ---------- the Controller section's live controller ----------
+
+    // On top of the section, above its rows: the pad as it moves now, a large gauge for each stick with
+    // its dead zone (the sliders below resize them). Up from the first row focuses it, and the pad is
+    // then only tested there; until then it only watches, and the pad still moves through the rows.
+    private void addLiveController() {
+        live = new ControllerView(a);
+        livePad.clear();
+        leftGauge = new StickGauge(a, a.getString(R.string.clue_live_stick_left), "LT");
+        rightGauge = new StickGauge(a, a.getString(R.string.clue_live_stick_right), "RT");
+        LinearLayout card = new LinearLayout(a);
+        card.setId(View.generateViewId());
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(ClueUi.states(ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 16), ClueUi.STROKE, Math.max(1, dp(1))),
+                ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 16), ClueUi.ACCENT, dp(2)), null, 160, 160));
+        card.setFocusable(true);
+        card.addView(leftGauge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        card.addView(live, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f));
+        card.addView(rightGauge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280));
+        lp.topMargin = dp(18);
+        content.addView(card, lp);
+        liveCard = card;
+        updateLive();
+    }
+
+    // ---------- a held slider ----------
+
+    private void startEditing(RowView rv) {
+        if (editing != null) {
+            stopEditing();
+        }
+        editing = rv;
+        rv.slider.setEditing(true);
+        updateLegend();
+    }
+
+    private void stopEditing() {
+        if (editing == null) {
+            return;
+        }
+        if (editing.slider != null) {
+            editing.slider.setEditing(false);
+        }
+        editing = null;
+        editRepeatDir = 0;
+        scroll.removeCallbacks(editRepeat);
+        updateLegend();
+    }
+
+    // The hat held while editing moves on, as a held key repeats
+    private void editRepeatTick() {
+        if (editing == null || editRepeatDir == 0) {
+            return;
+        }
+        nudge(editing, editRepeatDir);
+        scroll.postDelayed(editRepeat, 60);
+    }
+
+    /** Keys while a slider is held: Left and Right move it, B or A lets it go, nothing else moves. */
+    private boolean editKey(KeyEvent e) {
+        if (focusedRow() != editing) {
+            stopEditing(); // the focus moved without us (a touch)
+            return false;
+        }
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (down) {
+                    nudge(editing, e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_BACK:
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    stopEditing();
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+                if (down && e.getRepeatCount() == 0) {
+                    stopEditing();
+                    swallowUp = e.getKeyCode(); // its release must not click the row again
+                }
+                return true;
+            default:
+                return true; // Up, Down, the bumpers: the slider keeps the focus
+        }
+    }
+
+    /** Whether the live controller holds the pad (its card has focus). */
+    private boolean liveLocked() {
+        return liveCard != null && liveCard.isFocused();
+    }
+
+    /** In the held card: B (or a pad's Back) held LIVE_HOLD_MS leaves it, with a ring on it; Back from anything else at once. */
+    private boolean liveKey(KeyEvent e) {
+        int code = e.getKeyCode();
+        boolean pad = PadInput.isPad(e.getDevice());
+        if (!pad && (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE)) {
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                leaveLive();
+            }
+            return true;
+        }
+        if (pad && (code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BACK)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                liveHoldStart = android.os.SystemClock.uptimeMillis();
+                liveHoldKey = code;
+                live.removeCallbacks(liveHoldTick);
+                live.postOnAnimation(liveHoldTick);
+            } else if (e.getAction() == KeyEvent.ACTION_UP) {
+                stopLiveHold();
+            }
+        }
+        return true; // everything else is only shown
+    }
+
+    private void liveHoldTick() {
+        if (liveHoldStart == 0 || live == null || !liveLocked()) {
+            stopLiveHold();
+            return;
+        }
+        float f = (android.os.SystemClock.uptimeMillis() - liveHoldStart) / (float) LIVE_HOLD_MS;
+        if (f >= 1f) {
+            swallowUp = liveHoldKey; // its release must not step back from the row
+            leaveLive();
+            return;
+        }
+        live.setHold(liveHoldKey == KeyEvent.KEYCODE_BUTTON_B ? com.limelight.nvstream.input.ControllerPacket.B_FLAG
+                : com.limelight.nvstream.input.ControllerPacket.BACK_FLAG, f);
+        live.postOnAnimation(liveHoldTick);
+    }
+
+    private void stopLiveHold() {
+        liveHoldStart = 0;
+        if (live != null) {
+            live.removeCallbacks(liveHoldTick);
+            live.setHold(0, 0);
+        }
+    }
+
+    /** Out of the held card, to the first row. */
+    private void leaveLive() {
+        stopLiveHold();
+        if (!rows.isEmpty()) {
+            rows.get(0).view.requestFocus();
+        }
+    }
+
+    private void updateLive() {
+        if (live == null) {
+            return;
+        }
+        Preference l = host.find(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING);
+        Preference r = host.find(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING);
+        float ldz = l instanceof SeekBarPreference ? ((SeekBarPreference) l).getValue() / 100f : 0.07f;
+        float rdz = r instanceof SeekBarPreference ? ((SeekBarPreference) r).getValue() / 100f : 0.07f;
+        live.setDeadzones(ldz, rdz);
+        leftGauge.setDeadzone(ldz);
+        rightGauge.setDeadzone(rdz);
+        leftGauge.setState(livePad.lx, livePad.ly, livePad.lt);
+        rightGauge.setState(livePad.rx, livePad.ry, livePad.rt);
+        Preference flip = host.find("checkbox_flip_face_buttons");
+        live.setFlipped(flip instanceof TwoStatePreference && ((TwoStatePreference) flip).isChecked());
+        live.setHint(liveLocked() ? a.getString(R.string.clue_live_hold) : null);
+        live.setState(livePad.mask(), livePad.lx, livePad.ly, livePad.rx, livePad.ry, livePad.lt, livePad.rt);
+        if (livePad.deviceName != null) {
+            live.setMessage(null, null);
+            live.setDevice(livePad.deviceName);
+        } else if (PadInput.anyPad()) {
+            live.setMessage(a.getString(R.string.clue_live_move), null);
+        } else {
+            live.setMessage(a.getString(R.string.clue_test_connect), a.getString(R.string.clue_test_connect_sub));
+        }
+    }
+
     private void wireFocus() {
         View nav = navItems.get(current);
         int first = rows.isEmpty() ? nav.getId() : rows.get(0).view.getId();
@@ -453,10 +669,10 @@ public final class ClueSettingsPage {
         bar.setNextFocusDown(nav.getId());
         for (int i = 0; i < rows.size(); i++) {
             View v = rows.get(i).view;
-            v.setNextFocusLeftId(rows.get(i).row.type == ClueSettingsSpec.SLIDER ? v.getId() : nav.getId());
+            v.setNextFocusLeftId(nav.getId());
             v.setNextFocusRightId(v.getId());
             if (i == 0) {
-                v.setNextFocusUpId(R.id.clue_tab_settings);
+                v.setNextFocusUpId(liveCard != null ? liveCard.getId() : R.id.clue_tab_settings);
             }
             if (i == rows.size() - 1) {
                 v.setNextFocusDownId(v.getId());
@@ -509,6 +725,9 @@ public final class ClueSettingsPage {
                 LinearLayout s = new LinearLayout(a);
                 s.setOrientation(LinearLayout.HORIZONTAL);
                 s.setGravity(Gravity.CENTER_VERTICAL);
+                // The knob at the minimum sits half past its left edge (the -9dp margin): neither clips it
+                s.setClipChildren(false);
+                row.setClipChildren(false);
                 rv.slider = new SettingsSlider(a);
                 rv.slider.setOnDrag(f -> drag(rv, f));
                 // The view keeps the knob's half past each end of the 168dp track
@@ -595,6 +814,7 @@ public final class ClueSettingsPage {
         for (RowView rv : rows) {
             refresh(rv, animate);
         }
+        updateLive(); // the dead-zone sliders resize its circles
         if (summaryValue != null) {
             summaryValue.setText(text.summary(host));
         }
@@ -608,6 +828,9 @@ public final class ClueSettingsPage {
                 boolean on = checked(rv);
                 if (on != rv.sw.isOn() || !animate) {
                     rv.sw.setOn(on, animate);
+                }
+                if ("checkbox_flip_face_buttons".equals(r.key)) {
+                    updateLive(); // the face buttons' letters
                 }
                 break;
             case ClueSettingsSpec.SLIDER: {
@@ -626,6 +849,11 @@ public final class ClueSettingsPage {
                         : a.getString(R.string.clue_settings_hidden_none));
                 break;
             }
+            case ClueSettingsSpec.SHORTCUT:
+                rv.pillText.setText(r.action == Shortcuts.MENU && !ShortcutEditor.menuOn(prefs())
+                        ? a.getString(R.string.clue_shortcut_menu_off)
+                        : ShortcutEditor.summary(a, Shortcuts.load(prefs(), r.action)));
+                break;
             case ClueSettingsSpec.INFO:
                 rv.pillText.setText(a.getString(R.string.clue_settings_version_value, com.limelight.BuildConfig.VERSION_NAME));
                 break;
@@ -664,6 +892,16 @@ public final class ClueSettingsPage {
         }
         ClueSettingsSpec.Row r = rv.row;
         switch (r.type) {
+            case ClueSettingsSpec.SLIDER:
+                // A holds the slider (a finger drags it instead); A again lets it go
+                if (!rv.view.isInTouchMode()) {
+                    if (editing == rv) {
+                        stopEditing();
+                    } else {
+                        startEditing(rv);
+                    }
+                }
+                break;
             case ClueSettingsSpec.SWITCH: {
                 boolean on = !checked(rv);
                 if (change(rv.pref, r.inverted != on)) {
@@ -686,6 +924,9 @@ public final class ClueSettingsPage {
             case ClueSettingsSpec.ACTION:
                 runAction(rv);
                 break;
+            case ClueSettingsSpec.SHORTCUT:
+                openOverlay(rv, new ShortcutEditor(a, legend, r.action, () -> refreshAll(true)));
+                break;
             default:
                 break; // sliders move with left/right, info rows only show
         }
@@ -700,6 +941,12 @@ public final class ClueSettingsPage {
                         if (p != null) {
                             p.onClick(null, DialogInterface.BUTTON_POSITIVE);
                         }
+                    });
+        } else if (ClueSettingsSpec.KEY_SHORTCUTS_RESET.equals(key)) {
+            confirm(a.getString(R.string.clue_shortcuts_reset_title), a.getString(R.string.clue_shortcuts_reset_text),
+                    a.getString(R.string.clue_shortcuts_reset_action), () -> {
+                        Shortcuts.reset(prefs());
+                        refreshAll(true);
                     });
         } else if (ClueSettingsSpec.KEY_HELP.equals(key)) {
             HelpLauncher.launchSetupGuide(a);
@@ -892,6 +1139,34 @@ public final class ClueSettingsPage {
         updateLegend();
     }
 
+    // A shortcut editor over the page: it takes the keys, the motion, Back and the
+    // legend until it closes, then the row that opened it has the focus again
+    private void openOverlay(RowView rv, SettingsOverlay o) {
+        if (overlay != null) {
+            return;
+        }
+        overlay = o;
+        overlayRow = rv;
+        o.show(root, closed -> {
+            if (overlay != closed) {
+                return;
+            }
+            overlay = null;
+            if (rows.contains(overlayRow)) {
+                overlayRow.view.requestFocus();
+            } else if (!navItems.isEmpty()) {
+                navItems.get(current).requestFocus();
+            }
+            overlayRow = null;
+            refreshAll(false);
+            updateLegend();
+        });
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(a);
+    }
+
     private void confirm(String title, String text, String action, final Runnable onAction) {
         shown(ClueDialog.confirm(a, title, text, action, true, onAction, null));
     }
@@ -918,10 +1193,42 @@ public final class ClueSettingsPage {
         if (leaving) {
             return true;
         }
+        if (live != null && overlay == null && livePad.onKey(e)) {
+            updateLive(); // only watched: the key goes on as below, unless the card holds the pad
+        }
+        int code = e.getKeyCode();
+        // A key held when an overlay closed: the rest of its press does nothing here
+        if (code == swallowUp && swallowUp != KeyEvent.KEYCODE_UNKNOWN) {
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                swallowUp = KeyEvent.KEYCODE_UNKNOWN;
+                return true;
+            }
+            if (e.getRepeatCount() > 0) {
+                return true;
+            }
+        }
+        if (overlay != null) {
+            if (overlay.dispatchKey(e)) {
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_ESCAPE || code == KeyEvent.KEYCODE_BACK) {
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    overlay.back();
+                }
+                return true;
+            }
+            // The editor moves and clicks through its views; X, Y, LB, RB and Start mean nothing there
+            return StepOut.isUnusedPadKey(code);
+        }
+        if (liveLocked()) {
+            return liveKey(e);
+        }
+        if (editing != null) {
+            return editKey(e);
+        }
         if (StepOut.dispatchKey(root, e)) {
             return true;
         }
-        int code = e.getKeyCode();
         if (SettingsKeys.unused(code)) {
             return true; // X, Y and Start: nothing the legend shows
         }
@@ -930,11 +1237,7 @@ public final class ClueSettingsPage {
         }
         // After a touch nothing holds focus: the first D-pad or A press brings it back to the
         // current section (the window would pick the first section, and A did nothing), and its
-        // key up goes with it
-        if (e.getAction() == KeyEvent.ACTION_UP && code == swallowUp) {
-            swallowUp = KeyEvent.KEYCODE_UNKNOWN;
-            return true;
-        }
+        // key up goes with it (swallowUp, above)
         if (e.getAction() == KeyEvent.ACTION_DOWN && a.getCurrentFocus() == null
                 && SettingsKeys.bringsFocusBack(code) && !navItems.isEmpty()) {
             navItems.get(current).requestFocusFromTouch();
@@ -955,35 +1258,63 @@ public final class ClueSettingsPage {
                     back();
                 }
                 return true;
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_RIGHT: {
-                // Sliders take left and right while their row holds focus
-                RowView rv = focusedRow();
-                if (rv != null && rv.row.type == ClueSettingsSpec.SLIDER) {
-                    if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                        SeekBarPreference sp = (SeekBarPreference) rv.pref;
-                        if (code == KeyEvent.KEYCODE_DPAD_LEFT
-                                && SettingsKeys.sliderLeftLeaves(sp.getValue(), sp.getMin(), enabled(rv), e.getRepeatCount())) {
-                            navItems.get(current).requestFocus(); // at its minimum, Left leaves as from other rows
-                        } else {
-                            nudge(rv, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
-                        }
-                    }
-                    return true;
-                }
-                return false;
-            }
             default:
                 return false;
         }
     }
 
     /**
-     * B / Back: from the rows to the current section, from anywhere else to Home, or back to the
+     * From the activity's dispatchGenericMotionEvent: a recording shortcut editor, or the live
+     * controller, reads the pad's sticks, triggers and hat. True when it used the event (nothing navigates with it).
+     */
+    public boolean dispatchMotion(MotionEvent e) {
+        if (overlay != null) {
+            return overlay.dispatchMotion(e);
+        }
+        if (editing != null) {
+            // A held slider keeps the sticks (the live controller still shows them) and moves on the hat
+            if (livePad.onMotion(e)) {
+                updateLive();
+                int hat = livePad.buttons & (com.limelight.nvstream.input.ControllerPacket.LEFT_FLAG | com.limelight.nvstream.input.ControllerPacket.RIGHT_FLAG);
+                int dir = hat == com.limelight.nvstream.input.ControllerPacket.LEFT_FLAG ? -1 : hat == com.limelight.nvstream.input.ControllerPacket.RIGHT_FLAG ? 1 : 0;
+                if (dir != editRepeatDir) {
+                    editRepeatDir = dir;
+                    scroll.removeCallbacks(editRepeat);
+                    if (dir != 0) {
+                        nudge(editing, dir);
+                        scroll.postDelayed(editRepeat, 350);
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+        if (live != null && livePad.onMotion(e)) {
+            updateLive();
+            // The held card keeps the sticks and the hat; elsewhere they still move through the rows
+            return liveLocked();
+        }
+        return false;
+    }
+
+    /**
+     * B / Back (an open overlay's first): from the rows to the current section, from anywhere else to Home, or back to the
      * launcher page Settings was opened over ({@link #EXTRA_OVER_PAGE}).
      */
     public void back() {
         if (leaving) {
+            return;
+        }
+        if (overlay != null) {
+            overlay.back();
+            return;
+        }
+        if (liveLocked()) {
+            leaveLive(); // the system's Back: out of the held controller, not out of Settings
+            return;
+        }
+        if (editing != null) {
+            stopEditing(); // the system's Back lets the slider go
             return;
         }
         View f = a.getCurrentFocus();
@@ -1121,6 +1452,15 @@ public final class ClueSettingsPage {
         if (i >= 0) {
             selectSection(i); // the section follows focus, as on the rail
         }
+        if (editing != null && f != editing.view) {
+            stopEditing(); // a touch moved the focus
+        }
+        if (liveCard != null) {
+            if (f != liveCard) {
+                stopLiveHold();
+            }
+            updateLive(); // its hint shows while it holds the pad
+        }
         updatePillBehind(f);
         updateLegend();
     }
@@ -1136,6 +1476,10 @@ public final class ClueSettingsPage {
     }
 
     private void updateLegend() {
+        if (overlay != null) {
+            overlay.updateLegend();
+            return;
+        }
         View f = a.getCurrentFocus();
         Runnable clickFocused = () -> {
             View v = a.getCurrentFocus();
@@ -1153,6 +1497,10 @@ public final class ClueSettingsPage {
             }), hint("A", R.string.clue_settings_legend_select, clickFocused));
             return;
         }
+        if (liveLocked()) {
+            setLegend(hint("B", R.string.clue_live_legend_leave, this::leaveLive));
+            return;
+        }
         RowView rv = focusedRow();
         if (rv == null && f == null && root.isInTouchMode() && rows.contains(legendRow)) {
             // A touch cleared the focus: the hints stay on the row they described. Rebuilding them
@@ -1165,14 +1513,22 @@ public final class ClueSettingsPage {
             final RowView row = rv;
             ClueLegend.Hint back = hint("B", R.string.clue_settings_legend_back, this::backToSections);
             int type = rv.row.type;
-            if (type == ClueSettingsSpec.SLIDER) {
-                setLegend(hint("↔", R.string.clue_settings_legend_adjust, null), back);
+            if (type == ClueSettingsSpec.SLIDER && editing == rv) {
+                setLegend(hint("↔", R.string.clue_settings_legend_adjust, null), hint("B", R.string.clue_settings_legend_done, this::stopEditing));
+            } else if (type == ClueSettingsSpec.SLIDER && enabled(rv)) {
+                setLegend(back, hint("A", R.string.clue_settings_legend_adjust, () -> {
+                    if (rows.contains(row)) {
+                        startEditing(row);
+                    }
+                }));
+            } else if (type == ClueSettingsSpec.SLIDER) {
+                setLegend(back);
             } else if (type == ClueSettingsSpec.INFO || !enabled(rv)) {
                 setLegend(back);
             } else {
                 int label = type == ClueSettingsSpec.SWITCH
                         ? (checked(rv) ? R.string.clue_settings_legend_turn_off : R.string.clue_settings_legend_turn_on)
-                        : type == ClueSettingsSpec.CHOICE ? R.string.clue_settings_legend_change : R.string.clue_settings_legend_open;
+                        : type == ClueSettingsSpec.CHOICE || type == ClueSettingsSpec.SHORTCUT ? R.string.clue_settings_legend_change : R.string.clue_settings_legend_open;
                 setLegend(back, hint("A", label, () -> {
                     if (rows.contains(row)) {
                         row.view.performClick();

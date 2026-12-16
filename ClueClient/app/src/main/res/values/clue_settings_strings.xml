@@ -35,6 +35,7 @@
     <string name="clue_settings_group_performance">Performance</string>
     <string name="clue_settings_group_sound">Sound</string>
     <string name="clue_settings_group_sticks">Sticks and buttons</string>
+    <string name="clue_settings_group_shortcuts">Shortcuts</string>
     <string name="clue_settings_group_rumble">Rumble and motion</string>
     <string name="clue_settings_group_detection">Detection</string>
     <string name="clue_settings_group_touch">Touch</string>
@@ -92,8 +93,9 @@
     <string name="clue_settings_microphone_denied">Clue needs microphone access to send your voice to the PC</string>
 
     <!-- Controller -->
-    <string name="clue_settings_deadzone">Stick deadzone</string>
-    <string name="clue_settings_deadzone_sub">How far a stick moves before it counts</string>
+    <string name="clue_settings_deadzone_left">Left stick dead zone</string>
+    <string name="clue_settings_deadzone_right">Right stick dead zone</string>
+    <string name="clue_settings_deadzone_sub">How far the stick moves before it counts</string>
     <string name="clue_settings_flip">Swap A/B and X/Y</string>
     <string name="clue_settings_flip_sub">For Nintendo-style controllers</string>
     <string name="clue_settings_scroll">Scroll with a stick</string>
@@ -114,8 +116,6 @@
     <string name="clue_settings_xbox_override_sub">Try this if buttons are mapped wrong</string>
     <string name="clue_settings_usb_dualsense">USB DualSense driver</string>
     <string name="clue_settings_usb_dualsense_sub">Adaptive triggers on a DualSense plugged in by cable. Clue reads the controller itself</string>
-    <string name="clue_settings_mouse_emulation">Mouse with the controller</string>
-    <string name="clue_settings_mouse_emulation_sub">Hold Start to switch</string>
     <string name="clue_settings_touchpad">Touchpad always moves the mouse</string>
 
     <!-- Touch and mouse -->
@@ -198,6 +198,7 @@
     <string name="clue_settings_legend_change">Change</string>
     <string name="clue_settings_legend_open">Open</string>
     <string name="clue_settings_legend_adjust">Adjust</string>
+    <string name="clue_settings_legend_done">Done</string>
     <string name="clue_settings_legend_tabs">Tabs</string>
     <string name="clue_settings_legend_home">Home</string>
     <string name="clue_settings_legend_select">Select</string>

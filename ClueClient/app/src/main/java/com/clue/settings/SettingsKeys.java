@@ -39,12 +39,4 @@ final class SettingsKeys {
         }
     }
 
-    /**
-     * Whether Left on a slider row goes back to the section list, as it does from other rows: a
-     * fresh press with the slider at its minimum, or on a slider that is turned off. Held Left
-     * stops at the minimum.
-     */
-    static boolean sliderLeftLeaves(int value, int min, boolean enabled, int repeatCount) {
-        return repeatCount == 0 && (!enabled || value <= min);
-    }
 }

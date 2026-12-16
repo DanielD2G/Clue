@@ -55,8 +55,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private static final int MAXIMUM_BUMPER_UP_DELAY_MS = 100;
 
-    private static final int START_DOWN_TIME_MOUSE_MODE_MS = 750;
-
     private static final int MINIMUM_BUTTON_DOWN_TIME_MS = 25;
 
     private static final int EMULATING_SPECIAL = 0x1;
@@ -110,7 +108,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private final NvConnection conn;
     private final Activity activityContext;
-    private final double stickDeadzone;
+    // CLUE: one dead zone per stick
+    private final double leftStickDeadzone, rightStickDeadzone;
+    // CLUE: the controller shortcuts by action (com.clue.input.Shortcuts), the menu's left out when
+    // the game menu is turned off; read once as the stream starts
+    private final com.clue.input.Shortcut[] clueShortcuts;
     private final InputDeviceContext defaultContext = new InputDeviceContext();
     private final GameGestures gestures;
     private final InputManager inputManager;
@@ -118,7 +120,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final VibratorManager deviceVibratorManager;
     private final SensorManager deviceSensorManager;
     private final Handler mainThreadHandler;
-    // CLUE: the game menu for pads on Clue's USB driver: their Start combo opens it, and while it is
+    // CLUE: the game menu for pads on Clue's USB driver: their menu shortcut opens it, and while it is
     // open their buttons move through it instead of reaching the PC (com.clue.menu.PadMenu)
     private final com.clue.menu.PadMenu clueMenu;
     private final HandlerThread backgroundHandlerThread;
@@ -155,8 +157,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.backgroundHandlerThread.start();
         this.backgroundThreadHandler = new Handler(backgroundHandlerThread.getLooper());
 
-        int deadzonePercentage = prefConfig.deadzonePercentage;
-
         int[] ids = InputDevice.getDeviceIds();
         for (int id : ids) {
             InputDevice dev = InputDevice.getDevice(id);
@@ -176,19 +176,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         // 1% is the lowest possible deadzone we support
-        if (deadzonePercentage <= 0) {
-            deadzonePercentage = 1;
-        }
+        // CLUE: for each stick
+        this.leftStickDeadzone = Math.max(1, prefConfig.leftDeadzonePercentage) / 100.0;
+        this.rightStickDeadzone = Math.max(1, prefConfig.rightDeadzonePercentage) / 100.0;
 
-        this.stickDeadzone = (double)deadzonePercentage / 100.0;
+        // CLUE: the shortcuts; every pad's context watches its buttons for them
+        com.clue.input.Shortcut[] shortcuts = prefConfig.shortcuts != null ? prefConfig.shortcuts.clone()
+                : new com.clue.input.Shortcut[com.clue.input.Shortcuts.COUNT];
+        if (!prefConfig.enableBackMenu) {
+            shortcuts[com.clue.input.Shortcuts.MENU] = null;
+        }
+        this.clueShortcuts = shortcuts;
+        defaultContext.clueShortcuts.configure(shortcuts);
 
         // Initialize the default context for events with no device
         defaultContext.leftStickXAxis = MotionEvent.AXIS_X;
         defaultContext.leftStickYAxis = MotionEvent.AXIS_Y;
-        defaultContext.leftStickDeadzoneRadius = (float) stickDeadzone;
+        defaultContext.leftStickDeadzoneRadius = (float) leftStickDeadzone; // CLUE: per stick
         defaultContext.rightStickXAxis = MotionEvent.AXIS_Z;
         defaultContext.rightStickYAxis = MotionEvent.AXIS_RZ;
-        defaultContext.rightStickDeadzoneRadius = (float) stickDeadzone;
+        defaultContext.rightStickDeadzoneRadius = (float) rightStickDeadzone; // CLUE: per stick
         defaultContext.leftTriggerAxis = MotionEvent.AXIS_BRAKE;
         defaultContext.rightTriggerAxis = MotionEvent.AXIS_GAS;
         defaultContext.hatXAxis = MotionEvent.AXIS_HAT_X;
@@ -314,6 +321,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private void clueReleaseHeld(GenericControllerContext c) {
         mainThreadHandler.removeCallbacks(c.mouseEmulationRunnable);
+        // The buttons' releases go to the other window: the shortcuts start over from nothing held
+        c.clueKeys = 0;
+        c.clueShortcuts.reset();
         if (c.inputMap == 0 && c.leftTrigger == 0 && c.rightTrigger == 0 && c.leftStickX == 0
                 && c.leftStickY == 0 && c.rightStickX == 0 && c.rightStickY == 0) {
             return;
@@ -327,6 +337,118 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         c.rightStickY = 0;
         if (c.assignedControllerNumber) {
             sendControllerInputPacket(c);
+        }
+    }
+
+    // ---------- CLUE: controller shortcuts (com.clue.input.ShortcutEngine) ----------
+    //
+    // Each pad's context feeds its engine the buttons it physically holds (clueKeys, plus the
+    // triggers past half way) whenever they change; the buttons still go to the PC as they come.
+    // What fires runs right after the state it fired on is sent, the way the hard-coded combos ran:
+    //  - the game menu: a neutral state first, so the PC doesn't keep the shortcut's buttons held
+    //    while the menu is up (their releases go to the menu's window), then the menu;
+    //  - mouse emulation: toggled on the main thread;
+    //  - quit: pendingExit, and the stream ends once every button is up.
+    // A hold fires from the context's prebuilt timer Runnable on the main thread. Nothing here
+    // allocates.
+
+    // Android pads, on the main thread: the buttons held as the shortcuts see them
+    private static int clueShortcutMask(GenericControllerContext c) {
+        return (c.clueKeys & ~(com.clue.input.Shortcut.LT | com.clue.input.Shortcut.RT))
+                | com.clue.input.Shortcut.triggerBytes(c.leftTrigger, c.rightTrigger);
+    }
+
+    private int clueShortcutUpdate(GenericControllerContext c, long eventTime) {
+        return c.clueShortcuts.update(clueShortcutMask(c), eventTime);
+    }
+
+    // An Android pad's shortcut fired (main thread)
+    private void clueRunShortcut(GenericControllerContext c, int action) {
+        switch (action) {
+            case com.clue.input.Shortcuts.MENU:
+                clueReleaseHeld(c); // the neutral state goes out before the menu is built
+                gestures.showGameMenu(c);
+                break;
+            case com.clue.input.Shortcuts.MOUSE:
+                c.toggleMouseEmulation();
+                break;
+            case com.clue.input.Shortcuts.QUIT:
+                c.pendingExit = true; // finishes once every button is up (clueExitIfReleased)
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void clueExitIfReleased(GenericControllerContext c) {
+        if (c.pendingExit && clueShortcutMask(c) == 0) {
+            c.pendingExit = false; // once
+            activityContext.finish();
+        }
+    }
+
+    private final Runnable clueFinish = () -> ControllerHandler.this.activityContext.finish();
+
+    // A hold's time ran out (main thread)
+    private void clueShortcutExpired(GenericControllerContext c) {
+        int action = c.clueShortcuts.expire(android.os.SystemClock.uptimeMillis());
+        if (action == com.clue.input.ShortcutEngine.NONE || stopped) {
+            return;
+        }
+        if (!(c instanceof UsbDeviceContext)) {
+            clueRunShortcut(c, action);
+            return;
+        }
+        // A USB-driver pad: its state belongs to its input thread, so this touches none of it
+        UsbDeviceContext u = (UsbDeviceContext) c;
+        switch (action) {
+            case com.clue.input.Shortcuts.MENU:
+                if (!clueMenu.open) {
+                    // The pads go to the menu now: the input thread's next report takes this one
+                    // in (PadMenuKeys.Edges) and sends its neutral state again from there
+                    clueMenu.open = true;
+                    if (u.assignedControllerNumber) {
+                        conn.sendControllerInput(u.controllerNumber, getActiveControllerMask(),
+                                (short) 0, (byte) 0, (byte) 0, (short) 0, (short) 0, (short) 0, (short) 0);
+                    }
+                    u.clueOpenMenu.run();
+                }
+                break;
+            case com.clue.input.Shortcuts.MOUSE:
+                u.toggleMouseEmulation();
+                break;
+            case com.clue.input.Shortcuts.QUIT:
+                u.pendingExit = true;
+                if (u.clueShortcuts.mask() == 0) {
+                    u.pendingExit = false;
+                    activityContext.finish(); // released as the timer ran
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    // A USB-driver pad's Together shortcut fired (its input thread), after its state was sent
+    private void clueUsbShortcut(UsbDeviceContext c, int action, int buttonFlags, float leftStickX, float leftStickY) {
+        switch (action) {
+            case com.clue.input.Shortcuts.MENU:
+                // The pads go to the menu at once (the reports after this reach nothing), with one
+                // neutral state for the PC, and the menu is asked for on the UI thread
+                if (!clueMenu.open) {
+                    clueMenu.open = true;
+                    mainThreadHandler.post(c.clueOpenMenu);
+                    clueUsbMenuReport(c, buttonFlags, leftStickX, leftStickY);
+                }
+                break;
+            case com.clue.input.Shortcuts.MOUSE:
+                mainThreadHandler.post(c.clueToggleMouse);
+                break;
+            case com.clue.input.Shortcuts.QUIT:
+                c.pendingExit = true;
+                break;
+            default:
+                break;
         }
     }
 
@@ -658,8 +780,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.vendorId = device.getVendorId();
         context.productId = device.getProductId();
 
-        context.leftStickDeadzoneRadius = (float) stickDeadzone;
-        context.rightStickDeadzoneRadius = (float) stickDeadzone;
+        context.leftStickDeadzoneRadius = (float) leftStickDeadzone; // CLUE: per stick
+        context.rightStickDeadzoneRadius = (float) rightStickDeadzone;
         context.triggerDeadzone = 0.13f;
 
         return context;
@@ -1001,11 +1123,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         if (context.leftStickXAxis != -1 && context.leftStickYAxis != -1) {
-            context.leftStickDeadzoneRadius = (float) stickDeadzone;
+            context.leftStickDeadzoneRadius = (float) leftStickDeadzone; // CLUE: per stick
         }
 
         if (context.rightStickXAxis != -1 && context.rightStickYAxis != -1) {
-            context.rightStickDeadzoneRadius = (float) stickDeadzone;
+            context.rightStickDeadzoneRadius = (float) rightStickDeadzone; // CLUE: per stick
         }
 
         if (context.leftTriggerAxis != -1 && context.rightTriggerAxis != -1) {
@@ -1647,7 +1769,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     private void handleAxisSet(InputDeviceContext context, float lsX, float lsY, float rsX,
-                               float rsY, float lt, float rt, float hatX, float hatY) {
+                               float rsY, float lt, float rt, float hatX, float hatY,
+                               long clueEventTime) { // CLUE: + the event's time, for the shortcuts
 
         if (context.leftStickXAxis != -1 && context.leftStickYAxis != -1) {
             Vector2d leftStickVector = populateCachedVector(lsX, lsY);
@@ -1718,9 +1841,19 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 context.inputMap |= ControllerPacket.DOWN_FLAG;
                 context.hatYAxisUsed = true;
             }
+
+            // CLUE: the hat is the D-pad the shortcuts see too
+            final int dpad = ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG | ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG;
+            context.clueKeys = (context.clueKeys & ~dpad) | (context.inputMap & dpad);
         }
 
+        // CLUE: the shortcuts (the triggers, the hat); unchanged buttons cost one comparison
+        int clueAction = clueShortcutUpdate(context, clueEventTime);
+
         sendControllerInputPacket(context);
+
+        clueRunShortcut(context, clueAction); // CLUE
+        clueExitIfReleased(context); // CLUE: a trigger in the quit shortcut
     }
 
     // Normalize the given raw float value into a 0.0-1.0f range
@@ -1898,7 +2031,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
         }
 
-        handleAxisSet(context, lsX, lsY, rsX, rsY, lt, rt, hatX, hatY);
+        handleAxisSet(context, lsX, lsY, rsX, rsY, lt, rt, hatX, hatY, event.getEventTime()); // CLUE: + time
 
         return true;
     }
@@ -2410,7 +2543,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     public boolean handleButtonUp(KeyEvent event) {
         clueTraceSlot = clueTraceEvent(event); // CLUE
-        boolean clueOpenMenu = false; // CLUE: this release opens the game menu
         InputDeviceContext context = getContextForEvent(event);
         if (context == null) {
             return true;
@@ -2420,6 +2552,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (keyCode < 0) {
             return (keyCode == REMAP_CONSUME);
         }
+
+        int clueKey = keyCode; // CLUE: the button as pressed, before the face buttons flip
 
         if (prefConfig.flipFaceButtons) {
             keyCode = handleFlipFaceButtons(keyCode);
@@ -2451,23 +2585,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             break;
         case KeyEvent.KEYCODE_BUTTON_START:
         case KeyEvent.KEYCODE_MENU:
-            context.startUpTime = event.getEventTime(); // CLUE
-            // Sometimes we'll get a spurious key up event on controller disconnect.
-            // Make sure it's real by checking that the key is actually down before taking
-            // any action.
-            // CLUE: tap + hold Start opens the game menu (Artemis); a plain long press still
-            // toggles mouse emulation.
-            if ((context.inputMap & ControllerPacket.PLAY_FLAG) != 0 &&
-                    com.clue.menu.ControllerMenuCombo.isLongPress(context.startUpTime, context.startDownTime,
-                            ControllerHandler.START_DOWN_TIME_MOUSE_MODE_MS)) {
-                if (prefConfig.enableBackMenu && context.backMenuPending) {
-                    context.backMenuPending = false;
-                    // CLUE: opened after Start's release goes to the PC (below), not before it
-                    clueOpenMenu = true;
-                } else if (prefConfig.mouseEmulation) {
-                    context.toggleMouseEmulation();
-                }
-            }
+            // CLUE: the long press on Start (mouse emulation, the game menu) is a shortcut now
+            // (com.clue.input.ShortcutEngine, below)
             context.inputMap &= ~ControllerPacket.PLAY_FLAG;
             break;
         case KeyEvent.KEYCODE_BACK:
@@ -2646,18 +2765,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
+        // CLUE: the shortcuts see the buttons physically held; what fires runs once the PC has this
+        // state
+        context.clueKeys &= ~com.clue.input.Shortcut.fromKey(clueKey, event.getScanCode());
+        int clueAction = clueShortcutUpdate(context, event.getEventTime());
+
         sendControllerInputPacket(context);
 
-        // CLUE: the game menu opens once the PC has Start's release, so the game doesn't keep it
-        // held while the menu is built
-        if (clueOpenMenu) {
-            gestures.showGameMenu(context);
-        }
-
-        if (context.pendingExit && context.inputMap == 0) {
-            // All buttons from the quit combo are lifted. Finish the activity now.
-            activityContext.finish();
-        }
+        clueRunShortcut(context, clueAction); // CLUE
+        // CLUE: the quit shortcut finishes once every button is up (was the quit combo's own check)
+        clueExitIfReleased(context);
 
         return true;
     }
@@ -2674,6 +2791,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return (keyCode == REMAP_CONSUME);
         }
 
+        int clueKey = keyCode; // CLUE: the button as pressed, before the face buttons flip
+
         if (prefConfig.flipFaceButtons) {
             keyCode = handleFlipFaceButtons(keyCode);
         }
@@ -2685,12 +2804,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             break;
         case KeyEvent.KEYCODE_BUTTON_START:
         case KeyEvent.KEYCODE_MENU:
-            if (event.getRepeatCount() == 0) {
-                context.startDownTime = event.getEventTime();
-                // CLUE: a press right after a quick tap arms the game menu (Artemis)
-                context.backMenuPending = com.clue.menu.ControllerMenuCombo.isBackMenuPending(
-                        context.startDownTime, context.startUpTime);
-            }
+            // CLUE: Start's press time is no longer kept (the shortcuts time their own holds)
             context.inputMap |= ControllerPacket.PLAY_FLAG;
             break;
         case KeyEvent.KEYCODE_BACK:
@@ -2828,12 +2942,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return false;
         }
 
-        // Start+Back+LB+RB is the quit combo
-        if (context.inputMap == (ControllerPacket.BACK_FLAG | ControllerPacket.PLAY_FLAG |
-                                 ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG)) {
-            // Wait for the combo to lift and then finish the activity
-            context.pendingExit = true;
-        }
+        // CLUE: the quit combo (Start+Back+LB+RB) is a shortcut now. The shortcuts see the buttons
+        // physically held, before the emulation below rewrites inputMap.
+        context.clueKeys |= com.clue.input.Shortcut.fromKey(clueKey, event.getScanCode());
+        int clueAction = clueShortcutUpdate(context, event.getEventTime());
 
         // Start+LB acts like select for controllers with one button
         if (!context.hasSelect) {
@@ -2888,6 +3000,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // sends us events that claim to be repeats but they're from different
         // devices, so we just send them all and deal with some duplicates.
         sendControllerInputPacket(context);
+        clueRunShortcut(context, clueAction); // CLUE: what fired, once the PC has this state
         return true;
     }
 
@@ -2920,18 +3033,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         // CLUE: the game menu. While it is open (and until the buttons the pad used in it are up)
-        // the pad drives the menu and nothing reaches the PC; otherwise only Start's edges are
-        // looked at, for the tap-then-hold combo that opens it. Nothing here allocates.
-        int clueChanged = buttonFlags ^ context.clueButtons;
-        context.clueButtons = buttonFlags;
+        // the pad drives the menu and nothing reaches the PC. Otherwise the shortcuts see the
+        // buttons as reported (the triggers past half way); what fires runs after this state is
+        // sent. Nothing here allocates.
         if (clueMenu.open || context.clueMenuEdges.active()) {
             if (clueUsbMenuReport(context, buttonFlags, leftStickX, leftStickY)) {
                 return;
             }
-        } else if ((clueChanged & ControllerPacket.PLAY_FLAG) != 0 && clueUsbStartEdge(context, buttonFlags)) {
-            clueUsbMenuReport(context, buttonFlags, leftStickX, leftStickY);
-            return;
         }
+        int clueMask = buttonFlags | com.clue.input.Shortcut.triggers(leftTrigger, rightTrigger);
+        int clueAction = context.clueShortcuts.update(clueMask, android.os.SystemClock.uptimeMillis());
 
         Vector2d leftStickVector = populateCachedVector(leftStickX, leftStickY);
 
@@ -2960,23 +3071,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.inputMap = buttonFlags;
 
         sendControllerInputPacket(context);
-    }
 
-    // CLUE: a USB-driver pad's Start went down or up (input thread). On the release that completes
-    // the tap-then-hold combo, the pads go to the menu at once (so the reports after it reach
-    // nothing) and the menu is asked for on the UI thread. Returns whether the menu was asked for.
-    private boolean clueUsbStartEdge(UsbDeviceContext context, int buttonFlags) {
-        long now = android.os.SystemClock.uptimeMillis();
-        if ((buttonFlags & ControllerPacket.PLAY_FLAG) != 0) {
-            context.clueStartCombo.down(now);
-            return false;
+        // CLUE: what a shortcut fired; the quit shortcut finishes once every button is up
+        if (clueAction != com.clue.input.ShortcutEngine.NONE) {
+            clueUsbShortcut(context, clueAction, buttonFlags, leftStickX, leftStickY);
+        } else if (context.pendingExit && clueMask == 0) {
+            context.pendingExit = false; // once
+            mainThreadHandler.post(clueFinish);
         }
-        if (!context.clueStartCombo.up(now, START_DOWN_TIME_MOUSE_MODE_MS) || !prefConfig.enableBackMenu) {
-            return false;
-        }
-        clueMenu.open = true;
-        mainThreadHandler.post(context.clueOpenMenu);
-        return true;
     }
 
     // CLUE: a USB-driver pad's report while the game menu has the pads (input thread). Returns
@@ -2999,6 +3101,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // open (for the combo this is Start's release, sent before the menu is built). What is
             // held now doesn't press anything in the menu.
             edges.begin(keys);
+            context.clueShortcuts.reset(); // a hold or a tap before the menu doesn't carry over it
             context.inputMap = 0;
             context.leftTrigger = 0;
             context.rightTrigger = 0;
@@ -3092,6 +3195,34 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public short leftStickX = 0x0000;
         public short leftStickY = 0x0000;
 
+        // CLUE: the controller shortcuts on this pad (com.clue.input.ShortcutEngine). clueKeys holds an
+        // Android pad's buttons physically down, before the button emulation below rewrites inputMap
+        // (USB-driver pads hand their report to the engine as is); the timer is one prebuilt Runnable
+        // on the main thread. pendingExit (the quit shortcut fired) waits for every button to be
+        // released. USB-driver pads use the engine and pendingExit on their input thread.
+        public int clueKeys;
+        public volatile boolean pendingExit;
+        public final com.clue.input.ShortcutEngine clueShortcuts;
+        public final Runnable clueShortcutTimer = () -> clueShortcutExpired(this);
+        public final Runnable clueToggleMouse = this::toggleMouseEmulation;
+
+        GenericControllerContext() {
+            clueShortcuts = new com.clue.input.ShortcutEngine(new com.clue.input.ShortcutEngine.Timer() {
+                @Override
+                public void schedule(long uptimeMs) {
+                    mainThreadHandler.removeCallbacks(clueShortcutTimer);
+                    mainThreadHandler.postAtTime(clueShortcutTimer, uptimeMs);
+                }
+
+                @Override
+                public void cancel() {
+                    mainThreadHandler.removeCallbacks(clueShortcutTimer);
+                }
+            });
+            // Still null while the handler builds its default context, which it configures itself
+            clueShortcuts.configure(ControllerHandler.this.clueShortcuts);
+        }
+
         public boolean mouseEmulationActive;
         public int mouseEmulationLastInputMap;
         public final int mouseEmulationReportPeriod = 50;
@@ -3147,6 +3278,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void destroy() {
             mouseEmulationActive = false;
             mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
+            clueShortcuts.reset(); // CLUE: no shortcut timer outlives the pad
         }
 
         public void sendControllerArrival() {}
@@ -3209,8 +3341,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean searchIsMode;
         public boolean ignoreBack;
         public boolean hasJoystickAxes;
-        public boolean pendingExit;
-        public boolean isDualShockStandaloneTouchpad;
+        public boolean isDualShockStandaloneTouchpad; // CLUE: pendingExit moved to GenericControllerContext
 
         public int emulatingButtonFlags = 0;
         public boolean hasSelect;
@@ -3227,9 +3358,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public long lastLbUpTime = 0;
         public long lastRbUpTime = 0;
 
-        public long startDownTime = 0;
-        public long startUpTime = 0; // CLUE: game menu combo (Artemis)
-        public boolean backMenuPending = false; // CLUE
+        // CLUE: startDownTime is gone with the long press on Start (com.clue.input.ShortcutEngine)
 
         public final Runnable batteryStateUpdateRunnable = new Runnable() {
             @Override
@@ -3506,10 +3635,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     class UsbDeviceContext extends GenericControllerContext {
         public AbstractController device;
 
-        // CLUE: the game menu on this pad (input thread, but clueOpenMenu): the last reported
-        // buttons, the Start combo, the menu's key edges, and the request for the menu
-        public int clueButtons;
-        public final com.clue.menu.UsbStartCombo clueStartCombo = new com.clue.menu.UsbStartCombo();
+        // CLUE: the game menu on this pad (input thread, but clueOpenMenu): the menu's key edges and
+        // the request for the menu
         public final com.clue.menu.PadMenuKeys.Edges clueMenuEdges = new com.clue.menu.PadMenuKeys.Edges();
         public final Runnable clueOpenMenu = () -> {
             gestures.showGameMenu(UsbDeviceContext.this);

@@ -81,14 +81,11 @@
     <string name="category_audio_settings">Impostazioni audio</string>
     <string name="title_checkbox_multi_controller">Supporto a più controller</string>
     <string name="summary_checkbox_multi_controller">Quando disabilitato, tutti i controller appaiono come uno solo</string>
-    <string name="title_seekbar_deadzone">Regola i punti morti degli stick analogici</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Driver del controller Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Abilita un driver USB integrato per dispositivi senza supporto al controller Xbox nativo</string>
     <string name="title_checkbox_usb_bind_all">Sovrascrivi il supporto ai controller su Android</string>
     <string name="summary_checkbox_usb_bind_all">Forza i driver USB di Clue di assumere il controllo su tutti i controller Xbox supportati</string>
-    <string name="title_checkbox_mouse_emulation">Emulazione del mouse tramite controller</string>
-    <string name="summary_checkbox_mouse_emulation">Tenendo premuto il pulsante Start, il controller passerà alla modalità mouse</string>
     <string name="category_on_screen_controls_settings">Impostazioni dei controlli a schermo</string>
     <string name="title_checkbox_show_onscreen_controls">Mostra controlli a schermo</string>
     <string name="summary_checkbox_show_onscreen_controls">Mostra l\'overlay virtuale del controller su schermo</string>

@@ -13,13 +13,16 @@ import java.util.List;
  * left out, and so is a group or section that ends up empty.
  */
 final class ClueSettingsSpec {
-    static final int SWITCH = 0, CHOICE = 1, SLIDER = 2, ACTION = 3, INFO = 4, HIDDEN = 5;
+    static final int SWITCH = 0, CHOICE = 1, SLIDER = 2, ACTION = 3, INFO = 4, HIDDEN = 5, SHORTCUT = 6;
 
     // Rows that are not a preference of their own
     static final String KEY_HIDDEN = "clue:hidden";
     static final String KEY_OSC_RESET = "clue:osc_reset";
     static final String KEY_VERSION = "clue:version";
     static final String KEY_HELP = "clue:help";
+    static final String KEY_SHORTCUTS_RESET = "clue:shortcuts_reset";
+    /** A shortcut row's key: this, then the action (com.clue.input.Shortcuts). */
+    static final String KEY_SHORTCUT = "clue:shortcut:";
 
     static final class Row {
         final String key;
@@ -32,6 +35,7 @@ final class ClueSettingsSpec {
         String[] values;    // the values the labels stand for
         int step;           // slider step, in the preference's own unit
         int subText;        // a summary taken from the preference (0: none)
+        int action;         // a shortcut row's action (com.clue.input.Shortcuts)
 
         Row(String key, int type, int title, int sub) {
             this.key = key;
@@ -99,6 +103,12 @@ final class ClueSettingsSpec {
         return new Row(key, ACTION, title, sub);
     }
 
+    private static Row shortcut(int action, int title, int sub) {
+        Row r = new Row(KEY_SHORTCUT + action, SHORTCUT, title, sub);
+        r.action = action;
+        return r;
+    }
+
     static final String KEY_RESOLUTION = "list_resolution";
     static final String KEY_FPS = "list_fps";
     static final String KEY_BITRATE = "seekbar_bitrate_kbps";
@@ -137,12 +147,20 @@ final class ClueSettingsSpec {
                                 R.string.clue_settings_microphone_sub))));
         s.add(new Section("controller", R.string.clue_settings_controller, R.drawable.clue_ic_gamepad, R.string.clue_settings_controller_line, false,
                 new Group(R.string.clue_settings_group_sticks,
-                        slider("seekbar_deadzone", R.string.clue_settings_deadzone, R.string.clue_settings_deadzone_sub, 1),
+                        slider(com.limelight.preferences.PreferenceConfiguration.LEFT_DEADZONE_PREF_STRING,
+                                R.string.clue_settings_deadzone_left, R.string.clue_settings_deadzone_sub, 1),
+                        slider(com.limelight.preferences.PreferenceConfiguration.RIGHT_DEADZONE_PREF_STRING,
+                                R.string.clue_settings_deadzone_right, R.string.clue_settings_deadzone_sub, 1),
                         sw("checkbox_flip_face_buttons", R.string.clue_settings_flip, R.string.clue_settings_flip_sub),
                         // The mockup's "Scroll with the right stick" switch: the preference picks a stick
                         choice("analog_scrolling", R.string.clue_settings_scroll, R.string.clue_settings_scroll_sub,
                                 new int[]{R.string.clue_settings_scroll_right, R.string.clue_settings_scroll_left, R.string.clue_settings_scroll_none},
                                 new String[]{"right", "left", "none"})),
+                new Group(R.string.clue_settings_group_shortcuts,
+                        shortcut(com.clue.input.Shortcuts.MENU, R.string.clue_shortcut_menu, R.string.clue_shortcut_menu_sub),
+                        shortcut(com.clue.input.Shortcuts.MOUSE, R.string.clue_shortcut_mouse, R.string.clue_shortcut_mouse_sub),
+                        shortcut(com.clue.input.Shortcuts.QUIT, R.string.clue_shortcut_quit, R.string.clue_shortcut_quit_sub),
+                        action(KEY_SHORTCUTS_RESET, R.string.clue_shortcuts_reset, R.string.clue_shortcuts_reset_sub)),
                 new Group(R.string.clue_settings_group_rumble,
                         sw("checkbox_vibrate_fallback", R.string.clue_settings_rumble, R.string.clue_settings_rumble_sub),
                         slider("seekbar_vibrate_fallback_strength", R.string.clue_settings_rumble_strength, 0, 10),
@@ -153,7 +171,6 @@ final class ClueSettingsSpec {
                         sw("checkbox_usb_driver", R.string.clue_settings_usb_driver, R.string.clue_settings_usb_driver_sub),
                         sw("checkbox_usb_bind_all", R.string.clue_settings_xbox_override, R.string.clue_settings_xbox_override_sub),
                         sw(com.clue.input.dualsense.DualSenseUsb.PREF, R.string.clue_settings_usb_dualsense, R.string.clue_settings_usb_dualsense_sub),
-                        sw("checkbox_mouse_emulation", R.string.clue_settings_mouse_emulation, R.string.clue_settings_mouse_emulation_sub),
                         sw("checkbox_gamepad_touchpad_as_mouse", R.string.clue_settings_touchpad, 0))));
         s.add(new Section("touch", R.string.clue_settings_touch, R.drawable.clue_ic_set_touch, R.string.clue_settings_touch_line, false,
                 new Group(R.string.clue_settings_group_touch,

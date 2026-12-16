@@ -9,7 +9,6 @@
     <string name="yes">Tak</string>
     <string name="title_audio_config_list">Konfiguracja dźwięku przestrzennego</string>
     <string name="summary_audio_config_list">Włączenie dźwięku przestrzennego 5.1 lub 7.1 dla systemów kina domowego</string>
-    <string name="summary_checkbox_mouse_emulation">Długie naciśnięcie przycisku Start spowoduje przełączenie gamepada w tryb myszy</string>
     <string name="error_code_prefix">Kod błędu:</string>
     <string name="help">Pomoc</string>
     <string name="slow_connection_msg">Wolne połączenie z komputerem
@@ -42,12 +41,10 @@
     <string name="summary_checkbox_multi_controller">Odznaczenie tej opcji wymusza, by gamepad był zawsze obecny</string>
     <string name="summary_checkbox_vibrate_fallback">Wibruje urządzenie, aby naśladować dudnienie, jeśli gamepad go nie obsługuje</string>
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
-    <string name="title_seekbar_deadzone">Regulacja strefy martwej drążka analogowego</string>
     <string name="summary_seekbar_deadzone">Uwaga: Niektóre gry mogą wymuszać większą strefę martwą niż ta, do której skonfigurowany jest Clue.</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Sterownik USB gamepada Xbox 360/One</string>
     <string name="title_checkbox_usb_bind_all">Zastąpienie natywnej obsługi gamepada Xbox</string>
-    <string name="title_checkbox_mouse_emulation">Emulacja myszy za pomocą gamepada</string>
     <string name="title_checkbox_flip_face_buttons">Zamiana przycisków akcji A/B/X/Y</string>
     <string name="summary_checkbox_xb1_driver">Włącza wbudowany sterownik USB dla urządzeń bez natywnej obsługi kontrolera Xbox</string>
     <string name="summary_checkbox_usb_bind_all">Użyj sterownika USB Clue dla wszystkich obsługiwanych gamepadów, nawet jeśli natywna obsługa kontrolera Xbox jest obecna</string>

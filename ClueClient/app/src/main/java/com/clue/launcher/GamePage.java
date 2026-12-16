@@ -229,7 +229,8 @@ public final class GamePage extends PageKit.Overlay {
         track.setClipChildren(false);
         track.setClipToPadding(false);
         viewport.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        vtrack = new PageKit.VTrack(viewport, track, 0, ClueUi.dpf(c, 76));
+        vtrack = new PageKit.VTrack(viewport, track, 0, ClueUi.dpf(c, 108)); // clear of the legend scrim
+        PageKit.addLegendScrim(this);
 
         if (item.hero != null && item.kind == KIND_GAME) {
             track.addView(new HeroView(c, item.hero), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 380)));
@@ -238,7 +239,7 @@ public final class GamePage extends PageKit.Overlay {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setClipChildren(false);
         content.setClipToPadding(false);
-        content.setPadding(0, 0, 0, ClueUi.dp(c, 96));
+        content.setPadding(0, 0, 0, ClueUi.dp(c, 112)); // the last row can scroll above the legend scrim
         track.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(head(c));
         content.addView(card(c));

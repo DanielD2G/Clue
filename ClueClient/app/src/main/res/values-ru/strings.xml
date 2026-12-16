@@ -73,7 +73,6 @@
     <string name="summary_audio_config_list">Включить объёмный звук 5.1 или 7.1 для систем домашнего кинотеатра</string>
     <string name="title_checkbox_multi_controller">Поддержка нескольких контроллеров</string>
     <string name="summary_checkbox_multi_controller">Когда отключена, все контроллеры определяются как один</string>
-    <string name="title_seekbar_deadzone">Регулировать мёртвую зону аналогового стика</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Драйвер контроллеров Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Включить встроенный USB драйвер для устройств без собственной поддержки контроллеров Xbox</string>
@@ -112,8 +111,6 @@
     <string name="summary_checkbox_enable_pip">Позволяет просматривать трансляцию (но не управлять ей) во время работы в других приложениях</string>
     <string name="title_checkbox_usb_bind_all">Переопределить поддержку контроллеров Android</string>
     <string name="summary_checkbox_usb_bind_all">Заставляет USB драйвер Clue взять на себя работу со всеми поддерживаемыми Xbox геймпадами</string>
-    <string name="title_checkbox_mouse_emulation">Эмуляция мыши на геймпаде</string>
-    <string name="summary_checkbox_mouse_emulation">Долгое нажатие кнопки Start переключит геймпад в режим мыши</string>
     <string name="title_reset_osc">Сбросить схему расположения экранных кнопок</string>
     <string name="summary_reset_osc">Возвращает все экранные элементы управления к их расположениям по умолчанию</string>
     <string name="dialog_title_reset_osc">Сбросить схему</string>

@@ -13,7 +13,7 @@ import com.clue.ui.ClueUi;
 /**
  * CLUE: the settings slider's track (option-1-v2-topbar.html, {@code .slider .track}): a 168x6dp
  * #343A43 track with an accent fill and an 18dp knob on its end. Fill and knob move on the Clue
- * ease in 120 ms. The knob is the text colour while its row holds focus and dim otherwise. A touch
+ * ease in 120 ms. The knob is the text colour while its row holds focus and dim otherwise, and a larger accent one while A holds the slider. A touch
  * on the track drags the value; the row around it takes the controller focus.
  */
 public final class SettingsSlider extends View {
@@ -29,6 +29,7 @@ public final class SettingsSlider extends View {
     private final RectF r = new RectF();
     private float fraction;
     private boolean active;
+    private boolean editing;
     private ValueAnimator anim;
     private OnDrag onDrag;
 
@@ -76,6 +77,14 @@ public final class SettingsSlider extends View {
         }
     }
 
+    /** Held by A (Left and Right move it): a larger accent knob. */
+    public void setEditing(boolean value) {
+        if (editing != value) {
+            editing = value;
+            invalidate();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         // The 168dp track, with room for the knob's half on each end
@@ -102,9 +111,14 @@ public final class SettingsSlider extends View {
             paint.setColor(ClueUi.ACCENT);
             c.drawRoundRect(r, 3 * dp, 3 * dp, paint);
         }
-        c.drawCircle(x, cy + dp, 9 * dp, shadow);
-        paint.setColor(active ? ClueUi.TEXT : ClueUi.TEXT_DIM);
-        c.drawCircle(x, cy, 9 * dp, paint);
+        float knob = (editing ? 10.5f : 9) * dp;
+        c.drawCircle(x, cy + dp, knob, shadow);
+        paint.setColor(editing ? ClueUi.ACCENT : active ? ClueUi.TEXT : ClueUi.TEXT_DIM);
+        c.drawCircle(x, cy, knob, paint);
+        if (editing) {
+            paint.setColor(ClueUi.INK);
+            c.drawCircle(x, cy, 3 * dp, paint); // a dot in the held knob
+        }
     }
 
     @Override

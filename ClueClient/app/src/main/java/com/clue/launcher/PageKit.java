@@ -441,6 +441,18 @@ public final class PageKit {
     }
 
     /**
+     * A band at the page's bottom that fades to the background, so content scrolled under the
+     * legend's hints (40dp, 16dp off the bottom) is gone before it reaches them. It takes no touches.
+     */
+    static void addLegendScrim(FrameLayout page) {
+        Context c = page.getContext();
+        View scrim = new View(c);
+        scrim.setBackground(linear(180, new int[]{ClueUi.alpha(ClueUi.BG, 0f), ClueUi.alpha(ClueUi.BG, 0.94f), ClueUi.alpha(ClueUi.BG, 0.94f)},
+                new float[]{0f, 0.5f, 1f}, 0));
+        page.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 112), Gravity.BOTTOM));
+    }
+
+    /**
      * A CSS linear-gradient: {@code angleDeg} as in CSS (180 = top to bottom, 90 = left to right),
      * colours at {@code stops} (0..1).
      */

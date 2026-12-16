@@ -17,9 +17,10 @@ import com.clue.ui.ClueUi;
 
 /**
  * CLUE: the settings panel's clip (option-1-v2-topbar.html, {@code .set-view} with a
- * {@code data-vtrack} panel). It scrolls only as far as the focused row needs to show, with 56dp
- * kept under it, on the Clue ease in 320 ms (the mockups' {@code Clue.reveal}), and fades the
- * content out over its top 8dp and bottom 64dp (the CSS mask). The D-pad moves the focus with the
+ * {@code data-vtrack} panel). It scrolls only as far as the focused row needs to show,
+ * clear of the bottom fade, on the Clue ease in 320 ms (the mockups' {@code Clue.reveal}), and fades the
+ * content out over its top 8dp and over 48dp ending where the legend starts, so no row shows under
+ * the legend's hints (it used to fade over the bottom 64dp, under the 56dp legend). The D-pad moves the focus with the
  * window's own focus search, not ScrollView's page jumps, so the explicit next-focus targets hold.
  * A finger still scrolls it freely.
  */
@@ -28,7 +29,7 @@ public final class SettingsScroll extends ScrollView {
     private final float dp;
     private final Paint mask = new Paint();
     private ValueAnimator anim;
-    private int fadeTop, fadeBottom;
+    private int fadeTop, fadeBottom, legendBand;
     private LinearGradient topShader, bottomShader;
     private int shaderHeight = -1;
 
@@ -36,7 +37,8 @@ public final class SettingsScroll extends ScrollView {
         super(context);
         dp = getResources().getDisplayMetrics().density;
         fadeTop = Math.round(8 * dp);
-        fadeBottom = Math.round(64 * dp);
+        fadeBottom = Math.round(48 * dp);
+        legendBand = Math.round(56 * dp); // the legend: 40dp hints 16dp off the bottom
         mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         setVerticalScrollBarEnabled(false);
         setOverScrollMode(OVER_SCROLL_NEVER);
@@ -77,7 +79,7 @@ public final class SettingsScroll extends ScrollView {
             return;
         }
         int bottom = top + v.getHeight(), cur = anim != null && anim.isRunning() ? target : getScrollY(), vh = getHeight();
-        int y = cur, botInset = Math.round(56 * dp);
+        int y = cur, botInset = legendBand + fadeBottom - Math.round(8 * dp);
         if (top < cur) {
             y = top;
         } else if (bottom + botInset > cur + vh) {
@@ -131,7 +133,7 @@ public final class SettingsScroll extends ScrollView {
         if (shaderHeight != h) {
             shaderHeight = h;
             topShader = new LinearGradient(0, 0, 0, fadeTop, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP);
-            bottomShader = new LinearGradient(0, h - fadeBottom, 0, h, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
+            bottomShader = new LinearGradient(0, h - legendBand - fadeBottom, 0, h - legendBand, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
         }
         int sy = getScrollY();
         int save = canvas.saveLayer(0, sy, w, sy + h, null);
@@ -140,7 +142,7 @@ public final class SettingsScroll extends ScrollView {
         mask.setShader(topShader);
         canvas.drawRect(0, 0, w, fadeTop, mask);
         mask.setShader(bottomShader);
-        canvas.drawRect(0, h - fadeBottom, w, h, mask);
+        canvas.drawRect(0, h - legendBand - fadeBottom, w, h, mask);
         canvas.restoreToCount(save);
     }
 
