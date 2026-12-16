@@ -20,7 +20,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * CLUE: the redesign's persistent top row (option-1-v2-topbar.html, {@code .topbar}): the tab capsule
- * Home / Library / Settings with a pill that glides sideways (M7 springs), then help, search, power
+ * Home / Library / Settings with a pill that glides sideways (M7 springs), then update (while a newer
+ * Clue is out), help, search, power
  * (while the PC offers a power action), the PC chip and the status cluster on the right. It floats
  * over every launcher page at 10dp from the top, from the content start (44dp) to 32dp from the right
  * edge.
@@ -94,7 +95,9 @@ public final class TopBar {
     private final LinearLayout[] tabs = new LinearLayout[3];
     private final TextView[] tabText = new TextView[3];
     private final ImageView[] tabIcon = new ImageView[3];
-    private final LinearLayout help, search, power, host;
+    private final LinearLayout update, help, search, power, host;
+    // Held here: UpdateCheck keeps it weakly, so the bar gets the calls while it lives
+    private final Runnable updateChanged = this::refreshUpdate;
     private final View hostDot;
     private Runnable hostDotPulse; // stops the dot's pulse (HOST_CHECKING)
     private final TextView hostName;
@@ -187,10 +190,16 @@ public final class TopBar {
 
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
 
+        // A newer Clue is out (com.clue.appupdate.AppUpdateCheck): a download arrow lit in the accent
+        update = iconButton(R.drawable.clue_ic_download, R.string.clue_app_update_button, ClueUi.ACCENT);
+        update.setId(R.id.clue_top_update);
+        update.setBackground(ClueUi.litBoxButton(c));
+        update.setOnClickListener(v -> showUpdate());
+        row.addView(update, boxParams(c, 44, 0));
         help = iconButton(R.drawable.clue_ic_help, R.string.clue_tab_help);
         help.setId(R.id.clue_top_help);
         help.setOnClickListener(v -> listener.onHelp());
-        row.addView(help, boxParams(c, 44, 0));
+        row.addView(help, boxParams(c, 44, 12));
         search = iconButton(R.drawable.clue_ic_search, R.string.launcher_search);
         search.setId(R.id.clue_top_search);
         search.setOnClickListener(v -> listener.onSearch());
@@ -231,9 +240,12 @@ public final class TopBar {
         slp.leftMargin = ClueUi.dp(c, 30); // gap 12 + a 6dp spacer + gap 12
         row.addView(status, slp);
 
-        for (View v : new View[]{help, search, power, host}) {
+        for (View v : new View[]{update, help, search, power, host}) {
             v.setNextFocusUpId(v.getId());
         }
+        refreshUpdate();
+        com.clue.appupdate.AppUpdateCheck.listen(c, updateChanged);
+        com.clue.appupdate.AppUpdateCheck.checkOnce(c);
 
         // The pill steps back to 35% while another tab holds focus, so the ring and the pill never
         // read as two chosen tabs
@@ -243,6 +255,10 @@ public final class TopBar {
     }
 
     private LinearLayout iconButton(int icon, int description) {
+        return iconButton(icon, description, ClueUi.TEXT);
+    }
+
+    private LinearLayout iconButton(int icon, int description, int tint) {
         LinearLayout b = new LinearLayout(activity);
         b.setGravity(Gravity.CENTER);
         b.setBackground(ClueUi.boxButton(activity));
@@ -250,7 +266,7 @@ public final class TopBar {
         b.setClickable(true);
         b.setContentDescription(activity.getString(description));
         ClueUi.press(b);
-        b.addView(ClueUi.icon(activity, icon, ClueUi.TEXT, 20));
+        b.addView(ClueUi.icon(activity, icon, tint, 20));
         return b;
     }
 
@@ -303,6 +319,28 @@ public final class TopBar {
         return power;
     }
 
+    // The update button shows while a newer Clue is out and checks are on
+    private void refreshUpdate() {
+        boolean shown = com.clue.appupdate.AppUpdateCheck.available(activity) != null;
+        if (!shown && update.hasFocus()) {
+            help.requestFocus();
+        }
+        update.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    // What the update button says: the new version, and Download to install it
+    private void showUpdate() {
+        String version = com.clue.appupdate.AppUpdateCheck.available(activity);
+        if (version == null) {
+            refreshUpdate();
+            return;
+        }
+        com.clue.ui.ClueDialog.show(activity, activity.getString(R.string.clue_app_update_title, version),
+                activity.getString(R.string.clue_app_update_text, com.limelight.BuildConfig.VERSION_NAME), null,
+                new CharSequence[]{activity.getString(R.string.clue_app_update_later), activity.getString(R.string.clue_app_update_download)},
+                new Runnable[]{null, () -> com.clue.appupdate.AppUpdateInstall.start(activity)});
+    }
+
     /** Shows the power button while the PC offers this device a power action; Settings keeps the same. */
     public void setPowerShown(boolean shown) {
         powerShown = shown;
@@ -347,7 +385,7 @@ public final class TopBar {
 
     /** Down from any control of the bar goes to {@code target} (the page's first control). */
     public void setNextFocusDown(int id) {
-        for (View v : new View[]{tabs[0], tabs[1], tabs[2], help, search, power, host}) {
+        for (View v : new View[]{tabs[0], tabs[1], tabs[2], update, help, search, power, host}) {
             v.setNextFocusDownId(id);
         }
     }

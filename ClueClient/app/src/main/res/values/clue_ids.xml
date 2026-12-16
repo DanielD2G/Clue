@@ -6,6 +6,7 @@
     <item name="clue_tab_home" type="id" />
     <item name="clue_tab_library" type="id" />
     <item name="clue_tab_settings" type="id" />
+    <item name="clue_top_update" type="id" />
     <item name="clue_top_help" type="id" />
     <item name="clue_top_search" type="id" />
     <item name="clue_top_power" type="id" />

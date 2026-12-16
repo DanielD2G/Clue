@@ -165,6 +165,8 @@
     <string name="clue_settings_pip">Keep watching in picture-in-picture</string>
     <string name="clue_settings_pip_sub">When you leave Clue during a stream</string>
     <string name="clue_settings_back_menu">Back button opens the stream menu</string>
+    <string name="clue_settings_update_check">Check for updates</string>
+    <string name="clue_settings_update_check_sub">When Clue opens, asks GitHub whether a newer version is out</string>
 
     <!-- Clipboard and keys -->
     <string name="clue_settings_host_keyboard">Open the keyboard for PC text fields</string>
