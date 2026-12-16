@@ -825,7 +825,8 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 if (d != null) {
                     com.clue.launcher.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
                         if (ok && managerBinder != null) {
-                            managerBinder.invalidateStateForComputer(d.uuid);
+                            // CLUE: asleep now on every screen, though it still answers for a few seconds
+                            managerBinder.markLeaving(d.uuid);
                         }
                     });
                 }
@@ -837,7 +838,14 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 ComputerDetails d = findComputer(pc.id);
                 if (d != null) {
                     com.clue.launcher.NativePcActions.run(PcView.this, managerBinder, d, action, a -> {
-                        if (managerBinder != null) {
+                        if (managerBinder == null) {
+                            return;
+                        }
+                        // CLUE: Shut down and Hibernate take it away (offline now, everywhere); a restart
+                        // comes back, so its state is only polled again
+                        if (a != com.clue.net.NativePower.Action.RESTART) {
+                            managerBinder.markLeaving(d.uuid);
+                        } else {
                             managerBinder.invalidateStateForComputer(d.uuid);
                         }
                     });

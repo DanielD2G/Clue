@@ -110,11 +110,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     // Asked too early (a cold start, before the first poll finds the PC's address) the question
     // fails, so the first online update asks again.
     private volatile boolean powerAskedOnline;
-    // CLUE: the host accepted Sleep, Shut down or Hibernate (uptime ms until which it is taken as going
-    // away). Polls can still reach it for a few seconds and offline needs several failed polls, so
-    // online updates are ignored until a poll finds it offline, Wake is pressed, or this time passes.
-    private volatile long pcLeavingUntil;
-    private static final long PC_LEAVING_MS = 60000;
     public final static String SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps";
 
     private ComputerManagerService.ComputerManagerBinder managerBinder;
@@ -239,15 +234,13 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                     // CLUE: the PC is asleep or off. The launcher stays, showing its cached library
                     // faded with a Wake button, and comes back to life when the PC answers again.
                     powerAskedOnline = false; // CLUE: ask again once it answers
-                    pcLeavingUntil = 0; // CLUE: it is gone; the next answer is the PC back
                     AppView.this.runOnUiThread(() -> setPcAsleep(true));
                     return;
                 }
 
+                // CLUE: a PC on its way to sleep or off is reported offline by the service itself
+                // (ComputerManagerBinder.markLeaving), for every screen
                 if (details.state == ComputerDetails.State.ONLINE) {
-                    if (android.os.SystemClock.elapsedRealtime() < pcLeavingUntil) {
-                        return; // CLUE: the PC is still answering on its way to sleep or off
-                    }
                     seenOnline = true; // CLUE
                     AppView.this.runOnUiThread(() -> {
                         setPcAsleep(false);
@@ -1079,10 +1072,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         home.setItems(modes, recent, library, store.favourites());
     }
 
-    // CLUE: the host accepted Sleep, Shut down or Hibernate: show the PC asleep now and keep it so while
-    // it still answers on its way down (pcLeavingUntil)
+    // CLUE: the host accepted Sleep, Shut down or Hibernate: show the PC asleep now. The service keeps
+    // it offline, here and on every other screen, while it still answers on its way down.
     private void pcLeaving() {
-        pcLeavingUntil = android.os.SystemClock.elapsedRealtime() + PC_LEAVING_MS;
+        if (managerBinder != null) {
+            managerBinder.markLeaving(uuidString);
+        }
         setPcAsleep(true);
     }
 
@@ -1123,8 +1118,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             Toast.makeText(this, getString(R.string.clue_pc_cant_wake, computerName), Toast.LENGTH_LONG).show();
             return;
         }
-        pcLeavingUntil = 0; // CLUE: an answer from now on is the PC waking
-        pcWaking = true;
+        pcWaking = true; // CLUE: the wake resets its state in the service, so its next answer counts
         home.setPc(computerName, pcAsleep, true, true);
         updatePageState();
         HostPicker.wake(this, computer, () -> {

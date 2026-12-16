@@ -53,12 +53,10 @@ import android.os.SystemClock;
 import org.xmlpull.v1.XmlPullParserException;
 
 public class ComputerManagerService extends Service {
-    private static final int SERVERINFO_POLLING_PERIOD_MS = 1500;
+    // CLUE: the serverinfo poll period and the failed polls before offline are com.clue.net.PcPresence's
     private static final int APPLIST_POLLING_PERIOD_MS = 30000;
     private static final int APPLIST_FAILED_POLLING_RETRY_MS = 2000;
     private static final int MDNS_QUERY_PERIOD_MS = 1000;
-    private static final int OFFLINE_POLL_TRIES = 3;
-    private static final int INITIAL_POLL_TRIES = 2;
     private static final int EMPTY_LIST_THRESHOLD = 3;
     private static final int POLL_DATA_TTL_MS = 30000;
 
@@ -73,6 +71,8 @@ public class ComputerManagerService extends Service {
     private final AtomicInteger activePolls = new AtomicInteger(0);
     private boolean pollingActive = false;
     private final Lock defaultNetworkLock = new ReentrantLock();
+    // CLUE: PCs that accepted Sleep, Shut down or Hibernate and are held offline while they still answer
+    private final com.clue.net.PcPresence.Departures departures = new com.clue.net.PcPresence.Departures();
 
     private ConnectivityManager.NetworkCallback networkCallback;
 
@@ -102,20 +102,24 @@ public class ComputerManagerService extends Service {
             return false;
         }
 
-        final int pollTriesBeforeOffline = details.state == ComputerDetails.State.UNKNOWN ?
-                INITIAL_POLL_TRIES : OFFLINE_POLL_TRIES;
-
         activePolls.incrementAndGet();
 
         // Poll the machine
         try {
-            if (!pollComputer(details)) {
-                if (!newPc && offlineCount < pollTriesBeforeOffline) {
+            if (!pollComputer(details, offlineCount)) {
+                departures.unreachable(details.uuid); // CLUE: it is gone; its next answer is the PC back
+
+                // CLUE: offline after two failed polls in a row (PcPresence), not four
+                if (!newPc && !com.clue.net.PcPresence.offlineAfter(offlineCount + 1)) {
                     // Return without calling the listener
                     releaseLocalDatabaseReference();
                     return false;
                 }
 
+                details.state = ComputerDetails.State.OFFLINE;
+            }
+            else if (!newPc && departures.holdOffline(details.uuid, SystemClock.elapsedRealtime())) {
+                // CLUE: it accepted Sleep, Shut down or Hibernate and still answers on its way down
                 details.state = ComputerDetails.State.OFFLINE;
             }
         } catch (InterruptedException e) {
@@ -192,7 +196,11 @@ public class ComputerManagerService extends Service {
                         }
 
                         // Wait until the next polling interval
-                        Thread.sleep(SERVERINFO_POLLING_PERIOD_MS);
+                        // CLUE: a first failure is confirmed at once (PcPresence)
+                        long delay = com.clue.net.PcPresence.delayAfterPoll(offlineCount);
+                        if (delay > 0) {
+                            Thread.sleep(delay);
+                        }
                     } catch (InterruptedException e) {
                         break;
                     }
@@ -300,7 +308,32 @@ public class ComputerManagerService extends Service {
             return null;
         }
 
+        /**
+         * CLUE: the PC accepted Sleep, Shut down or Hibernate. Every screen that listens shows it
+         * offline now, and its answers on the way down are ignored (PcPresence.Departures) until a
+         * poll fails, a wake resets its state, or a minute passes.
+         */
+        public void markLeaving(String uuid) {
+            if (uuid == null) {
+                return;
+            }
+            departures.leaving(uuid, SystemClock.elapsedRealtime());
+            ComputerManagerListener l = listener;
+            synchronized (pollingTuples) {
+                for (PollingTuple tuple : pollingTuples) {
+                    if (uuid.equalsIgnoreCase(tuple.computer.uuid)) {
+                        // No network lock: a poll in flight is held offline when it ends (runPoll)
+                        tuple.computer.state = ComputerDetails.State.OFFLINE;
+                        if (l != null) {
+                            l.notifyComputerUpdated(tuple.computer);
+                        }
+                    }
+                }
+            }
+        }
+
         public void invalidateStateForComputer(String uuid) {
+            departures.clear(uuid); // CLUE: a wake (or pairing): its next answer counts
             synchronized (pollingTuples) {
                 for (PollingTuple tuple : pollingTuples) {
                     if (uuid.equals(tuple.computer.uuid)) {
@@ -472,7 +505,7 @@ public class ComputerManagerService extends Service {
 
         // We cannot use runPoll() here because it will attempt to persist the state of the machine
         // in the database, which would be bad because we don't have our pinned cert loaded yet.
-        if (pollComputer(fakeDetails)) {
+        if (pollComputer(fakeDetails, 0)) {
             // See if we have record of this PC to pull its pinned cert
             synchronized (pollingTuples) {
                 for (PollingTuple tuple : pollingTuples) {
@@ -542,7 +575,8 @@ public class ComputerManagerService extends Service {
         }
     }
 
-    private ComputerDetails tryPollIp(ComputerDetails details, ComputerDetails.AddressTuple address) {
+    // CLUE: failures = failed polls in a row before this one (PcPresence.likelyOnline)
+    private ComputerDetails tryPollIp(ComputerDetails details, ComputerDetails.AddressTuple address, int failures) {
         try {
             // If the current address's port number matches the active address's port number, we can also assume
             // the HTTPS port will also match. This assumption is currently safe because Sunshine sets all ports
@@ -554,7 +588,9 @@ public class ComputerManagerService extends Service {
                     PlatformBinding.getCryptoProvider(ComputerManagerService.this));
 
             // If this PC is currently online at this address, extend the timeouts to allow more time for the PC to respond.
-            boolean isLikelyOnline = details.state == ComputerDetails.State.ONLINE && address.equals(details.activeAddress);
+            // CLUE: and only until a poll fails, so the confirming poll uses the short timeouts
+            boolean isLikelyOnline = com.clue.net.PcPresence.likelyOnline(details.state == ComputerDetails.State.ONLINE,
+                    address.equals(details.activeAddress), failures);
 
             ComputerDetails newDetails = http.getComputerDetails(isLikelyOnline);
 
@@ -599,7 +635,7 @@ public class ComputerManagerService extends Service {
         }
     }
 
-    private void startParallelPollThread(ParallelPollTuple tuple, HashSet<ComputerDetails.AddressTuple> uniqueAddresses) {
+    private void startParallelPollThread(ParallelPollTuple tuple, HashSet<ComputerDetails.AddressTuple> uniqueAddresses, int failures) {
         // Don't bother starting a polling thread for an address that doesn't exist
         // or if the address has already been polled with an earlier tuple
         if (tuple.address == null || !uniqueAddresses.add(tuple.address)) {
@@ -611,7 +647,7 @@ public class ComputerManagerService extends Service {
         tuple.pollingThread = new Thread() {
             @Override
             public void run() {
-                ComputerDetails details = tryPollIp(tuple.existingDetails, tuple.address);
+                ComputerDetails details = tryPollIp(tuple.existingDetails, tuple.address, failures);
 
                 synchronized (tuple) {
                     tuple.complete = true; // Done
@@ -630,7 +666,7 @@ public class ComputerManagerService extends Service {
     // through a travel router's NAT) beat the direct one. Candidates are now ranked with
     // on-link addresses first (LanPath.rank), and if none is on-link we probe the client's
     // own subnet once per network for the same PC (probeOnLink).
-    private ComputerDetails parallelPollPc(ComputerDetails details) throws InterruptedException {
+    private ComputerDetails parallelPollPc(ComputerDetails details, int failures) throws InterruptedException {
         List<LanPath.Subnet> onLink = getOnLinkSubnets();
         List<ComputerDetails.AddressTuple> ranked = LanPath.rank(details.localAddress, details.lanAddresses,
                 details.manualAddress, details.remoteAddress, details.ipv6Address, onLink);
@@ -641,7 +677,7 @@ public class ComputerManagerService extends Service {
         HashSet<ComputerDetails.AddressTuple> uniqueAddresses = new HashSet<>();
         for (ComputerDetails.AddressTuple address : ranked) {
             ParallelPollTuple tuple = new ParallelPollTuple(address, details);
-            startParallelPollThread(tuple, uniqueAddresses);
+            startParallelPollThread(tuple, uniqueAddresses, failures);
             tuples.add(tuple);
         }
 
@@ -723,7 +759,7 @@ public class ComputerManagerService extends Service {
 
             for (String host : responders) {
                 ComputerDetails.AddressTuple address = new ComputerDetails.AddressTuple(host, port);
-                ComputerDetails polled = tryPollIp(details, address);
+                ComputerDetails polled = tryPollIp(details, address, 0);
                 if (polled != null) {
                     LimeLog.info("Clue: direct path to " + details.name + " at " + address);
                     polled.activeAddress = address;
@@ -797,10 +833,10 @@ public class ComputerManagerService extends Service {
         return open;
     }
 
-    private boolean pollComputer(ComputerDetails details) throws InterruptedException {
+    private boolean pollComputer(ComputerDetails details, int failures) throws InterruptedException {
         // Poll all addresses in parallel to speed up the process
         LimeLog.info("Starting parallel poll for "+details.name+" ("+details.localAddress +", "+details.remoteAddress +", "+details.manualAddress+", "+details.ipv6Address+", lan "+details.lanAddresses+")"); // CLUE: + lan
-        ComputerDetails polledDetails = parallelPollPc(details);
+        ComputerDetails polledDetails = parallelPollPc(details, failures);
         LimeLog.info("Parallel poll for "+details.name+" returned address: "+details.activeAddress);
 
         if (polledDetails != null) {
