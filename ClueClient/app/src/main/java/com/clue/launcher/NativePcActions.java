@@ -144,6 +144,9 @@ public final class NativePcActions {
         return action == NativePower.Action.HIBERNATE ? R.drawable.clue_ic_sleep : R.drawable.clue_ic_power;
     }
 
+    // Whether a power action is being asked about (its status round trip); UI thread only
+    private static boolean asking;
+
     /**
      * Runs one action: reads {@code GET /power} off the UI thread, says why when the action can't
      * run now, else asks the user to confirm (warning before Shut down and Hibernate when no wired
@@ -152,9 +155,10 @@ public final class NativePcActions {
      */
     public static void run(final Activity a, final ComputerManagerService.ComputerManagerBinder binder,
                            final ComputerDetails d, final NativePower.Action action, final Accepted accepted) {
-        if (binder == null || d == null) {
-            return;
+        if (binder == null || d == null || asking) {
+            return; // asking: picked again during the round trip below, which stacked two confirms
         }
+        asking = true;
         final String pc = d.name;
         new Thread(() -> {
             NativePower.Status status = null;
@@ -171,6 +175,7 @@ public final class NativePcActions {
             final NativePower.Status s = status;
             final String failure = error;
             a.runOnUiThread(() -> {
+                asking = false;
                 if (a.isFinishing() || a.isDestroyed()) {
                     return;
                 }
