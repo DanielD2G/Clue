@@ -157,6 +157,9 @@ public final class LauncherHome {
     private final List<Shelf> shelves = new ArrayList<>();
     private Item heroItem;
     private String heroSig = "";
+    // CLUE: layoutHero is swapping the hero's content; a tile focused meanwhile is shown after it
+    private boolean heroBuilding;
+    private Item heroPending;
     private ImageView heroArt;
     private String activeShelf = "modes";
     /** The shelves track's translation, reached or still animating toward. */
@@ -175,6 +178,8 @@ public final class LauncherHome {
     private String libLastKey;
     /** What the Library grid last showed (see libSignature()); it is rebuilt only when that changes. */
     private String libShown;
+    /** The filter and search the grid's scroll belongs to. */
+    private String libGridView;
     /** The Library head's pills and count last built; when only the filter changes they are kept. */
     private String libHeadShown;
     /** Set after the first onResume: from then on the launcher is drawn when a screen above it closes. */
@@ -374,6 +379,10 @@ public final class LauncherHome {
         bar.setHost(name, !isAsleep ? TopBar.HOST_ONLINE : wakeable ? TopBar.HOST_ASLEEP : TopBar.HOST_OFFLINE);
         if (changed) {
             rerender();
+            // CLUE: the Library's covers fade too (no rebuild: their art stays loaded)
+            for (View cover : libCovers) {
+                applyOff(cover, asleep);
+            }
         }
     }
 
@@ -457,8 +466,8 @@ public final class LauncherHome {
     }
 
     // Home holds only the modes and Continue; the games themselves live in the Library tab
+    // Appends the new shelves; rerender() removes the old views once the focus has moved to the new ones
     private void renderShelves() {
-        shelvesTrack.removeAllViews();
         shelves.clear();
         if (!modes.isEmpty()) {
             addShelf("modes", c.getString(R.string.clue_shelf_modes), false, modes);
@@ -792,13 +801,21 @@ public final class LauncherHome {
         if (it == null) {
             return;
         }
+        // CLUE: with the host library's fields (store, installed, cover, last played), which the hero
+        // shows too; and heroItem follows the newest item even when nothing visible changed, so Y
+        // and the game page never get a stale copy
+        if (heroBuilding) {
+            // Focus fell on a tile while the hero was being rebuilt: shown once that is done
+            heroPending = it;
+            return;
+        }
         String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + canWake + "|" + isFavourite(it) + "|" + it.running + "|" + pcName
-                + "|" + updateButton + "|" + updateLine;
+                + "|" + updateButton + "|" + updateLine + "|" + it.store + "|" + it.installed + "|" + it.art + "|" + it.lastPlayed;
+        heroItem = it;
         if (sig.equals(heroSig) && !force) {
             return;
         }
         heroSig = sig;
-        heroItem = it;
         FrameLayout thumb = heroThumb();
         heroArt = addArt(thumb, it, true);
         LinearLayout chips = heroChips();
@@ -899,10 +916,57 @@ public final class LauncherHome {
 
     // Lays the hero out: the thumb, then the chips, title, line and buttons; focus stays on the
     // button it was on when that button is still there
+    //
+    // CLUE: the new content goes in beside the old, takes the focus, and only then is the old removed.
+    // Removing a focused hero button first sent the focus to the first mode card, whose focus handler
+    // built that card's hero into this one: two heroes side by side (Desktop beside Xbox), and the
+    // buttons acting on the card's item instead of the one shown.
     private void layoutHero(View thumb, LinearLayout chips, String name, String line, List<Button> buttons) {
         View focus = activity.getCurrentFocus();
-        Object focusedAct = focus != null && isInside(focus, heroBody) ? focus.getTag() : null;
-        heroBody.removeAllViews();
+        boolean focusInHero = focus != null && isInside(focus, heroBody);
+        Object focusedAct = focusInHero ? focus.getTag() : null;
+        int oldViews = heroBody.getChildCount();
+        heroBuilding = true;
+        try {
+            buildHero(thumb, chips, name, line, buttons);
+            if (focusInHero) {
+                focusHeroButton(buttons, focusedAct);
+            }
+            heroBody.removeViews(0, oldViews);
+        } finally {
+            heroBuilding = false;
+        }
+        // Only the content crossfades (rise 6dp, 220ms): the hero's height never changes
+        if (!instant) {
+            ClueUi.riseIn(heroBody, 6, 220);
+        }
+        Item pending = heroPending;
+        heroPending = null;
+        View now = activity.getCurrentFocus();
+        if (pending != null && pending != heroItem && (now == null || !isInside(now, heroBody))) {
+            showHero(pending, false);
+        }
+    }
+
+    // The same button as before when it is still there, else the first one that takes focus
+    private static void focusHeroButton(List<Button> buttons, Object focusedAct) {
+        if (focusedAct != null) {
+            for (Button b : buttons) {
+                if (focusedAct.equals(b.getTag()) && b.isFocusable()) {
+                    b.requestFocus();
+                    return;
+                }
+            }
+        }
+        for (Button b : buttons) {
+            if (b.isFocusable()) {
+                b.requestFocus();
+                return;
+            }
+        }
+    }
+
+    private void buildHero(View thumb, LinearLayout chips, String name, String line, List<Button> buttons) {
         // 2:3, from the top of the chips to the bottom of the buttons (26 + 8 + 52 + 22 + 14 + 58)
         heroBody.addView(thumb, new LinearLayout.LayoutParams(dp(120), dp(180)));
 
@@ -943,24 +1007,6 @@ public final class LauncherHome {
                 blp.leftMargin = dp(12);
             }
             row.addView(b, blp);
-        }
-        // Only the content crossfades (rise 6dp, 220ms): the hero's height never changes
-        if (!instant) {
-            ClueUi.riseIn(heroBody, 6, 220);
-        }
-        if (focusedAct != null) {
-            for (Button b : buttons) {
-                if (focusedAct.equals(b.getTag()) && b.isFocusable()) {
-                    b.requestFocus();
-                    return;
-                }
-            }
-            for (Button b : buttons) {
-                if (b.isFocusable()) {
-                    b.requestFocus();
-                    return;
-                }
-            }
         }
     }
 
@@ -1179,7 +1225,19 @@ public final class LauncherHome {
 
     // ---------- re-render keeping focus sensible ----------
 
+    // CLUE: the new shelves go in under the old ones and take the focus before the old ones are
+    // removed. Removing the focused tile first sent the focus through the hero's first button and
+    // back, and every rebuild blinked.
     private void rerender() {
+        int oldViews = shelvesTrack.getChildCount();
+        try {
+            rerenderShelves();
+        } finally {
+            shelvesTrack.removeViews(0, oldViews);
+        }
+    }
+
+    private void rerenderShelves() {
         View cur = activity.getCurrentFocus();
         Shelf curShelf = cur != null ? shelfOf(cur) : null;
         String refShelf = curShelf != null ? curShelf.id : activeShelf;
@@ -1418,12 +1476,34 @@ public final class LauncherHome {
         }
     }
 
+    // CLUE: a rebuild of the same view (a game's state changed) keeps the scroll, and the new covers
+    // take the focus before the old ones go, so the grid neither jumps to the top and back nor
+    // passes the focus through the first cover. A new filter or search starts at the top.
     private void renderLibraryGrid() {
-
-        libGrid.removeAllViews();
+        View cur = activity.getCurrentFocus();
+        int curIdx = cur != null ? libCovers.indexOf(cur) : -1;
+        String curKey = curIdx >= 0 ? libItems.get(curIdx).key() : null;
+        int oldViews = libGrid.getChildCount();
+        String view = libFilter + "\n" + query;
+        if (!view.equals(libGridView)) {
+            libGridView = view;
+            libGrid.animate().cancel();
+            libGrid.setTranslationY(0);
+        }
         libCovers.clear();
         libItems.clear();
-        libGrid.setTranslationY(0);
+        try {
+            buildLibraryGrid();
+            if (curIdx >= 0 && !libCovers.isEmpty()) {
+                int same = indexOfKey(curKey);
+                libCovers.get(same >= 0 ? same : Math.min(curIdx, libCovers.size() - 1)).requestFocus();
+            }
+        } finally {
+            libGrid.removeViews(0, oldViews);
+        }
+    }
+
+    private void buildLibraryGrid() {
         List<Item> list = libraryData();
         int width = root.getWidth() > 0 ? root.getWidth() : c.getResources().getDisplayMetrics().widthPixels;
         int side = dp(44), gapX = dp(16), gapY = dp(40);
@@ -1492,7 +1572,11 @@ public final class LauncherHome {
             libGrid.addView(name, nl);
             final int index = i;
             cover.setOnFocus(() -> onCoverFocused(index));
-            cover.setOnFocusChangeListener((v, has) -> ClueUi.tint(name, null, has ? ClueUi.TEXT : ClueUi.TEXT_DIM, 160));
+            cover.setOnFocusChangeListener((v, has) -> {
+                ClueUi.tint(name, null, has ? ClueUi.TEXT : ClueUi.TEXT_DIM, 160);
+                applyOff(cover, asleep); // CLUE: a sleeping PC's covers fade like its Home cards
+            });
+            applyOff(cover, asleep);
             cover.setOnClickListener(v -> host.play(it));
             cover.setOnLongClickListener(v -> {
                 itemMenu(it, cover);
@@ -2032,6 +2116,9 @@ public final class LauncherHome {
                 items.length > 0 ? items[0] : null, () -> {
                     if (anchor.isAttachedToWindow()) {
                         anchor.requestFocus();
+                    } else {
+                        // CLUE: Home was rebuilt under the menu: back to the same item's new tile
+                        focusContent();
                     }
                     updateLegend(activity.getCurrentFocus());
                     if (chosen[0] != null) {
