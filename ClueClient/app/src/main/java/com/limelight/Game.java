@@ -709,7 +709,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     }
                 }, clueMicrophone);
         clueQuickMenu.setStreamBitrate(clueBitrate); // CLUE: the quick menu's live bitrate row
-        gameMenuCallbacks = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
+        com.clue.menu.GameMenu clueGameMenu = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
+        clueGameMenu.attachPadMenu(controllerHandler.padMenu()); // CLUE: USB-driver pads drive it too
+        gameMenuCallbacks = clueGameMenu;
 
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);
@@ -3178,7 +3180,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             finish();
             return;
         }
-        if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null) {
+        if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null
+                && connected) { // CLUE: with no running stream, Back leaves the stream
             showGameMenu(null);
             return;
         }
@@ -3187,6 +3190,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void showGameMenu(com.clue.menu.GameInputDevice device) {
+        // CLUE: only over a running stream: not over the connecting or reconnect screen, where its
+        // entries would act on no stream (the Start combo, the five-finger tap, Back)
+        if (!connected) {
+            return;
+        }
         if (gameMenuCallbacks != null) {
             gameMenuCallbacks.showMenu(device);
         }
