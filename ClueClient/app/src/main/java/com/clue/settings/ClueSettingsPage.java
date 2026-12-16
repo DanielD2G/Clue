@@ -104,6 +104,7 @@ public final class ClueSettingsPage {
     private boolean leaving;
     private boolean entered;
     private int swallowUp = KeyEvent.KEYCODE_UNKNOWN; // the key whose press only brought the focus back
+    private RowView legendRow; // the row the legend describes
 
     // The current PC, and its hidden games (built once the PC is known)
     private String hostUuid;
@@ -563,6 +564,7 @@ public final class ClueSettingsPage {
     /** Redraws every row from its preference, as after a change made outside the page. */
     public void refresh() {
         refreshAll(false);
+        updateLegend(); // a switch's hint follows its value (the microphone once its permission is granted)
     }
 
     private void refreshAll(boolean animate) {
@@ -632,6 +634,9 @@ public final class ClueSettingsPage {
     private void activate(RowView rv) {
         if (leaving || !enabled(rv)) {
             return;
+        }
+        if (rv.view.isInTouchMode()) {
+            legendRow = rv; // a tapped row holds no focus: the legend describes it
         }
         ClueSettingsSpec.Row r = rv.row;
         switch (r.type) {
@@ -927,6 +932,17 @@ public final class ClueSettingsPage {
         leaveTo(TopBar.HOME);
     }
 
+    // The rows' B hint: back to the current section, also when a touch left nothing focused
+    private void backToSections() {
+        if (leaving || navItems.isEmpty()) {
+            return;
+        }
+        View nav = navItems.get(current);
+        if (!nav.requestFocus()) {
+            nav.requestFocusFromTouch();
+        }
+    }
+
     private void leaveTo(final int tab) {
         if (leaving) {
             return;
@@ -951,6 +967,7 @@ public final class ClueSettingsPage {
         entered = true;
         if (!rows.isEmpty()) {
             refreshAll(false);
+            updateLegend();
         }
         hidden.loadHiddenNames();
     }
@@ -1021,8 +1038,16 @@ public final class ClueSettingsPage {
             return;
         }
         RowView rv = focusedRow();
+        if (rv == null && f == null && root.isInTouchMode() && rows.contains(legendRow)) {
+            // A touch cleared the focus: the hints stay on the row they described. Rebuilding them
+            // under the finger dropped the tap on a hint.
+            rv = legendRow;
+        }
+        legendRow = rv;
         if (rv != null) {
-            ClueLegend.Hint back = hint("B", R.string.clue_settings_legend_back, this::back);
+            // Bound to the row, not the focus, which a tap on the legend clears
+            final RowView row = rv;
+            ClueLegend.Hint back = hint("B", R.string.clue_settings_legend_back, this::backToSections);
             int type = rv.row.type;
             if (type == ClueSettingsSpec.SLIDER) {
                 setLegend(hint("↔", R.string.clue_settings_legend_adjust, null), back);
@@ -1032,7 +1057,11 @@ public final class ClueSettingsPage {
                 int label = type == ClueSettingsSpec.SWITCH
                         ? (checked(rv) ? R.string.clue_settings_legend_turn_off : R.string.clue_settings_legend_turn_on)
                         : type == ClueSettingsSpec.CHOICE ? R.string.clue_settings_legend_change : R.string.clue_settings_legend_open;
-                setLegend(back, hint("A", label, clickFocused));
+                setLegend(back, hint("A", label, () -> {
+                    if (rows.contains(row)) {
+                        row.view.performClick();
+                    }
+                }));
             }
             return;
         }
