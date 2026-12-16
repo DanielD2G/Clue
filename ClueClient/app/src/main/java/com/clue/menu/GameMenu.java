@@ -109,6 +109,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
             currentDialog.dismiss();
         }
         com.clue.ui.QuickMenuPanel panel = new com.clue.ui.QuickMenuPanel(game);
+        // CLUE: opened by touch or Back there is no device; the Controller section still names a
+        // connected pad (device only decides whether the menu opens focused)
+        final GameInputDevice pad = device != null ? device : game.connectedController();
         final String pc = bridge.pcName() != null ? bridge.pcName() : getString(R.string.clue_qm_the_pc);
         final String app = bridge.appName();
 
@@ -231,8 +234,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     });
         }
         panel.addSection(input, getString(R.string.clue_qm_sec_controller));
-        if (device != null) {
-            String name = device.getClueName();
+        if (pad != null) {
+            String name = pad.getClueName();
             panel.addChipRow(input, name != null ? name : getString(R.string.clue_qm_controller_here),
                     name != null ? null : getString(R.string.clue_qm_controller_here_sub),
                     getString(R.string.clue_qm_controller_connected), null);
@@ -245,8 +248,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     bridge.setFaceButtonsSwapped(!bridge.faceButtonsSwapped());
                     swap[0].setSwitch(bridge.faceButtonsSwapped());
                 });
-        if (device != null) {
-            for (MenuOption o : device.getGameMenuOptions()) {
+        if (pad != null) {
+            for (MenuOption o : pad.getGameMenuOptions()) {
                 panel.addActionRow(input, R.drawable.clue_ic_chevron_right, o.label, null,
                         v -> panel.close(() -> run(o)));
             }

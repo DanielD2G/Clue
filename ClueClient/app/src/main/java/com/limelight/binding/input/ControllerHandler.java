@@ -293,6 +293,41 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         backgroundHandlerThread.quit();
     }
 
+    // CLUE: a connected controller for the game menu when it opened without one (touch, Back): a
+    // pad that has sent input first, then a USB-driver pad, then any gamepad Android lists. Only
+    // when the menu opens.
+    public GameInputDevice connectedController() {
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            if (c.assignedControllerNumber) {
+                return c;
+            }
+        }
+        if (usbDeviceContexts.size() > 0) {
+            return usbDeviceContexts.valueAt(0);
+        }
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual()
+                    && (d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                    && (d.getSources() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+                final String name = d.getName();
+                return new GameInputDevice() {
+                    @Override
+                    public java.util.List<com.clue.menu.GameMenu.MenuOption> getGameMenuOptions() {
+                        return java.util.Collections.emptyList();
+                    }
+
+                    @Override
+                    public String getClueName() {
+                        return name;
+                    }
+                };
+            }
+        }
+        return null;
+    }
+
     public void disableSensors() {
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);

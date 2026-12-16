@@ -3186,6 +3186,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    // CLUE: a connected controller for the game menu's Controller section when the menu was opened
+    // by touch or Back (no device came with it); null when there is none
+    public com.clue.menu.GameInputDevice connectedController() {
+        return controllerHandler != null ? controllerHandler.connectedController() : null;
+    }
+
     // Clue has no external-display mode yet; Artemis' menu checks it
     // CLUE: whether the game menu offers Get a file: the host advertised files.download, and
     // Android can save to Downloads without a picker (a picker would end the stream)
