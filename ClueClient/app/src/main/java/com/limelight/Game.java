@@ -1178,6 +1178,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // CLUE: the game menu and its confirmations go with the stream (no leaked windows when the
         // host ends it while the menu is open)
         hideGameMenu();
+        pcFiles.closeDialogs(); // CLUE: and Get a file's and Shared folders' dialogs
 
         if (virtualController != null) {
             virtualController.hide();

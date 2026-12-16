@@ -13,12 +13,20 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.text.format.Formatter;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 import com.clue.net.BulkTraffic;
 import com.clue.net.HostFiles;
 import com.clue.net.HostFolders;
 import com.clue.net.NativeFeatures;
 import com.clue.net.PairedHttps;
+import com.clue.ui.ClueDialog;
+import com.clue.ui.ClueUi;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.PlatformBinding;
@@ -31,6 +39,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -217,16 +226,14 @@ public final class PcFiles {
             tell(activity.getString(R.string.clue_files_empty));
             return;
         }
-        CharSequence[] rows = new CharSequence[files.size()];
-        for (int i = 0; i < rows.length; i++) {
+        CharSequence[] names = new CharSequence[files.size()], sizes = new CharSequence[files.size()];
+        for (int i = 0; i < names.length; i++) {
             HostFiles.Entry e = files.get(i);
-            rows[i] = e.name + "  ·  " + Formatter.formatShortFileSize(activity, e.size);
+            names[i] = e.name;
+            sizes[i] = Formatter.formatShortFileSize(activity, e.size);
         }
-        new AlertDialog.Builder(activity, R.style.ClueDialog)
-                .setTitle(R.string.clue_files_choose)
-                .setItems(rows, (d, which) -> save(connector, Remote.ofFile(files.get(which))))
-                .setNegativeButton(R.string.clue_gp_cancel, null)
-                .show();
+        list(activity.getString(R.string.clue_files_choose), names, sizes,
+                which -> save(connector, Remote.ofFile(files.get(which))));
     }
 
     // ---------- shared folders ----------
@@ -253,53 +260,68 @@ public final class PcFiles {
                 tell(activity.getString(R.string.clue_folders_no_grant));
                 return;
             }
-            CharSequence[] rows = new CharSequence[folders.size()];
-            for (int i = 0; i < rows.length; i++) {
-                rows[i] = folders.get(i).name;
-            }
-            new AlertDialog.Builder(activity, R.style.ClueDialog)
-                    .setTitle(R.string.clue_folders)
-                    .setItems(rows, (d, which) -> open(connector, folders.get(which), ""))
-                    .setNegativeButton(R.string.clue_gp_cancel, null)
-                    .show();
+            showFolders(connector, folders);
         });
     }
 
-    /** One folder level: its folders (to go into), its files (to download), and Up below the top. */
-    private void open(final Connector connector, final HostFolders.Folder folder, final String path) {
+    /** The shared folders, to go into one. Back closes the browser. */
+    private void showFolders(final Connector connector, final List<HostFolders.Folder> folders) {
+        CharSequence[] names = new CharSequence[folders.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = folders.get(i).name;
+        }
+        list(activity.getString(R.string.clue_folders), names, null, which -> open(connector, folders, folders.get(which), ""));
+    }
+
+    /**
+     * One folder level: its folders (to go into), its files (to download), and Up below the top.
+     * Back (B) goes up one level, and from a folder's top back to the shared folders; Cancel
+     * closes the browser.
+     */
+    private void open(final Connector connector, final List<HostFolders.Folder> folders,
+                      final HostFolders.Folder folder, final String path) {
         ask(() -> HostFolders.entries(connector.http(), folder.id, path), entries -> {
             final boolean up = !path.isEmpty();
             int n = entries.size() + (up ? 1 : 0);
-            CharSequence[] rows = new CharSequence[n];
+            CharSequence[] names = new CharSequence[n], details = new CharSequence[n];
             int at = 0;
             if (up) {
-                rows[at++] = activity.getString(R.string.clue_folders_up);
+                names[at++] = activity.getString(R.string.clue_folders_up);
             }
             for (HostFolders.Entry e : entries) {
-                rows[at++] = e.dir ? e.name + "/" : e.name + "  ·  " + Formatter.formatShortFileSize(activity, e.size);
+                names[at] = e.dir ? e.name + "/" : e.name;
+                details[at++] = e.dir ? null : Formatter.formatShortFileSize(activity, e.size);
             }
             String title = path.isEmpty() ? folder.name : folder.name + "/" + path;
-            AlertDialog.Builder b = new AlertDialog.Builder(activity, R.style.ClueDialog).setTitle(title)
-                    .setNegativeButton(R.string.clue_gp_cancel, null);
+            AlertDialog d;
             if (n == 0) {
-                b.setMessage(R.string.clue_folders_empty);
+                d = track(ClueDialog.show(activity, title, activity.getString(R.string.clue_folders_empty), null,
+                        new CharSequence[]{activity.getString(R.string.clue_gp_cancel)}, null));
             } else {
-                b.setItems(rows, (d, which) -> {
+                d = list(title, names, details, which -> {
                     if (up && which == 0) {
-                        open(connector, folder, HostFolders.parent(path));
+                        open(connector, folders, folder, HostFolders.parent(path));
                         return;
                     }
                     HostFolders.Entry e = entries.get(which - (up ? 1 : 0));
                     final String child = HostFolders.child(path, e.name);
                     if (e.dir) {
-                        open(connector, folder, child);
+                        open(connector, folders, folder, child);
                     } else {
                         save(connector, new Remote(e.name, e.size,
                                 (http, out, pacer, progress) -> HostFolders.download(http, folder.id, child, out, pacer, progress)));
                     }
                 });
             }
-            b.show();
+            // Back is the way up; a tap outside does nothing rather than go up
+            d.setCanceledOnTouchOutside(false);
+            d.setOnCancelListener(x -> {
+                if (up) {
+                    open(connector, folders, folder, HostFolders.parent(path));
+                } else {
+                    showFolders(connector, folders);
+                }
+            });
         });
     }
 
@@ -514,11 +536,93 @@ public final class PcFiles {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        new AlertDialog.Builder(activity, R.style.ClueDialog).setMessage(text)
-                .setPositiveButton(android.R.string.ok, null).show();
+        track(ClueDialog.show(activity, null, text, null, null, null));
     }
 
-    /** The dialog that follows one transfer: how far it got, Cancel, then its result. */
+    // ---------- dialogs ----------
+
+    /** What to do with the row chosen in a list. */
+    private interface Pick {
+        void picked(int index);
+    }
+
+    /**
+     * A Clue dialog with rows to choose from (a name, and a dim detail such as the size) and
+     * Cancel. A controller lands on the first row; choosing one closes the dialog first.
+     */
+    private AlertDialog list(CharSequence title, CharSequence[] names, CharSequence[] details, final Pick pick) {
+        LinearLayout rows = new LinearLayout(activity);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        int side = ClueUi.dp(activity, 16);
+        rows.setPadding(side, ClueUi.dp(activity, 8), side, 0);
+        final AlertDialog[] shown = new AlertDialog[1];
+        LayoutInflater inflater = LayoutInflater.from(activity);
+        View first = null;
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            LinearLayout row = (LinearLayout) inflater.inflate(R.layout.clue_menu_row, rows, false);
+            ((TextView) row.findViewById(R.id.clue_menu_row_label)).setText(names[i]);
+            if (details != null && details[i] != null) {
+                TextView detail = ClueUi.text(activity, 14, ClueUi.TEXT_DIM, 500);
+                detail.setText(details[i]);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.leftMargin = ClueUi.dp(activity, 12);
+                row.addView(detail, row.getChildCount() - 1, lp); // before the (hidden) check
+            }
+            row.setOnClickListener(v -> {
+                // Once: a second tap before the dialog is gone does nothing
+                if (shown[0] != null && shown[0].isShowing()) {
+                    shown[0].dismiss();
+                    pick.picked(index);
+                }
+            });
+            rows.addView(row);
+            if (first == null) {
+                first = row;
+            }
+        }
+        // A long folder scrolls inside the dialog
+        final int cap = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.5f);
+        ScrollView scroll = new ScrollView(activity) {
+            @Override
+            protected void onMeasure(int w, int h) {
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(rows);
+        shown[0] = track(ClueDialog.show(activity, title, null, scroll,
+                new CharSequence[]{activity.getString(R.string.clue_gp_cancel)}, null));
+        if (first != null) {
+            first.requestFocus();
+        }
+        return shown[0];
+    }
+
+    // The dialogs on screen, which closeDialogs() closes
+    private final List<AlertDialog> dialogs = new ArrayList<>();
+
+    private AlertDialog track(final AlertDialog d) {
+        dialogs.add(d);
+        d.setOnDismissListener(x -> dialogs.remove(d));
+        return d;
+    }
+
+    /**
+     * Closes the file and folder dialogs on screen, for an activity that stops (a stream that
+     * ends). A transfer that runs goes on and saves as before; only its dialogs go.
+     */
+    public void closeDialogs() {
+        for (AlertDialog d : new ArrayList<>(dialogs)) {
+            if (d.isShowing()) {
+                d.dismiss();
+            }
+        }
+        dialogs.clear();
+    }
+
+    /** The dialog that follows one transfer: how far it got, Cancel (or B), then its result. */
     private final class Progress {
         private final AlertDialog dialog;
         private final String title;
@@ -530,18 +634,12 @@ public final class PcFiles {
             busy = true;
             this.title = title;
             this.total = total;
-            dialog = new AlertDialog.Builder(activity, R.style.ClueDialog)
-                    .setTitle(title)
-                    .setMessage(line(0))
-                    .setCancelable(false)
-                    .setNegativeButton(R.string.clue_gp_cancel, (d, w) -> {
-                        Thread t = thread;
-                        if (t != null) {
-                            t.interrupt();
-                        }
-                    })
-                    .create();
-            dialog.show();
+            dialog = track(ClueDialog.busy(activity, title, line(0), () -> {
+                Thread t = thread;
+                if (t != null) {
+                    t.interrupt();
+                }
+            }));
         }
 
         private String line(long done) {
@@ -571,8 +669,7 @@ public final class PcFiles {
                     dialog.dismiss();
                 }
                 if (!activity.isFinishing() && !activity.isDestroyed()) {
-                    new AlertDialog.Builder(activity, R.style.ClueDialog).setTitle(title).setMessage(result)
-                            .setPositiveButton(android.R.string.ok, null).show();
+                    track(ClueDialog.show(activity, title, result, null, null, null));
                 }
             });
         }
