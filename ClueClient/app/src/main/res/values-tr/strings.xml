@@ -4,7 +4,6 @@
     <string name="category_input_settings">Girdi Ayarları</string>
     <string name="summary_language_list">Clue için kullanılacak olan dil</string>
     <string name="ip_hint">Ana bilgisayarın IP adresi</string>
-    <string name="title_details">Detaylar</string>
     <string name="dialog_title_osc_opacity">Saydamlığı değiştir</string>
     <string name="conn_error_title">Bağlantı Hatası</string>
     <string name="conn_starting">Başlatılıyor</string>
@@ -49,9 +48,7 @@
     <string name="title_checkbox_multi_controller">Oyun kumandası varlığını otomatik algıla</string>
     <string name="summary_checkbox_multi_controller">Bu seçeneğin işaretini kaldırmak, oyun kumandasının her zaman mevcut olmasını sağlar</string>
     <string name="summary_checkbox_vibrate_fallback">Oyun kumandanız desteklemiyorsa, gürültüyü taklit etmek için cihazınızı titreştirir</string>
-    <string name="title_seekbar_deadzone">Analog çubuk ölü bölgesini ayarla</string>
     <string name="summary_checkbox_xb1_driver">Yerel Xbox oyun kumandası desteği olmayan cihazlar için yerleşik USB sürücüsünü etkinleştirir</string>
-    <string name="title_checkbox_mouse_emulation">Oyun kumandası üstünden fare taklidi</string>
     <string name="title_checkbox_mouse_nav_buttons">Geri ve ileri fare düğmelerini etkinleştir</string>
     <string name="category_on_screen_controls_settings">Ekran Kontrolleri Ayarları</string>
     <string name="title_checkbox_show_onscreen_controls">Ekran kontrollerini göster</string>
@@ -77,12 +74,7 @@
     <string name="slow_connection_msg">Bilgisayara yavaş bağlantı
 \nBit hızınızı düşürün</string>
     <string name="poor_connection_msg">Bilgisayar ile zayıf bağlantı</string>
-    <string name="applist_menu_resume">Oturumu Sürdür</string>
     <string name="applist_menu_quit">Oturumu Sonlandır</string>
-    <string name="applist_menu_quit_and_start">Mevcut Oyundan Çık ve Başlat</string>
-    <string name="applist_menu_details">Ayrıntıları Göster</string>
-    <string name="applist_menu_scut">Kısayol Oluştur</string>
-    <string name="applist_menu_hide_app">Uygulamayı Gizle</string>
     <string name="applist_refresh_title">Uygulama Listesi</string>
     <string name="applist_quit_success">Başarıyla çıkıldı</string>
     <string name="applist_quit_app">Çıkılıyor</string>
@@ -112,7 +104,6 @@
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Xbox 360/One USB oyun kumandası sürücüsü</string>
     <string name="title_checkbox_usb_bind_all">Xbox doğal oyun kumanda desteğini geçersiz kıl</string>
-    <string name="summary_checkbox_mouse_emulation">Başlat düğmesine uzun süre basmak oyun kumandasını fare moduna geçirir</string>
     <string name="summary_checkbox_mouse_nav_buttons">Bu seçeneği etkinleştirmek bazı hatalı cihazlarda sağ tıklamayı bozabilir</string>
     <string name="title_checkbox_flip_face_buttons">Yüzey düğmelerini çevir</string>
     <string name="title_checkbox_absolute_mouse_mode">Uzak masaüstü fare modu</string>

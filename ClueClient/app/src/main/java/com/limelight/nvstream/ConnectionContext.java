@@ -31,6 +31,31 @@ public class ConnectionContext {
 
     public int videoCapabilities;
 
+    // CLUE: serverinfo KeyboardLayoutVersion (Rubylight keyboard layout, 0x553E), 0 when absent
+    public int keyboardLayoutVersion;
+
     // CLUE: serverinfo FecControlVersion (Rubylight), 0 when absent
     public int fecControlVersion;
+
+    // CLUE: the host takes rlConfirmReplace (com.clue.net.ReplaceConfirmation), and whether the
+    // next launch is the user's yes to closing the game another device plays
+    public boolean replaceConfirmation;
+    public boolean confirmReplace;
+    // CLUE: the display choice's launch parameters (com.clue.net.HostDisplayChoice), "" when none
+    public String hostDisplayParameters = "";
+
+    // CLUE: serverinfo lists RustHostLastFailure (Rubylight): a failure dialog may ask for the reason
+    public boolean hostReportsFailures;
+
+    // CLUE: the paired serverinfo answer read before the launch, for the host fields that
+    // com.clue.net reads itself (com.clue.net.ServerInfoXml); null before the first start
+    public String serverInfo;
+
+    // CLUE: serverinfo TextInputVersion (Rubylight text field notices, 0x553B), 0 when absent
+    public int textInputVersion;
+
+    // CLUE: the Rubylight HDR format to ask for (com.clue.hdr.HdrFormats.pick), 0 for none, and
+    // whether the stream fell back to SDR because the host offers none of the formats it needed
+    public int hdrFormat;
+    public boolean hdrFormatUnavailable;
 }

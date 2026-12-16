@@ -83,7 +83,7 @@ Open the **Quick Menu** in any of these ways:
 
 - the Android Back gesture or button;
 - a five-finger tap on the screen;
-- on a controller, tap Start, then press and hold Start.
+- on a controller, tap Start, then press and hold Start. This is the default shortcut; change it in Settings, under Controller, Shortcuts.
 
 The Quick Menu slides in from the right. It holds the soft keyboard and special keys (Esc, Alt+F4, Win+G and others), on-screen controls, mouse mode, clipboard upload and fetch, the performance overlay, and Disconnect.
 

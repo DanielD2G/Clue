@@ -20,7 +20,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -408,45 +407,12 @@ public final class PageKit {
 
     /**
      * A Clue dialog (title, text, buttons right-aligned, the last one focused). {@code labels} and
-     * {@code actions} pair up; a null action just closes. Up to three buttons.
+     * {@code actions} pair up; a null action just closes. Up to three buttons. Drawn by
+     * {@link com.clue.ui.ClueDialog#show}, which the rest of the app uses too.
      */
     static AlertDialog dialog(Activity activity, CharSequence title, CharSequence text, View extra,
                               CharSequence[] labels, Runnable[] actions) {
-        AlertDialog.Builder b = new AlertDialog.Builder(activity, R.style.ClueDialog).setTitle(title);
-        if (text != null) {
-            b.setMessage(text);
-        }
-        if (extra != null) {
-            b.setView(extra);
-        }
-        int n = labels == null ? 0 : labels.length;
-        if (n == 0) {
-            b.setPositiveButton(android.R.string.ok, null);
-        } else if (n == 1) {
-            b.setPositiveButton(labels[0], (d, w) -> run(actions, 0));
-        } else if (n == 2) {
-            b.setNegativeButton(labels[0], (d, w) -> run(actions, 0));
-            b.setPositiveButton(labels[1], (d, w) -> run(actions, 1));
-        } else {
-            b.setNeutralButton(labels[0], (d, w) -> run(actions, 0));
-            b.setNegativeButton(labels[1], (d, w) -> run(actions, 1));
-            b.setPositiveButton(labels[2], (d, w) -> run(actions, 2));
-        }
-        AlertDialog d = b.create();
-        d.setOnShowListener(x -> {
-            Button last = d.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (last != null && extra == null) {
-                last.requestFocus();
-            }
-        });
-        d.show();
-        return d;
-    }
-
-    private static void run(Runnable[] actions, int i) {
-        if (actions != null && i < actions.length && actions[i] != null) {
-            actions[i].run();
-        }
+        return com.clue.ui.ClueDialog.show(activity, title, text, extra, labels, actions);
     }
 
     // ---------- drawables and small views ----------
@@ -472,6 +438,18 @@ public final class PageKit {
         set.setDuration(ms);
         set.setInterpolator(ClueUi.EASE);
         return set;
+    }
+
+    /**
+     * A band at the page's bottom that fades to the background, so content scrolled under the
+     * legend's hints (40dp, 16dp off the bottom) is gone before it reaches them. It takes no touches.
+     */
+    static void addLegendScrim(FrameLayout page) {
+        Context c = page.getContext();
+        View scrim = new View(c);
+        scrim.setBackground(linear(180, new int[]{ClueUi.alpha(ClueUi.BG, 0f), ClueUi.alpha(ClueUi.BG, 0.94f), ClueUi.alpha(ClueUi.BG, 0.94f)},
+                new float[]{0f, 0.5f, 1f}, 0));
+        page.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 112), Gravity.BOTTOM));
     }
 
     /**

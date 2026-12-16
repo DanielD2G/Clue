@@ -36,6 +36,8 @@ import com.clue.ui.ClueSwitchView;
 import com.clue.ui.ClueUi;
 import com.clue.defaults.ClueDefaults;
 import com.clue.defaults.GameOverrides;
+import com.clue.net.HostDisplayChoice;
+import com.clue.net.HostSession;
 import com.limelight.R;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -64,7 +66,10 @@ public final class GamePage extends PageKit.Overlay {
     /** A launch mode's colours: Desktop blue, Xbox green, or the dark secondary style. */
     public static final int STYLE_DESKTOP = 0, STYLE_XBOX = 1, STYLE_SECONDARY = 2;
     /** The PC's state. {@code PC_OFFLINE}: unreachable and can't be woken from here (no wake address). */
-    public static final int PC_ONLINE = 0, PC_ASLEEP = 1, PC_WAKING = 2, PC_OFFLINE = 3;
+    // CLUE: PC_CHECKING: not known yet whether it is on (the app just opened); Play waits for it
+    public static final int PC_ONLINE = 0, PC_ASLEEP = 1, PC_WAKING = 2, PC_OFFLINE = 3, PC_CHECKING = 4;
+    // CLUE: whether Options offers "Store page"; off until the launcher opens one (onStorePage)
+    private static final boolean STORE_PAGE_READY = false;
 
     /** What the page shows. Only {@code title} is required. */
     public static final class Item {
@@ -88,6 +93,10 @@ public final class GamePage extends PageKit.Overlay {
         public String playTime;
         public String lastPlayed;
         public Drawable hero;
+        /** The PC takes a display choice and scale for one launch (com.clue.net.HostDisplayChoice). Not for modes. */
+        public boolean hostDisplay;
+        /** CLUE: running on the PC now (Play says Resume, Options offers Quit) and hidden from the library (Options offers Unhide). */
+        public boolean running, hidden;
     }
 
     public interface Callbacks {
@@ -112,6 +121,17 @@ public final class GamePage extends PageKit.Overlay {
 
         /** The page has closed and focus is back on the tile. */
         void onClosed(Item item);
+
+        /** Quit the running game from Options (asks first); when the host's own Close game isn't offered. */
+        default void onQuit(Item item) {
+        }
+
+        /**
+         * The user confirmed a host session action from Options ({@code com.clue.net.HostSession}
+         * END, CLOSE_GAME or CONTINUE_HERE). Only offered after {@link #setSessionActions}.
+         */
+        default void onSessionAction(Item item, String action) {
+        }
     }
 
     // The customise section stays open per item while the app runs, as in the mockup
@@ -123,7 +143,7 @@ public final class GamePage extends PageKit.Overlay {
     private final View from;
     private final String key;
     private final String pcName;
-    private final MainSettings main;
+    private MainSettings main; // read again when the launcher comes back (refreshMain)
     private final List<int[]> resolutions; // {w, h, fps}
     private GameOverrides.Values ov;
     private int pcState;
@@ -137,11 +157,14 @@ public final class GamePage extends PageKit.Overlay {
     private ImageView playIcon, favIcon;
     private TextView playText, favText, pcStateText, sum;
     private View pcDot;
+    private Runnable pcDotPulse; // stops the dot's pulse (PC_CHECKING)
     private LinearLayout src;
-    private Row customise, res, bit, reset, quit, ctrl;
+    private Row customise, res, bit, disp, scale, reset, quit, ctrl;
     private LinearLayout sub;
     private ClueSwitchView quitSwitch;
     private View back;
+    // What the host's session lets this device do with this item (com.clue.net.HostSession), in menu order
+    private List<String> sessionActions = java.util.Collections.emptyList();
 
     /**
      * Opens the page over {@code root} (the activity's full-screen FrameLayout), grown from
@@ -206,7 +229,8 @@ public final class GamePage extends PageKit.Overlay {
         track.setClipChildren(false);
         track.setClipToPadding(false);
         viewport.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        vtrack = new PageKit.VTrack(viewport, track, 0, ClueUi.dpf(c, 76));
+        vtrack = new PageKit.VTrack(viewport, track, 0, ClueUi.dpf(c, 108)); // clear of the legend scrim
+        PageKit.addLegendScrim(this);
 
         if (item.hero != null && item.kind == KIND_GAME) {
             track.addView(new HeroView(c, item.hero), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 380)));
@@ -215,7 +239,7 @@ public final class GamePage extends PageKit.Overlay {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setClipChildren(false);
         content.setClipToPadding(false);
-        content.setPadding(0, 0, 0, ClueUi.dp(c, 96));
+        content.setPadding(0, 0, 0, ClueUi.dp(c, 112)); // the last row can scroll above the legend scrim
         track.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(head(c));
         content.addView(card(c));
@@ -245,6 +269,28 @@ public final class GamePage extends PageKit.Overlay {
 
     public Item item() {
         return item;
+    }
+
+    /**
+     * The host session actions to offer under Options ({@code com.clue.net.HostSession.offersFor}),
+     * once the PC has answered; empty (the default) offers none.
+     */
+    public void setSessionActions(List<String> actions) {
+        sessionActions = actions != null ? actions : java.util.Collections.emptyList();
+    }
+
+    /**
+     * The launcher is back in front (from Settings, opened here by "Controller settings", or from a
+     * stream): the main settings may have changed, so the card's summary is read again.
+     */
+    public void refreshMain() {
+        main = MainSettings.read(activity);
+        paintSettings(false);
+    }
+
+    /** The PC's state now; setPcState does nothing for the same one. */
+    public int pcState() {
+        return pcState;
     }
 
     /** The PC's state changed (it woke, or went to sleep). */
@@ -577,6 +623,12 @@ public final class GamePage extends PageKit.Overlay {
         reset = new Row(c, R.drawable.clue_ic_history, c.getString(R.string.clue_gp_reset), c.getString(R.string.clue_gp_reset_sub), false, 52);
         sub.addView(res.root);
         sub.addView(bit.root);
+        if (showDisplay()) {
+            disp = new Row(c, R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_display), "", true, 52);
+            scale = new Row(c, R.drawable.clue_ic_set_view, c.getString(R.string.clue_gp_display_scale), "", true, 52);
+            sub.addView(disp.root);
+            sub.addView(scale.root);
+        }
         sub.addView(reset.root);
         card.addView(sub);
         quit = new Row(c, R.drawable.clue_ic_stop,
@@ -620,6 +672,11 @@ public final class GamePage extends PageKit.Overlay {
         });
         res.root.setOnClickListener(v -> pickResolution());
         bit.root.setOnClickListener(v -> pickBitrate());
+        if (disp != null) {
+            disp.aLabel = scale.aLabel = c.getString(R.string.clue_gp_change);
+            disp.root.setOnClickListener(v -> pickDisplay());
+            scale.root.setOnClickListener(v -> pickScale());
+        }
         reset.root.setOnClickListener(v -> {
             customise.root.requestFocus();
             GameOverrides.reset(activity, item.pcUuid, item.appId);
@@ -717,7 +774,16 @@ public final class GamePage extends PageKit.Overlay {
         boolean online = pcState == PC_ONLINE;
         play.setAlpha(pcState == PC_WAKING ? 0.75f : 1f);
         int ink = ClueUi.INK;
-        if (pcState == PC_OFFLINE) {
+        if (pcState == PC_CHECKING) {
+            // CLUE: not known yet whether the PC is on: Play shows what it will be, dimmed, until it answers
+            play.setBackground(ClueUi.secondaryButton(c));
+            ClueUi.press(play);
+            play.setAlpha(0.5f);
+            ink = ClueUi.TEXT_DIM;
+            playIcon.setImageResource(item.kind == KIND_MODE && item.modeIcon != 0 ? item.modeIcon : R.drawable.clue_ic_play);
+            playText.setText(R.string.clue_pcs_checking);
+            play.setTag(c.getString(R.string.clue_pcs_checking));
+        } else if (pcState == PC_OFFLINE) {
             // The PC can't be woken from here (no wake address): say so, nothing to press
             play.setBackground(ClueUi.secondaryButton(c));
             ClueUi.press(play);
@@ -731,7 +797,7 @@ public final class GamePage extends PageKit.Overlay {
             ClueUi.pressPrimary(play);
             playIcon.setImageResource(R.drawable.clue_ic_power);
             playText.setText(pcState == PC_WAKING ? c.getString(R.string.clue_gp_waking) : c.getString(R.string.clue_gp_wake_pc, pcName));
-            play.setTag(c.getString(R.string.clue_gp_wake));
+            play.setTag(c.getString(pcState == PC_WAKING ? R.string.clue_gp_waking : R.string.clue_gp_wake)); // CLUE: A waits while waking
         } else if (item.kind == KIND_MODE) {
             if (item.modeStyle == STYLE_DESKTOP) {
                 play.setBackground(ClueUi.gradientButton(c, ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, 12));
@@ -747,22 +813,29 @@ public final class GamePage extends PageKit.Overlay {
                 ink = ClueUi.TEXT;
             }
             playIcon.setImageResource(item.modeIcon != 0 ? item.modeIcon : R.drawable.clue_ic_play);
-            playText.setText(R.string.clue_gp_launch);
-            play.setTag(c.getString(R.string.clue_gp_launch));
+            playText.setText(item.running ? R.string.clue_legend_resume : R.string.clue_gp_launch); // CLUE: running
+            play.setTag(c.getString(item.running ? R.string.clue_legend_resume : R.string.clue_gp_launch));
         } else {
             play.setBackground(ClueUi.gradientButton(c, ClueUi.ACCENT, ClueUi.ACCENT_DARK, ClueUi.ACCENT_FOCUS_A, ClueUi.ACCENT_FOCUS_B, 12));
             ClueUi.pressPrimary(play);
             playIcon.setImageResource(R.drawable.clue_ic_play);
-            playText.setText(R.string.clue_gp_play);
-            play.setTag(c.getString(R.string.clue_gp_play));
+            playText.setText(item.running ? R.string.clue_legend_resume : R.string.clue_gp_play); // CLUE: running
+            play.setTag(c.getString(item.running ? R.string.clue_legend_resume : R.string.clue_gp_play));
         }
         playText.setTextColor(ink);
         boolean secondaryMode = online && item.kind == KIND_MODE && item.modeStyle == STYLE_SECONDARY;
         playIcon.setImageTintList(android.content.res.ColorStateList.valueOf(secondaryMode ? ClueUi.ACCENT : ink));
         int dot = pcState == PC_ONLINE ? ClueUi.ONLINE : pcState == PC_OFFLINE ? ClueUi.DANGER : ClueUi.TEXT_DIM;
         pcDot.setBackground(ClueUi.round(dot, ClueUi.dpf(c, 4), 0, 0));
+        if (pcState == PC_CHECKING && pcDotPulse == null) {
+            pcDotPulse = ClueUi.breathe(pcDot); // CLUE
+        } else if (pcState != PC_CHECKING && pcDotPulse != null) {
+            pcDotPulse.run();
+            pcDotPulse = null;
+        }
         pcStateText.setText(pcState == PC_ONLINE ? R.string.clue_gp_online : pcState == PC_WAKING ? R.string.clue_gp_waking
-                : pcState == PC_OFFLINE ? R.string.clue_gp_offline : R.string.clue_gp_asleep);
+                : pcState == PC_OFFLINE ? R.string.clue_gp_offline : pcState == PC_CHECKING ? R.string.clue_pcs_checking
+                : R.string.clue_gp_asleep);
     }
 
     private void paintFav() {
@@ -782,7 +855,7 @@ public final class GamePage extends PageKit.Overlay {
 
     private void paintSettings(boolean animate) {
         Context c = activity;
-        boolean r = ov.hasResolution(), b = ov.hasBitrate(), custom = r || b;
+        boolean r = ov.hasResolution(), b = ov.hasBitrate(), d = disp != null && ov.hasDisplay(), custom = r || b || d;
         int w = r ? ov.width : main.width, h = r ? ov.height : main.height, fps = r ? ov.fps : main.fps;
         int kbps = b ? ov.bitrateKbps : main.bitrateKbps;
         String resText = c.getString(R.string.clue_gp_resolution_only, w, h);
@@ -798,6 +871,13 @@ public final class GamePage extends PageKit.Overlay {
         res.setValue(resText + " · " + fpsText);
         bit.setSub(b ? customText : mainText);
         bit.setValue(bitText);
+        if (disp != null) {
+            disp.setSub(ov.hostDisplay != null ? customText : mainText);
+            disp.setValue(c.getString(displayLabel(ov.hostDisplay)));
+            scale.setSub(ov.displayScale > 0 ? customText : mainText);
+            scale.setValue(ov.displayScale > 0 ? c.getString(R.string.clue_gp_display_scale_value, ov.displayScale)
+                    : c.getString(R.string.clue_gp_display_host));
+        }
 
         boolean opened = isOpen() || custom;
         boolean wasOn = sub.getVisibility() == VISIBLE;
@@ -808,6 +888,10 @@ public final class GamePage extends PageKit.Overlay {
             // The sub rows come in rising 6dp, 55ms apart (swap-in)
             swapIn(res.root, 0, animate);
             swapIn(bit.root, 55, animate);
+            if (disp != null) {
+                swapIn(disp.root, 80, animate);
+                swapIn(scale.root, 95, animate);
+            }
             if (custom) {
                 swapIn(reset.root, 110, animate);
             }
@@ -859,7 +943,7 @@ public final class GamePage extends PageKit.Overlay {
     protected ClueLegend.Hint[] hintsFor(View f) {
         String a = null;
         if (f != null) {
-            for (Row r : new Row[]{customise, res, bit, reset, quit, ctrl}) {
+            for (Row r : new Row[]{customise, res, bit, disp, scale, reset, quit, ctrl}) {
                 if (r != null && f == r.root) {
                     a = r.aLabel;
                 }
@@ -908,8 +992,50 @@ public final class GamePage extends PageKit.Overlay {
         View f = findFocus();
         View back = f != null ? f : more;
         List<PageKit.Item> items = PageKit.list();
+        // The host's session actions first (Rubylight's native API), each after a confirmation
+        for (final String action : sessionActions) {
+            final int label, sub, title, text, icon;
+            if (HostSession.CONTINUE_HERE.equals(action)) {
+                label = R.string.clue_gp_continue_here;
+                sub = R.string.clue_gp_continue_here_sub;
+                title = R.string.clue_gp_continue_here_title;
+                text = R.string.clue_gp_continue_here_text;
+                icon = R.drawable.clue_ic_play;
+            } else if (HostSession.END.equals(action)) {
+                label = R.string.clue_gp_end_session;
+                sub = R.string.clue_gp_end_session_sub;
+                title = R.string.clue_gp_end_session_title;
+                text = R.string.clue_gp_end_session_text;
+                icon = R.drawable.clue_ic_logout;
+            } else if (HostSession.CLOSE_GAME.equals(action)) {
+                label = R.string.clue_gp_close_game;
+                sub = R.string.clue_gp_close_game_sub;
+                title = R.string.clue_gp_close_game_title;
+                text = R.string.clue_gp_close_game_text;
+                icon = R.drawable.clue_ic_stop;
+            } else {
+                continue;
+            }
+            items.add(new PageKit.Item(icon, c.getString(label), c.getString(sub, pcName), false, () -> PageKit.dialog(activity,
+                    c.getString(title, item.title), c.getString(text, pcName), null,
+                    new CharSequence[]{c.getString(R.string.clue_gp_cancel), c.getString(label)},
+                    new Runnable[]{null, () -> cb.onSessionAction(item, action)})));
+        }
+        // CLUE: a running game can be quit from here too, as from its long-press menu, unless the host's
+        // own Close game is already offered above (it asks before quitting)
+        if (item.running && item.kind != KIND_MODE && !sessionActions.contains(HostSession.CLOSE_GAME)) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_stop, c.getString(R.string.applist_menu_quit), null, false,
+                    () -> cb.onQuit(item)));
+        }
         String noun = c.getString(noun(R.string.clue_gp_hide_game, R.string.clue_gp_hide_app, R.string.clue_gp_hide_app));
-        if (item.kind != KIND_MODE) {
+        if (item.kind != KIND_MODE && item.hidden) {
+            // CLUE: a hidden game's page (hidden games listed) brings it back instead of hiding it again
+            items.add(new PageKit.Item(R.drawable.clue_ic_lock, c.getString(R.string.clue_menu_unhide),
+                    c.getString(R.string.clue_menu_unhide_sub), false, () -> {
+                        cb.onHide(item);
+                        item.hidden = false;
+                    }));
+        } else if (item.kind != KIND_MODE) {
             items.add(new PageKit.Item(R.drawable.clue_ic_lock, noun, null, false, () -> PageKit.dialog(activity,
                     c.getString(R.string.clue_gp_hide_title, item.title),
                     c.getString(item.kind == KIND_APP ? R.string.clue_gp_hide_text_app : R.string.clue_gp_hide_text_game, pcName), null,
@@ -921,7 +1047,9 @@ public final class GamePage extends PageKit.Overlay {
         }
         items.add(new PageKit.Item(R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_shortcut), c.getString(R.string.clue_gp_shortcut_sub),
                 false, () -> cb.onCreateShortcut(item)));
-        if (item.kind == KIND_GAME && item.store != null) {
+        // CLUE: not offered until onStorePage opens something: AppView's does nothing yet, and a row
+        // that does nothing was shown for every Rubylight game
+        if (STORE_PAGE_READY && item.kind == KIND_GAME && item.store != null) {
             int icon = storeIcon(item.store);
             items.add(new PageKit.Item(icon != 0 ? icon : R.drawable.clue_ic_desktop, c.getString(R.string.clue_gp_store),
                     c.getString(R.string.clue_gp_store_sub, item.store, pcName), false, () -> cb.onStorePage(item)));
@@ -974,6 +1102,78 @@ public final class GamePage extends PageKit.Overlay {
 
     private void setBitrate(int kbps) {
         GameOverrides.setBitrate(activity, item.pcUuid, item.appId, kbps);
+        ov = GameOverrides.get(activity, item.pcUuid, item.appId);
+        paintSettings(true);
+        refreshLegend();
+    }
+
+    // ---------- the PC's display (hosts that take a display choice) ----------
+
+    /** The display rows show for a game or app on a PC that takes the choice; a launch mode keeps its own. */
+    private boolean showDisplay() {
+        return item.hostDisplay && item.kind != KIND_MODE;
+    }
+
+    private static int displayLabel(String arrangement) {
+        if (HostDisplayChoice.EXCLUSIVE.equals(arrangement)) {
+            return R.string.clue_gp_display_exclusive;
+        } else if (HostDisplayChoice.EXTENDED_PRIMARY.equals(arrangement)) {
+            return R.string.clue_gp_display_extended_primary;
+        } else if (HostDisplayChoice.EXTENDED.equals(arrangement)) {
+            return R.string.clue_gp_display_extended;
+        } else if (HostDisplayChoice.PHYSICAL.equals(arrangement)) {
+            return R.string.clue_gp_display_physical;
+        }
+        return R.string.clue_gp_display_host;
+    }
+
+    private static int displaySub(String arrangement) {
+        if (HostDisplayChoice.EXCLUSIVE.equals(arrangement)) {
+            return R.string.clue_gp_display_exclusive_sub;
+        } else if (HostDisplayChoice.EXTENDED_PRIMARY.equals(arrangement)) {
+            return R.string.clue_gp_display_extended_primary_sub;
+        } else if (HostDisplayChoice.EXTENDED.equals(arrangement)) {
+            return R.string.clue_gp_display_extended_sub;
+        }
+        return R.string.clue_gp_display_physical_sub;
+    }
+
+    private void pickDisplay() {
+        Context c = activity;
+        List<PageKit.Item> items = PageKit.list();
+        int current = 0;
+        items.add(new PageKit.Item(ov.hostDisplay == null ? R.drawable.clue_ic_check : -1, c.getString(R.string.clue_gp_display_host),
+                c.getString(R.string.clue_gp_display_host_sub, pcName), false, () -> setDisplay(null, ov.displayScale)));
+        for (int i = 0; i < HostDisplayChoice.ARRANGEMENTS.length; i++) {
+            final String a = HostDisplayChoice.ARRANGEMENTS[i];
+            if (a.equals(ov.hostDisplay)) {
+                current = i + 1;
+            }
+            items.add(new PageKit.Item(a.equals(ov.hostDisplay) ? R.drawable.clue_ic_check : -1, c.getString(displayLabel(a)),
+                    c.getString(displaySub(a)), false, () -> setDisplay(a, ov.displayScale)));
+        }
+        PageKit.menu(activity, root, disp.root, 12, items, 340, current, disp.root);
+    }
+
+    private void pickScale() {
+        Context c = activity;
+        List<PageKit.Item> items = PageKit.list();
+        int current = 0;
+        items.add(new PageKit.Item(ov.displayScale == 0 ? R.drawable.clue_ic_check : -1, c.getString(R.string.clue_gp_display_host),
+                c.getString(R.string.clue_gp_display_host_sub, pcName), false, () -> setDisplay(ov.hostDisplay, 0)));
+        for (int i = 0; i < HostDisplayChoice.SCALES.length; i++) {
+            final int s = HostDisplayChoice.SCALES[i];
+            if (s == ov.displayScale) {
+                current = i + 1;
+            }
+            items.add(new PageKit.Item(s == ov.displayScale ? R.drawable.clue_ic_check : -1,
+                    c.getString(R.string.clue_gp_display_scale_value, s), null, false, () -> setDisplay(ov.hostDisplay, s)));
+        }
+        PageKit.menu(activity, root, scale.root, 12, items, 300, current, scale.root);
+    }
+
+    private void setDisplay(String arrangement, int displayScale) {
+        GameOverrides.setDisplay(activity, item.pcUuid, item.appId, arrangement, displayScale);
         ov = GameOverrides.get(activity, item.pcUuid, item.appId);
         paintSettings(true);
         refreshLegend();

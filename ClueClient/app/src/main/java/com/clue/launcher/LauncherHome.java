@@ -122,6 +122,10 @@ public final class LauncherHome {
 
         void hostMenu(View chip);
 
+        /** The power button: Sleep, Restart, Shut down and Hibernate, as the PC offers them. */
+        default void powerMenu(View button) {
+        }
+
         void settings();
 
         void help();
@@ -153,6 +157,9 @@ public final class LauncherHome {
     private final List<Shelf> shelves = new ArrayList<>();
     private Item heroItem;
     private String heroSig = "";
+    // CLUE: layoutHero is swapping the hero's content; a tile focused meanwhile is shown after it
+    private boolean heroBuilding;
+    private Item heroPending;
     private ImageView heroArt;
     private String activeShelf = "modes";
     /** The shelves track's translation, reached or still animating toward. */
@@ -171,6 +178,8 @@ public final class LauncherHome {
     private String libLastKey;
     /** What the Library grid last showed (see libSignature()); it is rebuilt only when that changes. */
     private String libShown;
+    /** The filter and search the grid's scroll belongs to. */
+    private String libGridView;
     /** The Library head's pills and count last built; when only the filter changes they are kept. */
     private String libHeadShown;
     /** Set after the first onResume: from then on the launcher is drawn when a screen above it closes. */
@@ -189,6 +198,8 @@ public final class LauncherHome {
 
     // Data
     private List<Item> modes = new ArrayList<>();
+    /** LauncherItems.homeSignature of what the shelves show now. */
+    private String homeShown;
     private List<Item> recent = new ArrayList<>();
     private List<Item> library = new ArrayList<>();
     private Set<String> favourites = new HashSet<>();
@@ -197,6 +208,8 @@ public final class LauncherHome {
     // chip's line while one is under way or failed; both null when there is nothing to show
     private String updateButton, updateLine;
     private boolean asleep, waking;
+    // CLUE: not known yet whether the PC is on (the app just opened): neither online nor asleep
+    private boolean checking;
     private boolean canWake = true; // asleep with no wake address: offline, and Home says why
     private int tab = TopBar.HOME;
     private boolean instant = true;
@@ -320,6 +333,11 @@ public final class LauncherHome {
             public void onHost(View chip) {
                 host.hostMenu(chip);
             }
+
+            @Override
+            public void onPower(View button) {
+                host.powerMenu(button);
+            }
         });
         legend = new ClueLegend(root);
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> onFocus(n));
@@ -355,14 +373,31 @@ public final class LauncherHome {
      * Home shows it offline and says why, with no Wake button.
      */
     public void setPc(String name, boolean isAsleep, boolean isWaking, boolean wakeable) {
-        boolean changed = !name.equals(pcName) || isAsleep != asleep || isWaking != waking || wakeable != canWake;
+        setPc(name, isAsleep, isWaking, wakeable, false);
+    }
+
+    /**
+     * {@code isChecking}: not known yet whether the PC is on (the app just opened and its first poll
+     * hasn't answered). The PC chip pulses and says "Checking…", and Play waits; the tiles don't
+     * fade, so an online PC answering a moment later changes nothing else.
+     */
+    public void setPc(String name, boolean isAsleep, boolean isWaking, boolean wakeable, boolean isChecking) {
+        boolean nowChecking = isChecking && !isAsleep;
+        boolean changed = !name.equals(pcName) || isAsleep != asleep || isWaking != waking || wakeable != canWake
+                || nowChecking != checking;
         pcName = name;
         asleep = isAsleep;
         waking = isWaking;
         canWake = wakeable;
-        bar.setHost(name, !isAsleep ? TopBar.HOST_ONLINE : wakeable ? TopBar.HOST_ASLEEP : TopBar.HOST_OFFLINE);
+        checking = nowChecking;
+        bar.setHost(name, checking ? TopBar.HOST_CHECKING : !isAsleep ? TopBar.HOST_ONLINE
+                : wakeable ? TopBar.HOST_ASLEEP : TopBar.HOST_OFFLINE);
         if (changed) {
             rerender();
+            // CLUE: the Library's covers fade too (no rebuild: their art stays loaded)
+            for (View cover : libCovers) {
+                applyOff(cover, asleep);
+            }
         }
     }
 
@@ -371,11 +406,14 @@ public final class LauncherHome {
      * Install is offered, else {@code line} shows as a chip; both null show nothing.
      */
     public void setHostUpdate(String button, String line) {
-        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(line, updateLine)) {
+        // CLUE: compare what is stored (no line beside a button), or every poll rebuilds Home and the
+        // focused tile loses focus for a moment
+        String shownLine = button != null ? null : line;
+        if (java.util.Objects.equals(button, updateButton) && java.util.Objects.equals(shownLine, updateLine)) {
             return;
         }
         updateButton = button;
-        updateLine = button != null ? null : line;
+        updateLine = shownLine;
         rerender();
     }
 
@@ -388,6 +426,19 @@ public final class LauncherHome {
         return chip(c.getString(cantWake() ? R.string.clue_pc_offline_no_wake : R.string.clue_pc_asleep), true, true, 0);
     }
 
+    // CLUE: the chip while it isn't known yet whether the PC is on: its dot pulses
+    private View checkingChip() {
+        return chip(c.getString(R.string.clue_chip_checking, pcName), true, true, 0);
+    }
+
+    // CLUE: Play while checking: shown, never focused or pressed, until the PC answers
+    private void waitForPc(Button b) {
+        b.setEnabled(false);
+        b.setFocusable(false);
+        b.setAlpha(0.4f);
+        b.setElevation(0);
+    }
+
     // The legend's A on an item while the PC is unreachable
     private int asleepLegend() {
         return cantWake() ? R.string.clue_legend_select : R.string.clue_legend_wake;
@@ -395,11 +446,18 @@ public final class LauncherHome {
 
     /** Replaces the content; focus stays on the same item when it is still there. */
     public void setItems(List<Item> modes, List<Item> recent, List<Item> library, Set<String> favourites) {
-        this.modes = modes;
-        this.recent = recent;
+        // CLUE: polls hand in the same content as new items; rebuilding Home for them dropped the
+        // focus for a moment and redrew the screen for no visible reason
+        String shown = LauncherItems.homeSignature(modes, recent, favourites);
+        boolean changed = !shown.equals(homeShown);
+        homeShown = shown;
         this.library = library;
         this.favourites = favourites;
-        rerender();
+        if (changed) {
+            this.modes = modes;
+            this.recent = recent;
+            rerender();
+        }
         if (tab == TopBar.LIBRARY) {
             refreshLibrary();
         }
@@ -436,8 +494,8 @@ public final class LauncherHome {
     }
 
     // Home holds only the modes and Continue; the games themselves live in the Library tab
+    // Appends the new shelves; rerender() removes the old views once the focus has moved to the new ones
     private void renderShelves() {
-        shelvesTrack.removeAllViews();
         shelves.clear();
         if (!modes.isEmpty()) {
             addShelf("modes", c.getString(R.string.clue_shelf_modes), false, modes);
@@ -567,7 +625,7 @@ public final class LauncherHome {
                 ClueUi.round(ClueUi.SURFACE_PRESSED, r, 0, 0), 120, 120);
     }
 
-    /** A sleeping PC's mode cards stay visible, faded and desaturated (focused: 70%). */
+    /** A sleeping PC's mode cards and Continue tiles stay visible, faded (focused: 70%). */
     private static void applyOff(View card, boolean off) {
         card.setAlpha(off ? (card.isFocused() ? 0.7f : 0.42f) : 1f);
     }
@@ -600,6 +658,7 @@ public final class LauncherHome {
         mlp.rightMargin = dp(12);
         mlp.bottomMargin = dp(10);
         tile.addView(meta, mlp);
+        applyOff(tile, asleep); // CLUE: a sleeping PC's games fade like its modes
         return tile;
     }
 
@@ -700,10 +759,8 @@ public final class LauncherHome {
         setBackdropFor(it, tile);
         if (asleep) {
             for (Shelf sh : shelves) {
-                if ("modes".equals(sh.id)) {
-                    for (View m : sh.tiles) {
-                        applyOff(m, true);
-                    }
+                for (View m : sh.tiles) {
+                    applyOff(m, true);
                 }
             }
         }
@@ -772,13 +829,21 @@ public final class LauncherHome {
         if (it == null) {
             return;
         }
-        String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + canWake + "|" + isFavourite(it) + "|" + it.running + "|" + pcName
-                + "|" + updateButton + "|" + updateLine;
+        // CLUE: with the host library's fields (store, installed, cover, last played), which the hero
+        // shows too; and heroItem follows the newest item even when nothing visible changed, so Y
+        // and the game page never get a stale copy
+        if (heroBuilding) {
+            // Focus fell on a tile while the hero was being rebuilt: shown once that is done
+            heroPending = it;
+            return;
+        }
+        String sig = it.key() + "|" + it.name + "|" + asleep + "|" + waking + "|" + canWake + "|" + checking + "|" + isFavourite(it) + "|" + it.running + "|" + pcName
+                + "|" + updateButton + "|" + updateLine + "|" + it.store + "|" + it.installed + "|" + it.art + "|" + it.lastPlayed;
+        heroItem = it;
         if (sig.equals(heroSig) && !force) {
             return;
         }
         heroSig = sig;
-        heroItem = it;
         FrameLayout thumb = heroThumb();
         heroArt = addArt(thumb, it, true);
         LinearLayout chips = heroChips();
@@ -787,6 +852,8 @@ public final class LauncherHome {
         if (it.kind == KIND_MODE) {
             if (asleep) {
                 chips.addView(asleepChip());
+            } else if (checking) {
+                chips.addView(checkingChip());
             } else {
                 chips.addView(chip(it.running ? c.getString(R.string.clue_chip_running, pcName)
                         : c.getString(R.string.clue_chip_online, pcName), false, true, 0));
@@ -802,8 +869,12 @@ public final class LauncherHome {
                 launch.setElevation(0);
                 buttons.add(launch);
             } else {
-                buttons.add(heroButton(it.style == STYLE_DESKTOP ? 1 : it.style == STYLE_XBOX ? 2 : 3, it.icon,
-                        c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_launch), "play"));
+                Button launch = heroButton(it.style == STYLE_DESKTOP ? 1 : it.style == STYLE_XBOX ? 2 : 3, it.icon,
+                        c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_launch), "play");
+                if (checking) {
+                    waitForPc(launch);
+                }
+                buttons.add(launch);
             }
         } else {
             if (it.store != null) {
@@ -815,6 +886,8 @@ public final class LauncherHome {
             }
             if (asleep) {
                 chips.addView(asleepChip());
+            } else if (checking) {
+                chips.addView(checkingChip());
             } else if (it.running) {
                 chips.addView(chip(c.getString(R.string.clue_chip_running, pcName), false, true, 0));
             } else {
@@ -822,15 +895,19 @@ public final class LauncherHome {
             }
             line = it.lastPlayed > 0 ? c.getString(R.string.clue_last_played, relative(it.lastPlayed))
                     : c.getString(R.string.clue_not_played);
-            buttons.add(asleep ? (cantWake() ? offlineButton() : wakeButton()) : heroButton(0, R.drawable.clue_ic_play,
-                    c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), "play"));
+            Button play = asleep ? (cantWake() ? offlineButton() : wakeButton()) : heroButton(0, R.drawable.clue_ic_play,
+                    c.getString(it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), "play");
+            if (checking) {
+                waitForPc(play);
+            }
+            buttons.add(play);
             buttons.add(heroButton(3, isFavourite(it) ? R.drawable.clue_ic_star : R.drawable.clue_ic_star_outline,
                     c.getString(R.string.clue_legend_favourite), "fav"));
         }
-        // CLUE: the PC's streaming-app update, beside the item's own buttons
-        if (!asleep && updateButton != null) {
+        // CLUE: the PC's streaming-app update, beside the item's own buttons (once the PC answered)
+        if (!asleep && !checking && updateButton != null) {
             buttons.add(heroButton(3, R.drawable.clue_ic_download, updateButton, "update"));
-        } else if (!asleep && updateLine != null) {
+        } else if (!asleep && !checking && updateLine != null) {
             chips.addView(chip(updateLine, true, false, R.drawable.clue_ic_download));
         }
         layoutHero(thumb, chips, it.name, line, buttons);
@@ -879,10 +956,57 @@ public final class LauncherHome {
 
     // Lays the hero out: the thumb, then the chips, title, line and buttons; focus stays on the
     // button it was on when that button is still there
+    //
+    // CLUE: the new content goes in beside the old, takes the focus, and only then is the old removed.
+    // Removing a focused hero button first sent the focus to the first mode card, whose focus handler
+    // built that card's hero into this one: two heroes side by side (Desktop beside Xbox), and the
+    // buttons acting on the card's item instead of the one shown.
     private void layoutHero(View thumb, LinearLayout chips, String name, String line, List<Button> buttons) {
         View focus = activity.getCurrentFocus();
-        Object focusedAct = focus != null && isInside(focus, heroBody) ? focus.getTag() : null;
-        heroBody.removeAllViews();
+        boolean focusInHero = focus != null && isInside(focus, heroBody);
+        Object focusedAct = focusInHero ? focus.getTag() : null;
+        int oldViews = heroBody.getChildCount();
+        heroBuilding = true;
+        try {
+            buildHero(thumb, chips, name, line, buttons);
+            if (focusInHero) {
+                focusHeroButton(buttons, focusedAct);
+            }
+            heroBody.removeViews(0, oldViews);
+        } finally {
+            heroBuilding = false;
+        }
+        // Only the content crossfades (rise 6dp, 220ms): the hero's height never changes
+        if (!instant) {
+            ClueUi.riseIn(heroBody, 6, 220);
+        }
+        Item pending = heroPending;
+        heroPending = null;
+        View now = activity.getCurrentFocus();
+        if (pending != null && pending != heroItem && (now == null || !isInside(now, heroBody))) {
+            showHero(pending, false);
+        }
+    }
+
+    // The same button as before when it is still there, else the first one that takes focus
+    private static void focusHeroButton(List<Button> buttons, Object focusedAct) {
+        if (focusedAct != null) {
+            for (Button b : buttons) {
+                if (focusedAct.equals(b.getTag()) && b.isFocusable()) {
+                    b.requestFocus();
+                    return;
+                }
+            }
+        }
+        for (Button b : buttons) {
+            if (b.isFocusable()) {
+                b.requestFocus();
+                return;
+            }
+        }
+    }
+
+    private void buildHero(View thumb, LinearLayout chips, String name, String line, List<Button> buttons) {
         // 2:3, from the top of the chips to the bottom of the buttons (26 + 8 + 52 + 22 + 14 + 58)
         heroBody.addView(thumb, new LinearLayout.LayoutParams(dp(120), dp(180)));
 
@@ -923,24 +1047,6 @@ public final class LauncherHome {
                 blp.leftMargin = dp(12);
             }
             row.addView(b, blp);
-        }
-        // Only the content crossfades (rise 6dp, 220ms): the hero's height never changes
-        if (!instant) {
-            ClueUi.riseIn(heroBody, 6, 220);
-        }
-        if (focusedAct != null) {
-            for (Button b : buttons) {
-                if (focusedAct.equals(b.getTag()) && b.isFocusable()) {
-                    b.requestFocus();
-                    return;
-                }
-            }
-            for (Button b : buttons) {
-                if (b.isFocusable()) {
-                    b.requestFocus();
-                    return;
-                }
-            }
         }
     }
 
@@ -1044,7 +1150,10 @@ public final class LauncherHome {
                 : ClueUi.round(ClueUi.alpha(ClueUi.ACCENT, 0.16f), r, 0, 0));
         if (dot) {
             View d = new View(c);
-            d.setBackground(ClueUi.round(cantWake() ? ClueUi.DANGER : asleep ? ClueUi.TEXT_DIM : ClueUi.ONLINE, ClueUi.dpf(c, 4), 0, 0));
+            d.setBackground(ClueUi.round(cantWake() ? ClueUi.DANGER : asleep || checking ? ClueUi.TEXT_DIM : ClueUi.ONLINE, ClueUi.dpf(c, 4), 0, 0));
+            if (checking) {
+                ClueUi.breathe(d); // CLUE: ends with the chip, when the hero is rebuilt for the answer
+            }
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(8), dp(8));
             dl.rightMargin = dp(6);
             ch.addView(d, dl);
@@ -1159,7 +1268,19 @@ public final class LauncherHome {
 
     // ---------- re-render keeping focus sensible ----------
 
+    // CLUE: the new shelves go in under the old ones and take the focus before the old ones are
+    // removed. Removing the focused tile first sent the focus through the hero's first button and
+    // back, and every rebuild blinked.
     private void rerender() {
+        int oldViews = shelvesTrack.getChildCount();
+        try {
+            rerenderShelves();
+        } finally {
+            shelvesTrack.removeViews(0, oldViews);
+        }
+    }
+
+    private void rerenderShelves() {
         View cur = activity.getCurrentFocus();
         Shelf curShelf = cur != null ? shelfOf(cur) : null;
         String refShelf = curShelf != null ? curShelf.id : activeShelf;
@@ -1308,7 +1429,7 @@ public final class LauncherHome {
         }
         List<String[]> filters = new ArrayList<>();
         if (!query.isEmpty()) {
-            filters.add(new String[]{"query", "“" + query + "”  ✕"});
+            filters.add(new String[]{"query", c.getString(R.string.clue_filter_query, query)}); // CLUE: a string resource
         }
         filters.add(new String[]{"all", c.getString(R.string.clue_filter_all)});
         if (anyFav) {
@@ -1398,12 +1519,34 @@ public final class LauncherHome {
         }
     }
 
+    // CLUE: a rebuild of the same view (a game's state changed) keeps the scroll, and the new covers
+    // take the focus before the old ones go, so the grid neither jumps to the top and back nor
+    // passes the focus through the first cover. A new filter or search starts at the top.
     private void renderLibraryGrid() {
-
-        libGrid.removeAllViews();
+        View cur = activity.getCurrentFocus();
+        int curIdx = cur != null ? libCovers.indexOf(cur) : -1;
+        String curKey = curIdx >= 0 ? libItems.get(curIdx).key() : null;
+        int oldViews = libGrid.getChildCount();
+        String view = libFilter + "\n" + query;
+        if (!view.equals(libGridView)) {
+            libGridView = view;
+            libGrid.animate().cancel();
+            libGrid.setTranslationY(0);
+        }
         libCovers.clear();
         libItems.clear();
-        libGrid.setTranslationY(0);
+        try {
+            buildLibraryGrid();
+            if (curIdx >= 0 && !libCovers.isEmpty()) {
+                int same = indexOfKey(curKey);
+                libCovers.get(same >= 0 ? same : Math.min(curIdx, libCovers.size() - 1)).requestFocus();
+            }
+        } finally {
+            libGrid.removeViews(0, oldViews);
+        }
+    }
+
+    private void buildLibraryGrid() {
         List<Item> list = libraryData();
         int width = root.getWidth() > 0 ? root.getWidth() : c.getResources().getDisplayMetrics().widthPixels;
         int side = dp(44), gapX = dp(16), gapY = dp(40);
@@ -1472,7 +1615,11 @@ public final class LauncherHome {
             libGrid.addView(name, nl);
             final int index = i;
             cover.setOnFocus(() -> onCoverFocused(index));
-            cover.setOnFocusChangeListener((v, has) -> ClueUi.tint(name, null, has ? ClueUi.TEXT : ClueUi.TEXT_DIM, 160));
+            cover.setOnFocusChangeListener((v, has) -> {
+                ClueUi.tint(name, null, has ? ClueUi.TEXT : ClueUi.TEXT_DIM, 160);
+                applyOff(cover, asleep); // CLUE: a sleeping PC's covers fade like its Home cards
+            });
+            applyOff(cover, asleep);
             cover.setOnClickListener(v -> host.play(it));
             cover.setOnLongClickListener(v -> {
                 itemMenu(it, cover);
@@ -1928,28 +2075,33 @@ public final class LauncherHome {
                 }
             }), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         } else if (f != null && libCovers.contains(f)) {
-            legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(asleep ? asleepLegend()
+            legend.set(lb, rb, x, y, libraryB(), new ClueLegend.Hint("A", c.getString(asleep ? asleepLegend() : checking ? R.string.clue_pcs_checking
                     : it != null && it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), click));
         } else if (f != null && libPills.contains(f)) {
-            legend.set(lb, rb, x, new ClueLegend.Hint("A", c.getString(R.string.clue_legend_filter), click));
+            legend.set(lb, rb, x, libraryB(), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_filter), click));
         } else if (f != null && shelfOf(f) != null && it != null) {
-            int a = asleep ? asleepLegend() : it.running ? R.string.clue_legend_resume
+            int a = asleep ? asleepLegend() : checking ? R.string.clue_pcs_checking : it.running ? R.string.clue_legend_resume
                     : it.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (f != null && isInside(f, heroBody) && heroItem != null) {
             Object act = f.getTag();
             int a = "fav".equals(act) ? R.string.clue_legend_favourite : "update".equals(act) ? R.string.clue_update_action
-                    : asleep ? asleepLegend() : heroItem.running ? R.string.clue_legend_resume
+                    : asleep ? asleepLegend() : checking ? R.string.clue_pcs_checking : heroItem.running ? R.string.clue_legend_resume
                     : heroItem.kind == KIND_MODE ? R.string.clue_legend_launch : R.string.clue_legend_play;
             legend.set(lb, rb, x, y, new ClueLegend.Hint("A", c.getString(a), click));
         } else if (tab != TopBar.HOME) {
-            legend.set(lb, rb, new ClueLegend.Hint("B", c.getString(R.string.clue_legend_home), () -> {
-                goTab(TopBar.HOME, false);
-                bar.tab(TopBar.HOME).requestFocus();
-            }), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
+            legend.set(lb, rb, libraryB(), new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         } else {
             legend.set(lb, rb, x, new ClueLegend.Hint("A", c.getString(R.string.clue_legend_select), click));
         }
+    }
+
+    // B in the Library: back to Home (CLUE: shown on the covers and filters too, where it works the same)
+    private ClueLegend.Hint libraryB() {
+        return new ClueLegend.Hint("B", c.getString(R.string.clue_legend_home), () -> {
+            goTab(TopBar.HOME, false);
+            bar.tab(TopBar.HOME).requestFocus();
+        });
     }
 
     // ---------- step-out menus ----------
@@ -1957,6 +2109,7 @@ public final class LauncherHome {
     /** A step-out menu grown from {@code anchor} (mockups' Clue.stepOut). */
     public void menu(View anchor, List<MenuRow> rows, int widthDp) {
         if (StepOut.isOpen(root)) {
+            com.limelight.LimeLog.info("Launcher menu not opened: a step-out is still open"); // for a stuck press
             return;
         }
         LinearLayout panel = new LinearLayout(c);
@@ -2012,6 +2165,9 @@ public final class LauncherHome {
                 items.length > 0 ? items[0] : null, () -> {
                     if (anchor.isAttachedToWindow()) {
                         anchor.requestFocus();
+                    } else {
+                        // CLUE: Home was rebuilt under the menu: back to the same item's new tile
+                        focusContent();
                     }
                     updateLegend(activity.getCurrentFocus());
                     if (chosen[0] != null) {
@@ -2024,7 +2180,8 @@ public final class LauncherHome {
     /** Long-press menu of a tile: Play, its page, Favourite, Hide (modes: Launch, Stream settings). */
     private void itemMenu(Item it, View anchor) {
         List<MenuRow> rows = new ArrayList<>();
-        if (!cantWake()) { // nothing to start or wake while the PC can't be woken from here
+        // nothing to start or wake while the PC can't be woken from here, or before it answers (CLUE)
+        if (!cantWake() && !checking) {
             rows.add(new MenuRow(asleep ? R.drawable.clue_ic_power : R.drawable.clue_ic_play_circle,
                     asleep ? c.getString(R.string.clue_wake_pc, pcName) : c.getString(it.kind == KIND_MODE
                             ? R.string.clue_legend_launch : it.running ? R.string.clue_legend_resume : R.string.clue_legend_play), null,

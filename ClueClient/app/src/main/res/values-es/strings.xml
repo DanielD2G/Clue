@@ -38,9 +38,7 @@
     <string name="no">No</string>
     <string name="lost_connection">Conexión perdida</string>
     <!-- AppList activity -->
-    <string name="applist_menu_resume">Reanudar sesión</string>
     <string name="applist_menu_quit">Cerrar sesión</string>
-    <string name="applist_menu_quit_and_start">Cerrar juego actual e iniciar</string>
     <string name="applist_refresh_title">Lista de aplicaciones</string>
     <string name="applist_refresh_msg">Actualizando lista de aplicaciones…</string>
     <string name="applist_quit_app">Cerrando</string>
@@ -66,7 +64,6 @@
     <string name="category_audio_settings">Ajustes del audio</string>
     <string name="title_checkbox_multi_controller">Soporte para múltiples mandos</string>
     <string name="summary_checkbox_multi_controller">Si no está marcado, todos los mandos aparecen como uno solo</string>
-    <string name="title_seekbar_deadzone">Ajustar zona muerta del stick analógico</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Driver para mando Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Activa el driver USB incluido para dispositivos sin soporte nativo para mandos de Xbox</string>
@@ -109,7 +106,6 @@
     <string name="title_audio_config_list">Configuración de Sonido Envolvente</string>
     <string name="title_decoding_reset">Reiniciar Opciones de Video</string>
     <string name="no_video_received_error">No se recibe video desde el equipo anfitrión.</string>
-    <string name="title_checkbox_mouse_emulation">Emulación de ratón usando el mando</string>
     <string name="title_fps_list">Tasa de cuadros en el video</string>
     <string name="summary_fps_list">Incrementar para una experiencia mas fluida en la transmisión. Disminuir para una mejoría en el rendimiento en dispositivos de gama de entrada.</string>
     <string name="summary_reset_osc">Reiniciar toda la configuración a las predeterminadas de tamaño y posición para los controles en pantalla</string>
@@ -135,11 +131,7 @@
     <string name="early_termination_error">Algo ha fallado en tu ordenador al iniciar la transmisión.
 \n
 \nAsegúrate de que no tienes ningún contenido protegido por DRM abierto en tu ordenador. También puedes probar a reiniciar el ordenador.</string>
-    <string name="title_details">Detalles</string>
     <string name="poor_connection_msg">Conexión pobre al PC</string>
-    <string name="applist_menu_details">Ver Detalles</string>
-    <string name="applist_menu_scut">Crear Acceso Directo</string>
-    <string name="applist_menu_hide_app">Esconder Aplicación</string>
     <string name="applist_connect_msg">Conectando al Equipo…</string>
     <string name="summary_checkbox_mouse_nav_buttons">Activar esta opción puede desconfigurar la función de clic derecho en algunos dispositivos inestables</string>
     <string name="text_native_res_dialog">Es posible que la resolución nativa y/o los FPS no sean compatibles con el servidor de streaming. Es probable que tengas que configurar manualmente un modo de visualización personalizado para el PC host.
@@ -153,7 +145,6 @@
     <string name="summary_audio_config_list">Activar sonido envolvente de 5.1 o 7.1 canales para sistemas de teatro en casa</string>
     <string name="title_checkbox_vibrate_fallback">Emular la vibración del mando con vibración del equipo</string>
     <string name="summary_checkbox_usb_bind_all">Usar el controlador USB de Clue para todos los mandos compatibles, incluso si hay soporte nativo para mandos de Xbox</string>
-    <string name="summary_checkbox_mouse_emulation">Presionar por un periodo largo el botón de inicio hará cambiar el mando a modo de ratón</string>
     <string name="title_checkbox_mouse_nav_buttons">Activar los botones atrás y adelante del ratón</string>
     <string name="title_enable_perf_overlay">Mostrar estadísticas de rendimiento mientras la transmisión está activa</string>
     <string name="help">Ayuda</string>
@@ -176,8 +167,6 @@
     <string name="mouse_mode_track_pad_gaming">Panel táctil (juegos / mantener pulsado para arrastrar)</string>
     <string name="mouse_mode_disabled">Desactivado</string>
     <string name="mouse_mode_absolute_touch_swapped">Toque absoluto (clic izquierdo y derecho invertidos)</string>
-    <string name="game_menu_select_mouse_mode">Elegir el modo de mouse</string>
-    <string name="toggle_local_mouse_cursor">Mostrar u ocultar el cursor local (requiere un mouse físico)</string>
     <string name="summary_seekbar_deadzone">Nota: Algunos juegos pueden forzar una zona muerta mayor que la que tiene configurada Clue.</string>
     <string name="title_checkbox_flip_face_buttons">Invertir botones frontales</string>
     <string name="summary_checkbox_absolute_mouse_mode">Esto puede hacer que la aceleración de mouse se comporte mas natural para uso de escritorio remoto, pero es incompatible con muchos juegos.</string>
@@ -235,24 +224,6 @@
     <string name="game_menu_toggle_mouse_on">Activar mouse con el mando</string>
     <string name="game_menu_toggle_mouse_off">Desactivar mouse con el mando</string>
     <string name="game_menu_disconnect">Desconectar</string>
-    <string name="game_menu_cancel">Cancelar</string>
-    <string name="game_menu_send_keys_esc">ESC</string>
-    <string name="game_menu_send_keys_f11">F11</string>
-    <string name="game_menu_send_keys_alt_f4">Alt + F4</string>
-    <string name="game_menu_send_keys_ctrl_v">Ctrl + V</string>
-    <string name="game_menu_send_keys_win">Win (Meta)</string>
-    <string name="game_menu_send_keys_win_d">Win + D</string>
-    <string name="game_menu_send_keys_alt_b">ALT + B</string>
-    <string name="game_menu_send_keys_win_g">Win + G (Xbox Game Bar)</string>
-    <string name="game_menu_send_keys_ctrl_alt_tab">Ctrl + Alt + Tab</string>
-    <string name="game_menu_send_keys_shift_tab">Shift + Tab (overlay de Steam)</string>
-    <string name="game_menu_send_keys_alt_enter">Alt + Enter</string>
-    <string name="game_menu_send_keys_win_shift_left">Win + Shift + Izquierda (mover la ventana a otro monitor)</string>
-    <string name="game_menu_send_keys_ctrl_alt_shift_f1">Ctrl+Alt+Shift+F1 (cambiar de monitor)</string>
-    <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl+Alt+Shift+F12 (cambiar de monitor)</string>
-    <string name="game_dialog_title_quit_confirm">¿Seguro que quieres cerrar la sesión?</string>
-    <string name="game_dialog_message_quit_confirm">Asegúrate de no tener progreso sin guardar. Cerrar la sesión termina la aplicación que se está ejecutando en el host.</string>
-    <string name="game_menu_server_cmd">Comandos del servidor</string>
     <string name="clipboard_sync_unsupported">Este host no admite sincronizar el portapapeles. Actualiza ClueHost a la última versión.</string>
     <string name="send_clipboard_failed">No se pudo enviar el portapapeles: </string>
     <string name="get_clipboard_failed">No se pudo traer el portapapeles: </string>

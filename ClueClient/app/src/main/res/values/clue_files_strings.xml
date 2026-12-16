@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- File transfer with the PC (hosts that list files.upload / files.download) -->
+    <string name="clue_files_send">Send a file to the PC</string>
+    <string name="clue_files_get">Get a file from the PC</string>
+    <string name="clue_files_get_stream_sub">Saved to Downloads/Clue</string>
+    <string name="clue_files_choose">Get a file from the PC</string>
+    <string name="clue_files_no_upload_permission">This device may not send files to the PC. Turn on Upload files for it in the Rubylight console.</string>
+    <string name="clue_files_no_download_permission">This device may not get files from the PC. Turn on Download files for it in the Rubylight console.</string>
+    <string name="clue_files_no_picker">There is no app on this device to choose files with.</string>
+    <string name="clue_files_unknown_size">Clue can\'t tell this file\'s size, so it can\'t send it.</string>
+    <string name="clue_files_sending">Sending %1$s</string>
+    <string name="clue_files_getting">Getting %1$s</string>
+    <string name="clue_files_sent">Sent as %1$s to %2$s.</string>
+    <string name="clue_files_transfer_folder">the PC\'s transfer folder</string>
+    <string name="clue_files_saved">%1$s saved to %2$s.</string>
+    <string name="clue_files_where_chosen">the place you chose</string>
+    <string name="clue_files_where_downloads">Downloads/Clue</string>
+    <string name="clue_files_cancelled">Cancelled. Nothing was kept.</string>
+    <string name="clue_files_send_failed">The file couldn\'t be sent. Check the connection to the PC and try again.</string>
+    <string name="clue_files_get_failed">The file couldn\'t be fetched. Check the connection to the PC and try again.</string>
+    <string name="clue_files_list_failed">Couldn\'t read the PC\'s files. Check the connection to the PC and try again.</string>
+    <string name="clue_files_too_large">The PC takes files up to %1$s.</string>
+    <string name="clue_files_no_room">The PC has room for %1$s only.</string>
+    <string name="clue_files_empty">The PC\'s transfer folder is empty.</string>
+    <string name="clue_files_host_refused">The PC refused the transfer (HTTP %1$d).</string>
+
+    <!-- Shared folders (hosts that list folders) -->
+    <string name="clue_folders">Shared folders</string>
+    <string name="clue_folders_no_grant">No folder on this PC is shared with this device. Share one with it in the Rubylight console.</string>
+    <string name="clue_folders_up">.. (up)</string>
+    <string name="clue_folders_empty">This folder is empty.</string>
+</resources>

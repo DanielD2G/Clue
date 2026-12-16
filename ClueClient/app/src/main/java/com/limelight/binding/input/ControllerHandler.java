@@ -32,7 +32,6 @@ import android.view.InputEvent;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
-import android.widget.Toast;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
@@ -55,8 +54,6 @@ import java.util.Map;
 public class ControllerHandler implements InputManager.InputDeviceListener, UsbDriverListener {
 
     private static final int MAXIMUM_BUMPER_UP_DELAY_MS = 100;
-
-    private static final int START_DOWN_TIME_MOUSE_MODE_MS = 750;
 
     private static final int MINIMUM_BUTTON_DOWN_TIME_MS = 25;
 
@@ -111,7 +108,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private final NvConnection conn;
     private final Activity activityContext;
-    private final double stickDeadzone;
+    private final String clueControllerType; // CLUE: com.clue.input.ControllerType
+    // CLUE: one dead zone per stick
+    private final double leftStickDeadzone, rightStickDeadzone;
+    // CLUE: the controller shortcuts by action (com.clue.input.Shortcuts), the menu's left out when
+    // the game menu is turned off; read once as the stream starts
+    private final com.clue.input.Shortcut[] clueShortcuts;
     private final InputDeviceContext defaultContext = new InputDeviceContext();
     private final GameGestures gestures;
     private final InputManager inputManager;
@@ -119,6 +121,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final VibratorManager deviceVibratorManager;
     private final SensorManager deviceSensorManager;
     private final Handler mainThreadHandler;
+    // CLUE: the game menu for pads on Clue's USB driver: their menu shortcut opens it, and while it is
+    // open their buttons move through it instead of reaching the PC (com.clue.menu.PadMenu)
+    private final com.clue.menu.PadMenu clueMenu;
+    // CLUE: gyro aiming (com.clue.input.gyro.GyroAim): its button and its right-stick share ride on
+    // player 1's state; clueGyroPad is the context that last sent it, for the stick's resends
+    private final com.clue.input.gyro.GyroAim clueGyro;
+    private volatile GenericControllerContext clueGyroPad;
     private final HandlerThread backgroundHandlerThread;
     private final Handler backgroundThreadHandler;
     private boolean hasGameController;
@@ -132,6 +141,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.conn = conn;
         this.gestures = gestures;
         this.prefConfig = prefConfig;
+        // CLUE: what the PC is told each pad is (Settings › Controller)
+        this.clueControllerType = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext)
+                .getString(com.clue.input.ControllerType.PREF, com.clue.input.ControllerType.AUTO);
 		
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             this.deviceVibratorManager = (VibratorManager) activityContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
@@ -145,14 +157,40 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.deviceSensorManager = (SensorManager) activityContext.getSystemService(Context.SENSOR_SERVICE);
         this.inputManager = (InputManager) activityContext.getSystemService(Context.INPUT_SERVICE);
         this.mainThreadHandler = new Handler(Looper.getMainLooper());
+        this.clueMenu = new com.clue.menu.PadMenu(mainThreadHandler); // CLUE
+        this.clueGyro = new com.clue.input.gyro.GyroAim(activityContext, mainThreadHandler, deviceSensorManager,
+                new com.clue.input.gyro.GyroAim.Output() { // CLUE
+                    @Override
+                    public void gyroMouse(short dx, short dy) {
+                        if (!stopped) {
+                            conn.sendMouseMove(dx, dy);
+                        }
+                    }
+
+                    @Override
+                    public void gyroStick() {
+                        GenericControllerContext pad = clueGyroPad;
+                        if (!stopped && pad != null && pad.assignedControllerNumber) {
+                            sendControllerInputPacket(pad);
+                        }
+                    }
+
+                    @Override
+                    public SensorManager padSensors() {
+                        return cluePadGyro();
+                    }
+
+                    @Override
+                    public int padVendor() {
+                        return cluePadGyroVendor;
+                    }
+                });
 
         // Create a HandlerThread to process battery state updates. These can be slow enough
         // that they lead to ANRs if we do them on the main thread.
         this.backgroundHandlerThread = new HandlerThread("ControllerHandler");
         this.backgroundHandlerThread.start();
         this.backgroundThreadHandler = new Handler(backgroundHandlerThread.getLooper());
-
-        int deadzonePercentage = prefConfig.deadzonePercentage;
 
         int[] ids = InputDevice.getDeviceIds();
         for (int id : ids) {
@@ -173,19 +211,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         // 1% is the lowest possible deadzone we support
-        if (deadzonePercentage <= 0) {
-            deadzonePercentage = 1;
-        }
+        // CLUE: for each stick
+        this.leftStickDeadzone = Math.max(1, prefConfig.leftDeadzonePercentage) / 100.0;
+        this.rightStickDeadzone = Math.max(1, prefConfig.rightDeadzonePercentage) / 100.0;
 
-        this.stickDeadzone = (double)deadzonePercentage / 100.0;
+        // CLUE: the shortcuts; every pad's context watches its buttons for them
+        com.clue.input.Shortcut[] shortcuts = prefConfig.shortcuts != null ? prefConfig.shortcuts.clone()
+                : new com.clue.input.Shortcut[com.clue.input.Shortcuts.COUNT];
+        if (!prefConfig.enableBackMenu) {
+            shortcuts[com.clue.input.Shortcuts.MENU] = null;
+        }
+        this.clueShortcuts = shortcuts;
+        defaultContext.clueShortcuts.configure(shortcuts);
 
         // Initialize the default context for events with no device
         defaultContext.leftStickXAxis = MotionEvent.AXIS_X;
         defaultContext.leftStickYAxis = MotionEvent.AXIS_Y;
-        defaultContext.leftStickDeadzoneRadius = (float) stickDeadzone;
+        defaultContext.leftStickDeadzoneRadius = (float) leftStickDeadzone; // CLUE: per stick
         defaultContext.rightStickXAxis = MotionEvent.AXIS_Z;
         defaultContext.rightStickYAxis = MotionEvent.AXIS_RZ;
-        defaultContext.rightStickDeadzoneRadius = (float) stickDeadzone;
+        defaultContext.rightStickDeadzoneRadius = (float) rightStickDeadzone; // CLUE: per stick
         defaultContext.leftTriggerAxis = MotionEvent.AXIS_BRAKE;
         defaultContext.rightTriggerAxis = MotionEvent.AXIS_GAS;
         defaultContext.hatXAxis = MotionEvent.AXIS_HAT_X;
@@ -237,6 +282,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             context.destroy();
             inputDeviceContexts.remove(deviceId);
         }
+        clueGyro.refreshSource(); // CLUE: its gyro may have gone with it
     }
 
     // This can happen when gaining/losing input focus with some devices.
@@ -269,6 +315,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Stop new device contexts from being created or used
         stopped = true;
+        clueGyro.stop(); // CLUE
 
         // Unregister our input device callbacks
         inputManager.unregisterInputDeviceListener(this);
@@ -294,7 +341,242 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         backgroundHandlerThread.quit();
     }
 
+    // CLUE: the stream's window lost focus (the game menu or a dialog opened). Each pad that holds
+    // a stick, trigger or button off neutral sends a neutral state, since the events that would
+    // release it now go to the other window; mouse emulation stops sending until the focus is back.
+    // Called once per focus change, never per event; nothing is allocated. USB-driver pads are
+    // left alone: their driver keeps reporting whichever window has focus.
+    public void releaseHeldInput() {
+        if (stopped) {
+            return;
+        }
+        clueGyro.setPaused(true); // CLUE: no aiming behind the game menu
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            clueReleaseHeld(inputDeviceContexts.valueAt(i));
+        }
+        clueReleaseHeld(defaultContext); // the on-screen controls
+    }
+
+    private void clueReleaseHeld(GenericControllerContext c) {
+        mainThreadHandler.removeCallbacks(c.mouseEmulationRunnable);
+        // The buttons' releases go to the other window: the shortcuts start over from nothing held
+        c.clueKeys = 0;
+        c.clueShortcuts.reset();
+        if (c.inputMap == 0 && c.leftTrigger == 0 && c.rightTrigger == 0 && c.leftStickX == 0
+                && c.leftStickY == 0 && c.rightStickX == 0 && c.rightStickY == 0) {
+            return;
+        }
+        c.inputMap = 0;
+        c.leftTrigger = 0;
+        c.rightTrigger = 0;
+        c.leftStickX = 0;
+        c.leftStickY = 0;
+        c.rightStickX = 0;
+        c.rightStickY = 0;
+        if (c.assignedControllerNumber) {
+            sendControllerInputPacket(c);
+        }
+    }
+
+    // ---------- CLUE: controller shortcuts (com.clue.input.ShortcutEngine) ----------
+    //
+    // Each pad's context feeds its engine the buttons it physically holds (clueKeys, plus the
+    // triggers past half way) whenever they change; the buttons still go to the PC as they come.
+    // What fires runs right after the state it fired on is sent, the way the hard-coded combos ran:
+    //  - the game menu: a neutral state first, so the PC doesn't keep the shortcut's buttons held
+    //    while the menu is up (their releases go to the menu's window), then the menu;
+    //  - mouse emulation: toggled on the main thread;
+    //  - quit: pendingExit, and the stream ends once every button is up.
+    // A hold fires from the context's prebuilt timer Runnable on the main thread. Nothing here
+    // allocates.
+
+    // Android pads, on the main thread: the buttons held as the shortcuts see them
+    private static int clueShortcutMask(GenericControllerContext c) {
+        return (c.clueKeys & ~(com.clue.input.Shortcut.LT | com.clue.input.Shortcut.RT))
+                | com.clue.input.Shortcut.triggerBytes(c.leftTrigger, c.rightTrigger);
+    }
+
+    private int clueShortcutUpdate(GenericControllerContext c, long eventTime) {
+        return c.clueShortcuts.update(clueShortcutMask(c), eventTime);
+    }
+
+    // An Android pad's shortcut fired (main thread)
+    private void clueRunShortcut(GenericControllerContext c, int action) {
+        switch (action) {
+            case com.clue.input.Shortcuts.MENU:
+                clueReleaseHeld(c); // the neutral state goes out before the menu is built
+                gestures.showGameMenu(c);
+                break;
+            case com.clue.input.Shortcuts.MOUSE:
+                c.toggleMouseEmulation();
+                break;
+            case com.clue.input.Shortcuts.QUIT:
+                c.pendingExit = true; // finishes once every button is up (clueExitIfReleased)
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void clueExitIfReleased(GenericControllerContext c) {
+        if (c.pendingExit && clueShortcutMask(c) == 0) {
+            c.pendingExit = false; // once
+            activityContext.finish();
+        }
+    }
+
+    private final Runnable clueFinish = () -> ControllerHandler.this.activityContext.finish();
+
+    // A hold's time ran out (main thread)
+    private void clueShortcutExpired(GenericControllerContext c) {
+        int action = c.clueShortcuts.expire(android.os.SystemClock.uptimeMillis());
+        if (action == com.clue.input.ShortcutEngine.NONE || stopped) {
+            return;
+        }
+        if (!(c instanceof UsbDeviceContext)) {
+            clueRunShortcut(c, action);
+            return;
+        }
+        // A USB-driver pad: its state belongs to its input thread, so this touches none of it
+        UsbDeviceContext u = (UsbDeviceContext) c;
+        switch (action) {
+            case com.clue.input.Shortcuts.MENU:
+                if (!clueMenu.open) {
+                    // The pads go to the menu now: the input thread's next report takes this one
+                    // in (PadMenuKeys.Edges) and sends its neutral state again from there
+                    clueMenu.open = true;
+                    if (u.assignedControllerNumber) {
+                        conn.sendControllerInput(u.controllerNumber, getActiveControllerMask(),
+                                (short) 0, (byte) 0, (byte) 0, (short) 0, (short) 0, (short) 0, (short) 0);
+                    }
+                    u.clueOpenMenu.run();
+                }
+                break;
+            case com.clue.input.Shortcuts.MOUSE:
+                u.toggleMouseEmulation();
+                break;
+            case com.clue.input.Shortcuts.QUIT:
+                u.pendingExit = true;
+                if (u.clueShortcuts.mask() == 0) {
+                    u.pendingExit = false;
+                    activityContext.finish(); // released as the timer ran
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    // A USB-driver pad's Together shortcut fired (its input thread), after its state was sent
+    private void clueUsbShortcut(UsbDeviceContext c, int action, int buttonFlags, float leftStickX, float leftStickY) {
+        switch (action) {
+            case com.clue.input.Shortcuts.MENU:
+                // The pads go to the menu at once (the reports after this reach nothing), with one
+                // neutral state for the PC, and the menu is asked for on the UI thread
+                if (!clueMenu.open) {
+                    clueMenu.open = true;
+                    mainThreadHandler.post(c.clueOpenMenu);
+                    clueUsbMenuReport(c, buttonFlags, leftStickX, leftStickY);
+                }
+                break;
+            case com.clue.input.Shortcuts.MOUSE:
+                mainThreadHandler.post(c.clueToggleMouse);
+                break;
+            case com.clue.input.Shortcuts.QUIT:
+                c.pendingExit = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    // CLUE: gyro aiming, for the game menu
+    public com.clue.input.gyro.GyroAim gyro() {
+        return clueGyro;
+    }
+
+    // CLUE: player 1's pad when its own sensors have a gyroscope, as gyro aiming follows player 1's
+    // buttons; before any pad is player 1, the first pad with one. Null: the tablet's is used.
+    private int cluePadGyroVendor; // CLUE: the vendor of the pad cluePadGyro() last found
+
+    private SensorManager cluePadGyro() {
+        InputDeviceContext first = null;
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            boolean gyro = c.sensorManager != null && c.sensorManager != deviceSensorManager
+                    && c.sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null;
+            if (c.assignedControllerNumber && c.controllerNumber == 0) {
+                first = gyro ? c : null; // player 1 decides, even when it has none
+                break;
+            }
+            if (gyro && first == null) {
+                first = c;
+            }
+        }
+        if (first == null) {
+            return null;
+        }
+        cluePadGyroVendor = first.vendorId;
+        return first.sensorManager;
+    }
+
+    // CLUE: the stream's window has focus again: mouse emulation resumes where it was on
+    public void resumeAfterFocusLoss() {
+        if (stopped) {
+            return;
+        }
+        clueGyro.setPaused(false); // CLUE
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            if (c.mouseEmulationActive) {
+                mainThreadHandler.removeCallbacks(c.mouseEmulationRunnable);
+                mainThreadHandler.postDelayed(c.mouseEmulationRunnable, c.mouseEmulationReportPeriod);
+            }
+        }
+    }
+
+    // CLUE: the game menu's link to the USB-driver pads; GameMenu keeps it told whether it is open
+    public com.clue.menu.PadMenu padMenu() {
+        return clueMenu;
+    }
+
+    // CLUE: a connected controller for the game menu when it opened without one (touch, Back): a
+    // pad that has sent input first, then a USB-driver pad, then any gamepad Android lists. Only
+    // when the menu opens.
+    public GameInputDevice connectedController() {
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext c = inputDeviceContexts.valueAt(i);
+            if (c.assignedControllerNumber) {
+                return c;
+            }
+        }
+        if (usbDeviceContexts.size() > 0) {
+            return usbDeviceContexts.valueAt(0);
+        }
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual()
+                    && (d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                    && (d.getSources() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+                final String name = d.getName();
+                return new GameInputDevice() {
+                    @Override
+                    public java.util.List<com.clue.menu.GameMenu.MenuOption> getGameMenuOptions() {
+                        return java.util.Collections.emptyList();
+                    }
+
+                    @Override
+                    public String getClueName() {
+                        return name;
+                    }
+                };
+            }
+        }
+        return null;
+    }
+
     public void disableSensors() {
+        clueGyro.setPaused(true); // CLUE: picture in picture
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
             deviceContext.disableSensors();
@@ -305,6 +587,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+        clueGyro.setPaused(false); // CLUE
 
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
@@ -556,6 +839,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Report attributes of this new controller to the host
         context.sendControllerArrival();
+
+        // CLUE: player 1 is known now: gyro aiming uses its gyroscope (main thread: an Android pad)
+        if (context instanceof InputDeviceContext && context.controllerNumber == 0) {
+            clueGyro.refreshSource();
+        }
     }
 
     private UsbDeviceContext createUsbDeviceContextForDevice(AbstractController device) {
@@ -568,8 +856,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.vendorId = device.getVendorId();
         context.productId = device.getProductId();
 
-        context.leftStickDeadzoneRadius = (float) stickDeadzone;
-        context.rightStickDeadzoneRadius = (float) stickDeadzone;
+        context.leftStickDeadzoneRadius = (float) leftStickDeadzone; // CLUE: per stick
+        context.rightStickDeadzoneRadius = (float) rightStickDeadzone;
         context.triggerDeadzone = 0.13f;
 
         return context;
@@ -911,11 +1199,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         if (context.leftStickXAxis != -1 && context.leftStickYAxis != -1) {
-            context.leftStickDeadzoneRadius = (float) stickDeadzone;
+            context.leftStickDeadzoneRadius = (float) leftStickDeadzone; // CLUE: per stick
         }
 
         if (context.rightStickXAxis != -1 && context.rightStickYAxis != -1) {
-            context.rightStickDeadzoneRadius = (float) stickDeadzone;
+            context.rightStickDeadzoneRadius = (float) rightStickDeadzone; // CLUE: per stick
         }
 
         if (context.leftTriggerAxis != -1 && context.rightTriggerAxis != -1) {
@@ -1041,6 +1329,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // Otherwise create a new context
         context = createInputDeviceContextForDevice(event.getDevice());
         inputDeviceContexts.put(event.getDeviceId(), context);
+        clueGyro.refreshSource(); // CLUE: a pad with a gyroscope takes over from the tablet's
 
         return context;
     }
@@ -1271,6 +1560,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     (short)0, (byte)0, (byte)0, (short)0, (short)0, (short)0, (short)0);
         }
         else {
+            // CLUE: gyro aiming rides on player 1: its button turns it on (and stays off the PC
+            // when so set), and its share adds to the right stick
+            if (controllerNumber == 0) {
+                clueGyroPad = originalContext;
+                int keep = clueGyro.onButtons(inputMap | com.clue.input.Shortcut.triggerBytes(leftTrigger, rightTrigger));
+                if (keep != 0) {
+                    inputMap &= ~keep;
+                    if ((keep & com.clue.input.Shortcut.LT) != 0) {
+                        leftTrigger = 0;
+                    }
+                    if ((keep & com.clue.input.Shortcut.RT) != 0) {
+                        rightTrigger = 0;
+                    }
+                }
+                int g = clueGyro.stick();
+                if (g != 0) {
+                    rightStickX = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickX + com.clue.input.gyro.GyroFilter.stickX(g)));
+                    rightStickY = (short) Math.max(-0x7FFE, Math.min(0x7FFE, rightStickY + com.clue.input.gyro.GyroFilter.stickY(g)));
+                }
+            }
             conn.sendControllerInput(controllerNumber, getActiveControllerMask(),
                     inputMap,
                     leftTrigger, rightTrigger,
@@ -1557,7 +1866,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     private void handleAxisSet(InputDeviceContext context, float lsX, float lsY, float rsX,
-                               float rsY, float lt, float rt, float hatX, float hatY) {
+                               float rsY, float lt, float rt, float hatX, float hatY,
+                               long clueEventTime) { // CLUE: + the event's time, for the shortcuts
 
         if (context.leftStickXAxis != -1 && context.leftStickYAxis != -1) {
             Vector2d leftStickVector = populateCachedVector(lsX, lsY);
@@ -1628,9 +1938,19 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 context.inputMap |= ControllerPacket.DOWN_FLAG;
                 context.hatYAxisUsed = true;
             }
+
+            // CLUE: the hat is the D-pad the shortcuts see too
+            final int dpad = ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG | ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG;
+            context.clueKeys = (context.clueKeys & ~dpad) | (context.inputMap & dpad);
         }
 
+        // CLUE: the shortcuts (the triggers, the hat); unchanged buttons cost one comparison
+        int clueAction = clueShortcutUpdate(context, clueEventTime);
+
         sendControllerInputPacket(context);
+
+        clueRunShortcut(context, clueAction); // CLUE
+        clueExitIfReleased(context); // CLUE: a trigger in the quit shortcut
     }
 
     // Normalize the given raw float value into a 0.0-1.0f range
@@ -1808,7 +2128,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
         }
 
-        handleAxisSet(context, lsX, lsY, rsX, rsY, lt, rt, hatX, hatY);
+        handleAxisSet(context, lsX, lsY, rsX, rsY, lt, rt, hatX, hatY, event.getEventTime()); // CLUE: + time
 
         return true;
     }
@@ -2202,6 +2522,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
+        // CLUE: a USB driver's pad reads its own motion sensors, at the rate the host asked for
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
+            if (deviceContext.assignedControllerNumber && deviceContext.controllerNumber == controllerNumber) {
+                deviceContext.device.setMotionEventState(motionType, reportRateHz);
+            }
+        }
+
         // Report rate is restricted to <= 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission
         reportRateHz = (short) Math.min(200, reportRateHz);
 
@@ -2281,6 +2609,33 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 }
             }
         }
+
+        // CLUE: a USB driver's pad writes its own light bar (on its output thread). A pad whose
+        // number is not assigned yet (before its first input) still reads 0, so it is skipped
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
+            if (deviceContext.assignedControllerNumber && deviceContext.controllerNumber == controllerNumber) {
+                deviceContext.device.setLed(r, g, b);
+            }
+        }
+    }
+
+    // CLUE: the host's adaptive trigger effects (control message 0x5503). Only a pad on a USB
+    // driver can apply them (com.clue.input.dualsense); Android has no API for them, so for any
+    // other pad they are dropped, as before. Runs on the control stream's callback thread; the
+    // driver copies the effects and returns at once.
+    public void handleSetAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft,
+                                          byte typeRight, byte[] left, byte[] right) {
+        if (stopped) {
+            return;
+        }
+
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
+            if (deviceContext.assignedControllerNumber && deviceContext.controllerNumber == controllerNumber) {
+                deviceContext.device.setAdaptiveTriggers(eventFlags, typeLeft, typeRight, left, right);
+            }
+        }
     }
 
     public boolean handleButtonUp(KeyEvent event) {
@@ -2294,6 +2649,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (keyCode < 0) {
             return (keyCode == REMAP_CONSUME);
         }
+
+        int clueKey = keyCode; // CLUE: the button as pressed, before the face buttons flip
 
         if (prefConfig.flipFaceButtons) {
             keyCode = handleFlipFaceButtons(keyCode);
@@ -2325,22 +2682,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             break;
         case KeyEvent.KEYCODE_BUTTON_START:
         case KeyEvent.KEYCODE_MENU:
-            context.startUpTime = event.getEventTime(); // CLUE
-            // Sometimes we'll get a spurious key up event on controller disconnect.
-            // Make sure it's real by checking that the key is actually down before taking
-            // any action.
-            // CLUE: tap + hold Start opens the game menu (Artemis); a plain long press still
-            // toggles mouse emulation.
-            if ((context.inputMap & ControllerPacket.PLAY_FLAG) != 0 &&
-                    com.clue.menu.ControllerMenuCombo.isLongPress(context.startUpTime, context.startDownTime,
-                            ControllerHandler.START_DOWN_TIME_MOUSE_MODE_MS)) {
-                if (prefConfig.enableBackMenu && context.backMenuPending) {
-                    context.backMenuPending = false;
-                    gestures.showGameMenu(context);
-                } else if (prefConfig.mouseEmulation) {
-                    context.toggleMouseEmulation();
-                }
-            }
+            // CLUE: the long press on Start (mouse emulation, the game menu) is a shortcut now
+            // (com.clue.input.ShortcutEngine, below)
             context.inputMap &= ~ControllerPacket.PLAY_FLAG;
             break;
         case KeyEvent.KEYCODE_BACK:
@@ -2519,12 +2862,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
+        // CLUE: the shortcuts see the buttons physically held; what fires runs once the PC has this
+        // state
+        context.clueKeys &= ~com.clue.input.Shortcut.fromKey(clueKey, event.getScanCode());
+        int clueAction = clueShortcutUpdate(context, event.getEventTime());
+
         sendControllerInputPacket(context);
 
-        if (context.pendingExit && context.inputMap == 0) {
-            // All buttons from the quit combo are lifted. Finish the activity now.
-            activityContext.finish();
-        }
+        clueRunShortcut(context, clueAction); // CLUE
+        // CLUE: the quit shortcut finishes once every button is up (was the quit combo's own check)
+        clueExitIfReleased(context);
 
         return true;
     }
@@ -2541,6 +2888,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return (keyCode == REMAP_CONSUME);
         }
 
+        int clueKey = keyCode; // CLUE: the button as pressed, before the face buttons flip
+
         if (prefConfig.flipFaceButtons) {
             keyCode = handleFlipFaceButtons(keyCode);
         }
@@ -2552,12 +2901,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             break;
         case KeyEvent.KEYCODE_BUTTON_START:
         case KeyEvent.KEYCODE_MENU:
-            if (event.getRepeatCount() == 0) {
-                context.startDownTime = event.getEventTime();
-                // CLUE: a press right after a quick tap arms the game menu (Artemis)
-                context.backMenuPending = com.clue.menu.ControllerMenuCombo.isBackMenuPending(
-                        context.startDownTime, context.startUpTime);
-            }
+            // CLUE: Start's press time is no longer kept (the shortcuts time their own holds)
             context.inputMap |= ControllerPacket.PLAY_FLAG;
             break;
         case KeyEvent.KEYCODE_BACK:
@@ -2695,12 +3039,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return false;
         }
 
-        // Start+Back+LB+RB is the quit combo
-        if (context.inputMap == (ControllerPacket.BACK_FLAG | ControllerPacket.PLAY_FLAG |
-                                 ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG)) {
-            // Wait for the combo to lift and then finish the activity
-            context.pendingExit = true;
-        }
+        // CLUE: the quit combo (Start+Back+LB+RB) is a shortcut now. The shortcuts see the buttons
+        // physically held, before the emulation below rewrites inputMap.
+        context.clueKeys |= com.clue.input.Shortcut.fromKey(clueKey, event.getScanCode());
+        int clueAction = clueShortcutUpdate(context, event.getEventTime());
 
         // Start+LB acts like select for controllers with one button
         if (!context.hasSelect) {
@@ -2755,6 +3097,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // sends us events that claim to be repeats but they're from different
         // devices, so we just send them all and deal with some duplicates.
         sendControllerInputPacket(context);
+        clueRunShortcut(context, clueAction); // CLUE: what fired, once the PC has this state
         return true;
     }
 
@@ -2781,10 +3124,22 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                       float leftStickX, float leftStickY,
                                       float rightStickX, float rightStickY,
                                       float leftTrigger, float rightTrigger) {
-        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        UsbDeviceContext context = usbDeviceContexts.get(controllerId); // CLUE: was GenericControllerContext
         if (context == null) {
             return;
         }
+
+        // CLUE: the game menu. While it is open (and until the buttons the pad used in it are up)
+        // the pad drives the menu and nothing reaches the PC. Otherwise the shortcuts see the
+        // buttons as reported (the triggers past half way); what fires runs after this state is
+        // sent. Nothing here allocates.
+        if (clueMenu.open || context.clueMenuEdges.active()) {
+            if (clueUsbMenuReport(context, buttonFlags, leftStickX, leftStickY)) {
+                return;
+            }
+        }
+        int clueMask = buttonFlags | com.clue.input.Shortcut.triggers(leftTrigger, rightTrigger);
+        int clueAction = context.clueShortcuts.update(clueMask, android.os.SystemClock.uptimeMillis());
 
         Vector2d leftStickVector = populateCachedVector(leftStickX, leftStickY);
 
@@ -2813,6 +3168,84 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.inputMap = buttonFlags;
 
         sendControllerInputPacket(context);
+
+        // CLUE: what a shortcut fired; the quit shortcut finishes once every button is up
+        if (clueAction != com.clue.input.ShortcutEngine.NONE) {
+            clueUsbShortcut(context, clueAction, buttonFlags, leftStickX, leftStickY);
+        } else if (context.pendingExit && clueMask == 0) {
+            context.pendingExit = false; // once
+            mainThreadHandler.post(clueFinish);
+        }
+    }
+
+    // CLUE: a USB-driver pad's report while the game menu has the pads (input thread). Returns
+    // false when the pad goes back to the stream with this report.
+    private boolean clueUsbMenuReport(UsbDeviceContext context, int buttonFlags,
+                                      float leftStickX, float leftStickY) {
+        com.clue.menu.PadMenuKeys.Edges edges = context.clueMenuEdges;
+        if (!clueMenu.open) {
+            // The menu closed: the buttons the pad used in it are released before the PC sees it
+            // again, so the B or A that closed it doesn't reach the game
+            if ((buttonFlags & com.clue.menu.PadMenuKeys.BUTTON_FLAGS) != 0) {
+                return true;
+            }
+            edges.end();
+            return false;
+        }
+        int keys = com.clue.menu.PadMenuKeys.of(buttonFlags, leftStickX, leftStickY);
+        if (!edges.active()) {
+            // The menu took the pad: one neutral state, so nothing stays held on the PC while it is
+            // open (for the combo this is Start's release, sent before the menu is built). What is
+            // held now doesn't press anything in the menu.
+            edges.begin(keys);
+            context.clueShortcuts.reset(); // a hold or a tap before the menu doesn't carry over it
+            context.inputMap = 0;
+            context.leftTrigger = 0;
+            context.rightTrigger = 0;
+            context.leftStickX = 0;
+            context.leftStickY = 0;
+            context.rightStickX = 0;
+            context.rightStickY = 0;
+            if (context.assignedControllerNumber) {
+                sendControllerInputPacket(context);
+            }
+            return true;
+        }
+        int changed = edges.update(keys);
+        if (changed != 0) {
+            clueMenu.post(com.clue.menu.PadMenuKeys.pressed(changed), com.clue.menu.PadMenuKeys.released(changed));
+        }
+        return true;
+    }
+
+    // CLUE: touchpad, motion and battery of a USB driver's pad (com.clue.input.dualsense), sent as
+    // they come on the driver's input thread, like reportControllerState above
+    @Override
+    public void reportControllerTouch(int controllerId, byte eventType, int pointerId,
+                                      float x, float y, float pressure) {
+        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        if (context == null || !context.assignedControllerNumber) {
+            return;
+        }
+        conn.sendControllerTouchEvent((byte)context.controllerNumber, eventType, pointerId, x, y, pressure);
+    }
+
+    @Override
+    public void reportControllerMotion(int controllerId, byte motionType, float x, float y, float z) {
+        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        if (context == null || !context.assignedControllerNumber) {
+            return;
+        }
+        conn.sendControllerMotionEvent((byte)context.controllerNumber, motionType, x, y, z);
+    }
+
+    @Override
+    public void reportControllerBattery(int controllerId, byte batteryState, byte batteryPercentage) {
+        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        if (context == null || !context.assignedControllerNumber) {
+            return;
+        }
+        conn.sendControllerBatteryEvent((byte)context.controllerNumber, batteryState, batteryPercentage);
     }
 
     @Override
@@ -2859,6 +3292,34 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public short leftStickX = 0x0000;
         public short leftStickY = 0x0000;
 
+        // CLUE: the controller shortcuts on this pad (com.clue.input.ShortcutEngine). clueKeys holds an
+        // Android pad's buttons physically down, before the button emulation below rewrites inputMap
+        // (USB-driver pads hand their report to the engine as is); the timer is one prebuilt Runnable
+        // on the main thread. pendingExit (the quit shortcut fired) waits for every button to be
+        // released. USB-driver pads use the engine and pendingExit on their input thread.
+        public int clueKeys;
+        public volatile boolean pendingExit;
+        public final com.clue.input.ShortcutEngine clueShortcuts;
+        public final Runnable clueShortcutTimer = () -> clueShortcutExpired(this);
+        public final Runnable clueToggleMouse = this::toggleMouseEmulation;
+
+        GenericControllerContext() {
+            clueShortcuts = new com.clue.input.ShortcutEngine(new com.clue.input.ShortcutEngine.Timer() {
+                @Override
+                public void schedule(long uptimeMs) {
+                    mainThreadHandler.removeCallbacks(clueShortcutTimer);
+                    mainThreadHandler.postAtTime(clueShortcutTimer, uptimeMs);
+                }
+
+                @Override
+                public void cancel() {
+                    mainThreadHandler.removeCallbacks(clueShortcutTimer);
+                }
+            });
+            // Still null while the handler builds its default context, which it configures itself
+            clueShortcuts.configure(ControllerHandler.this.clueShortcuts);
+        }
+
         public boolean mouseEmulationActive;
         public int mouseEmulationLastInputMap;
         public final int mouseEmulationReportPeriod = 50;
@@ -2903,7 +3364,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void toggleMouseEmulation() {
             mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
             mouseEmulationActive = !mouseEmulationActive;
-            Toast.makeText(activityContext, "Mouse emulation is: " + (mouseEmulationActive ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
+            // CLUE: a Clue toast over the stream, a string resource
+            com.clue.ui.ClueToast.note(activityContext, mouseEmulationActive ? R.string.clue_mouse_emulation_on : R.string.clue_mouse_emulation_off);
 
             if (mouseEmulationActive) {
                 mainThreadHandler.postDelayed(mouseEmulationRunnable, mouseEmulationReportPeriod);
@@ -2913,6 +3375,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void destroy() {
             mouseEmulationActive = false;
             mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
+            clueShortcuts.reset(); // CLUE: no shortcut timer outlives the pad
         }
 
         public void sendControllerArrival() {}
@@ -2975,8 +3438,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean searchIsMode;
         public boolean ignoreBack;
         public boolean hasJoystickAxes;
-        public boolean pendingExit;
-        public boolean isDualShockStandaloneTouchpad;
+        public boolean isDualShockStandaloneTouchpad; // CLUE: pendingExit moved to GenericControllerContext
 
         public int emulatingButtonFlags = 0;
         public boolean hasSelect;
@@ -2993,9 +3455,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public long lastLbUpTime = 0;
         public long lastRbUpTime = 0;
 
-        public long startDownTime = 0;
-        public long startUpTime = 0; // CLUE: game menu combo (Artemis)
-        public boolean backMenuPending = false; // CLUE
+        // CLUE: startDownTime is gone with the long press on Start (com.clue.input.ShortcutEngine)
 
         public final Runnable batteryStateUpdateRunnable = new Runnable() {
             @Override
@@ -3165,19 +3625,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 capabilities |= MoonBridge.LI_CCAP_GYRO;
             }
 
-            byte reportedType;
-            if (type != MoonBridge.LI_CTYPE_PS && sensorManager != null) {
-                // Override the detected controller type if we're emulating motion sensors on an Xbox controller
-                Toast.makeText(activityContext, activityContext.getResources().getText(R.string.toast_controller_type_changed), Toast.LENGTH_LONG).show();
-                reportedType = MoonBridge.LI_CTYPE_UNKNOWN;
-
-                // Remember that we should enable the clickpad emulation combo (Select+LB) for this device
-                needsClickpadEmulation = true;
+            // CLUE: the kind the PC is told comes from Settings (com.clue.input.ControllerType); Automatic
+            // keeps Moonlight's rule, which overrides the type of a non-PlayStation pad with motion sensors
+            byte reportedType = com.clue.input.ControllerType.reported(clueControllerType, type, sensorManager != null);
+            if (reportedType == MoonBridge.LI_CTYPE_UNKNOWN && type != MoonBridge.LI_CTYPE_UNKNOWN) {
+                com.clue.ui.ClueToast.note(activityContext, R.string.toast_controller_type_changed); // CLUE: a Clue toast
             }
-            else {
-                // Report the true type to the host PC if we're not emulating motion sensors
-                reportedType = type;
-            }
+            // Remember that we should enable the clickpad emulation combo (Select+LB) for this device
+            needsClickpadEmulation = com.clue.input.ControllerType.emulatesClickpad(reportedType, type, sensorManager != null);
 
             // We can perform basic rumble with any vibrator
             if (vibrator != null) {
@@ -3272,6 +3727,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     class UsbDeviceContext extends GenericControllerContext {
         public AbstractController device;
 
+        // CLUE: the game menu on this pad (input thread, but clueOpenMenu): the menu's key edges and
+        // the request for the menu
+        public final com.clue.menu.PadMenuKeys.Edges clueMenuEdges = new com.clue.menu.PadMenuKeys.Edges();
+        public final Runnable clueOpenMenu = () -> {
+            gestures.showGameMenu(UsbDeviceContext.this);
+            clueMenu.syncOpen(); // the menu may not open (no stream): the pads go back to it
+        };
+
         @Override
         public void destroy() {
             super.destroy();
@@ -3281,8 +3744,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         @Override
         public void sendControllerArrival() {
+            // CLUE: the kind the PC is told follows Settings (com.clue.input.ControllerType)
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
-                    device.getType(), device.getSupportedButtonFlags(), device.getCapabilities());
+                    com.clue.input.ControllerType.reported(clueControllerType, device.getType(), false),
+                    device.getSupportedButtonFlags(), device.getCapabilities());
+            device.setPlayerNumber(controllerNumber); // CLUE: player lights, where the pad has them
         }
     }
 }

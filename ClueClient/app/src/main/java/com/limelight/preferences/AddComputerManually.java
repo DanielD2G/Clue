@@ -36,7 +36,6 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
-import android.widget.Toast;
 
 public class AddComputerManually extends Activity {
     private TextView hostText;
@@ -197,12 +196,12 @@ public class AddComputerManually extends Activity {
             AddComputerManually.this.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                Toast.makeText(AddComputerManually.this, getResources().getString(R.string.addpc_success), Toast.LENGTH_LONG).show();
-
                 if (!isFinishing()) {
                     // Close the activity
                     AddComputerManually.this.finish();
                 }
+                // CLUE: a Clue toast, after finish() so the PCs page shows it once it is back
+                com.clue.ui.ClueToast.done(AddComputerManually.this, getResources().getString(R.string.addpc_success));
                 }
             });
         }
@@ -336,7 +335,7 @@ public class AddComputerManually extends Activity {
         String hostAddress = hostText.getText().toString().trim();
 
         if (hostAddress.length() == 0) {
-            Toast.makeText(AddComputerManually.this, getResources().getString(R.string.addpc_enter_ip), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(AddComputerManually.this, R.string.addpc_enter_ip); // CLUE: a Clue toast
             return true;
         }
 

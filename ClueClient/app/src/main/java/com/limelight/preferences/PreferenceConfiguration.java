@@ -31,7 +31,10 @@ public class PreferenceConfiguration {
     private static final String STRETCH_PREF_STRING = "checkbox_stretch_video";
     private static final String DISABLE_TOASTS_PREF_STRING = "checkbox_disable_warnings";
     private static final String HOST_AUDIO_PREF_STRING = "checkbox_host_audio";
-    private static final String DEADZONE_PREF_STRING = "seekbar_deadzone";
+    // CLUE: one dead zone per stick replaces seekbar_deadzone (moved by com.clue.defaults.PreferenceMigrations)
+    public static final String LEGACY_DEADZONE_PREF_STRING = "seekbar_deadzone";
+    public static final String LEFT_DEADZONE_PREF_STRING = "seekbar_deadzone_left";
+    public static final String RIGHT_DEADZONE_PREF_STRING = "seekbar_deadzone_right";
     private static final String OSC_OPACITY_PREF_STRING = "seekbar_osc_opacity";
     private static final String LANGUAGE_PREF_STRING = "list_languages";
     private static final String MULTI_CONTROLLER_PREF_STRING = "checkbox_multi_controller";
@@ -46,7 +49,6 @@ public class PreferenceConfiguration {
     private static final String ENABLE_PIP_PREF_STRING = "checkbox_enable_pip";
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String BIND_ALL_USB_STRING = "checkbox_usb_bind_all";
-    private static final String MOUSE_EMULATION_STRING = "checkbox_mouse_emulation";
     private static final String ANALOG_SCROLLING_PREF_STRING = "analog_scrolling";
     private static final String MOUSE_NAV_BUTTONS_STRING = "checkbox_mouse_nav_buttons";
     private static final String VIBRATE_OSC_PREF_STRING = "checkbox_vibrate_osc";
@@ -67,10 +69,21 @@ public class PreferenceConfiguration {
     // CLUE: hand the host's video FEC percentage to our loss reports, where the host supports it
     private static final String VIDEO_FEC_PREF_STRING = "list_video_fec"; // CLUE: "host" or "auto"
     private static final String DEFAULT_VIDEO_FEC = "host";
+    private static final String KEYBOARD_LAYOUT_PREF_STRING = "checkbox_clue_keyboard_layout"; // CLUE
+    static final boolean DEFAULT_KEYBOARD_LAYOUT = false; // CLUE: until measured on the tablets
     private static final String PHASE_LOCK_PREF_STRING = "checkbox_phase_lock"; // CLUE
     static final boolean DEFAULT_PHASE_LOCK = false;
+    public static final String MICROPHONE_PREF_STRING = "checkbox_microphone"; // CLUE
+    static final boolean DEFAULT_MICROPHONE = false; // CLUE: off until the user turns it on
+    private static final String HOST_KEYBOARD_PREF_STRING = "checkbox_clue_host_keyboard"; // CLUE
+    static final boolean DEFAULT_HOST_KEYBOARD = false; // CLUE: until measured with the front buffer
+    // CLUE: Rubylight HDR formats (com.clue.hdr.HdrFormats), each off by default
+    public static final String DOLBY_VISION_PREF_STRING = "checkbox_clue_dolby_vision";
+    public static final String HLG_PREF_STRING = "checkbox_clue_hlg";
+    // CLUE: full chroma (native HEVC 4:4:4, com.clue.chroma.FullChroma), off by default
+    public static final String YUV444_PREF_STRING = "checkbox_clue_yuv444";
     private static final boolean DEFAULT_HOST_AUDIO = false;
-    private static final int DEFAULT_DEADZONE = 7;
+    public static final int DEFAULT_DEADZONE = 7; // CLUE: public for com.clue.defaults
     private static final int DEFAULT_OPACITY = 90;
     public static final String DEFAULT_LANGUAGE = "default";
     private static final boolean DEFAULT_MULTI_CONTROLLER = true;
@@ -84,7 +97,6 @@ public class PreferenceConfiguration {
     private static final boolean DEFAULT_ENABLE_PIP = false;
     private static final boolean DEFAULT_ENABLE_PERF_OVERLAY = com.clue.defaults.ClueDefaults.PERF_OVERLAY; // CLUE: was false
     private static final boolean DEFAULT_BIND_ALL_USB = false;
-    private static final boolean DEFAULT_MOUSE_EMULATION = true;
     private static final String DEFAULT_ANALOG_STICK_FOR_SCROLLING = "right";
     private static final boolean DEFAULT_MOUSE_NAV_BUTTONS = false;
     private static final boolean DEFAULT_VIBRATE_OSC = true;
@@ -115,11 +127,17 @@ public class PreferenceConfiguration {
     public int width, height, fps;
     public int bitrate;
     public FormatOption videoFormat;
-    public int deadzonePercentage;
+    public int leftDeadzonePercentage, rightDeadzonePercentage; // CLUE: one per stick
     public int oscOpacity;
     public boolean stretchVideo, playHostAudio, disableWarnings;
+    public boolean keyboardLayoutReport; // CLUE: report the hardware keyboard layout (0x553E)
     public boolean automaticFec; // CLUE
     public boolean phaseLockReports; // CLUE: Rubylight phase lock reports (0x5530)
+    public boolean microphone; // CLUE: send the tablet's microphone to hosts that take it
+    public boolean hostKeyboard; // CLUE: the keyboard follows the PC's text fields (0x553B)
+    public boolean dolbyVision, hlg; // CLUE: ask a Rubylight host for Dolby Vision 8.1 or HLG
+    public boolean clueYuv444; // CLUE: ask for native 4:4:4 (HEVC RExt 8-bit)
+    public boolean clueAdpfHints; // CLUE: ADPF performance hints for the video threads (com.clue.perf)
     public String language;
     public boolean multiController, usbDriver, flipFaceButtons;
     public boolean onscreenController;
@@ -129,7 +147,9 @@ public class PreferenceConfiguration {
     public boolean enablePip;
     public boolean enablePerfOverlay;
     public boolean bindAllUsb;
-    public boolean mouseEmulation;
+    // CLUE: the controller shortcuts by action (com.clue.input.Shortcuts), read once per stream. Mouse
+    // emulation is on when its shortcut is set (it replaced checkbox_mouse_emulation).
+    public com.clue.input.Shortcut[] shortcuts;
     public AnalogStickForScrolling analogStickForScrolling;
     public boolean mouseNavButtons;
     public boolean vibrateOsc;
@@ -543,7 +563,10 @@ public class PreferenceConfiguration {
 
         config.analogStickForScrolling = getAnalogStickForScrollingValue(context);
 
-        config.deadzonePercentage = prefs.getInt(DEADZONE_PREF_STRING, DEFAULT_DEADZONE);
+        // CLUE: one dead zone per stick; an install the migration hasn't reached yet keeps its old one
+        int legacyDeadzone = prefs.getInt(LEGACY_DEADZONE_PREF_STRING, DEFAULT_DEADZONE);
+        config.leftDeadzonePercentage = prefs.getInt(LEFT_DEADZONE_PREF_STRING, legacyDeadzone);
+        config.rightDeadzonePercentage = prefs.getInt(RIGHT_DEADZONE_PREF_STRING, legacyDeadzone);
 
         config.oscOpacity = prefs.getInt(OSC_OPACITY_PREF_STRING, DEFAULT_OPACITY);
 
@@ -552,8 +575,15 @@ public class PreferenceConfiguration {
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
         config.autoReconnect = prefs.getBoolean(AUTO_RECONNECT_PREF_STRING, DEFAULT_AUTO_RECONNECT); // CLUE
+        config.keyboardLayoutReport = prefs.getBoolean(KEYBOARD_LAYOUT_PREF_STRING, DEFAULT_KEYBOARD_LAYOUT); // CLUE
         config.automaticFec = "auto".equals(prefs.getString(VIDEO_FEC_PREF_STRING, DEFAULT_VIDEO_FEC)); // CLUE
         config.phaseLockReports = prefs.getBoolean(PHASE_LOCK_PREF_STRING, DEFAULT_PHASE_LOCK); // CLUE
+        config.microphone = prefs.getBoolean(MICROPHONE_PREF_STRING, DEFAULT_MICROPHONE); // CLUE
+        config.hostKeyboard = prefs.getBoolean(HOST_KEYBOARD_PREF_STRING, DEFAULT_HOST_KEYBOARD); // CLUE
+        config.dolbyVision = prefs.getBoolean(DOLBY_VISION_PREF_STRING, false); // CLUE
+        config.hlg = prefs.getBoolean(HLG_PREF_STRING, false); // CLUE
+        config.clueYuv444 = prefs.getBoolean(YUV444_PREF_STRING, false); // CLUE
+        config.clueAdpfHints = prefs.getBoolean(com.clue.perf.DecoderHints.PREF, com.clue.perf.DecoderHints.DEFAULT); // CLUE
         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);
@@ -565,7 +595,7 @@ public class PreferenceConfiguration {
         config.enablePip = prefs.getBoolean(ENABLE_PIP_PREF_STRING, DEFAULT_ENABLE_PIP);
         config.enablePerfOverlay = prefs.getBoolean(ENABLE_PERF_OVERLAY_STRING, DEFAULT_ENABLE_PERF_OVERLAY);
         config.bindAllUsb = prefs.getBoolean(BIND_ALL_USB_STRING, DEFAULT_BIND_ALL_USB);
-        config.mouseEmulation = prefs.getBoolean(MOUSE_EMULATION_STRING, DEFAULT_MOUSE_EMULATION);
+        config.shortcuts = com.clue.input.Shortcuts.load(prefs); // CLUE
         config.mouseNavButtons = prefs.getBoolean(MOUSE_NAV_BUTTONS_STRING, DEFAULT_MOUSE_NAV_BUTTONS);
         config.vibrateOsc = prefs.getBoolean(VIBRATE_OSC_PREF_STRING, DEFAULT_VIBRATE_OSC);
         config.vibrateFallbackToDevice = prefs.getBoolean(VIBRATE_FALLBACK_PREF_STRING, DEFAULT_VIBRATE_FALLBACK);

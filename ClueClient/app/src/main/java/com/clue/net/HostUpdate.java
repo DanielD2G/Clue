@@ -235,8 +235,15 @@ public final class HostUpdate {
             if (HostUpdateSimulation.active()) {
                 HostUpdate real = parse(body(host.get("update")));
                 result = HostUpdateSimulation.answer(real != null ? real.currentVersion : null);
-            } else if (allowsInstall(body(host.get("capabilities")))) {
-                result = parse(body(host.get("update")));
+            } else {
+                HostUpdateFollower.Answer caps = host.get("capabilities");
+                // The same answer gates the image clipboard and file transfer in a stream
+                if (caps != null) {
+                    NativeFeatures.remember(uuid, NativeFeatures.fromAnswer(caps.code, caps.body));
+                }
+                if (allowsInstall(body(caps))) {
+                    result = parse(body(host.get("update")));
+                }
             }
         } catch (java.io.IOException | RuntimeException e) {
             result = null;

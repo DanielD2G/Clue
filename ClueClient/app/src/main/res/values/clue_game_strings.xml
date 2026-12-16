@@ -40,6 +40,20 @@
     <string name="clue_gp_resolution">Resolution and FPS</string>
     <string name="clue_gp_bitrate">Bitrate</string>
     <string name="clue_gp_change">Change</string>
+    <!-- The PC's displays for this game, on a PC that offers the choice -->
+    <string name="clue_gp_display">Display on the PC</string>
+    <string name="clue_gp_display_host">The PC\'s setting</string>
+    <string name="clue_gp_display_host_sub">Whatever %1$s is set to do</string>
+    <string name="clue_gp_display_exclusive">Replace the monitor</string>
+    <string name="clue_gp_display_exclusive_sub">A screen for the stream; the monitor turns off</string>
+    <string name="clue_gp_display_extended_primary">Beside the monitor, as main screen</string>
+    <string name="clue_gp_display_extended_primary_sub">Games open on the stream\'s screen</string>
+    <string name="clue_gp_display_extended">Beside the monitor</string>
+    <string name="clue_gp_display_extended_sub">The monitor stays the main screen</string>
+    <string name="clue_gp_display_physical">Mirror the monitor</string>
+    <string name="clue_gp_display_physical_sub">Stream the monitor as it is</string>
+    <string name="clue_gp_display_scale">Text and interface size</string>
+    <string name="clue_gp_display_scale_value">%1$d%%</string>
     <string name="clue_gp_reset">Reset to main settings</string>
     <string name="clue_gp_reset_sub">Use the settings every game shares</string>
     <string name="clue_gp_reset_action">Reset</string>
@@ -73,6 +87,21 @@
     <string name="clue_gp_hide">Hide</string>
     <string name="clue_gp_shortcut">Create shortcut</string>
     <string name="clue_gp_shortcut_sub">On your Android home screen</string>
+    <!-- Session actions on a PC that offers them (Rubylight) -->
+    <string name="clue_gp_continue_here">Continue here</string>
+    <string name="clue_gp_continue_here_sub">Take the game from the device playing it on %1$s</string>
+    <string name="clue_gp_continue_here_title">Continue %1$s here?</string>
+    <string name="clue_gp_continue_here_text">The stream on the other device stops and the game keeps running on %1$s, now streamed here.</string>
+    <string name="clue_gp_end_session">End session</string>
+    <string name="clue_gp_end_session_sub">Keep it running on %1$s and give back its screen</string>
+    <string name="clue_gp_end_session_title">End the session of %1$s?</string>
+    <string name="clue_gp_end_session_text">It keeps running on %1$s, and the screen made for its stream goes away.</string>
+    <string name="clue_gp_close_game">Close game</string>
+    <string name="clue_gp_close_game_sub">End it on %1$s</string>
+    <string name="clue_gp_close_game_title">Close %1$s?</string>
+    <string name="clue_gp_close_game_text">This closes it on %1$s. Anything unsaved there is lost.</string>
+    <string name="clue_gp_session_done">Done</string>
+    <string name="clue_gp_session_failed">%1$s did not do it</string>
     <string name="clue_gp_store">View store page</string>
     <string name="clue_gp_store_sub">Opens %1$s on %2$s</string>
 

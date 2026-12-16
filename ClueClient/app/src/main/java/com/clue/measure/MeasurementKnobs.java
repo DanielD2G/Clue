@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
 import com.clue.audio.ClueAudio;
+import com.clue.audio.MicrophonePolicy;
 import com.clue.defaults.ClueDefaults;
 import com.clue.video.PresentPolicy;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -31,12 +32,18 @@ public final class MeasurementKnobs {
     public static final String PRESENT = "clue_present";
     /** --ez clue_async_decode &lt;bool&gt;, the async MediaCodec output path. */
     public static final String ASYNC_DECODE = "clue_async_decode";
+    /** --ez clue_adpf_hints &lt;bool&gt;, stored as the decoder performance hints setting. */
+    public static final String ADPF_HINTS = "clue_adpf_hints";
     /** --ei clue_bitrate_kbps &lt;kbps&gt;, stored as the bitrate setting. */
     public static final String BITRATE_KBPS = "clue_bitrate_kbps";
     /** --es clue_video_format &lt;value&gt;, stored as the codec setting. */
     public static final String VIDEO_FORMAT = "clue_video_format";
     /** --es clue_fps &lt;n&gt;, stored as the frame rate setting. */
     public static final String FPS = "clue_fps";
+    /** --ez clue_mic &lt;bool&gt;, stored as the microphone setting (grant RECORD_AUDIO with pm grant). */
+    public static final String MIC = "clue_mic";
+    /** --es clue_mic_source &lt;mic|voice&gt;, the Android audio source of the microphone; "default" forgets it. */
+    public static final String MIC_SOURCE = "clue_mic_source";
 
     /** The value of {@link #PRESENT} that removes the stored variant. */
     static final String PRESENT_FORGET = "default";
@@ -127,6 +134,10 @@ public final class MeasurementKnobs {
             editor.putBoolean(ASYNC_DECODE, extras.getBoolean(ASYNC_DECODE, false));
             changed = true;
         }
+        if (extras.has(ADPF_HINTS)) {
+            editor.putBoolean(com.clue.perf.DecoderHints.PREF, extras.getBoolean(ADPF_HINTS, false));
+            changed = true;
+        }
 
         int kbps = extras.getInt(BITRATE_KBPS, 0);
         if (kbps >= MIN_BITRATE_KBPS && kbps <= ClueDefaults.MAX_BITRATE_KBPS) {
@@ -143,6 +154,18 @@ public final class MeasurementKnobs {
             editor.putString(PreferenceConfiguration.FPS_PREF_STRING, fps);
             changed = true;
         }
+        if (extras.has(MIC)) {
+            editor.putBoolean(PreferenceConfiguration.MICROPHONE_PREF_STRING, extras.getBoolean(MIC, false));
+            changed = true;
+        }
+        String micSource = extras.getString(MIC_SOURCE);
+        if (PRESENT_FORGET.equals(micSource)) {
+            editor.remove(MIC_SOURCE);
+            changed = true;
+        } else if (MicrophonePolicy.isSource(micSource)) {
+            editor.putString(MIC_SOURCE, micSource);
+            changed = true;
+        }
         return changed;
     }
 
@@ -154,6 +177,11 @@ public final class MeasurementKnobs {
     /** Controller loss injection: drop every Nth input packet, 0 for none. */
     public static int dropEvery(SharedPreferences prefs) {
         return prefs.getInt(DROP_EVERY, 0);
+    }
+
+    /** The Android audio source of the microphone (MicrophonePolicy.audioSource). */
+    public static int micSource(SharedPreferences prefs) {
+        return MicrophonePolicy.audioSource(prefs.getString(MIC_SOURCE, MicrophonePolicy.SOURCE_MIC));
     }
 
     /** Whether the async decode path is on. */

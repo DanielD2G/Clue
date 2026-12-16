@@ -52,9 +52,7 @@
     <string name="help">Assistenza</string>
     <!-- AppList activity -->
     <string name="applist_connect_msg">Connessione al PC in corso…</string>
-    <string name="applist_menu_resume">Riprendi sessione</string>
     <string name="applist_menu_quit">Chiudi sessione</string>
-    <string name="applist_menu_quit_and_start">Chiudi sessione corrente e avvia</string>
     <string name="applist_refresh_title">Lista applicazioni</string>
     <string name="applist_refresh_msg">Aggiornamento lista in corso…</string>
     <string name="applist_quit_app">Chiusura in corso</string>
@@ -83,14 +81,11 @@
     <string name="category_audio_settings">Impostazioni audio</string>
     <string name="title_checkbox_multi_controller">Supporto a più controller</string>
     <string name="summary_checkbox_multi_controller">Quando disabilitato, tutti i controller appaiono come uno solo</string>
-    <string name="title_seekbar_deadzone">Regola i punti morti degli stick analogici</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Driver del controller Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Abilita un driver USB integrato per dispositivi senza supporto al controller Xbox nativo</string>
     <string name="title_checkbox_usb_bind_all">Sovrascrivi il supporto ai controller su Android</string>
     <string name="summary_checkbox_usb_bind_all">Forza i driver USB di Clue di assumere il controllo su tutti i controller Xbox supportati</string>
-    <string name="title_checkbox_mouse_emulation">Emulazione del mouse tramite controller</string>
-    <string name="summary_checkbox_mouse_emulation">Tenendo premuto il pulsante Start, il controller passerà alla modalità mouse</string>
     <string name="category_on_screen_controls_settings">Impostazioni dei controlli a schermo</string>
     <string name="title_checkbox_show_onscreen_controls">Mostra controlli a schermo</string>
     <string name="summary_checkbox_show_onscreen_controls">Mostra l\'overlay virtuale del controller su schermo</string>
@@ -116,13 +111,9 @@
     <string name="scut_pc_not_found">PC non trovato</string>
     <string name="scut_invalid_uuid">Il PC indicato non è valido</string>
     <string name="scut_invalid_app_id">L\'App indicata non è valida</string>
-    <string name="title_details">Dettagli</string>
     <string name="slow_connection_msg">Connessione lenta al PC
 \nRidurre il bitrate</string>
     <string name="poor_connection_msg">Connessione al PC di bassa qualità</string>
-    <string name="applist_menu_hide_app">Nascondi App</string>
-    <string name="applist_menu_scut">Crea Collegamento</string>
-    <string name="applist_menu_details">Mostra Dettagli</string>
     <string name="summary_fps_list">Aumentare per uno streaming video più fluido. Diminuire per prestazioni migliori su dispositivi di fascia più bassa.</string>
     <string name="pcview_menu_details">Mostra Dettagli</string>
     <string name="pcview_menu_test_network">Controlla la Connessione di Rete</string>

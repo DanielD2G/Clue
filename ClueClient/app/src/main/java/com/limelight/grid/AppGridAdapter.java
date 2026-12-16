@@ -169,6 +169,12 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         }
     }
 
+    // CLUE: every app, hidden ones included (getCount/getItem reach only the shown ones), as a copy
+    // the caller may add to or remove from the adapter while it walks it
+    public List<AppView.AppObject> allApps() {
+        return new ArrayList<>(allApps);
+    }
+
     public void removeApp(AppView.AppObject app) {
         itemList.remove(app);
         allApps.remove(app);

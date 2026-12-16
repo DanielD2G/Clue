@@ -17,6 +17,7 @@ public class HostCapabilitiesTest {
         HostCapabilities caps = HostCapabilities.of(RUBYLIGHT_IDS, 1, false);
         assertTrue(caps.linkNotices());
         assertTrue(caps.fecReports());
+        assertTrue(caps.displayLuminance());
         assertTrue(caps.phaseLock());
         assertFalse(caps.captureTiming());
     }
@@ -28,7 +29,42 @@ public class HostCapabilitiesTest {
         assertTrue(caps.captureTiming());
         assertFalse(caps.linkNotices());
         assertFalse(caps.fecReports());
+        assertFalse(caps.displayLuminance());
         assertFalse(caps.phaseLock());
+    }
+
+    @Test
+    public void microphoneOnlyWhenTheHostTookTheStream() {
+        assertTrue(HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true).microphone());
+        // The three-argument form (and every host that did not set the stream up) reads false
+        assertFalse(HostCapabilities.of(RUBYLIGHT_IDS, 1, false).microphone());
+        assertFalse(HostCapabilities.of(null, 0, true).microphone());
+        assertFalse(HostCapabilities.NONE.microphone());
+    }
+
+    @Test
+    public void theKeyboardLayoutVersionKeepsTheMicrophone() {
+        // NvConnection.readHostCapabilities() adds the serverinfo version to the stream's answer
+        HostCapabilities caps = HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true).withKeyboardLayoutVersion(1);
+        assertTrue(caps.microphone());
+        assertTrue(caps.keyboardLayout());
+        assertFalse(HostCapabilities.of(RUBYLIGHT_IDS, 1, false, false).withKeyboardLayoutVersion(1).microphone());
+    }
+
+    @Test
+    public void eachServerinfoVersionKeepsTheOthers() {
+        // NvConnection.readHostCapabilities() applies both copies; neither may drop a field
+        HostCapabilities a = HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true)
+                .withKeyboardLayoutVersion(1).withTextInputVersion(2);
+        HostCapabilities b = HostCapabilities.of(RUBYLIGHT_IDS, 1, false, true)
+                .withTextInputVersion(2).withKeyboardLayoutVersion(1);
+        for (HostCapabilities caps : new HostCapabilities[]{a, b}) {
+            assertTrue(caps.microphone());
+            assertTrue(caps.keyboardLayout());
+            assertTrue(caps.textInput());
+            assertTrue(caps.textInputElementIds());
+            assertTrue(caps.fecReports());
+        }
     }
 
     @Test

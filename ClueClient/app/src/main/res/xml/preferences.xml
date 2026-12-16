@@ -45,13 +45,101 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_gamepad_settings"
         android:key="category_gamepad_settings">
+        <!-- CLUE: one dead zone per stick (seekbar_deadzone moves to both, com.clue.defaults.PreferenceMigrations) -->
         <com.limelight.preferences.SeekBarPreference
-            android:key="seekbar_deadzone"
+            android:key="seekbar_deadzone_left"
             android:defaultValue="7"
             android:max="20"
             android:summary="@string/summary_seekbar_deadzone"
             android:text="@string/suffix_seekbar_deadzone"
-            android:title="@string/title_seekbar_deadzone"/>
+            android:title="@string/clue_settings_deadzone_left"/>
+        <com.limelight.preferences.SeekBarPreference
+            android:key="seekbar_deadzone_right"
+            android:defaultValue="7"
+            android:max="20"
+            android:summary="@string/summary_seekbar_deadzone"
+            android:text="@string/suffix_seekbar_deadzone"
+            android:title="@string/clue_settings_deadzone_right"/>
+        <!-- CLUE: gyro aiming (com.clue.input.gyro.GyroSettings) -->
+        <CheckBoxPreference
+            android:key="clue_gyro"
+            android:title="@string/clue_gyro"
+            android:defaultValue="false" />
+        <ListPreference
+            android:key="clue_gyro_mode"
+            android:title="@string/clue_gyro_mode"
+            android:entries="@array/clue_gyro_mode_names"
+            android:entryValues="@array/clue_gyro_mode_values"
+            android:dependency="clue_gyro"
+            android:defaultValue="hold" />
+        <ListPreference
+            android:key="clue_gyro_button"
+            android:title="@string/clue_gyro_button"
+            android:entries="@array/clue_gyro_button_names"
+            android:entryValues="@array/clue_gyro_button_values"
+            android:dependency="clue_gyro"
+            android:defaultValue="16777216" />
+        <CheckBoxPreference
+            android:key="clue_gyro_button_to_game"
+            android:title="@string/clue_gyro_button_to_game"
+            android:dependency="clue_gyro"
+            android:defaultValue="true" />
+        <ListPreference
+            android:key="clue_gyro_output"
+            android:title="@string/clue_gyro_output"
+            android:entries="@array/clue_gyro_output_names"
+            android:entryValues="@array/clue_gyro_output_values"
+            android:dependency="clue_gyro"
+            android:defaultValue="stick" />
+        <com.limelight.preferences.SeekBarPreference
+            android:key="clue_gyro_sensitivity"
+            android:title="@string/clue_gyro_sensitivity"
+            android:defaultValue="10"
+            android:max="50"
+            seekbar:min="1"
+            seekbar:divisor="10"
+            android:text="×"
+            android:dependency="clue_gyro" />
+        <com.limelight.preferences.SeekBarPreference
+            android:key="clue_gyro_vertical"
+            android:title="@string/clue_gyro_vertical"
+            android:defaultValue="100"
+            android:max="200"
+            seekbar:min="25"
+            seekbar:step="5"
+            android:text="%"
+            android:dependency="clue_gyro" />
+        <CheckBoxPreference
+            android:key="clue_gyro_invert_x"
+            android:title="@string/clue_gyro_invert_x"
+            android:dependency="clue_gyro"
+            android:defaultValue="false" />
+        <CheckBoxPreference
+            android:key="clue_gyro_invert_y"
+            android:title="@string/clue_gyro_invert_y"
+            android:dependency="clue_gyro"
+            android:defaultValue="false" />
+        <ListPreference
+            android:key="clue_gyro_space"
+            android:title="@string/clue_gyro_space"
+            android:entries="@array/clue_gyro_space_names"
+            android:entryValues="@array/clue_gyro_space_values"
+            android:dependency="clue_gyro"
+            android:defaultValue="player" />
+        <com.limelight.preferences.SeekBarPreference
+            android:key="clue_gyro_smoothing"
+            android:title="@string/clue_gyro_smoothing"
+            android:defaultValue="4"
+            android:max="12"
+            seekbar:min="0"
+            android:dependency="clue_gyro" />
+        <ListPreference
+            android:key="clue_gyro_source"
+            android:title="@string/clue_gyro_source"
+            android:entries="@array/clue_gyro_source_names"
+            android:entryValues="@array/clue_gyro_source_values"
+            android:dependency="clue_gyro"
+            android:defaultValue="auto" />
         <CheckBoxPreference
             android:key="checkbox_multi_controller"
             android:title="@string/title_checkbox_multi_controller"
@@ -68,14 +156,15 @@
             android:title="@string/title_checkbox_usb_bind_all"
             android:summary="@string/summary_checkbox_usb_bind_all"
             android:defaultValue="false" />
+        <!-- CLUE: com.clue.input.dualsense.DualSenseUsb, off until measured -->
         <CheckBoxPreference
-            android:key="checkbox_mouse_emulation"
-            android:title="@string/title_checkbox_mouse_emulation"
-            android:summary="@string/summary_checkbox_mouse_emulation"
-            android:defaultValue="true" />
+            android:key="clue_usb_dualsense"
+            android:title="@string/clue_settings_usb_dualsense"
+            android:summary="@string/clue_settings_usb_dualsense_sub"
+            android:defaultValue="false" />
+        <!-- CLUE: checkbox_mouse_emulation is gone: a controller shortcut turns mouse emulation on and off -->
         <ListPreference
             android:key="analog_scrolling"
-            android:dependency="checkbox_mouse_emulation"
             android:title="@string/title_analog_scrolling"
             android:summary="@string/summary_analog_scrolling"
             android:entries="@array/analog_scrolling_names"
@@ -99,6 +188,13 @@
             android:title="@string/title_checkbox_flip_face_buttons"
             android:summary="@string/summary_checkbox_flip_face_buttons"
             android:defaultValue="false" />
+        <!-- CLUE: what the PC is told each pad is (com.clue.input.ControllerType) -->
+        <ListPreference
+            android:key="clue_controller_type"
+            android:title="@string/clue_controller_type"
+            android:entries="@array/clue_controller_type_names"
+            android:entryValues="@array/clue_controller_type_values"
+            android:defaultValue="auto" />
         <CheckBoxPreference
             android:key="checkbox_gamepad_touchpad_as_mouse"
             android:title="@string/title_checkbox_gamepad_touchpad_as_mouse"
@@ -129,7 +225,6 @@
             android:key="checkbox_remember_mouse_mode"
             android:title="@string/title_checkbox_remember_mouse_mode"
             android:summary="@string/summary_checkbox_remember_mouse_mode"
-            android:dependency="checkbox_mouse_emulation"
             android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_multi_touch_gestures"
@@ -201,6 +296,12 @@
             android:title="@string/title_checkbox_host_audio"
             android:summary="@string/summary_checkbox_host_audio"
             android:defaultValue="false" />
+        <!-- CLUE: the tablet's microphone to hosts that take it; off until the user turns it on -->
+        <CheckBoxPreference
+            android:key="checkbox_microphone"
+            android:title="@string/clue_settings_microphone"
+            android:summary="@string/clue_settings_microphone_sub"
+            android:defaultValue="false" />
         <!-- CLUE: reconnect into the running game when the link drops -->
         <CheckBoxPreference
             android:key="checkbox_auto_reconnect"
@@ -228,10 +329,22 @@
             android:title="@string/title_quit_dialog"
             android:summary="@string/summary_quit_dialog"
             android:defaultValue="true" />
+        <!-- CLUE: ask GitHub for a newer release when the launcher opens (com.clue.appupdate.AppUpdateCheck) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_update_check"
+            android:title="@string/clue_settings_update_check"
+            android:summary="@string/clue_settings_update_check_sub"
+            android:defaultValue="true" />
     </PreferenceCategory>
     <!-- CLUE: Apollo clipboard sync (Artemis' general settings) -->
     <PreferenceCategory android:title="@string/category_general_settings"
         android:key="category_general_settings">
+        <!-- CLUE: the keyboard follows the PC's text fields (Rubylight 0x553B), off until measured -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_host_keyboard"
+            android:title="@string/clue_settings_host_keyboard"
+            android:summary="@string/clue_settings_host_keyboard_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_smart_clipboard_sync"
             android:title="@string/title_smart_clipboard_sync"
@@ -287,6 +400,12 @@
             android:entryValues="@array/video_fec_values"
             android:summary="@string/summary_list_video_fec"
             android:defaultValue="host" />
+        <!-- CLUE: report the hardware keyboard layout to Rubylight (0x553E), off until measured -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_keyboard_layout"
+            android:title="@string/clue_settings_keyboard_layout"
+            android:summary="@string/clue_settings_keyboard_layout_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_phase_lock"
             android:title="@string/title_checkbox_phase_lock"
@@ -301,6 +420,29 @@
             android:key="checkbox_full_range"
             android:title="@string/title_full_range"
             android:summary="@string/summary_full_range"
+            android:defaultValue="false" />
+        <!-- CLUE: Rubylight HDR formats, off by default (com.clue.hdr) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_dolby_vision"
+            android:title="@string/clue_settings_dolby_vision"
+            android:summary="@string/clue_settings_dolby_vision_sub"
+            android:defaultValue="false" />
+        <CheckBoxPreference
+            android:key="checkbox_clue_hlg"
+            android:title="@string/clue_settings_hlg"
+            android:summary="@string/clue_settings_hlg_sub"
+            android:defaultValue="false" />
+        <!-- CLUE: full chroma (native 4:4:4), off by default (com.clue.chroma) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_yuv444"
+            android:title="@string/clue_settings_yuv444"
+            android:summary="@string/clue_settings_yuv444_sub"
+            android:defaultValue="false" />
+        <!-- CLUE: ADPF performance hints, off by default until measured (com.clue.perf) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_adpf_hints"
+            android:title="@string/clue_settings_adpf_hints"
+            android:summary="@string/clue_settings_adpf_hints_sub"
             android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_enable_perf_overlay"

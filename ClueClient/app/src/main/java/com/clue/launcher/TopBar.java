@@ -20,9 +20,11 @@ import java.lang.ref.WeakReference;
 
 /**
  * CLUE: the redesign's persistent top row (option-1-v2-topbar.html, {@code .topbar}): the tab capsule
- * Home / Library / Settings with a pill that glides sideways (M7 springs), then help, search, the PC
- * chip and the status cluster on the right. It floats over every launcher page at 10dp from the top,
- * from the content start (44dp) to 32dp from the right edge.
+ * Home / Library / Settings with a pill that glides sideways (M7 springs), then update (while a newer
+ * Clue is out), help, search, power
+ * (while the PC offers a power action), the PC chip and the status cluster on the right. It floats
+ * over every launcher page at 10dp from the top, from the content start (44dp) to 32dp from the right
+ * edge.
  *
  * Home and Library are pages of the same screen. Settings is a screen of its own opened over the
  * launcher without a window animation: both draw this bar in the same place, so it never moves. The
@@ -32,7 +34,8 @@ import java.lang.ref.WeakReference;
  */
 public final class TopBar {
     public static final int HOME = 0, LIBRARY = 1, SETTINGS = 2;
-    public static final int HOST_ONLINE = 0, HOST_ASLEEP = 1, HOST_OFFLINE = 2;
+    /** {@code HOST_CHECKING}: not known yet whether the PC is on (just opened); its dot pulses. */
+    public static final int HOST_ONLINE = 0, HOST_ASLEEP = 1, HOST_OFFLINE = 2, HOST_CHECKING = 3;
 
     public interface Listener {
         /** A tab was chosen (tap or A). {@code tab} is never the current one. */
@@ -43,6 +46,10 @@ public final class TopBar {
         void onSearch();
 
         void onHost(View chip);
+
+        /** The power button (left of the PC chip): Sleep, Restart, Shut down and Hibernate. */
+        default void onPower(View button) {
+        }
     }
 
     private static final int[] TAB_ICONS = {R.drawable.clue_ic_home, R.drawable.clue_ic_grid, R.drawable.clue_ic_settings};
@@ -54,6 +61,27 @@ public final class TopBar {
     private static long leavingAt;
     private static WeakReference<View> pageBelow = new WeakReference<>(null);
     private static WeakReference<TabsBelow> tabsBelow = new WeakReference<>(null);
+    // Whether the PC offers power actions, so Settings draws the bar with the same buttons as the launcher
+    private static boolean powerShown;
+    // Settings' power button was pressed: Settings closes and the launcher opens its power menu
+    private static boolean powerOnReturn;
+
+    /** From a screen over the launcher (Settings): the launcher opens the power menu when it is back. */
+    public static void openPowerOnReturn() {
+        powerOnReturn = true;
+    }
+
+    /** For the launcher's onResume: whether to open the power menu now (asked once). */
+    public static boolean takePowerOnReturn() {
+        boolean p = powerOnReturn;
+        powerOnReturn = false;
+        return p;
+    }
+
+    /** The launcher tab the last screen left from (Home or Library), to go back to it. */
+    public static int launcherTab() {
+        return leavingTab == LIBRARY ? LIBRARY : HOME;
+    }
 
     /** The launcher under a screen opened over it, which can show a tab before that screen closes. */
     public interface TabsBelow {
@@ -67,8 +95,11 @@ public final class TopBar {
     private final LinearLayout[] tabs = new LinearLayout[3];
     private final TextView[] tabText = new TextView[3];
     private final ImageView[] tabIcon = new ImageView[3];
-    private final LinearLayout help, search, host;
+    private final LinearLayout update, help, search, power, host;
+    // Held here: UpdateCheck keeps it weakly, so the bar gets the calls while it lives
+    private final Runnable updateChanged = this::refreshUpdate;
     private final View hostDot;
+    private Runnable hostDotPulse; // stops the dot's pulse (HOST_CHECKING)
     private final TextView hostName;
     private int current;
     private boolean pillBehind;
@@ -159,14 +190,25 @@ public final class TopBar {
 
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
 
+        // A newer Clue is out (com.clue.appupdate.AppUpdateCheck): a download arrow lit in the accent
+        update = iconButton(R.drawable.clue_ic_download, R.string.clue_app_update_button, ClueUi.ACCENT);
+        update.setId(R.id.clue_top_update);
+        update.setBackground(ClueUi.litBoxButton(c));
+        update.setOnClickListener(v -> showUpdate());
+        row.addView(update, boxParams(c, 44, 0));
         help = iconButton(R.drawable.clue_ic_help, R.string.clue_tab_help);
         help.setId(R.id.clue_top_help);
         help.setOnClickListener(v -> listener.onHelp());
-        row.addView(help, boxParams(c, 44, 0));
+        row.addView(help, boxParams(c, 44, 12));
         search = iconButton(R.drawable.clue_ic_search, R.string.launcher_search);
         search.setId(R.id.clue_top_search);
         search.setOnClickListener(v -> listener.onSearch());
         row.addView(search, boxParams(c, 44, 12));
+        power = iconButton(R.drawable.clue_ic_power, R.string.clue_top_power);
+        power.setId(R.id.clue_top_power);
+        power.setOnClickListener(v -> listener.onPower(power));
+        power.setVisibility(powerShown ? View.VISIBLE : View.GONE);
+        row.addView(power, boxParams(c, 44, 12));
 
         host = new LinearLayout(c);
         host.setId(R.id.clue_top_host);
@@ -198,9 +240,12 @@ public final class TopBar {
         slp.leftMargin = ClueUi.dp(c, 30); // gap 12 + a 6dp spacer + gap 12
         row.addView(status, slp);
 
-        for (View v : new View[]{help, search, host}) {
+        for (View v : new View[]{update, help, search, power, host}) {
             v.setNextFocusUpId(v.getId());
         }
+        refreshUpdate();
+        com.clue.appupdate.AppUpdateCheck.listen(c, updateChanged);
+        com.clue.appupdate.AppUpdateCheck.checkOnce(c);
 
         // The pill steps back to 35% while another tab holds focus, so the ring and the pill never
         // read as two chosen tabs
@@ -210,6 +255,10 @@ public final class TopBar {
     }
 
     private LinearLayout iconButton(int icon, int description) {
+        return iconButton(icon, description, ClueUi.TEXT);
+    }
+
+    private LinearLayout iconButton(int icon, int description, int tint) {
         LinearLayout b = new LinearLayout(activity);
         b.setGravity(Gravity.CENTER);
         b.setBackground(ClueUi.boxButton(activity));
@@ -217,7 +266,7 @@ public final class TopBar {
         b.setClickable(true);
         b.setContentDescription(activity.getString(description));
         ClueUi.press(b);
-        b.addView(ClueUi.icon(activity, icon, ClueUi.TEXT, 20));
+        b.addView(ClueUi.icon(activity, icon, tint, 20));
         return b;
     }
 
@@ -266,6 +315,38 @@ public final class TopBar {
         return host;
     }
 
+    public View power() {
+        return power;
+    }
+
+    // The update button shows while a newer Clue is out and checks are on
+    private void refreshUpdate() {
+        boolean shown = com.clue.appupdate.AppUpdateCheck.available(activity) != null;
+        if (!shown && update.hasFocus()) {
+            help.requestFocus();
+        }
+        update.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    // What the update button says: the new version, and Download to install it
+    private void showUpdate() {
+        String version = com.clue.appupdate.AppUpdateCheck.available(activity);
+        if (version == null) {
+            refreshUpdate();
+            return;
+        }
+        com.clue.ui.ClueDialog.show(activity, activity.getString(R.string.clue_app_update_title, version),
+                activity.getString(R.string.clue_app_update_text, com.limelight.BuildConfig.VERSION_NAME), null,
+                new CharSequence[]{activity.getString(R.string.clue_app_update_later), activity.getString(R.string.clue_app_update_download)},
+                new Runnable[]{null, () -> com.clue.appupdate.AppUpdateInstall.start(activity)});
+    }
+
+    /** Shows the power button while the PC offers this device a power action; Settings keeps the same. */
+    public void setPowerShown(boolean shown) {
+        powerShown = shown;
+        power.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
     public int current() {
         return current;
     }
@@ -289,16 +370,22 @@ public final class TopBar {
         updatePillBehind(activity.getCurrentFocus());
     }
 
-    /** The PC chip: its name and the dot (online green, asleep dim, offline coral). */
+    /** The PC chip: its name and the dot (online green, asleep dim, offline coral, checking dim and pulsing). */
     public void setHost(CharSequence name, int state) {
         hostName.setText(name);
-        int col = state == HOST_ONLINE ? ClueUi.ONLINE : state == HOST_ASLEEP ? ClueUi.TEXT_DIM : ClueUi.DANGER;
+        int col = state == HOST_ONLINE ? ClueUi.ONLINE : state == HOST_OFFLINE ? ClueUi.DANGER : ClueUi.TEXT_DIM;
         hostDot.setBackground(ClueUi.round(col, ClueUi.dpf(activity, 4), 0, 0));
+        if (state == HOST_CHECKING && hostDotPulse == null) {
+            hostDotPulse = ClueUi.breathe(hostDot);
+        } else if (state != HOST_CHECKING && hostDotPulse != null) {
+            hostDotPulse.run();
+            hostDotPulse = null;
+        }
     }
 
     /** Down from any control of the bar goes to {@code target} (the page's first control). */
     public void setNextFocusDown(int id) {
-        for (View v : new View[]{tabs[0], tabs[1], tabs[2], help, search, host}) {
+        for (View v : new View[]{tabs[0], tabs[1], tabs[2], update, help, search, power, host}) {
             v.setNextFocusDownId(id);
         }
     }

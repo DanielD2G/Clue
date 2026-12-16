@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.widget.Button;
-import android.widget.Toast;
+import com.clue.ui.ClueToast;
 
 import com.clue.net.HostUpdate;
 import com.clue.net.HostUpdateFollower;
@@ -135,6 +135,7 @@ public final class HostUpdateDialogs {
                             : mode == com.clue.net.LaunchModes.SECOND_SCREEN_ID ? c.getString(R.string.clue_mode_second_screen)
                             : mode == com.clue.net.LaunchModes.XBOX_ID ? c.getString(R.string.clue_mode_xbox)
                             : mode == com.clue.net.LaunchModes.MIRROR_ID ? c.getString(R.string.clue_mode_mirror)
+                            : mode == com.clue.net.LaunchModes.BIG_PICTURE_ID ? c.getString(R.string.clue_mode_big_picture)
                             : com.clue.ui.AppNames.display(app.getAppName());
                 }
             }
@@ -276,7 +277,7 @@ public final class HostUpdateDialogs {
                         }
                         p.setMessage(text);
                     } else if (last) {
-                        Toast.makeText(a, t != null ? t + ": " + text : text, Toast.LENGTH_LONG).show();
+                        ClueToast.note(a, t != null ? t + ": " + text : text);
                     }
                     changed.changed(d.uuid);
                 });

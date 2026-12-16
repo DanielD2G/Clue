@@ -29,7 +29,6 @@
     <string name="pair_pc_ingame">Datamaskinen er for øyeblikket i et spill. Du må lukke spillet før parring.</string>
     <string name="pairing">Parrer …</string>
     <string name="nettest_title_done">Nettverkstest fullført</string>
-    <string name="title_seekbar_deadzone">Dødsonejustering for analogstikke</string>
     <string name="title_checkbox_xb1_driver">Driver for Xbox 360/One USB-spillkontroller</string>
     <string name="title_video_format">Endre HEVC-innstillinger</string>
     <string name="title_checkbox_disable_warnings">Skru av advarselsmeldinger</string>
@@ -45,7 +44,6 @@
     <string name="summary_only_l3r3">Skjul alle virtuelle knapper unntatt L3 og R3</string>
     <string name="title_only_l3r3">Kun vis L3 og R3</string>
     <string name="title_checkbox_vibrate_osc">Skru på vibrering</string>
-    <string name="title_checkbox_mouse_emulation">Museemulering via spillkontroller</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="category_input_settings">Inndatainnstillinger</string>
     <string name="title_audio_config_list">Kringlydsoppsett</string>
@@ -60,18 +58,12 @@
     <string name="applist_quit_success">Avsluttet</string>
     <string name="applist_quit_app">Avslutter …</string>
     <string name="applist_refresh_title">Programliste</string>
-    <string name="applist_menu_hide_app">Skjul prgram</string>
-    <string name="applist_menu_scut">Opprett snarvei</string>
-    <string name="applist_menu_details">Vis detaljer</string>
-    <string name="applist_menu_quit_and_start">Avslutt nåværende spill og start</string>
     <string name="applist_menu_quit">Avslutt økt</string>
-    <string name="applist_menu_resume">Fortsett økt</string>
     <string name="applist_connect_msg">Kobler til PC …</string>
     <string name="poor_connection_msg">Dårlig tilknytning til PC</string>
     <string name="slow_connection_msg">Vis tilkobling til PC
 \nReduser bitraten din</string>
     <string name="help">Hjelp</string>
-    <string name="title_details">Detaljer</string>
     <string name="no">Nei</string>
     <string name="yes">Ja</string>
     <string name="ip_hint">IP-adresse for GeForce PC</string>
@@ -95,7 +87,6 @@
     <string name="scut_invalid_uuid">Angitt PC er ikke gyldig</string>
     <string name="scut_pc_not_found">PC ikke funnet</string>
     <string name="scut_deleted_pc">PC slettet</string>
-    <string name="summary_checkbox_mouse_emulation">Å lang-trykke «Start»-knappen veksler spillkontroller til musemodus</string>
     <string name="title_checkbox_usb_bind_all">Overstyr systemspesifikk kontrollerstøtte</string>
     <string name="summary_checkbox_xb1_driver">Skrur på en innebygd USB-driver for enheter uten systemspesifikk Xbox-kontrollerstøtte</string>
     <string name="summary_checkbox_vibrate_fallback">Vibrerer din kontroller for å emulere vibrasjon, hvis din kontroller støtter det</string>

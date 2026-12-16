@@ -4,15 +4,16 @@ import java.util.ArrayList;
 import java.util.Iterator;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
-import android.content.DialogInterface;
-import android.content.DialogInterface.OnCancelListener;
+import android.app.AlertDialog;
 
-public class SpinnerDialog implements Runnable,OnCancelListener {
+import com.clue.ui.ClueDialog;
+
+public class SpinnerDialog implements Runnable {
     private final String title;
     private final String message;
     private final Activity activity;
-    private ProgressDialog progress;
+    // CLUE: a Clue busy dialog (com.clue.ui.ClueDialog.busy) instead of the stock ProgressDialog
+    private AlertDialog progress;
     private final boolean finish;
 
     private static final ArrayList<SpinnerDialog> rundownDialogs = new ArrayList<>();
@@ -41,7 +42,7 @@ public class SpinnerDialog implements Runnable,OnCancelListener {
                 SpinnerDialog dialog = i.next();
                 if (dialog.activity == activity) {
                     i.remove();
-                    if (dialog.progress.isShowing()) {
+                    if (dialog.progress != null && dialog.progress.isShowing()) {
                         dialog.progress.dismiss();
                     }
                 }
@@ -65,27 +66,11 @@ public class SpinnerDialog implements Runnable,OnCancelListener {
 
         if (progress == null)
         {
-            progress = new ProgressDialog(activity);
-
-            progress.setTitle(title);
-            progress.setMessage(message);
-            progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);
-            progress.setOnCancelListener(this);
-
-            // If we want to finish the activity when this is killed, make it cancellable
-            if (finish)
-            {
-                progress.setCancelable(true);
-                progress.setCanceledOnTouchOutside(false);
-            }
-            else
-            {
-                progress.setCancelable(false);
-            }
-
+            // CLUE: if we want to finish the activity when this is killed, it has a focused Cancel
+            // and Back (B) cancels too; otherwise the user can't dismiss it
             synchronized (rundownDialogs) {
                 rundownDialogs.add(this);
-                progress.show();
+                progress = ClueDialog.busy(activity, title, message, finish ? this::onCancel : null);
             }
         }
         else
@@ -98,8 +83,7 @@ public class SpinnerDialog implements Runnable,OnCancelListener {
         }
     }
 
-    @Override
-    public void onCancel(DialogInterface dialog) {
+    private void onCancel() {
         synchronized (rundownDialogs) {
             rundownDialogs.remove(this);
         }

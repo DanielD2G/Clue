@@ -96,7 +96,7 @@ public final class QuickMenuPanel {
     private int selected = -1;
     private Ticker ticker;
     private Runnable onClosed;
-    private boolean closing;
+    private final CloseGate gate = new CloseGate(); // what runs once the closing card is out
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override
@@ -142,6 +142,7 @@ public final class QuickMenuPanel {
         card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(16), px(16), px(16), px(14));
+        card.setClipToPadding(false); // edge buttons lift past the padding line when focused; the scroll clips itself
         card.setClickable(true); // taps inside the card don't reach the dim
         GradientDrawable cardBg = shape(0xF2101215, 22, 1, 0x14FFFFFF);
         card.setBackground(cardBg);
@@ -212,6 +213,7 @@ public final class QuickMenuPanel {
         scroll.setClipToPadding(false);
         scroll.setPadding(px(2), px(2), px(2), px(12));
         pageHolder = new FrameLayout(ctx);
+        pageHolder.setClipChildren(false); // lifted tiles may use the scroll padding; the scroll still clips
         scroll.addView(pageHolder, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         bl.topMargin = px(12);
@@ -219,6 +221,7 @@ public final class QuickMenuPanel {
 
         footer = new LinearLayout(ctx);
         footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setClipChildren(false);
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fl.topMargin = px(12);
         card.addView(footer, fl);
@@ -297,6 +300,7 @@ public final class QuickMenuPanel {
         footer.addView(ret, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(60)));
         LinearLayout pair = new LinearLayout(activity);
         pair.setOrientation(LinearLayout.HORIZONTAL);
+        pair.setClipChildren(false); // a focused button lifts 2% past the row
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(48));
         pl.topMargin = px(7); // 10dp gap minus the primary button's 3dp ring inset
         footer.addView(pair, pl);
@@ -343,6 +347,7 @@ public final class QuickMenuPanel {
 
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
+        page.setClipChildren(false);
         pages.add(page);
         pageState.add(new Page());
         if (selected < 0) {
@@ -376,14 +381,21 @@ public final class QuickMenuPanel {
         pageHolder.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.scrollTo(0, 0);
         updateDefaultFocus();
-        // The page's first line goes up to the current tab
-        for (View v : pageState.get(index).firstLine) {
-            v.setNextFocusUpId(to.getId());
-        }
+        wireFirstLine();
         if (animate) {
             page.setAlpha(0f);
             page.setTranslationX(dir * 12 * dp);
             page.animate().alpha(1f).translationX(0f).setDuration(220).setInterpolator(ease).start();
+        }
+    }
+
+    // The selected page's first line goes up to its tab. Again in show(): the first tab is
+    // selected before its entries exist
+    private void wireFirstLine() {
+        if (selected < 0) return;
+        int up = tabViews.get(selected).getId();
+        for (View v : pageState.get(selected).firstLine) {
+            v.setNextFocusUpId(up);
         }
     }
 
@@ -486,6 +498,7 @@ public final class QuickMenuPanel {
         if (p.tileRow == null || p.tileRow.getChildCount() >= 2) {
             p.tileRow = new LinearLayout(activity);
             p.tileRow.setOrientation(LinearLayout.HORIZONTAL);
+            p.tileRow.setClipChildren(false); // a focused tile lifts 2% past the row
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(68));
             rl.topMargin = page.getChildCount() == 0 ? 0 : px(10);
             page.addView(p.tileRow, rl);
@@ -759,6 +772,7 @@ public final class QuickMenuPanel {
         while (!left.isEmpty()) {
             LinearLayout rowView = new LinearLayout(activity);
             rowView.setOrientation(LinearLayout.HORIZONTAL);
+            rowView.setClipChildren(false); // a focused chip lifts 3% past the row
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(50));
             rl.topMargin = page.getChildCount() == 0 ? 0 : px(8);
             page.addView(rowView, rl);
@@ -878,12 +892,27 @@ public final class QuickMenuPanel {
 
     /** A toast over the stream, centred left of the card while the menu is open. */
     public void toast(String message) {
-        if (dialog.isShowing() && !closing) {
+        if (dialog.isShowing() && !gate.closing()) {
             int streamWidth = root.getWidth() - px(436);
             ClueToast.show(root, message, Math.max(0, streamWidth / 2));
         } else {
             ClueToast.show(activity, message);
         }
+    }
+
+    /**
+     * An info toast over the stream (something that did not work), left of the card while the
+     * menu is open. Waits for the menu's first layout, so it can follow {@link #show}.
+     */
+    public void note(String message) {
+        root.post(() -> {
+            if (dialog.isShowing() && !gate.closing()) {
+                int streamWidth = root.getWidth() - px(436);
+                ClueToast.show(root, message, Math.max(0, streamWidth / 2), R.drawable.clue_ic_info);
+            } else {
+                ClueToast.note(activity, message);
+            }
+        });
     }
 
     // ---------- open / close ----------
@@ -902,7 +931,9 @@ public final class QuickMenuPanel {
 
     /** Opens it; {@code fromKeys} (opened with a controller or keyboard) focuses the first entry. */
     public void show(boolean fromKeys) {
+        backDown.clear(); // keys held as it opens close nothing when released
         updateDefaultFocus();
+        wireFirstLine();
         dialog.show();
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, 1000);
@@ -922,19 +953,47 @@ public final class QuickMenuPanel {
         if (fromKeys) card.post(this::focusFirstFromKeys);
     }
 
-    /** Animates the card out, dismisses, then runs {@code then} (may be null). */
+    /**
+     * Animates the card out, dismisses, then runs {@code then} (may be null). A second close while
+     * the card goes out keeps the first one's action ({@link CloseGate}).
+     */
     public void close(Runnable then) {
-        if (closing || !dialog.isShowing()) {
+        if (!gate.closing() && !dialog.isShowing()) {
             if (then != null) then.run();
             return;
         }
-        closing = true;
+        if (gate.close(then)) {
+            animateOut();
+        }
+    }
+
+    /**
+     * Closes the menu, then runs a confirmed action (Quit, Disconnect, End session) exactly once:
+     * while the card already goes out, it runs after that close's own action.
+     */
+    public void closeThenRun(Runnable confirmed) {
+        if (!gate.closing() && !dialog.isShowing()) {
+            confirmed.run();
+            return;
+        }
+        if (gate.closeThenRun(confirmed)) {
+            animateOut();
+        }
+    }
+
+    /** Forgets what a running close would do once the card is out (the menu went away for PiP or stop). */
+    public void dropPending() {
+        gate.drop();
+    }
+
+    private void animateOut() {
         handler.removeCallbacks(tick);
         card.animate().translationX(28 * dp).scaleX(0.985f).scaleY(0.985f).setDuration(CLOSE_MS).setInterpolator(overshoot).start();
         fade(card, 0f, CARD_FADE_OUT_MS);
         dimView.animate().alpha(0f).setDuration(DIM_MS).setInterpolator(new LinearInterpolator()).withEndAction(() -> {
             if (dialog.isShowing()) dialog.dismiss();
-            if (then != null) then.run();
+            Runnable r = gate.finished();
+            if (r != null) r.run();
         }).start();
     }
 
@@ -946,6 +1005,10 @@ public final class QuickMenuPanel {
         a.start();
     }
 
+    // The back keys pressed in the menu (by key code). A shortcut opens the menu while its buttons
+    // are still held: their releases come here, and only a release whose press was seen closes it.
+    private final java.util.BitSet backDown = new java.util.BitSet();
+
     private boolean onKey(int keyCode, KeyEvent event) {
         // Start (the button that opened it) closes it too
         boolean back = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE
@@ -954,7 +1017,12 @@ public final class QuickMenuPanel {
             return StepOut.dispatchKey(root, event);
         }
         if (back) {
-            if (event.getAction() == KeyEvent.ACTION_UP) close(null);
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                backDown.set(keyCode);
+            } else if (event.getAction() == KeyEvent.ACTION_UP && backDown.get(keyCode)) {
+                backDown.clear(keyCode);
+                close(null);
+            }
             return true;
         }
         // The first D-pad or A press after touching the screen (or after a touch-opened menu) lands

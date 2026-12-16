@@ -50,6 +50,29 @@ public class LauncherItemsTest {
     }
 
     @Test
+    public void splitDropsTheRemoteSessionEntries() {
+        // What Rubylight lists while another device plays "Halo": that game, Resume and Terminate
+        // in front, Remote Input and Remote Monitor at the end
+        NvApp running = app("     Halo", 1073741897);
+        running.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000007");
+        NvApp resume = app("  Resume", 2147483511);
+        resume.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000001");
+        NvApp terminate = app(" Terminate", 2147483514);
+        terminate.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000004");
+        NvApp input = app("   Remote Input", 2147483516);
+        input.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000006");
+        NvApp monitor = app("    Remote Monitor", 2147483515);
+        monitor.setUuid("9a1c5a25-58fe-40e0-b9aa-7d3f00000005");
+        NvApp desktop = app("Desktop", LaunchModes.DESKTOP_ID);
+        NvApp halo = app("Halo", 73), b = app("B", 2);
+
+        LauncherItems.Modes m = LauncherItems.split(
+                Arrays.asList(running, resume, terminate, halo, desktop, b, input, monitor));
+        assertSame(desktop, m.desktop);
+        assertEquals(Arrays.asList(halo, b), m.apps);
+    }
+
+    @Test
     public void splitFindsAModeMarkedByUuid() {
         // Rubylight lists a mode as an app of its own whose UUID is the mode's reserved one
         NvApp desktop = app("Desktop", 1511956749);
@@ -75,7 +98,7 @@ public class LauncherItemsTest {
         NvApp mirror = app("Mirror", LaunchModes.MIRROR_ID);
         NvApp xbox = app("Xbox mode", LaunchModes.XBOX_ID);
 
-        List<LauncherHome.Item> cards = LauncherItems.modes(desktop, xbox, second, mirror,
+        List<LauncherHome.Item> cards = LauncherItems.modes(desktop, xbox, null, second, mirror,
                 LaunchModes.XBOX_ID, res -> "s" + res);
         assertEquals(4, cards.size());
         assertSame(desktop, cards.get(0).payload);
@@ -101,9 +124,34 @@ public class LauncherItemsTest {
     }
 
     @Test
+    public void steamBigPictureIsAModeCardAfterXboxMode() {
+        NvApp desktop = app("Desktop", LaunchModes.DESKTOP_ID);
+        NvApp xbox = app("Xbox mode", LaunchModes.XBOX_ID);
+        NvApp bigPicture = app("Steam Big Picture", 1880399436);
+        NvApp game = app("Game", 5);
+
+        LauncherItems.Modes m = LauncherItems.split(Arrays.asList(desktop, bigPicture, game, xbox));
+        assertSame(bigPicture, m.bigPicture);
+        assertEquals(Collections.singletonList(game), m.apps);
+
+        List<LauncherHome.Item> cards = LauncherItems.modes(m.desktop, m.xbox, m.bigPicture, null, null,
+                1880399436, res -> "s" + res);
+        assertEquals(3, cards.size());
+        assertSame(bigPicture, cards.get(2).payload);
+        LauncherHome.Item bp = cards.get(2);
+        assertEquals(LauncherHome.KIND_MODE, bp.kind);
+        assertEquals(1880399436, bp.id); // the host's own ID is what gets launched
+        assertEquals("s" + R.string.clue_mode_big_picture, bp.name);
+        assertEquals("s" + R.string.clue_mode_big_picture_line, bp.line);
+        assertEquals(LauncherHome.STYLE_SECONDARY, bp.style);
+        assertEquals(R.drawable.clue_ic_steam, bp.icon);
+        assertTrue(bp.running);
+    }
+
+    @Test
     public void missingModesGetNoCard() {
         NvApp mirror = app("Mirror", LaunchModes.MIRROR_ID);
-        List<LauncherHome.Item> cards = LauncherItems.modes(null, null, null, mirror, 0, res -> "");
+        List<LauncherHome.Item> cards = LauncherItems.modes(null, null, null, null, mirror, 0, res -> "");
         assertEquals(1, cards.size());
         assertSame(mirror, cards.get(0).payload);
     }

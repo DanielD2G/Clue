@@ -110,6 +110,31 @@ public class MeasurementKnobsTest {
     }
 
     @Test
+    public void micKnobStoresTheSetting() {
+        FakePrefs prefs = new FakePrefs();
+        assertTrue(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.MIC, true), prefs));
+        assertEquals(Boolean.TRUE, prefs.values.get(PreferenceConfiguration.MICROPHONE_PREF_STRING));
+        assertTrue(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.MIC, false), prefs));
+        assertEquals(Boolean.FALSE, prefs.values.get(PreferenceConfiguration.MICROPHONE_PREF_STRING));
+    }
+
+    @Test
+    public void micSourceDefaultsToThePlainMicAndAcceptsOnlyKnownSources() {
+        FakePrefs prefs = new FakePrefs();
+        assertEquals(android.media.MediaRecorder.AudioSource.MIC, MeasurementKnobs.micSource(prefs));
+
+        assertTrue(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.MIC_SOURCE, "voice"), prefs));
+        assertEquals(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, MeasurementKnobs.micSource(prefs));
+
+        assertFalse(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.MIC_SOURCE, "camcorder"), prefs));
+        assertEquals("voice", prefs.values.get(MeasurementKnobs.MIC_SOURCE));
+
+        assertTrue(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.MIC_SOURCE, "default"), prefs));
+        assertFalse(prefs.values.containsKey(MeasurementKnobs.MIC_SOURCE));
+        assertEquals(android.media.MediaRecorder.AudioSource.MIC, MeasurementKnobs.micSource(prefs));
+    }
+
+    @Test
     public void booleanKnobsKeepTheirOwnDefaults() {
         // A boolean extra of the wrong type falls back: AAudio to true, async decode to false
         FakePrefs prefs = new FakePrefs();
@@ -125,6 +150,15 @@ public class MeasurementKnobsTest {
                 .with(MeasurementKnobs.ASYNC_DECODE, true), prefs);
         assertEquals(Boolean.FALSE, prefs.values.get(MeasurementKnobs.AAUDIO));
         assertTrue(MeasurementKnobs.asyncDecode(prefs));
+    }
+
+    @Test
+    public void adpfHintsKnobStoresTheVisibleSetting() {
+        FakePrefs prefs = new FakePrefs();
+        assertTrue(MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.ADPF_HINTS, true), prefs));
+        assertEquals(Boolean.TRUE, prefs.values.get(com.clue.perf.DecoderHints.PREF));
+        MeasurementKnobs.store(new MapExtras().with(MeasurementKnobs.ADPF_HINTS, "yes"), prefs);
+        assertEquals("a wrong type turns it off", Boolean.FALSE, prefs.values.get(com.clue.perf.DecoderHints.PREF));
     }
 
     @Test

@@ -46,18 +46,12 @@
     <string name="yes">Ja</string>
     <string name="no">Nej</string>
     <string name="lost_connection">Tappade fogning till dator</string>
-    <string name="title_details">Detaljer</string>
     <string name="help">Hjälp</string>
     <string name="slow_connection_msg">Långsam anslutning till datorn
 \nMinska din bithastighet</string>
     <string name="poor_connection_msg">Dålig anslutning till datorn</string>
     <string name="applist_connect_msg">Fogar till dator…</string>
-    <string name="applist_menu_resume">Återuppta session</string>
     <string name="applist_menu_quit">Avsluta session</string>
-    <string name="applist_menu_quit_and_start">Avsluta aktuellt spel och starta</string>
-    <string name="applist_menu_details">Visa detaljer</string>
-    <string name="applist_menu_scut">Skapa genväg</string>
-    <string name="applist_menu_hide_app">Dölj appen</string>
     <string name="applist_refresh_title">Applista</string>
     <string name="applist_refresh_msg">Friskar upp appar…</string>
     <string name="applist_quit_app">Avslutar</string>
@@ -88,13 +82,10 @@
     <string name="title_checkbox_vibrate_fallback">Efterlikna stöd för rumble med vibrationer</string>
     <string name="summary_checkbox_vibrate_fallback">Vibrerar enheten för att efterlikna rumble om din spelplatta inte har stöd för det</string>
     <string name="summary_seekbar_deadzone">Observera: Vissa spel kan kräva en större dödzon än vad Clue är konfigurerat för att använda.</string>
-    <string name="title_seekbar_deadzone">Jämka analogstickans dödzon</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Drivrutin för Xbox 360/One USB-spelplatta</string>
     <string name="summary_checkbox_xb1_driver">Aktiverar en inbyggd USB-drivrutin för enheter som inte har stöd för Xbox-kontroller</string>
     <string name="title_checkbox_usb_bind_all">Behärska det ursprungliga stödet för Xbox-spelplatta</string>
-    <string name="title_checkbox_mouse_emulation">Erterliknande av mus genom spelplatta</string>
-    <string name="summary_checkbox_mouse_emulation">Om du trycker länge på startknappen skiftar du spelplatta till musläge</string>
     <string name="title_checkbox_mouse_nav_buttons">Sätt på musknapparna bakåt och framåt</string>
     <string name="summary_checkbox_flip_face_buttons">Skiftar ansiktsknapparna A/B och X/Y för spelplattor och kontroller på skärmen</string>
     <string name="title_checkbox_flip_face_buttons">Skifta ansiktsknappar</string>

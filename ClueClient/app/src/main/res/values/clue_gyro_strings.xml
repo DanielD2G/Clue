@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gyro aiming: Settings › Controller and the game menu -->
+    <string name="clue_settings_group_gyro">Gyro aiming</string>
+    <string name="clue_gyro">Gyro aiming</string>
+    <string name="clue_gyro_sub">Turn the tablet, or a controller with a gyroscope, to aim, as on a Switch</string>
+    <string name="clue_gyro_mode">Turns on</string>
+    <string name="clue_gyro_button">Button</string>
+    <string name="clue_gyro_button_sub">The one that turns it on, holds it or pauses it</string>
+    <string name="clue_gyro_button_to_game">The button also goes to the game</string>
+    <string name="clue_gyro_button_to_game_sub">On, a trigger can aim down sights and turn on the gyro at once</string>
+    <string name="clue_gyro_output">The PC gets</string>
+    <string name="clue_gyro_output_sub">The right stick works in every game. The mouse follows your hands 1:1, for games that take it while a controller plays</string>
+    <string name="clue_gyro_sensitivity">Sensitivity</string>
+    <string name="clue_gyro_vertical">Up and down</string>
+    <string name="clue_gyro_vertical_sub">Of the sensitivity left and right</string>
+    <string name="clue_gyro_invert_x">Invert left and right</string>
+    <string name="clue_gyro_invert_y">Invert up and down</string>
+    <string name="clue_gyro_space">Turning</string>
+    <string name="clue_gyro_space_sub">Turn with your body works however you hold it</string>
+    <string name="clue_gyro_smoothing">Smoothing</string>
+    <string name="clue_gyro_smoothing_sub">Steadies small movements; fast ones stay sharp. 0 is off</string>
+    <string name="clue_gyro_source">Gyroscope</string>
+
+    <string name="clue_gyro_mode_hold">While the button is held</string>
+    <string name="clue_gyro_mode_toggle">Press the button to toggle</string>
+    <string name="clue_gyro_mode_pause">Always, the button pauses it</string>
+    <string name="clue_gyro_mode_always">Always</string>
+    <string-array name="clue_gyro_mode_names">
+        <item>@string/clue_gyro_mode_hold</item>
+        <item>@string/clue_gyro_mode_toggle</item>
+        <item>@string/clue_gyro_mode_pause</item>
+        <item>@string/clue_gyro_mode_always</item>
+    </string-array>
+    <string-array name="clue_gyro_mode_values" translatable="false">
+        <item>hold</item>
+        <item>toggle</item>
+        <item>pause</item>
+        <item>always</item>
+    </string-array>
+
+    <!-- The button names are printed on the pads: the same in every language -->
+    <string-array name="clue_gyro_button_names" translatable="false">
+        <item>LT</item>
+        <item>RT</item>
+        <item>LB</item>
+        <item>RB</item>
+        <item>L3</item>
+        <item>R3</item>
+        <item>A</item>
+        <item>B</item>
+        <item>X</item>
+        <item>Y</item>
+        <item>Select</item>
+        <item>P1</item>
+        <item>P2</item>
+        <item>P3</item>
+        <item>P4</item>
+    </string-array>
+    <!-- com.clue.input.gyro.GyroSettings.BUTTONS, as numbers -->
+    <string-array name="clue_gyro_button_values" translatable="false">
+        <item>16777216</item>
+        <item>33554432</item>
+        <item>256</item>
+        <item>512</item>
+        <item>64</item>
+        <item>128</item>
+        <item>4096</item>
+        <item>8192</item>
+        <item>16384</item>
+        <item>32768</item>
+        <item>32</item>
+        <item>65536</item>
+        <item>131072</item>
+        <item>262144</item>
+        <item>524288</item>
+    </string-array>
+
+    <string name="clue_gyro_output_mouse">Mouse</string>
+    <string name="clue_gyro_output_stick">Right stick</string>
+    <string-array name="clue_gyro_output_names">
+        <item>@string/clue_gyro_output_mouse</item>
+        <item>@string/clue_gyro_output_stick</item>
+    </string-array>
+    <string-array name="clue_gyro_output_values" translatable="false">
+        <item>mouse</item>
+        <item>stick</item>
+    </string-array>
+
+    <string name="clue_gyro_space_player">With your body</string>
+    <string name="clue_gyro_space_steering">Like a wheel</string>
+    <string-array name="clue_gyro_space_names">
+        <item>@string/clue_gyro_space_player</item>
+        <item>@string/clue_gyro_space_steering</item>
+    </string-array>
+    <string-array name="clue_gyro_space_values" translatable="false">
+        <item>player</item>
+        <item>steering</item>
+    </string-array>
+
+    <string name="clue_gyro_source_auto">The controller\'s, else the tablet\'s</string>
+    <string name="clue_gyro_source_tablet">The tablet\'s</string>
+    <string-array name="clue_gyro_source_names">
+        <item>@string/clue_gyro_source_auto</item>
+        <item>@string/clue_gyro_source_tablet</item>
+    </string-array>
+    <string-array name="clue_gyro_source_values" translatable="false">
+        <item>auto</item>
+        <item>tablet</item>
+    </string-array>
+
+    <!-- The game menu -->
+    <string name="clue_qm_gyro">Gyro aiming</string>
+    <string name="clue_qm_gyro_sub">Turn the tablet or the controller to aim</string>
+    <string name="clue_qm_sec_gyro">Gyro aiming</string>
+    <string name="clue_qm_gyro_mode">Turns on</string>
+    <string name="clue_qm_gyro_button">Button</string>
+    <string name="clue_qm_gyro_sensitivity">Sensitivity</string>
+    <string name="clue_gyro_state_hold">Hold %1$s</string>
+    <string name="clue_gyro_state_toggle">Toggle with %1$s</string>
+    <string name="clue_gyro_state_pause">On, %1$s pauses</string>
+    <string name="clue_gyro_state_always">Always on</string>
+
+    <!-- The gyro strip of Settings › Controller's live controller -->
+    <string name="clue_live_gyro">Gyro</string>
+    <string name="clue_live_gyro_tablet">This tablet\'s gyroscope</string>
+    <string name="clue_live_gyro_pad">%1$s\'s gyroscope</string>
+    <string name="clue_live_gyro_hold">Hold %1$s to aim</string>
+    <string name="clue_live_gyro_toggle">Press %1$s to aim</string>
+    <string name="clue_live_gyro_pause">Aiming. Hold %1$s to pause</string>
+    <string name="clue_live_gyro_paused">Paused while %1$s is held</string>
+    <string name="clue_live_gyro_aiming">Aiming</string>
+    <string name="clue_live_gyro_waiting">No gyroscope. Connect a controller that has one</string>
+    <string name="clue_live_gyro_rates">Turn %1$d°/s · Tilt %2$d°/s</string>
+    <string name="clue_live_gyro_speed">Moving %1$d°/s</string>
+    <string name="clue_live_gyro_calibrated">%1$s · Calibrated</string>
+    <string name="clue_live_gyro_calibrating">%1$s · Set it down still a second to calibrate</string>
+    <string name="clue_live_gyro_field_mouse">The PC\'s mouse</string>
+    <string name="clue_live_gyro_field_stick">The PC\'s right stick</string>
+</resources>

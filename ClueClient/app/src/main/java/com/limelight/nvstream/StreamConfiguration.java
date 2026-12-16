@@ -28,6 +28,12 @@ public class StreamConfiguration {
     private int colorSpace;
     private boolean persistGamepadsAfterDisconnect;
     private boolean automaticFec; // CLUE
+    // CLUE: this launch's display arrangement and Windows scale (com.clue.net.HostDisplayChoice); null and 0: the host decides
+    private String hostDisplay;
+    private int displayScale;
+    private boolean microphone; // CLUE: ask the host for the microphone stream
+    private int hdrFormatsWanted; // CLUE: com.clue.hdr.HdrFormats.wanted, 0 with the settings off
+    private boolean hdrOnlyThroughFormat; // CLUE: the screen has no HDR10
 
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
@@ -83,9 +89,29 @@ public class StreamConfiguration {
             return this;
         }
 
+        // CLUE: set up the microphone stream if the host offers it (com.clue.audio.MicrophonePolicy)
+        public StreamConfiguration.Builder setMicrophone(boolean value) {
+            config.microphone = value;
+            return this;
+        }
+
         // CLUE: let a host that supports it tune video FEC from our loss reports
         public StreamConfiguration.Builder setAutomaticFec(boolean value) {
             config.automaticFec = value;
+            return this;
+        }
+
+        // CLUE: the display choice for this launch, sent only to hosts that advertise it
+        public StreamConfiguration.Builder setHostDisplay(String arrangement, int scale) {
+            config.hostDisplay = arrangement;
+            config.displayScale = scale;
+            return this;
+        }
+
+        // CLUE: the Rubylight HDR formats this device can take (com.clue.hdr.HdrFormats)
+        public StreamConfiguration.Builder setHdrFormats(int wanted, boolean onlyThroughFormat) {
+            config.hdrFormatsWanted = wanted;
+            config.hdrOnlyThroughFormat = onlyThroughFormat;
             return this;
         }
 
@@ -193,6 +219,27 @@ public class StreamConfiguration {
 
     public boolean getAutomaticFec() {
         return automaticFec;
+    }
+
+    public String getHostDisplay() { // CLUE
+        return hostDisplay;
+    }
+
+    public int getDisplayScale() { // CLUE
+        return displayScale;
+    }
+
+    // CLUE
+    public boolean getMicrophone() {
+        return microphone;
+    }
+
+    public int getHdrFormatsWanted() { // CLUE
+        return hdrFormatsWanted;
+    }
+
+    public boolean isHdrOnlyThroughFormat() { // CLUE
+        return hdrOnlyThroughFormat;
     }
 
     public int getClientRefreshRateX100() {

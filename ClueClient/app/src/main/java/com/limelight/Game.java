@@ -9,7 +9,6 @@ import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.touch.TouchContext;
-import com.clue.input.MouseModeOption; // CLUE
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
@@ -38,7 +37,6 @@ import com.limelight.utils.UiHelper;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.AlertDialog; // CLUE
 import android.app.PictureInPictureParams;
 import android.app.Service;
 import android.content.ComponentName;
@@ -73,7 +71,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -206,6 +203,35 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // CLUE: the Rubylight extensions of the current stream, each gated on what the host advertised
     private final com.clue.net.HostExtensions clueHostExtensions =
             new com.clue.net.HostExtensions(new ClueHostExtensionsHost());
+    // CLUE: the quick menu's live bitrate (Rubylight's /bitrate), on hosts that advertise it
+    private final com.clue.menu.StreamBitrate clueBitrate = new com.clue.menu.StreamBitrate(
+            new com.clue.menu.StreamBitrate.Host() {
+                @Override
+                public com.clue.net.HostUpdateFollower.Answer request(int kbps) throws java.io.IOException {
+                    NvHTTP http = httpConn;
+                    if (http == null) {
+                        throw new java.io.IOException("No HTTPS connection to the host");
+                    }
+                    return http.hostRequest("bitrate", null, "bitrate", Integer.toString(kbps));
+                }
+
+                @Override
+                public void runOnUiThread(Runnable task) {
+                    Game.this.runOnUiThread(task);
+                }
+            });
+    // CLUE: Rubylight's GET /api/hardware-metrics, which the frame meter polls on its own thread
+    private final com.clue.net.HostMetricsPoller.Source clueHostMetricsSource = () -> {
+        NvHTTP http = Game.this.httpConn;
+        if (http == null) {
+            throw new java.io.IOException("No HTTPS connection to the host");
+        }
+        return http.hostRequest("api/hardware-metrics", null);
+    };
+    // CLUE: the tablet's microphone, sent on hosts that take it with the setting on (onCreate)
+    private com.clue.audio.MicrophoneSession clueMicrophone;
+    // CLUE: the keyboard that follows the PC's text fields (0x553B), null while its setting is off
+    private com.clue.input.HostKeyboard clueHostKeyboard;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -255,10 +281,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
 
     private boolean quitOnStop = false;
+    // CLUE: Rubylight's native session actions: End session from the game menu, and what the host offers
+    private boolean endSessionOnStop = false;
+    private final com.clue.net.SessionProbe clueSessionProbe = new com.clue.net.SessionProbe();
+    // CLUE: Get a file from the PC in the game menu (Rubylight file transfer, com.clue.files)
+    private final com.clue.files.PcFiles pcFiles = new com.clue.files.PcFiles(this, true);
     private NvHTTP httpConn;
     private java.util.ArrayList<String> serverCommands;
     private android.content.ClipboardManager clipboardManager;
     private volatile boolean clipboardSyncRunning = false;
+    // CLUE: images through the menu's clipboard entries, on hosts that list clipboard.image
+    private com.clue.menu.ClipboardImages clipboardImages;
     // CLUE end
 
     @Override
@@ -293,6 +326,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Start the spinner
         spinner = new com.clue.ui.ConnectingScreen(this, this::finish); // CLUE
+        com.clue.ui.ClueToast.track(this); // CLUE: results that come after the stream closes show on the next screen
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
@@ -322,6 +356,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         streamView.setOnGenericMotionListener(this);
         streamView.setOnKeyListener(this);
         streamView.setInputCallbacks(this);
+
+        // CLUE: the keyboard follows the PC's text fields when the user turned it on (off by default)
+        if (prefConfig.hostKeyboard) {
+            com.clue.input.SoftKeyboard keyboardUi = com.clue.input.SoftKeyboard.create(this, streamView, () -> connected);
+            if (keyboardUi != null) {
+                clueHostKeyboard = new com.clue.input.HostKeyboard(keyboardUi);
+            }
+        }
 
         // Listen for touch events on the background touch view to enable trackpad mode
         // to work on areas outside of the StreamView itself. We use a separate View
@@ -413,6 +455,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // CLUE: the game menu talks to the host over HTTPS (clipboard, quit), as in Artemis
         clipboardManager = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboardImages = new com.clue.menu.ClipboardImages(clipboardImagesHost());
         serverCommands = Game.this.getIntent().getStringArrayListExtra(EXTRA_SERVER_COMMANDS);
         if (serverCert != null) {
             try {
@@ -451,7 +494,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             if (!willStreamHdr) {
                 // Nope, no HDR for us :(
-                Toast.makeText(this, "Display does not support HDR10", Toast.LENGTH_LONG).show();
+                com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_hdr_display); // CLUE: a Clue toast, a string resource
             }
         }
 
@@ -468,17 +511,37 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (willStreamHdr && !decoderRenderer.isHevcMain10Hdr10Supported() && !decoderRenderer.isAv1Main10Supported()) {
             willStreamHdr = false;
             clueRendererHdr = false; // CLUE
-            Toast.makeText(this, "Decoder does not support HDR10 profile", Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_hdr_decoder); // CLUE: a Clue toast, a string resource
+        }
+
+        // CLUE: Rubylight Dolby Vision and HLG, each an explicit setting, off by default. With both
+        // off nothing here runs and HDR is decided as above. A screen without HDR10 (the POCO Pad
+        // shows HDR only as Dolby Vision) streams HDR only through one of them.
+        int clueHdrWanted = 0;
+        boolean clueHdrOnlyThroughFormat = false;
+        if (prefConfig.dolbyVision || prefConfig.hlg) {
+            Display.HdrCapabilities clueHdrCaps = getWindowManager().getDefaultDisplay().getHdrCapabilities();
+            int displayMask = com.clue.hdr.HdrFormats.displayMask(
+                    clueHdrCaps != null ? clueHdrCaps.getSupportedHdrTypes() : null);
+            clueHdrWanted = com.clue.hdr.HdrFormats.wanted(prefConfig.dolbyVision, prefConfig.hlg, displayMask,
+                    decoderRenderer.isDolbyVisionSupported(), decoderRenderer.isHevcMain10Hdr10Supported());
+            if (clueHdrWanted != 0 && !willStreamHdr) {
+                willStreamHdr = true;
+                clueRendererHdr = true;
+                clueHdrOnlyThroughFormat = true;
+            }
+            LimeLog.info("Rubylight HDR formats this device can take: " + clueHdrWanted +
+                    " (display " + displayMask + ", Dolby Vision decoder " + decoderRenderer.isDolbyVisionSupported() + ")");
         }
 
         // Display a message to the user if HEVC was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_HEVC && !decoderRenderer.isHevcSupported()) {
-            Toast.makeText(this, "No HEVC decoder found", Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_hevc); // CLUE: a Clue toast, a string resource
         }
 
         // Display a message to the user if AV1 was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_AV1 && !decoderRenderer.isAv1Supported()) {
-            Toast.makeText(this, "No AV1 decoder found", Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, R.string.clue_stream_no_av1); // CLUE: a Clue toast, a string resource
         }
 
         // H.264 is always supported
@@ -495,6 +558,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 supportedVideoFormats |= MoonBridge.VIDEO_FORMAT_AV1_MAIN10;
             }
         }
+        // CLUE: full chroma (HEVC 4:4:4) when the setting is on and a hardware decoder takes it;
+        // common-c asks for it only from a host that advertised it (com.clue.chroma.FullChroma)
+        supportedVideoFormats |= com.clue.chroma.FullChroma.videoFormats(prefConfig.clueYuv444,
+                decoderRenderer.isHevc444Supported());
 
         int gamepadMask = ControllerHandler.getAttachedControllerMask(this);
         if (!prefConfig.multiController) {
@@ -540,6 +607,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
         }
 
+        // CLUE: the game page's display choice (GameOverrides); launch modes never take one
+        com.clue.defaults.GameOverrides.Values clueDisplay = getIntent().getIntExtra(EXTRA_APP_MODE, 0) != 0
+                ? new com.clue.defaults.GameOverrides.Values()
+                : com.clue.defaults.GameOverrides.get(this, getIntent().getStringExtra(EXTRA_PC_UUID), appId);
+
+        // CLUE: off unless the microphone setting is on and Android granted the permission
+        clueMicrophone = new com.clue.audio.MicrophoneSession(this, prefConfig.microphone,
+                com.clue.measure.MeasurementKnobs.micSource(
+                        android.preference.PreferenceManager.getDefaultSharedPreferences(this)));
+
         StreamConfiguration config = new StreamConfiguration.Builder()
                 .setResolution(prefConfig.width, prefConfig.height)
                 .setLaunchRefreshRate(prefConfig.fps)
@@ -558,6 +635,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .setColorRange(decoderRenderer.getPreferredColorRange())
                 .setPersistGamepadsAfterDisconnect(!prefConfig.multiController)
                 .setAutomaticFec(prefConfig.automaticFec)
+                // CLUE: this game's display arrangement and scale on the PC; a launch mode keeps its own
+                .setHostDisplay(clueDisplay.hostDisplay, clueDisplay.displayScale)
+                .setMicrophone(clueMicrophone.requestStream()) // CLUE
+                .setHdrFormats(clueHdrWanted, clueHdrOnlyThroughFormat) // CLUE
                 .build();
 
         // Initialize the connection
@@ -584,7 +665,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             virtualController.show();
         }
 
-        if (prefConfig.usbDriver) {
+        // CLUE: + the USB DualSense driver (com.clue.input.dualsense), a setting of its own
+        if (prefConfig.usbDriver || com.clue.input.dualsense.DualSenseUsb.enabled(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this))) {
             // Start the USB driver
             bindService(new Intent(this, UsbDriverService.class),
                     usbDriverServiceConnection, Service.BIND_AUTO_CREATE);
@@ -598,7 +681,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             // If we can't find an AVC decoder, we can't proceed
             Dialog.displayDialog(this, getResources().getString(R.string.conn_error_title),
-                    "This device or ROM doesn't support hardware accelerated H.264 playback.", true);
+                    getResources().getString(R.string.clue_stream_no_h264), true); // CLUE: a string resource
             return;
         }
 
@@ -624,8 +707,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     public void toggleLocalCursor() {
                         toggleMouseLocalCursor();
                     }
-                });
-        gameMenuCallbacks = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
+                }, clueMicrophone);
+        clueQuickMenu.setStreamBitrate(clueBitrate); // CLUE: the quick menu's live bitrate row
+        clueQuickMenu.setGyro(controllerHandler.gyro()); // CLUE: the quick menu's gyro aiming
+        com.clue.menu.GameMenu clueGameMenu = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
+        clueGameMenu.attachPadMenu(controllerHandler.padMenu()); // CLUE: USB-driver pads drive it too
+        gameMenuCallbacks = clueGameMenu;
 
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);
@@ -641,6 +728,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+
+        // CLUE: a hardware keyboard came or went: report its layout to a host that takes it (0x553E)
+        clueHostExtensions.reportKeyboardLayout();
 
         // Set requested orientation for possible new screen size
         setPreferredOrientationForCurrentDisplay();
@@ -803,6 +893,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // With Android native pointer capture, capture is lost when focus is lost,
         // so it must be requested again when focus is regained.
         inputCaptureProvider.onWindowFocusChanged(hasFocus);
+
+        // CLUE: the game menu or a dialog took the window. A stick, trigger or button held now
+        // would stay held on the PC, since its release goes to the other window: the pads go
+        // neutral, and mouse emulation pauses until the window is back. Only on the focus change.
+        if (controllerHandler != null) {
+            if (hasFocus) {
+                controllerHandler.resumeAfterFocusLoss();
+            } else {
+                controllerHandler.releaseHeldInput();
+            }
+        }
     }
 
     private boolean isRefreshRateEqualMatch(float refreshRate) {
@@ -1077,6 +1178,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs();
+        // CLUE: the game menu and its confirmations go with the stream (no leaked windows when the
+        // host ends it while the menu is open)
+        hideGameMenu();
+        pcFiles.closeDialogs(); // CLUE: and Get a file's and Shared folders' dialogs
 
         if (virtualController != null) {
             virtualController.hide();
@@ -2208,45 +2313,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         applyMouseMode(com.clue.input.TouchMode.parse(savedMouseModeIndexStr));
     }
 
-    // CLUE: ported from Artemis Game.selectMouseMode() for the in-stream menu. Clue has no
-    // external display mode, so every touchscreen mode is offered.
-    public void selectMouseMode(Context context) {
-        String[] allModes = getResources().getStringArray(R.array.mouse_mode_names);
-
-        List<MouseModeOption> options = new ArrayList<>();
-
-        for (int i = 0; i < allModes.length; i++) {
-            options.add(new MouseModeOption(i, allModes[i]));
-        }
-
-        options.add(new MouseModeOption(-1, getString(R.string.toggle_local_mouse_cursor)));
-
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < options.size(); i++) {
-            labels[i] = options.get(i).label;
-        }
-        final MouseModeOption[] optionArray = options.toArray(new MouseModeOption[0]);
-
-        new AlertDialog.Builder(context)
-                .setTitle(getString(R.string.game_menu_select_mouse_mode))
-                .setItems(labels, (dialog, which) -> {
-                    dialog.dismiss();
-                    MouseModeOption selected = optionArray[which];
-                    if (selected.index == -1) {
-                        toggleMouseLocalCursor();
-                    } else {
-                        applyMouseMode(selected.index);
-                        if (prefConfig.rememberMouseMode) {
-                            android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                                    .edit()
-                                    .putString(com.clue.input.TouchMode.PREF, String.valueOf(selected.index))
-                                    .apply();
-                        }
-                    }
-                })
-                .create()
-                .show();
-    }
+    // CLUE: Artemis' selectMouseMode() (a stock list dialog) is gone: nothing called it; the quick
+    // menu's Input tab chooses the touchscreen mode
 
     // CLUE: ported from Artemis Game.toggleMouseLocalCursor()
     private void toggleMouseLocalCursor() {
@@ -2383,6 +2451,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             // CLUE: phase lock evidence for the log, then off until the next stream says otherwise
             clueHostExtensions.onStreamStopped();
+            clueBitrate.onStreamStopped(); // CLUE: no live bitrate until the next stream starts
+            // CLUE: no host readings until the next stream starts
+            runOnUiThread(() -> clueOverlays.hud().setHostMetricsSource(null));
 
             // CLUE: end the trace session (the writer is hooked here in a later step)
             if (cluePhotonTest != null) {
@@ -2405,6 +2476,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             new Thread() {
                 public void run() {
                     if (stopNative) { // CLUE
+                        clueMicrophone.onStreamStopping(); // CLUE: close the microphone stream first
                         conn.stop();
                     }
                     // CLUE: "Quit session" from the game menu quits the app once the stream
@@ -2412,19 +2484,59 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     if (httpConn != null && quitOnStop) {
                         try {
                             sleep(1000);
-                            final String msg = httpConn.quitApp() ?
-                                    getResources().getString(R.string.applist_quit_success) + " " + appName :
-                                    getResources().getString(R.string.applist_quit_fail) + " " + appName;
-                            Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
+                            // CLUE: Rubylight's Close game where the host allows it, else /cancel
+                            boolean quit = com.clue.net.HostSession.quitNatively(clueSessionHost()) != null
+                                    || httpConn.quitApp();
+                            // CLUE: Clue toasts, on the screen the user went back to (ClueToast)
+                            if (quit) {
+                                com.clue.ui.ClueToast.done(Game.this, getResources().getString(R.string.applist_quit_success) + " " + appName);
+                            } else {
+                                com.clue.ui.ClueToast.note(Game.this, getResources().getString(R.string.applist_quit_fail) + " " + appName);
+                            }
                         } catch (Exception e) {
                             final String msg = e.getMessage() != null ? e.getMessage() :
                                     getResources().getString(R.string.applist_quit_fail) + " " + appName;
-                            Game.this.runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
+                            com.clue.ui.ClueToast.note(Game.this, msg); // CLUE
+                        }
+                    } else if (httpConn != null && endSessionOnStop) {
+                        // CLUE: End session once the stream is down: the game keeps running
+                        try {
+                            sleep(1000);
+                        } catch (InterruptedException e) {
+                            return;
+                        }
+                        com.clue.net.HostSession.Result r = com.clue.net.HostSession.run(clueSessionHost(),
+                                com.clue.net.HostSession.END);
+                        final String msg = r.done ? getResources().getString(R.string.clue_session_ended, appName, cluePcName())
+                                : r.message != null ? r.message
+                                : getResources().getString(R.string.clue_session_end_failed, appName);
+                        if (r.done) { // CLUE: a Clue toast, on the screen the user went back to
+                            com.clue.ui.ClueToast.done(Game.this, msg);
+                        } else {
+                            com.clue.ui.ClueToast.note(Game.this, msg);
                         }
                     }
                 }
             }.start();
         }
+    }
+
+    // CLUE: the host refused the launch because another device plays a game on the PC
+    // (com.clue.net.ReplaceConfirmation). Yes launches again with the user's confirmation; no, or
+    // leaving the dialog, closes the stream screen and leaves that game running.
+    private void clueAskToReplace() {
+        if (isFinishing()) {
+            return;
+        }
+        // A Clue confirm: Cancel and Replace, Replace focused and in the danger colour (it closes
+        // the other device's game); Cancel, Back and a tap outside close the stream screen
+        com.clue.ui.ClueDialog.confirm(this, getString(R.string.clue_replace_title),
+                getString(R.string.clue_replace_message, pcName,
+                        com.clue.ui.AppNames.display(appName != null ? appName : "")),
+                getString(R.string.clue_replace_confirm), true, () -> {
+                    conn.confirmReplace();
+                    conn.start(new AndroidAudioRenderer(Game.this), decoderRenderer, Game.this);
+                }, this::finish);
     }
 
     @Override
@@ -2434,10 +2546,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             runOnUiThread(() -> clueReconnectAttemptFailed(stage, portFlags, errorCode));
             return;
         }
+        // CLUE: another device plays on the PC; ask before closing its game
+        if (conn.wasReplacePrompted()) {
+            runOnUiThread(this::clueAskToReplace);
+            return;
+        }
 
         // Perform a connection test if the failure could be due to a blocked port
         // This does network I/O, so don't do it on the main thread.
         final int portTestResult = MoonBridge.testClientConnectivity(ServerHelper.CONNECTION_TEST_SERVER, 443, portFlags);
+        // CLUE: why the PC says the stream failed, on hosts that keep a reason
+        final String hostReason = clueHostFailure();
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2453,7 +2572,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                     // If video initialization failed and the surface is still valid, display extra information for the user
                     if (stage.contains("video") && streamView.getHolder().getSurface().isValid()) {
-                        Toast.makeText(Game.this, getResources().getText(R.string.video_decoder_init_failed), Toast.LENGTH_LONG).show();
+                        com.clue.ui.ClueToast.note(Game.this, R.string.video_decoder_init_failed); // CLUE: a Clue toast
                     }
 
                     String dialogText = getResources().getString(R.string.conn_error_msg) + " " + stage +" (error "+errorCode+")";
@@ -2466,6 +2585,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     if (portTestResult != MoonBridge.ML_TEST_RESULT_INCONCLUSIVE && portTestResult != 0)  {
                         dialogText += "\n\n" + getResources().getString(R.string.nettest_text_blocked);
                     }
+                    dialogText = clueWithHostFailure(dialogText, hostReason); // CLUE
 
                     Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title), dialogText, true);
                 }
@@ -2484,6 +2604,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         final int portFlags = MoonBridge.getPortFlagsFromTerminationErrorCode(errorCode);
         final int portTestResult = mayReconnect ? MoonBridge.ML_TEST_RESULT_INCONCLUSIVE :
                 MoonBridge.testClientConnectivity(ServerHelper.CONNECTION_TEST_SERVER,443, portFlags);
+        // CLUE: why the PC says the stream ended, on hosts that keep a reason (not for a reconnect
+        // or a graceful end, which show no error)
+        final String hostReason = mayReconnect || errorCode == MoonBridge.ML_ERROR_GRACEFUL_TERMINATION
+                ? null : clueHostFailure();
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2557,6 +2681,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         if (clueReconnector.attempts() > 0) { // CLUE: the reconnect budget ran out
                             message += "\n\n" + getResources().getString(R.string.clue_reconnect_gave_up);
                         }
+                        message = clueWithHostFailure(message, hostReason); // CLUE
 
                         Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_terminated_title),
                                 message, true);
@@ -2607,6 +2732,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             connected = false;
             connecting = false;
             updatePipAutoEnter();
+            // CLUE: the game menu goes with the dead stream: its sends would go nowhere while the
+            // reconnect screen is up
+            hideGameMenu();
         }
 
         @Override
@@ -2621,6 +2749,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         @Override
         public void stopDeadStream() {
+            clueMicrophone.onStreamStopping(); // CLUE: close the microphone stream first
             conn.stop();
         }
 
@@ -2712,8 +2841,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void connectionStarted() {
-        // CLUE: link notices, FEC reports and frame slack reports, each where this host lists it
-        clueHostExtensions.onStreamStarted(conn.readHostCapabilities(), prefConfig.phaseLockReports);
+        // CLUE: link notices, FEC reports and frame slack reports, each where this host lists it,
+        // and the microphone where the host took it
+        com.clue.net.HostCapabilities clueCaps = conn.readHostCapabilities();
+        clueHostExtensions.onStreamStarted(clueCaps, prefConfig.phaseLockReports);
+        clueMicrophone.onStreamStarted(clueCaps);
+        // CLUE: which native session actions the host offers, asked once on a worker thread well
+        // after the first frame (com.clue.net.SessionProbe)
+        clueSessionProbe.start(clueSessionHost());
+        // CLUE: whether this host lets the quick menu change the bitrate, starting from the launch rate
+        clueBitrate.onStreamStarted(conn.serverInfo(), prefConfig.bitrate);
+        // CLUE: the host's CPU and GPU readings in the full frame meter, where serverinfo offers them
+        final boolean clueHostMetrics = com.clue.net.HostMetrics.supported(conn.serverInfo());
+        runOnUiThread(() -> clueOverlays.hud().setHostMetricsSource(clueHostMetrics ? clueHostMetricsSource : null));
 
         runOnUiThread(new Runnable() {
             @Override
@@ -2785,7 +2925,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                com.clue.ui.ClueToast.note(Game.this, message); // CLUE: a Clue toast, over the stream
             }
         });
     }
@@ -2796,7 +2936,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(Game.this, message); // CLUE: a Clue toast, over the stream
                 }
             });
         }
@@ -2834,6 +2974,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     @Override
+    public void setAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft,
+                                    byte typeRight, byte[] left, byte[] right) {
+        // CLUE: to a pad on the USB DualSense driver; dropped for any other pad
+        controllerHandler.handleSetAdaptiveTriggers(controllerNumber, eventFlags, typeLeft, typeRight, left, right);
+    }
+
+    @Override
     public void hostControlMessage(int messageType, byte[] payload) {
         // CLUE: only ids the host listed reach here; HostExtensions acts on what we negotiated
         clueHostExtensions.onControlMessage(messageType, payload);
@@ -2841,6 +2988,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     // CLUE: what HostExtensions needs from this activity
     private final class ClueHostExtensionsHost implements com.clue.net.HostExtensions.Host {
+        @Override
+        public String keyboardLayoutTag() {
+            // CLUE: only while the user turned the report on (off by default)
+            return prefConfig.keyboardLayoutReport ? com.clue.input.KeyboardLayoutTag.current(Game.this) : null;
+        }
+
         @Override
         public int sendControlMessage(int messageType, byte[] payload) {
             return MoonBridge.sendHostControlMessage(messageType, payload, true);
@@ -2869,6 +3022,28 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         @Override
         public void onNoticeChanged() {
             clueOverlays.refreshNotification();
+        }
+
+        @Override
+        public com.clue.input.HostKeyboard hostKeyboard() {
+            return clueHostKeyboard;
+        }
+
+        @Override
+        public byte[] displayLuminanceReport() {
+            // Only for a stream that asked for Dolby Vision or HLG
+            if (MoonBridge.getAnnouncedHdrFormat() == 0) {
+                return null;
+            }
+            Display.HdrCapabilities caps = getWindowManager().getDefaultDisplay().getHdrCapabilities();
+            if (caps == null) {
+                return com.clue.hdr.DisplayLuminance.encode(false, 0, 0, 0);
+            }
+            int mask = com.clue.hdr.HdrFormats.displayMask(caps.getSupportedHdrTypes());
+            return com.clue.hdr.DisplayLuminance.encode(
+                    (mask & (com.clue.hdr.HdrFormats.DISPLAY_HDR10 | com.clue.hdr.HdrFormats.DISPLAY_HLG)) != 0,
+                    caps.getDesiredMaxLuminance(), caps.getDesiredMaxAverageLuminance(),
+                    caps.getDesiredMinLuminance());
         }
     }
 
@@ -3006,7 +3181,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             finish();
             return;
         }
-        if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null) {
+        if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null
+                && connected) { // CLUE: with no running stream, Back leaves the stream
             showGameMenu(null);
             return;
         }
@@ -3015,6 +3191,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void showGameMenu(com.clue.menu.GameInputDevice device) {
+        // CLUE: only over a running stream: not over the connecting or reconnect screen, where its
+        // entries would act on no stream (the controller shortcut, the five-finger tap, Back)
+        if (!connected) {
+            return;
+        }
         if (gameMenuCallbacks != null) {
             gameMenuCallbacks.showMenu(device);
         }
@@ -3026,7 +3207,39 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    // CLUE: a connected controller for the game menu's Controller section when the menu was opened
+    // by touch or Back (no device came with it); null when there is none
+    public com.clue.menu.GameInputDevice connectedController() {
+        return controllerHandler != null ? controllerHandler.connectedController() : null;
+    }
+
     // Clue has no external-display mode yet; Artemis' menu checks it
+    // CLUE: whether the game menu offers Get a file: the host advertised files.download, and
+    // Android can save to Downloads without a picker (a picker would end the stream)
+    public boolean canGetFileInStream() {
+        return httpConn != null && com.clue.files.PcFiles.canGet(getIntent().getStringExtra(EXTRA_PC_UUID), true);
+    }
+
+    // CLUE: Get a file from the PC: lists its transfer folder, saves the choice to Downloads/Clue
+    public void getFileFromMenu() {
+        if (httpConn != null) {
+            pcFiles.get(getIntent().getStringExtra(EXTRA_PC_UUID), httpConn::pairedHttps);
+        }
+    }
+
+    // CLUE: whether the game menu offers Shared folders (the host advertised folders; saves go to
+    // Downloads/Clue, as Get a file's do)
+    public boolean canBrowseFoldersInStream() {
+        return httpConn != null && com.clue.files.PcFiles.canBrowse(getIntent().getStringExtra(EXTRA_PC_UUID), true);
+    }
+
+    // CLUE: Shared folders: browse what the PC shares, save a file to Downloads/Clue
+    public void browseFoldersFromMenu() {
+        if (httpConn != null) {
+            pcFiles.browse(getIntent().getStringExtra(EXTRA_PC_UUID), httpConn::pairedHttps);
+        }
+    }
+
     public boolean isOnExternalDisplay() {
         return false;
     }
@@ -3067,28 +3280,58 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         finish();
     }
 
-    public void quit() {
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
-        builder.setTitle(R.string.game_dialog_title_quit_confirm);
-        builder.setMessage(R.string.game_dialog_message_quit_confirm);
-
-        builder.setPositiveButton(getString(R.string.yes), (dialog, which) -> {
-            quitOnStop = true;
-            dialog.dismiss();
-            finish();
-        });
-
-        builder.setNegativeButton(getString(R.string.no), (dialog, which) -> dialog.dismiss());
-
-        android.app.AlertDialog dialog = builder.create();
-        dialog.show();
+    // CLUE: End session from the game menu: the stream stops, then the host releases its display
+    // and keeps the game running (Rubylight's POST /session/end). Shown only when the host lists it.
+    public boolean endSessionOffered() {
+        return clueSessionProbe.endSession();
     }
 
-    public void sendExecServerCmd(int cmdId) {
-        // CLUE: Artemis ignores the result; we tell the user when the host can't take it
-        if (!connected || !conn.sendExecServerCmd(cmdId)) {
-            Toast.makeText(this, getString(R.string.game_menu_server_cmd_failed), Toast.LENGTH_SHORT).show();
+    public void endSessionConfirmed() {
+        endSessionOnStop = true;
+        finish();
+    }
+
+    // CLUE: the host's native API for com.clue.net.HostSession, on the caller's thread (never the UI's)
+    private com.clue.net.HostSession.Requester clueSessionHost() {
+        final NvHTTP h = httpConn;
+        return (post, path) -> {
+            if (h == null) {
+                throw new java.io.IOException("No connection to the PC");
+            }
+            return h.nativeApi(post, path);
+        };
+    }
+
+    // CLUE: the host's own reason for this stream's failure (Rubylight's RustHostLastFailure), or
+    // null. Asked only when this stream's serverinfo listed the field, and waited for at most
+    // HostSession.FAILURE_WAIT_MS, so the dialog is never more than that late, and not at all on
+    // other hosts. Only on a failure path, off the UI thread.
+    private String clueHostFailure() {
+        final NvHTTP h = httpConn;
+        if (h == null || conn == null || !conn.hostReportsFailures()) {
+            return null;
         }
+        return com.clue.net.HostSession.failureWithin(() -> h.getHostLastFailure(h.getServerInfo(false)),
+                com.clue.net.HostSession.FAILURE_WAIT_MS);
+    }
+
+    private String clueWithHostFailure(String dialogText, String reason) {
+        String line = com.clue.net.HostSession.failureLine(reason, dialogText);
+        return line == null ? dialogText
+                : dialogText + "\n\n" + getResources().getString(R.string.clue_host_failure, cluePcName(), line);
+    }
+
+    private String cluePcName() {
+        return pcName != null && !pcName.isEmpty() ? pcName : getResources().getString(R.string.clue_qm_the_pc);
+    }
+
+    // CLUE: Artemis' quit() (a stock Yes/No dialog) is gone: nothing called it; the quick menu's Quit
+    // asks with a Clue confirm and calls quitConfirmed()
+
+    // CLUE: Artemis ignores the result; this says whether the host took it, and the game menu tells
+    // the user over the menu
+    public boolean sendExecServerCmd(int cmdId) {
+        return connected && conn.sendExecServerCmd(cmdId);
     }
 
     public java.util.ArrayList<String> getServerCmds() {
@@ -3177,11 +3420,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     try {
                         if (!httpConn.sendClipboard(clipboardText)) {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.clipboard_sync_unsupported), Toast.LENGTH_SHORT).show());
+                                com.clue.ui.ClueToast.note(Game.this, R.string.clipboard_sync_unsupported); // CLUE: a Clue toast
                             }
                         } else {
                             if (prefConfig.smartClipboardSyncToast) {
-                                Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_success), Toast.LENGTH_SHORT).show());
+                                com.clue.ui.ClueToast.done(Game.this, getString(R.string.send_clipboard_success)); // CLUE: a Clue toast
                             }
                         }
                     } catch (Exception e) {
@@ -3189,7 +3432,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         if (prefConfig.smartClipboardSyncToast) {
                             final String msg = isClipboardUnsupported(e) ? getString(R.string.clipboard_sync_unsupported) :
                                     getString(R.string.send_clipboard_failed) + e.getMessage();
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, msg, Toast.LENGTH_SHORT).show());
+                            com.clue.ui.ClueToast.note(Game.this, msg); // CLUE: a Clue toast
                         }
                     }
                 }
@@ -3236,14 +3479,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                     clipboardManager.setPrimaryClip(clipData);
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_success), Toast.LENGTH_SHORT).show());
+                        com.clue.ui.ClueToast.done(Game.this, getString(R.string.get_clipboard_success)); // CLUE: a Clue toast
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
                     if (prefConfig.smartClipboardSyncToast) {
                         final String msg = isClipboardUnsupported(e) ? getString(R.string.clipboard_sync_unsupported) :
                                 getString(R.string.get_clipboard_failed) + e.getMessage();
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, msg, Toast.LENGTH_SHORT).show());
+                        com.clue.ui.ClueToast.note(Game.this, msg); // CLUE: a Clue toast
                     }
                 }
                 clipboardSyncRunning = false;
@@ -3251,6 +3494,63 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }.start();
 
         return true;
+    }
+
+    // CLUE: the menu's Send clipboard: an image goes through com.clue.menu.ClipboardImages where
+    // the host lists clipboard.image; text, and every other host, take the path above
+    public void sendClipboardFromMenu() {
+        if (httpConn == null || !clipboardImages.send(clipboardManager, () -> sendClipboard(true))) {
+            sendClipboard(true);
+        }
+    }
+
+    // CLUE: the menu's Get clipboard: the PC's image where the host lists clipboard.image, else
+    // (and when the PC holds no image) the text path above
+    public void getClipboardFromMenu() {
+        if (httpConn == null) {
+            getClipboard(0);
+            return;
+        }
+        clipboardImages.get(clipboardManager, () -> getClipboard(0));
+    }
+
+    private com.clue.menu.ClipboardImages.Host clipboardImagesHost() {
+        return new com.clue.menu.ClipboardImages.Host() {
+            @Override
+            public android.app.Activity activity() {
+                return Game.this;
+            }
+
+            @Override
+            public com.clue.net.PairedHttps http() throws java.io.IOException {
+                return httpConn.pairedHttps();
+            }
+
+            @Override
+            public String pcUuid() {
+                return getIntent().getStringExtra(EXTRA_PC_UUID);
+            }
+
+            @Override
+            public boolean streaming() {
+                return connected;
+            }
+
+            @Override
+            public boolean tellSuccess() {
+                return prefConfig.smartClipboardSyncToast;
+            }
+
+            @Override
+            public boolean hideContent() {
+                return prefConfig.hideClipboardContent;
+            }
+
+            @Override
+            public String clipLabel() {
+                return CLIPBOARD_IDENTIFIER;
+            }
+        };
     }
 
     // CLUE: cycles the frame meter through compact, full and off

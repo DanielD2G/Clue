@@ -6,6 +6,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import com.clue.net.HostMetricsPoller;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -14,6 +15,9 @@ import com.limelight.preferences.PreferenceConfiguration;
  * numbers it shows. The level lives in {@link PreferenceConfiguration#enablePerfOverlay} plus the
  * full flag here, because the decoder renderer reads that field to decide whether to gather stats.
  * The corner is kept in the default shared preferences under {@link #POSITION_PREF}.
+ *
+ * It also runs the host's readings ({@link HostMetricsPoller}) while the full meter is on screen
+ * and the host of the stream sends them.
  *
  * <p>UI thread, except {@link #onDecoderNumbers}, which the decoder thread calls once a second.
  */
@@ -27,11 +31,21 @@ public final class FrameMeterHud {
     private final PreferenceConfiguration prefs;
     private boolean full;
     private int videoFormat = -1;
+    private boolean showing; // the meter is on screen
+    private final HostMetricsPoller hostMetrics;
+    private boolean hostMetricsSource; // the current stream's host sends its readings
 
     public FrameMeterHud(Activity activity, FrameMeterView meter, PreferenceConfiguration prefs) {
         this.activity = activity;
         this.meter = meter;
         this.prefs = prefs;
+        hostMetrics = new HostMetricsPoller(m -> {
+            if (m == null) {
+                meter.setHostMetrics(Float.NaN, Float.NaN, Float.NaN, Float.NaN);
+            } else {
+                meter.setHostMetrics(m.cpuPercent, m.gpuPercent, m.gpuTemperatureC, m.encoderPercent);
+            }
+        });
         meter.setStreamInfo(prefs.width, prefs.height, prefs.fps, null);
         applyPosition();
     }
@@ -54,11 +68,29 @@ public final class FrameMeterHud {
     /** Shows the meter in its current style, or hides it when off or while overlays are hidden. */
     public void apply(boolean hidingOverlays) {
         meter.setStyle(full ? FrameMeterView.FULL : FrameMeterView.COMPACT);
-        if (prefs.enablePerfOverlay && !hidingOverlays) {
+        showing = prefs.enablePerfOverlay && !hidingOverlays;
+        if (showing) {
             meter.show();
         } else {
             meter.hide();
         }
+        applyHostMetrics();
+    }
+
+    /**
+     * UI thread, when a stream starts or stops: the host's readings for the full meter, or null
+     * when its host does not send them (or there is no stream).
+     */
+    public void setHostMetricsSource(HostMetricsPoller.Source source) {
+        hostMetricsSource = source != null;
+        meter.setHostRow(hostMetricsSource);
+        hostMetrics.setSource(source);
+        applyHostMetrics();
+    }
+
+    // The readings are asked for only while the full meter is on screen
+    private void applyHostMetrics() {
+        hostMetrics.setWanted(showing && full && hostMetricsSource);
     }
 
     public void setHdr(boolean enabled) {

@@ -2,11 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- CLUE: the update button installs a newer Clue from its GitHub release (com.clue.appupdate) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CAPTURE_KEYBOARD" />
+    <!-- CLUE: the microphone stream; asked for only when the user turns the setting on -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- We don't need a MulticastLock on API level 34+ because we use NsdManager for mDNS -->
     <uses-permission
@@ -15,6 +19,9 @@
 
     <uses-feature
         android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.wifi"
@@ -183,6 +190,16 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
+        <!-- CLUE: Android's answer to an update's install session (com.clue.appupdate.AppUpdateInstall) -->
+        <receiver
+            android:name="com.clue.appupdate.InstallResult"
+            android:exported="false" />
+        <!-- CLUE: serves the image Get clipboard copied from the PC (com.clue.menu.ClipboardImages) -->
+        <provider
+            android:name="com.clue.menu.ClipboardImageProvider"
+            android:authorities="${applicationId}.clipboard"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

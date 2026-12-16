@@ -32,8 +32,10 @@
     <!-- Groups -->
     <string name="clue_settings_group_picture">Picture</string>
     <string name="clue_settings_group_colour">Colour</string>
+    <string name="clue_settings_group_performance">Performance</string>
     <string name="clue_settings_group_sound">Sound</string>
     <string name="clue_settings_group_sticks">Sticks and buttons</string>
+    <string name="clue_settings_group_shortcuts">Shortcuts</string>
     <string name="clue_settings_group_rumble">Rumble and motion</string>
     <string name="clue_settings_group_detection">Detection</string>
     <string name="clue_settings_group_touch">Touch</string>
@@ -41,8 +43,10 @@
     <string name="clue_settings_group_controls">Controls</string>
     <string name="clue_settings_group_streaming">While streaming</string>
     <string name="clue_settings_group_clue">Clue</string>
+    <string name="clue_settings_group_onscreen_keyboard">On-screen keyboard</string>
     <string name="clue_settings_group_clipboard">Clipboard</string>
     <string name="clue_settings_group_special_keys">Special keys</string>
+    <string name="clue_settings_group_hardware_keyboard">Hardware keyboard</string>
 
     <!-- Stream -->
     <string name="clue_settings_resolution">Resolution</string>
@@ -63,6 +67,20 @@
     <string name="clue_settings_hdr_sub">Experimental. The PC needs HDR turned on</string>
     <string name="clue_settings_full_range">Full range colour</string>
     <string name="clue_settings_full_range_sub">Experimental. Fixes washed-out blacks on some PCs</string>
+    <string name="clue_settings_dolby_vision">Dolby Vision</string>
+    <string name="clue_settings_dolby_vision_sub">Asks PCs that offer it for Dolby Vision. The stream uses standard video output instead of the front buffer, which adds the system compositor\'s frame queue, and a lost frame recovers with a full frame</string>
+    <string name="clue_settings_dolby_vision_no_display">Unavailable: this screen does not show Dolby Vision</string>
+    <string name="clue_settings_dolby_vision_no_decoder">Unavailable: this device has no hardware Dolby Vision decoder for the PC\'s stream (profile 8)</string>
+    <string name="clue_settings_hlg">HLG</string>
+    <string name="clue_settings_hlg_sub">Asks PCs that offer it for HDR in HLG. The stream uses standard video output instead of the front buffer, which adds the system compositor\'s frame queue</string>
+    <string name="clue_settings_hlg_no_display">Unavailable: this screen does not show HLG</string>
+    <string name="clue_settings_hdr_no_main10">Unavailable: this device has no hardware HEVC Main 10 decoder</string>
+    <string name="clue_settings_yuv444">Full chroma (4:4:4)</string>
+    <string name="clue_settings_yuv444_sub">Sharper coloured text on PCs that offer HEVC 4:4:4. The stream uses standard video output instead of the front buffer, which adds the system compositor\'s frame queue, and needs more bandwidth. SDR and HEVC only: HDR, H.264 and AV1 streams stay 4:2:0</string>
+    <string name="clue_settings_yuv444_no_decoder">Unavailable: this device has no hardware HEVC 4:4:4 decoder, and Clue never decodes video in software</string>
+    <string name="clue_settings_adpf_hints">Decoder performance hints</string>
+    <string name="clue_settings_adpf_hints_sub">Tells Android that the video threads have a deadline of one frame, so the CPU keeps its clocks up between frames. Experimental, off until measured</string>
+    <string name="clue_settings_adpf_hints_unsupported">Unavailable: performance hints need Android 12 or later</string>
 
     <!-- Audio -->
     <string name="clue_settings_speakers">Speakers</string>
@@ -70,10 +88,14 @@
     <string name="clue_settings_speakers_51">5.1 surround</string>
     <string name="clue_settings_speakers_71">7.1 surround</string>
     <string name="clue_settings_host_audio">Also play sound on the PC</string>
+    <string name="clue_settings_microphone">Send my microphone to the PC</string>
+    <string name="clue_settings_microphone_sub">On PCs that take it, games and voice chat hear this tablet\'s microphone. Use headphones, or the PC also hears the game sound. Mute it from the game menu</string>
+    <string name="clue_settings_microphone_denied">Clue needs microphone access to send your voice to the PC</string>
 
     <!-- Controller -->
-    <string name="clue_settings_deadzone">Stick deadzone</string>
-    <string name="clue_settings_deadzone_sub">How far a stick moves before it counts</string>
+    <string name="clue_settings_deadzone_left">Left stick dead zone</string>
+    <string name="clue_settings_deadzone_right">Right stick dead zone</string>
+    <string name="clue_settings_deadzone_sub">How far the stick moves before it counts</string>
     <string name="clue_settings_flip">Swap A/B and X/Y</string>
     <string name="clue_settings_flip_sub">For Nintendo-style controllers</string>
     <string name="clue_settings_scroll">Scroll with a stick</string>
@@ -85,15 +107,15 @@
     <string name="clue_settings_rumble_sub">For controllers without rumble motors</string>
     <string name="clue_settings_rumble_strength">Rumble strength</string>
     <string name="clue_settings_motion">Motion sensors</string>
-    <string name="clue_settings_motion_sub">Gyro aiming in games that support it</string>
+    <string name="clue_settings_motion_sub">Sends the controller\'s motion to the PC, for games that read it</string>
     <string name="clue_settings_motion_fallback">Use the tablet\'s sensors when the controller has none</string>
     <string name="clue_settings_autodetect">Detect controllers automatically</string>
     <string name="clue_settings_usb_driver">Xbox USB driver</string>
     <string name="clue_settings_usb_driver_sub">For Xbox controllers that Android does not support</string>
     <string name="clue_settings_xbox_override">Ignore Android\'s Xbox controller support</string>
     <string name="clue_settings_xbox_override_sub">Try this if buttons are mapped wrong</string>
-    <string name="clue_settings_mouse_emulation">Mouse with the controller</string>
-    <string name="clue_settings_mouse_emulation_sub">Hold Start to switch</string>
+    <string name="clue_settings_usb_dualsense">USB DualSense driver</string>
+    <string name="clue_settings_usb_dualsense_sub">Adaptive triggers on a DualSense plugged in by cable. Clue reads the controller itself</string>
     <string name="clue_settings_touchpad">Touchpad always moves the mouse</string>
 
     <!-- Touch and mouse -->
@@ -143,8 +165,12 @@
     <string name="clue_settings_pip">Keep watching in picture-in-picture</string>
     <string name="clue_settings_pip_sub">When you leave Clue during a stream</string>
     <string name="clue_settings_back_menu">Back button opens the stream menu</string>
+    <string name="clue_settings_update_check">Check for updates</string>
+    <string name="clue_settings_update_check_sub">When Clue opens, asks GitHub whether a newer version is out</string>
 
     <!-- Clipboard and keys -->
+    <string name="clue_settings_host_keyboard">Open the keyboard for PC text fields</string>
+    <string name="clue_settings_host_keyboard_sub">On PCs that support it, the keyboard opens when you click a text field on the PC and closes when you leave it. Experimental</string>
     <string name="clue_settings_clipboard">Share the clipboard with the PC</string>
     <string name="clue_settings_clipboard_sub">Experimental</string>
     <string name="clue_settings_clipboard_toast">Say when something was copied</string>
@@ -155,6 +181,8 @@
     <string name="clue_settings_import_keys_sub">From a file on this tablet</string>
     <string name="clue_settings_keys_help">Custom keys help</string>
     <string name="clue_settings_keys_help_sub">How to write a key file</string>
+    <string name="clue_settings_keyboard_layout">Tell the PC this keyboard\'s layout</string>
+    <string name="clue_settings_keyboard_layout_sub">On PCs that support it, keys Clue cannot send by their position are typed with the layout of the keyboard attached to this tablet. Experimental</string>
 
     <!-- About -->
     <string name="clue_settings_version">Version</string>
@@ -172,9 +200,9 @@
     <string name="clue_settings_legend_change">Change</string>
     <string name="clue_settings_legend_open">Open</string>
     <string name="clue_settings_legend_adjust">Adjust</string>
+    <string name="clue_settings_legend_done">Done</string>
     <string name="clue_settings_legend_tabs">Tabs</string>
     <string name="clue_settings_legend_home">Home</string>
     <string name="clue_settings_legend_select">Select</string>
-    <string name="clue_settings_cancel">Cancel</string>
     <string name="clue_settings_ok">OK</string>
 </resources>

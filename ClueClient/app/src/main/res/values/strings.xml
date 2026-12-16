@@ -82,19 +82,13 @@
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="lost_connection">Lost connection to PC</string>
-    <string name="title_details">Details</string>
     <string name="help">Help</string>
     <string name="slow_connection_msg">Slow connection to PC\nReduce your bitrate</string>
     <string name="poor_connection_msg">Poor connection to PC</string>
 
     <!-- AppList activity -->
     <string name="applist_connect_msg">Connecting to PC…</string>
-    <string name="applist_menu_resume">Resume Session</string>
     <string name="applist_menu_quit">Quit Session</string>
-    <string name="applist_menu_quit_and_start">Quit Current Game and Start</string>
-    <string name="applist_menu_details">View Details</string>
-    <string name="applist_menu_scut">Create Shortcut</string>
-    <string name="applist_menu_hide_app">Hide App</string>
     <string name="applist_refresh_title">App List</string>
     <string name="applist_refresh_msg">Refreshing apps…</string>
     <string name="applist_quit_app">Quitting</string>
@@ -142,15 +136,12 @@
     <string name="title_seekbar_vibrate_fallback_strength">Adjust emulated rumble intensity</string>
     <string name="summary_seekbar_vibrate_fallback_strength">Amplify or reduce the vibration intensity on your device</string>
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
-    <string name="title_seekbar_deadzone">Adjust analog stick deadzone</string>
     <string name="summary_seekbar_deadzone">Note: Some games can enforce a larger deadzone than what Clue is configured to use.</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Xbox 360/One USB gamepad driver</string>
     <string name="summary_checkbox_xb1_driver">Enables a built-in USB driver for devices without native Xbox controller support</string>
     <string name="title_checkbox_usb_bind_all">Override native Xbox gamepad support</string>
     <string name="summary_checkbox_usb_bind_all">Use Clue\'s USB driver for all supported gamepads, even if native Xbox controller support is present</string>
-    <string name="title_checkbox_mouse_emulation">Mouse emulation via gamepad</string>
-    <string name="summary_checkbox_mouse_emulation">Long pressing the Start button will switch the gamepad into mouse mode</string>
     <string name="title_checkbox_flip_face_buttons">Flip face buttons</string>
     <string name="summary_checkbox_flip_face_buttons">Switches the face buttons A/B and X/Y for gamepads and the on-screen controls</string>
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Always control mouse with touchpad</string>
@@ -176,8 +167,6 @@
     <string name="mouse_mode_track_pad_gaming">Track pad(Gaming/Long press to drag)</string>
     <string name="mouse_mode_disabled">Disabled</string>
     <string name="mouse_mode_absolute_touch_swapped">Absolute touch (left/right click swapped)</string>
-    <string name="game_menu_select_mouse_mode">Select Mouse mode</string>
-    <string name="toggle_local_mouse_cursor">Toggle local mouse cursor(physical mouse needed)</string>
     <string name="title_checkbox_mouse_nav_buttons">Enable back and forward mouse buttons</string>
     <string name="summary_checkbox_mouse_nav_buttons">Enabling this option may break right clicking on some buggy devices</string>
 
@@ -268,24 +257,6 @@
     <string name="game_menu_toggle_mouse_on">Enable Controller Mouse Emulation</string>
     <string name="game_menu_toggle_mouse_off">Disable Controller Mouse Emulation</string>
     <string name="game_menu_disconnect">Disconnect</string>
-    <string name="game_menu_cancel">Cancel</string>
-    <string name="game_menu_send_keys_esc">ESC</string>
-    <string name="game_menu_send_keys_f11">F11</string>
-    <string name="game_menu_send_keys_alt_f4">Alt + F4</string>
-    <string name="game_menu_send_keys_ctrl_v">Ctrl + V</string>
-    <string name="game_menu_send_keys_win">Win (Meta)</string>
-    <string name="game_menu_send_keys_win_d">Win + D</string>
-    <string name="game_menu_send_keys_alt_b">ALT + B</string>
-    <string name="game_menu_send_keys_win_g">Win + G (Xbox Game Bar)</string>
-    <string name="game_menu_send_keys_ctrl_alt_tab">Ctrl + Alt + Tab</string>
-    <string name="game_menu_send_keys_shift_tab">Shift + Tab (Steam Overlay)</string>
-    <string name="game_menu_send_keys_alt_enter">Alt + Enter</string>
-    <string name="game_menu_send_keys_win_shift_left">Win + shift + left (Move app between Desktops)</string>
-    <string name="game_menu_send_keys_ctrl_alt_shift_f1">Ctrl+Alt+Shift+F1 (Switch Monitor)</string>
-    <string name="game_menu_send_keys_ctrl_alt_shift_f12">Ctrl+Alt+Shift+F12 (Switch Monitor)</string>
-    <string name="game_dialog_title_quit_confirm">Really want to quit?</string>
-    <string name="game_dialog_message_quit_confirm">Please make sure you have no unsaved progress. Quitting the session will terminate your current running application.</string>
-    <string name="game_menu_server_cmd">Server Commands</string>
     <string name="clipboard_sync_unsupported">This host does not support clipboard sync. Update ClueHost to the latest version.</string>
     <string name="send_clipboard_failed">Failed to send clipboard: </string>
     <string name="get_clipboard_failed">Failed to get clipboard: </string>
@@ -357,6 +328,8 @@
     <string name="clue_mode_mirror_line">Shows your monitor as it is</string>
     <string name="clue_mode_xbox">Xbox mode</string>
     <string name="clue_mode_xbox_line">Your PC as a console, with Windows in Xbox mode</string>
+    <string name="clue_mode_big_picture">Big Picture</string>
+    <string name="clue_mode_big_picture_line">Steam on the whole screen, made for the controller</string>
 
     <!-- CLUE: DroidDeck-style quick menu and connecting screen -->
     <!-- CLUE: quick menu tabs and cards -->
@@ -367,6 +340,10 @@
     <string name="clue_qm_on">On</string>
     <string name="clue_qm_off">Off</string>
     <string name="clue_connect_title">Connecting to %1$s</string>
+    <!-- CLUE: another device plays on the PC (com.clue.net.ReplaceConfirmation) -->
+    <string name="clue_replace_title">Another device is playing</string>
+    <string name="clue_replace_message">A game is running on %1$s for another device. Close it and start %2$s? That device\'s stream ends and anything unsaved in that game is lost.</string>
+    <string name="clue_replace_confirm">Close it and play</string>
     <!-- CLUE: automatic reconnect -->
     <string name="clue_reconnect_title">Reconnecting to %1$s</string>
     <string name="clue_reconnect_attempt">Connection lost. Attempt %1$d of %2$d…</string>

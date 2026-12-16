@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CLUE: the full frame meter's row of host readings (com.clue.net.HostMetrics) -->
+<resources>
+    <string name="clue_meter_host_cpu">PC CPU</string>
+    <string name="clue_meter_host_gpu">PC GPU</string>
+    <string name="clue_meter_host_gpu_temp">GPU temp</string>
+    <string name="clue_meter_host_encoder">Encoder</string>
+</resources>

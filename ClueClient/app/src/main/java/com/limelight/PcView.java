@@ -36,7 +36,6 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
 import android.view.KeyEvent;
-import android.widget.Toast;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -62,11 +61,15 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
     private String pendingPairUuid, pendingAvoidUuid;
     private String pcsAvoid; // CLUE: see EXTRA_AVOID_PC
     private com.clue.launcher.PcsPage pcsPage;
+    // CLUE: Send a file / Get a file on the PCs page (Rubylight file transfer, com.clue.files)
+    private final com.clue.files.PcFiles pcFiles = new com.clue.files.PcFiles(this, false);
     private boolean pcsPicked;
     private boolean pcsRoot; // CLUE: the PCs page is the screen itself (LauncherRoute)
     private final java.util.HashSet<String> pcsCanSleep = new java.util.HashSet<>();
     // CLUE: the pairing PIN dialog, while pairing runs
     private android.app.AlertDialog pairDialog;
+    // CLUE: a pairing is running (UI thread)
+    private boolean pairingInProgress;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName className, IBinder binder) {
             final ComputerManagerService.ComputerManagerBinder localBinder =
@@ -83,7 +86,10 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                     managerBinder = localBinder;
 
                     // Start updates
-                    startComputerUpdates();
+                    // CLUE: on the UI thread, where onPause stops them: started from here it could
+                    // pass the foreground check, then replace the library's listener after this
+                    // screen had already paused, and the library got no more PC updates
+                    runOnUiThread(PcView.this::startComputerUpdates);
 
                     // Force a keypair to be generated early to avoid discovery delays
                     new AndroidCryptoProvider(PcView.this).getClientCertificate();
@@ -185,6 +191,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: an open step-out (the PCs page's menus) takes Back and the first key
         if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
+        }
+        // CLUE: a step-out holding the focus takes every key itself; the PCs page behind it would
+        // close on B instead of the menu
+        if (com.clue.ui.StepOut.isOpen(findViewById(R.id.launcher_root))) {
+            return super.dispatchKeyEvent(event);
         }
         // CLUE: then the PCs page, while it is open (B, Y, and LB/RB stop there)
         if (com.clue.launcher.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
@@ -334,6 +345,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
     @Override
     public void onDestroy() {
         super.onDestroy();
+        pcFiles.closeDialogs(); // CLUE: no leaked windows when Android destroys the page
 
         if (managerBinder != null) {
             unbindService(serviceConnection);
@@ -382,19 +394,36 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         forwardingToLibrary = false; // CLUE: the library is in front now
 
         Dialog.closeDialogs();
+        // CLUE: Send a file's, Get a file's and Shared folders' dialogs go with a page that is
+        // leaving. Only then: the file pickers and Home stop it too, and a running transfer's
+        // dialog (its progress and Cancel) must still be there when the user comes back.
+        if (isFinishing()) {
+            pcFiles.closeDialogs();
+        }
     }
 
     private void doPair(final ComputerDetails computer) {
         if (computer.state == ComputerDetails.State.OFFLINE || computer.activeAddress == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.pair_pc_offline), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.pair_pc_offline); // CLUE: a Clue toast
             return;
         }
         if (managerBinder == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.error_manager_not_running); // CLUE: a Clue toast
             return;
         }
+        // CLUE: one pairing at a time. The PIN dialog shows only after a round trip to the PC, so a
+        // second A (or Y > Pair) started another pairing with its own PIN and a dialog over the first.
+        if (pairingInProgress) {
+            // CLUE: its PIN dialog was closed (Close only hides it: the PC still waits for the PIN), so
+            // A brings the same PIN back instead of doing nothing until the pairing times out
+            if (pairDialog != null && !pairDialog.isShowing()) {
+                pairDialog.show();
+            }
+            return;
+        }
+        pairingInProgress = true;
 
-        Toast.makeText(PcView.this, getResources().getString(R.string.pairing), Toast.LENGTH_SHORT).show();
+        com.clue.ui.ClueToast.note(PcView.this, R.string.pairing); // CLUE: a Clue toast
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -473,6 +502,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        pairingInProgress = false; // CLUE
                         // CLUE: pairing ended, so the PIN is no longer needed
                         if (pairDialog != null) {
                             if (pairDialog.isShowing()) {
@@ -481,7 +511,12 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                             pairDialog = null;
                         }
                         if (toastMessage != null) {
-                            Toast.makeText(PcView.this, toastMessage, Toast.LENGTH_LONG).show();
+                            // CLUE: a Clue toast
+                            if (toastSuccess) {
+                                com.clue.ui.ClueToast.done(PcView.this, toastMessage);
+                            } else {
+                                com.clue.ui.ClueToast.note(PcView.this, toastMessage);
+                            }
                         }
 
                         if (toastSuccess) {
@@ -500,12 +535,12 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
 
     private void doWakeOnLan(final ComputerDetails computer) {
         if (computer.state == ComputerDetails.State.ONLINE) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.wol_pc_online), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.wol_pc_online); // CLUE: a Clue toast
             return;
         }
 
         if (computer.macAddress == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.wol_no_mac), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.wol_no_mac); // CLUE: a Clue toast
             return;
         }
 
@@ -519,11 +554,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
 
     private void doAppList(ComputerDetails computer, boolean newlyPaired, boolean showHiddenGames) {
         if (computer.state == ComputerDetails.State.OFFLINE) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.error_pc_offline), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.error_pc_offline); // CLUE: a Clue toast
             return;
         }
         if (managerBinder == null) {
-            Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(PcView.this, R.string.error_manager_not_running); // CLUE: a Clue toast
             return;
         }
 
@@ -583,6 +618,13 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         // CLUE: the PCs page follows every PC's state
         if (pcsPage != null) {
             pcsPage.update(toPcsModel(details));
+            // and asks a PC that just became ready what it offers; one that went away is asked again
+            // when it comes back
+            if (!com.clue.launcher.PcPriority.isReady(details)) {
+                pcsProbed.remove(details.uuid);
+            } else if (managerBinder != null && pcsProbed.add(details.uuid)) {
+                probePc(details);
+            }
         }
 
         // CLUE: the start-up jump to the last host
@@ -766,10 +808,16 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         }
         p.inGame = d.runningGameId != 0;
         p.canSleep = pcsCanSleep.contains(d.uuid);
+        // CLUE: Restart, Shut down and Hibernate, where the host's native API offers them
+        p.power = com.clue.launcher.NativePcActions.offered(d.uuid);
         // CLUE: the PC's streaming-app update, when the host offers this device one
         com.clue.net.HostUpdate update = com.clue.net.HostUpdate.known(d.uuid);
         p.updateLine = com.clue.launcher.HostUpdateDialogs.line(this, update);
         p.updateSub = update != null ? com.clue.launcher.HostUpdateDialogs.menuSub(this, update) : null;
+        // CLUE: file transfer, where the host advertised it (com.clue.net.NativeFeatures)
+        p.canSendFiles = com.clue.files.PcFiles.canSend(d.uuid);
+        p.canGetFiles = com.clue.files.PcFiles.canGet(d.uuid, false);
+        p.canBrowseFolders = com.clue.files.PcFiles.canBrowse(d.uuid, false);
         return p;
     }
 
@@ -817,6 +865,29 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 if (d != null) {
                     com.clue.launcher.PcPower.sleep(PcView.this, managerBinder, d, ok -> {
                         if (ok && managerBinder != null) {
+                            // CLUE: asleep now on every screen, though it still answers for a few seconds
+                            HostPicker.clearWaking(d.uuid); // CLUE: not waking any more
+                            managerBinder.markLeaving(d.uuid);
+                        }
+                    });
+                }
+            }
+
+            // CLUE: Restart, Shut down or Hibernate through the host's native API, after a confirmation
+            @Override
+            public void onPower(com.clue.launcher.PcsPage.Pc pc, com.clue.net.NativePower.Action action) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    com.clue.launcher.NativePcActions.run(PcView.this, managerBinder, d, action, a -> {
+                        if (managerBinder == null) {
+                            return;
+                        }
+                        // CLUE: Shut down and Hibernate take it away (offline now, everywhere); a restart
+                        // comes back, so its state is only polled again
+                        if (a != com.clue.net.NativePower.Action.RESTART) {
+                            HostPicker.clearWaking(d.uuid); // CLUE: not waking any more
+                            managerBinder.markLeaving(d.uuid);
+                        } else {
                             managerBinder.invalidateStateForComputer(d.uuid);
                         }
                     });
@@ -833,6 +904,31 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                 }
             }
 
+            // CLUE: file transfer with the PC, through Android's document picker
+            @Override
+            public void onSendFile(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcFiles.send(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
+                }
+            }
+
+            @Override
+            public void onBrowseFolders(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcFiles.browse(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
+                }
+            }
+
+            @Override
+            public void onGetFile(com.clue.launcher.PcsPage.Pc pc) {
+                ComputerDetails d = findComputer(pc.id);
+                if (d != null) {
+                    pcFiles.get(d.uuid, com.clue.files.PcFiles.connector(PcView.this, managerBinder, d));
+                }
+            }
+
             @Override
             public void onRemove(com.clue.launcher.PcsPage.Pc pc) {
                 ComputerDetails d = findComputer(pc.id);
@@ -840,7 +936,7 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
                     return;
                 }
                 if (managerBinder == null) {
-                    Toast.makeText(PcView.this, getResources().getString(R.string.error_manager_not_running), Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(PcView.this, R.string.error_manager_not_running); // CLUE: a Clue toast
                     return;
                 }
                 removeComputer(d);
@@ -879,20 +975,39 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         if (asScreen) {
             pcsPage.setOnBack(this::leaveClue);
         }
-        // Which online PCs accept "Put PC to sleep" from here
+        // Which online PCs accept "Put PC to sleep" from here (asked again each time the page opens)
+        pcsProbed.clear();
         for (final ComputerDetails d : sorted) {
-            if (com.clue.launcher.PcPriority.isReady(d)) {
-                com.clue.launcher.PcPower.querySleep(this, managerBinder, d, ok -> {
-                    if (ok) {
-                        pcsCanSleep.add(d.uuid);
-                    } else {
-                        pcsCanSleep.remove(d.uuid);
-                    }
-                    refreshPcsCard(d.uuid);
-                });
-                // CLUE: and whether its host offers this device an update (asked again each time the page opens)
-                com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, d, true, this::refreshPcsCard);
+            if (com.clue.launcher.PcPriority.isReady(d) && pcsProbed.add(d.uuid)) {
+                probePc(d);
             }
+        }
+    }
+
+    // CLUE: the PCs asked what they offer (Sleep, power actions, update) while the PCs page is open;
+    // a PC that becomes ready later (woken, paired, or found after a cold start) is asked then
+    private final java.util.Set<String> pcsProbed = new java.util.HashSet<>();
+
+    private void probePc(final ComputerDetails d) {
+        com.clue.launcher.PcPower.querySleep(this, managerBinder, d, ok -> {
+            if (ok) {
+                pcsCanSleep.add(d.uuid);
+            } else {
+                pcsCanSleep.remove(d.uuid);
+            }
+            refreshPcsCard(d.uuid);
+        });
+        // CLUE: and whether its host offers this device an update
+        com.clue.launcher.HostUpdateDialogs.check(this, managerBinder, d, true, this::refreshPcsCard);
+        // CLUE: and the native API's power actions and wake targets (stored for Wake)
+        com.clue.launcher.NativePcActions.refresh(this, managerBinder, d, offered -> refreshPcsCard(d.uuid));
+    }
+
+    // CLUE: the document picker's answer for Send a file / Get a file (com.clue.files.PcFiles)
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (!pcFiles.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data);
         }
     }
 

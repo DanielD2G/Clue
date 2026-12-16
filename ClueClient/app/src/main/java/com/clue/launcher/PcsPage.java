@@ -33,7 +33,8 @@ import java.util.List;
  * menu over the launcher, it lists the known PCs in the user's priority order with their state
  * (online, asleep with Wake, offline, not paired with Pair) and an Add PC card. A uses the PC (or
  * wakes / pairs it), Y opens its options: Wake, Put PC to sleep, Update the PC's streaming app
- * (when it has an update), Pair, Move up / Move down (the priority order), Details, Remove. It
+ * (when it has an update), Send a file, Get a file and Shared folders (when its host advertises
+ * them), Pair, Move up / Move down (the priority order), Details, Remove. It
  * fades in rising 12dp and B fades it out dropping 12dp, giving focus back to the chip.
  *
  * The host activity owns the PC logic: it fills {@link Pc} models, keeps them current with
@@ -53,6 +54,9 @@ public final class PcsPage extends PageKit.Overlay {
         public boolean inGame;
         /** It accepts "Put PC to sleep" from this device. */
         public boolean canSleep;
+        /** Restart, Shut down and Hibernate, where its host offers them to this device (NativePcActions). */
+        public java.util.EnumSet<com.clue.net.NativePower.Action> power =
+                java.util.EnumSet.noneOf(com.clue.net.NativePower.Action.class);
         /**
          * The PC's streaming-app update as a short line (HostUpdateDialogs.line), null when there is
          * nothing to show; the card shows it instead of Idle / In game, and Y offers the update.
@@ -60,6 +64,10 @@ public final class PcsPage extends PageKit.Overlay {
         public String updateLine;
         /** The update entry's sub-line (the version, who it waits for, the host's error). */
         public String updateSub;
+        /** The PC advertised file transfer: Send a file and Get a file show in its options. */
+        public boolean canSendFiles, canGetFiles;
+        /** The PC advertised shared folders: Shared folders shows in its options. */
+        public boolean canBrowseFolders;
 
         public Pc() {
         }
@@ -83,6 +91,22 @@ public final class PcsPage extends PageKit.Overlay {
         void onPair(Pc pc);
 
         void onSleep(Pc pc);
+
+        /** Restart, Shut down or Hibernate a PC whose {@link Pc#power} lists it; the action confirms first. */
+        default void onPower(Pc pc, com.clue.net.NativePower.Action action) {
+        }
+
+        /** Send a file to the PC (shown with {@link Pc#canSendFiles}). */
+        default void onSendFile(Pc pc) {
+        }
+
+        /** Browse the folders the PC shares (shown with {@link Pc#canBrowseFolders}). */
+        default void onBrowseFolders(Pc pc) {
+        }
+
+        /** Get a file from the PC (shown with {@link Pc#canGetFiles}). */
+        default void onGetFile(Pc pc) {
+        }
 
         /** The update entry of a PC with an {@link Pc#updateLine}. */
         default void onUpdate(Pc pc) {
@@ -145,9 +169,10 @@ public final class PcsPage extends PageKit.Overlay {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setClipChildren(false);
         wrap.setClipToPadding(false);
-        wrap.setPadding(ClueUi.dp(c, 44), 0, ClueUi.dp(c, 32), ClueUi.dp(c, 96));
+        wrap.setPadding(ClueUi.dp(c, 44), 0, ClueUi.dp(c, 32), ClueUi.dp(c, 112)); // the last row can scroll above the legend scrim
         viewport.addView(wrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        vtrack = new PageKit.VTrack(viewport, wrap, 0, ClueUi.dpf(c, 76));
+        vtrack = new PageKit.VTrack(viewport, wrap, 0, ClueUi.dpf(c, 108)); // clear of the legend scrim
+        PageKit.addLegendScrim(this);
 
         // pcs-top: back, "PCS", the status cluster
         LinearLayout top = new LinearLayout(c);
@@ -212,11 +237,8 @@ public final class PcsPage extends PageKit.Overlay {
     public void update(Pc pc) {
         for (int i = 0; i < pcs.size(); i++) {
             if (pcs.get(i).id.equals(pc.id)) {
-                Pc old = pcs.get(i);
-                // A wake sent from here keeps "Waking…" until the PC answers
-                if (old.state == WAKING && pc.state != ONLINE && pc.state != WAKING) {
-                    pc.state = WAKING;
-                }
+                // CLUE: "Waking…" comes from HostPicker.isWaking in the model, which ends when the PC
+                // answers, the wake fails or 90 s pass; keeping it here too left a card stuck on it
                 pcs.set(i, pc);
                 cards.get(i).pc = pc;
                 cards.get(i).paint();
@@ -278,6 +300,8 @@ public final class PcsPage extends PageKit.Overlay {
         final TextView badge, cur, name, addr, status;
         Pc pc;
         String aLabel;
+        /** What paint() last drew. */
+        String painted;
 
         Card(Context c, Pc pc) {
             this.pc = pc;
@@ -339,6 +363,14 @@ public final class PcsPage extends PageKit.Overlay {
         void paint() {
             Context c = activity;
             boolean on = on();
+            // Every poll of an online PC (1.5 s) sends the same model again: no relayout and no
+            // fade for nothing
+            String sig = pc.name + "|" + pc.address + "|" + pc.state + "|" + pc.paired + "|" + pc.inGame
+                    + "|" + pc.updateLine + "|" + pc.id.equals(currentId);
+            if (sig.equals(painted)) {
+                return;
+            }
+            painted = sig;
             badge.setText(stateLabel(pc));
             badge.setTextColor(on ? ClueUi.INK : ClueUi.TEXT_DIM);
             badge.setBackground(on ? ClueUi.round(ClueUi.ACCENT, ClueUi.dpf(c, 12), 0, 0)
@@ -350,7 +382,8 @@ public final class PcsPage extends PageKit.Overlay {
             boolean update = on && pc.updateLine != null;
             status.setText(update ? pc.updateLine : on ? c.getString(pc.inGame ? R.string.clue_pcs_in_game : R.string.clue_pcs_idle) : "");
             status.setTextColor(update ? ClueUi.ACCENT : ClueUi.TEXT);
-            aLabel = c.getString(pc.state == WAKING || pc.state == ASLEEP ? R.string.clue_pcs_wake : !pc.paired ? R.string.clue_pcs_pair
+            // CLUE: while waking A does nothing: the legend says so instead of offering Wake again
+            aLabel = c.getString(pc.state == WAKING ? R.string.clue_pcs_waking : pc.state == ASLEEP ? R.string.clue_pcs_wake : !pc.paired ? R.string.clue_pcs_pair
                     : on ? (pc.id.equals(currentId) ? R.string.clue_pcs_open : R.string.clue_pcs_use) : R.string.clue_pcs_details);
         }
     }
@@ -450,10 +483,11 @@ public final class PcsPage extends PageKit.Overlay {
         if (pc.state == WAKING) {
             return;
         }
-        if (!pc.paired) {
-            cb.onPair(pc);
-        } else if (pc.state == ASLEEP) {
+        // CLUE: asleep first, as the legend says: an unpaired PC can only be paired once it answers
+        if (pc.state == ASLEEP) {
             wake(card);
+        } else if (!pc.paired) {
+            cb.onPair(pc);
         } else if (pc.state == ONLINE) {
             setCurrent(pc.id);
             refreshLegend();
@@ -495,9 +529,27 @@ public final class PcsPage extends PageKit.Overlay {
         if (pc.state == ONLINE && pc.paired && pc.canSleep) {
             items.add(new PageKit.Item(R.drawable.clue_ic_sleep, c.getString(R.string.clue_pcs_sleep), null, true, () -> cb.onSleep(pc)));
         }
+        if (pc.state == ONLINE && pc.paired) {
+            for (com.clue.net.NativePower.Action a : pc.power) {
+                items.add(new PageKit.Item(NativePcActions.icon(a), NativePcActions.label(c, a), null, true,
+                        () -> cb.onPower(pc, a)));
+            }
+        }
         if (pc.state == ONLINE && pc.paired && pc.updateLine != null) {
             items.add(new PageKit.Item(R.drawable.clue_ic_download, c.getString(R.string.clue_update_menu), pc.updateSub, false,
                     () -> cb.onUpdate(pc)));
+        }
+        if (pc.state == ONLINE && pc.paired && pc.canSendFiles) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_upload, c.getString(R.string.clue_files_send), null, false,
+                    () -> cb.onSendFile(pc)));
+        }
+        if (pc.state == ONLINE && pc.paired && pc.canGetFiles) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_download, c.getString(R.string.clue_files_get), null, false,
+                    () -> cb.onGetFile(pc)));
+        }
+        if (pc.state == ONLINE && pc.paired && pc.canBrowseFolders) {
+            items.add(new PageKit.Item(R.drawable.clue_ic_grid, c.getString(R.string.clue_folders), null, false,
+                    () -> cb.onBrowseFolders(pc)));
         }
         if (!pc.paired) {
             items.add(new PageKit.Item(R.drawable.clue_ic_pair, c.getString(R.string.clue_pcs_pair), c.getString(R.string.clue_pcs_pair_sub),
@@ -571,28 +623,14 @@ public final class PcsPage extends PageKit.Overlay {
 
     private void addDialog() {
         Context c = activity;
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int side = ClueUi.dp(c, 24);
-        box.setPadding(side, 0, side, 0);
-        EditText field = new EditText(c);
-        field.setSingleLine(true);
+        EditText field = com.clue.ui.ClueDialog.field(c, "192.168.0.", EditorInfo.IME_ACTION_DONE);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        field.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        field.setTextSize(18);
-        field.setTextColor(ClueUi.TEXT);
-        field.setHintTextColor(ClueUi.TEXT_DIM);
-        field.setHint("192.168.0.");
-        field.setPadding(ClueUi.dp(c, 16), 0, ClueUi.dp(c, 16), 0);
-        field.setBackground(ClueUi.round(0xFF0F2236, ClueUi.dpf(c, 10), ClueUi.ACCENT, ClueUi.dp(c, 2)));
         String prefix = subnetPrefix();
         if (prefix != null) {
             field.setText(prefix);
             field.setSelection(prefix.length());
         }
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ClueUi.dp(c, 52));
-        flp.topMargin = ClueUi.dp(c, 16);
-        box.addView(field, flp);
+        LinearLayout box = com.clue.ui.ClueDialog.fieldBox(c, field);
         final AlertDialog[] d = new AlertDialog[1];
         Runnable submit = () -> {
             String text = field.getText().toString().trim();
@@ -636,7 +674,8 @@ public final class PcsPage extends PageKit.Overlay {
 
     /**
      * The pairing dialog (mockups' "Pair with ..."): the PIN to type on the PC, big. The caller
-     * dismisses it when pairing ends.
+     * dismisses it when pairing ends. Close only hides it: pairing goes on until the PC answers or
+     * times out, and the caller shows it again for another A on the PC.
      */
     public static AlertDialog showPairing(Activity activity, String pcName, String pin) {
         Context c = activity;
@@ -646,7 +685,7 @@ public final class PcsPage extends PageKit.Overlay {
         int side = ClueUi.dp(c, 24);
         p.setPadding(side, ClueUi.dp(c, 10), side, 0);
         return PageKit.dialog(activity, c.getString(R.string.clue_pcs_pair_title, pcName), c.getString(R.string.clue_pcs_pair_text, pcName), p,
-                new CharSequence[]{c.getString(R.string.clue_gp_cancel)}, null);
+                new CharSequence[]{c.getString(R.string.clue_gp_close)}, null);
     }
 
     // ---------- pcs-grid: cards left to right, wrapping, 14dp apart ----------

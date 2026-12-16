@@ -12,9 +12,9 @@ import com.limelight.preferences.PreferenceConfiguration;
 
 /**
  * What the quick menu (GameMenu) reads and changes during a stream: the frame meter, the touch
- * mode, the local cursor, the on-screen controls and face-button settings, the soft keyboard, and
- * what is streaming. Game builds one in onCreate and hands it to GameMenu; the touch mode and the
- * cursor stay in Game, which lends them through {@link Input}.
+ * mode, the local cursor, the on-screen controls and face-button settings, the soft keyboard, the
+ * microphone's mute, and what is streaming. Game builds one in onCreate and hands it to GameMenu;
+ * the touch mode and the cursor stay in Game, which lends them through {@link Input}.
  */
 public final class QuickMenuBridge {
     /** The input state that lives in Game. */
@@ -36,11 +36,52 @@ public final class QuickMenuBridge {
     private final String appName;
     private final NvApp app;
     private final Input input;
+    private final com.clue.audio.MicrophoneSession microphone;
 
     private long streamStartMs; // when the stream started, for the menu's session clock
+    private StreamBitrate bitrate;
+
+    private com.clue.input.gyro.GyroAim gyro;
+
+    /** Gyro aiming; Game sets it once, before the menu can open. */
+    public void setGyro(com.clue.input.gyro.GyroAim gyro) {
+        this.gyro = gyro;
+    }
+
+    /** Gyro aiming's settings now. */
+    public com.clue.input.gyro.GyroSettings gyroSettings() {
+        return gyro != null ? gyro.settings() : com.clue.input.gyro.GyroSettings.load(activity);
+    }
+
+    /** Changes one gyro setting now and for the next streams (the same as in Settings). */
+    public void setGyroSetting(String key, Object value) {
+        android.content.SharedPreferences.Editor e = android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit();
+        if (value instanceof Boolean) {
+            e.putBoolean(key, (Boolean) value);
+        } else if (value instanceof Integer) {
+            e.putInt(key, (Integer) value);
+        } else {
+            e.putString(key, String.valueOf(value));
+        }
+        e.apply();
+        if (gyro != null) {
+            gyro.apply(com.clue.input.gyro.GyroSettings.load(activity));
+        }
+    }
+
+    /** The live bitrate of the stream; Game sets it once, before the menu can open. */
+    public void setStreamBitrate(StreamBitrate bitrate) {
+        this.bitrate = bitrate;
+    }
+
+    /** The live bitrate, or null when the host of the current stream does not let the client change it. */
+    public StreamBitrate liveBitrate() {
+        return bitrate != null && bitrate.supported() ? bitrate : null;
+    }
 
     public QuickMenuBridge(Activity activity, PreferenceConfiguration prefConfig, StreamOverlays overlays,
-                           View streamView, String pcName, String appName, NvApp app, Input input) {
+                           View streamView, String pcName, String appName, NvApp app, Input input,
+                           com.clue.audio.MicrophoneSession microphone) {
         this.activity = activity;
         this.prefConfig = prefConfig;
         this.overlays = overlays;
@@ -49,6 +90,7 @@ public final class QuickMenuBridge {
         this.appName = appName;
         this.app = app;
         this.input = input;
+        this.microphone = microphone;
     }
 
     /** Starts the session clock; Game calls it when the connection is up. */
@@ -98,6 +140,22 @@ public final class QuickMenuBridge {
 
     public void toggleLocalCursor() {
         input.toggleLocalCursor();
+    }
+
+    /** Whether the tablet's microphone goes to the PC in this stream (muted or not). */
+    public boolean microphoneActive() {
+        return microphone != null && microphone.active();
+    }
+
+    public boolean microphoneMuted() {
+        return microphone != null && microphone.muted();
+    }
+
+    /** Mutes or unmutes the microphone; while muted Android stops recording and nothing is sent. */
+    public void setMicrophoneMuted(boolean muted) {
+        if (microphone != null) {
+            microphone.setMuted(muted);
+        }
     }
 
     public boolean faceButtonsSwapped() {

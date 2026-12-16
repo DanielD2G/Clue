@@ -52,17 +52,12 @@
     <string name="yes">Da</string>
     <string name="no">Nu</string>
     <string name="lost_connection">S-a pierdut conexiunea catre PC</string>
-    <string name="title_details">Detalii</string>
     <string name="help">Ajutor</string>
     <string name="slow_connection_msg">Conexiune inceată catre PC\nRedu rata de biți</string>
     <string name="poor_connection_msg">Conexiune slabă catre PC</string>
     <!-- AppList activity -->
     <string name="applist_connect_msg">Se conectează la PC…</string>
-    <string name="applist_menu_resume">Continuă Sesiunea</string>
     <string name="applist_menu_quit">Închide Sesiunea</string>
-    <string name="applist_menu_quit_and_start">Închide Jocul Curent si Pornește</string>
-    <string name="applist_menu_details">Vezi detalii</string>
-    <string name="applist_menu_scut">Creează o scurtătură</string>
     <string name="applist_refresh_title">Lista de aplicații</string>
     <string name="applist_refresh_msg">Reîmprospătare aplicații…</string>
     <string name="applist_quit_app">Închidere în curs</string>
@@ -98,14 +93,11 @@
     <string name="summary_checkbox_multi_controller">Dezactivarea acestei opțiuni implică prezența constantă a unui controller</string>
     <string name="title_checkbox_vibrate_fallback">Simuleaza efectul de vibratie</string>
     <string name="summary_checkbox_vibrate_fallback">Dacă controllerul nu suportă vibrații, va vibra dispozitivul în schimb.</string>
-    <string name="title_seekbar_deadzone">Zona moartă a stickului analogic</string>
     <string name="suffix_seekbar_deadzone">%</string>
     <string name="title_checkbox_xb1_driver">Driver pentru controllerele de Xbox 360/One</string>
     <string name="summary_checkbox_xb1_driver">Activează un driver USB pentru dispozitivele fără suport nativ pentru controllere Xbox</string>
     <string name="title_checkbox_usb_bind_all">Inlocuiește driverul implicit pentru controllere</string>
     <string name="summary_checkbox_usb_bind_all">Forțează driverul USB Clue să preia toate controllerele Xbox suportate</string>
-    <string name="title_checkbox_mouse_emulation">Simulează mouse cu controllerul</string>
-    <string name="summary_checkbox_mouse_emulation">Apăsarea lungă pe butonul Start schimba modul de operare a controllerului în modul mouse.</string>
     <string name="title_checkbox_mouse_nav_buttons">Activează butoanele de înainte și înapoi ale mousului</string>
     <string name="summary_checkbox_mouse_nav_buttons">Această opțiune poate afecta click dreapta pentru unele dispozitive problematice.</string>
     <string name="category_on_screen_controls_settings">Setări ale controalelor pe ecran</string>

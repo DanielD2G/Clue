@@ -423,6 +423,8 @@ public class NvHTTP {
 
         // CLUE: Apollo lists the server commands this client may run (empty on Sunshine/GFE)
         details.serverCommands = getServerCmds(serverInfo);
+        // CLUE: whether the host takes a per-launch display choice (com.clue.net.HostDisplayChoice)
+        details.hostDisplayChoice = hostDisplayAdvertised(serverInfo);
 
         // We could reach it so it's online
         details.state = ComputerDetails.State.ONLINE;
@@ -557,9 +559,41 @@ public class NvHTTP {
         }
     }
     
+    // CLUE: Rubylight's per-launch display choice and scale (com.clue.net.HostDisplayChoice)
+    public boolean hostDisplayAdvertised(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostDisplayChoice.advertised(getXmlString(serverInfo, "VirtualDisplayCapable", false),
+                getXmlString(serverInfo, "VirtualDisplayDriverReady", false),
+                getXmlString(serverInfo, "DisplayScaleVersion", false));
+    }
+
+    // CLUE: Rubylight's reason for this device's last failed stream (com.clue.net.HostSession); null when none
+    public String getHostLastFailure(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostSession.lastFailure(getXmlString(serverInfo, "RustHostLastFailure", false));
+    }
+
     // CLUE: Rubylight's FecControlVersion (the host takes 0x5539 FEC reports); 0 when absent
     public int getFecControlVersion(String serverInfo) throws XmlPullParserException, IOException {
         return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "FecControlVersion", false));
+    }
+
+    // CLUE: Rubylight's native API version, 0 when absent (com.clue.net.ReplaceConfirmation)
+    public int getNativeApiVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "NativeApiVersion", false));
+    }
+
+    // CLUE: Rubylight's KeyboardLayoutVersion (the host takes 0x553E keyboard layouts); 0 when absent
+    public int getKeyboardLayoutVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "KeyboardLayoutVersion", false));
+    }
+
+    // CLUE: Rubylight's TextInputVersion (the host sends 0x553B text field notices); 0 when absent
+    public int getTextInputVersion(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.net.HostCapabilities.parseVersion(getXmlString(serverInfo, "TextInputVersion", false));
+    }
+
+    // CLUE: Rubylight's HdrFormats (HLG, Dolby Vision and offer flags); 0 when absent
+    public int getHdrFormats(String serverInfo) throws XmlPullParserException, IOException {
+        return com.clue.hdr.HdrFormats.parseHostFormats(getXmlString(serverInfo, "HdrFormats", false));
     }
 
     public String getGfeVersion(String serverInfo) throws XmlPullParserException, IOException {
@@ -791,15 +825,33 @@ public class NvHTTP {
      * ({@code com.clue.net.HostUpdate}). Throws only when the host could not be asked.
      */
     public com.clue.net.HostUpdateFollower.Answer nativeApi(boolean post, String path) throws IOException {
-        HttpUrl url = getHttpsUrl(true).newBuilder().addPathSegments("api/native/v1/" + path)
-                .addQueryParameter("uniqueid", uniqueId)
+        return hostRequest("api/native/v1/" + path, post ? "" : null);
+    }
+
+    /**
+     * CLUE: one request to a paired-client HTTPS route of the host (the HTTPS port and paired
+     * certificate), such as {@code bitrate}, {@code api/hardware-metrics} or a native API path.
+     * {@code query} holds name/value pairs. A null {@code jsonBody} sends a GET, "" a POST with an
+     * empty body, anything else a POST of that JSON. Returns the status and at most 64 KiB of the
+     * body; parsing is the caller's (the classes in com.clue.net). Throws only when the host could
+     * not be asked.
+     */
+    public com.clue.net.HostUpdateFollower.Answer hostRequest(String path, String jsonBody, String... query)
+            throws IOException {
+        HttpUrl.Builder builder = getHttpsUrl(true).newBuilder().addPathSegments(path);
+        for (int i = 0; i + 1 < query.length; i += 2) {
+            builder.addQueryParameter(query[i], query[i + 1]);
+        }
+        HttpUrl url = builder.addQueryParameter("uniqueid", uniqueId)
                 .addQueryParameter("uuid", UUID.randomUUID().toString())
                 .build();
         Request.Builder request = new Request.Builder().url(url);
-        if (post) {
+        if (jsonBody == null) {
+            request.get();
+        } else if (jsonBody.isEmpty()) {
             request.post(okhttp3.RequestBody.create(new byte[0], null));
         } else {
-            request.get();
+            request.post(okhttp3.RequestBody.create(jsonBody, okhttp3.MediaType.get("application/json")));
         }
         try (Response response = performAndroidTlsHack(httpClientShortConnectTimeout)
                 .newCall(request.build()).execute()) {
@@ -813,6 +865,14 @@ public class NvHTTP {
             }
             return new com.clue.net.HostUpdateFollower.Answer(response.code(), text);
         }
+    }
+
+    /**
+     * CLUE: this host's HTTPS port with the paired certificate, for Clue's own host calls in
+     * com.clue.net (image clipboard, file transfer), so they do not grow this class.
+     */
+    public com.clue.net.PairedHttps pairedHttps() throws IOException {
+        return new com.clue.net.PairedHttps(performAndroidTlsHack(httpClientLongConnectTimeout), getHttpsUrl(true), uniqueId);
     }
 
     public String getAppListRaw() throws IOException {
@@ -901,6 +961,11 @@ public class NvHTTP {
             "&gcpersist="+(context.streamConfig.getPersistGamepadsAfterDisconnect() ? 1 : 0) +
             // CLUE: automatic video FEC from our loss reports, on hosts that take it
             com.clue.net.HostCapabilities.fecLaunchParameter(context.streamConfig.getAutomaticFec(), context.fecControlVersion) +
+            // CLUE: closing another device's game takes the user's explicit yes, on hosts that take it
+            (verb.equals("launch") ? com.clue.net.ReplaceConfirmation.launchParameter(
+                    context.replaceConfirmation, context.confirmReplace) : "") +
+            // CLUE: this launch's display arrangement and scale, on hosts that take them
+            context.hostDisplayParameters +
             MoonBridge.getLaunchUrlQueryParameters());
         if ((verb.equals("launch") && !getXmlString(xmlStr, "gamesession", true).equals("0") ||
                 (verb.equals("resume") && !getXmlString(xmlStr, "resume", true).equals("0")))) {

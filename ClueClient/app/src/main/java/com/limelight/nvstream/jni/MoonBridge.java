@@ -331,6 +331,15 @@ public class MoonBridge {
         }
     }
 
+    // CLUE: the host's adaptive trigger effects (0x5503), on the control callback thread. left and
+    // right are arrays the native side reuses for every call: copy them before returning.
+    public static void bridgeClSetAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft,
+                                                   byte typeRight, byte[] left, byte[] right) {
+        if (connectionListener != null) {
+            connectionListener.setAdaptiveTriggers(controllerNumber, eventFlags, typeLeft, typeRight, left, right);
+        }
+    }
+
     // CLUE: a control message the host listed in a=x-rl-control, on the control callback thread
     public static void bridgeClHostControlMessage(int messageType, byte[] payload) {
         if (connectionListener != null) {
@@ -375,6 +384,17 @@ public class MoonBridge {
     public static native void clueAudioClose();
     public static native int clueAudioGetStats(long[] out);
     public static native void clueAudioLogInterval(); // logcat ClueAudio: what happened since the last call
+
+    // CLUE: the client microphone stream (clue_mic.c, moonlight-common-c ClueMicrophone.c).
+    // SetRequested before startConnection; Negotiated after connectionStarted. Open returns a
+    // generation (> 0) or a negative error; ResetEncoder, EncodeAndSend and Close act only while
+    // that generation's stream is the open one, so a capture thread that outlived its stop is inert.
+    public static native void clueMicSetRequested(boolean requested);
+    public static native boolean clueMicNegotiated();
+    public static native int clueMicOpen(int bitrate, int lossPercent);
+    public static native void clueMicResetEncoder(int generation);
+    public static native int clueMicEncodeAndSend(int generation, java.nio.ByteBuffer pcm, int samples);
+    public static native void clueMicClose(int generation);
 
     public static native void interruptConnection();
 
@@ -429,6 +449,13 @@ public class MoonBridge {
 
     // CLUE: turns Rubylight's once-a-second FEC loss report (0x5539) on or off for this stream
     public static native void setFecReportsEnabled(boolean enabled);
+
+    // CLUE: the Rubylight HDR format (com.clue.hdr.HdrFormats) to ask for in the next connections'
+    // ANNOUNCE when the host offers it; 0 asks for nothing. Set before every startConnection.
+    public static native void setRequestedHdrFormat(int format);
+
+    // CLUE: the HDR format this connection's ANNOUNCE asked for, 0 for none; valid from setup()
+    public static native int getAnnouncedHdrFormat();
 
     public static native String getStageName(int stage);
 

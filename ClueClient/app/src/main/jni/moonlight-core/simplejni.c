@@ -165,6 +165,17 @@ Java_com_limelight_nvstream_jni_MoonBridge_setFecReportsEnabled(JNIEnv *env, jcl
     LiSetFecReportsEnabled(enabled);
 }
 
+// CLUE: Rubylight HDR formats (Dolby Vision, HLG)
+JNIEXPORT void JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_setRequestedHdrFormat(JNIEnv *env, jclass clazz, jint format) {
+    LiSetRequestedHdrFormat((uint8_t)format);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getAnnouncedHdrFormat(JNIEnv *env, jclass clazz) {
+    return LiGetAnnouncedHdrFormat();
+}
+
 JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_stopConnection(JNIEnv *env, jclass clazz) {
     LiStopConnection();

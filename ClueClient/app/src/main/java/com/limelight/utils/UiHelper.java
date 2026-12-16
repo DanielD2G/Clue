@@ -1,12 +1,10 @@
 package com.limelight.utils;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.GameManager;
 import android.app.GameState;
 import android.app.LocaleManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -165,6 +163,9 @@ public class UiHelper {
         // display the crash dialog every time the app is started until
         // they stream again
         if (crashCount != 0 && crashCount != lastNotifiedCrashCount) {
+            // CLUE: marked as notified when shown, not on dismissal: until then every onResume (PcView, then
+            // AppView, or back from Settings) showed it again and, at 3 crashes, reset the settings again
+            prefs.edit().putInt("LastNotifiedCrashCount", crashCount).apply();
             if (crashCount % 3 == 0) {
                 // At 3 consecutive crashes, we'll forcefully reset their settings
                 PreferenceConfiguration.resetStreamingSettings(activity);
@@ -194,30 +195,13 @@ public class UiHelper {
         }
     }
 
+    // CLUE: a Clue confirm (com.clue.ui.ClueDialog.confirm): "Quit game" focused and in the danger
+    // colour, and Cancel. Cancel, Back (B) and a tap outside all run onNo, so a shortcut's
+    // trampoline never stays open behind a dismissed question.
     public static void displayQuitConfirmationDialog(Activity parent, final Runnable onYes, final Runnable onNo) {
-        DialogInterface.OnClickListener dialogClickListener = new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                switch (which){
-                    case DialogInterface.BUTTON_POSITIVE:
-                        if (onYes != null) {
-                            onYes.run();
-                        }
-                        break;
-
-                    case DialogInterface.BUTTON_NEGATIVE:
-                        if (onNo != null) {
-                            onNo.run();
-                        }
-                        break;
-                }
-            }
-        };
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(parent);
-        builder.setMessage(parent.getResources().getString(R.string.applist_quit_confirmation))
-                .setPositiveButton(parent.getResources().getString(R.string.yes), dialogClickListener)
-                .setNegativeButton(parent.getResources().getString(R.string.no), dialogClickListener)
-                .show();
+        com.clue.ui.ClueDialog.confirm(parent,
+                parent.getString(R.string.clue_quit_running_title),
+                parent.getString(R.string.applist_quit_confirmation),
+                parent.getString(R.string.clue_quit_running_action), true, onYes, onNo);
     }
 }

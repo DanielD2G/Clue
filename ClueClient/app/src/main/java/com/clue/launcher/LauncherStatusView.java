@@ -85,7 +85,10 @@ public class LauncherStatusView extends LinearLayout implements InputManager.Inp
                 });
             }
         };
-        setWifi(false);
+        // CLUE: start from the network there is now, not from "off": the icon flashed off each time a
+        // page opened, until the callback's first answer
+        NetworkCapabilities now = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        setWifi(now != null && now.hasTransport(NetworkCapabilities.TRANSPORT_WIFI));
         cm.registerDefaultNetworkCallback(networkCallback);
     }
 
@@ -112,7 +115,13 @@ public class LauncherStatusView extends LinearLayout implements InputManager.Inp
         }
     }
 
+    private Boolean wifiShown; // CLUE: what the icon shows; signal changes repeat the same answer
+
     private void setWifi(boolean wifi) {
+        if (wifiShown != null && wifiShown == wifi) {
+            return;
+        }
+        wifiShown = wifi;
         wifiView.setImageResource(wifi ? R.drawable.ic_launcher_wifi : R.drawable.ic_launcher_wifi_off);
         wifiView.setAlpha(wifi ? 1.0f : 0.5f);
     }

@@ -52,6 +52,8 @@ public class NvConnection {
     // launches or quits one. notResumable says the last start found nothing to resume.
     private volatile boolean resumeOnly;
     private volatile boolean notResumable;
+    // CLUE: the last start's launch got the host's replace prompt (com.clue.net.ReplaceConfirmation)
+    private volatile boolean replacePrompted;
 
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
@@ -101,9 +103,28 @@ public class NvConnection {
         notResumable = false;
     }
 
+    /**
+     * CLUE: the last start stopped because the host asks to confirm closing the game another device
+     * plays (com.clue.net.ReplaceConfirmation). The listener got stageFailed with error 0.
+     */
+    public boolean wasReplacePrompted() {
+        return replacePrompted;
+    }
+
+    /** CLUE: the next start's launch is the user's yes to closing the other device's game. */
+    public void confirmReplace() {
+        replacePrompted = false;
+        context.confirmReplace = true;
+    }
+
     /** CLUE: the last start of a reconnect found the app no longer running on the host. */
     public boolean wasNotResumable() {
         return notResumable;
+    }
+
+    /** CLUE: the serverinfo read when the stream started listed RustHostLastFailure (Rubylight). */
+    public boolean hostReportsFailures() {
+        return context.hostReportsFailures;
     }
 
     /**
@@ -111,8 +132,20 @@ public class NvConnection {
      * the RTSP handshake on, so from connectionStarted) and its serverinfo.
      */
     public com.clue.net.HostCapabilities readHostCapabilities() {
+        // CLUE: with the keyboard layout (0x553E) version from serverinfo
+        return readStreamCapabilities().withKeyboardLayoutVersion(context.keyboardLayoutVersion)
+                .withTextInputVersion(context.textInputVersion); // CLUE: and TextInputVersion (0x553B)
+    }
+
+    private com.clue.net.HostCapabilities readStreamCapabilities() {
         return com.clue.net.HostCapabilities.of(MoonBridge.getHostControlMessages(),
-                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming());
+                context.fecControlVersion, MoonBridge.hostSupportsCaptureTiming(),
+                MoonBridge.clueMicNegotiated()); // CLUE: the microphone stream, when asked for and offered
+    }
+
+    /** CLUE: the serverinfo answer of the stream being started, or null before the first start. */
+    public String serverInfo() {
+        return context.serverInfo;
     }
 
     public void stop() {
@@ -234,6 +267,7 @@ public class NvConnection {
     {
         NvHTTP h = new NvHTTP(context.serverAddress, context.httpsPort, uniqueId, context.serverCert, cryptoProvider);
 
+        replacePrompted = false; // CLUE: set again below if this launch gets the prompt
         String serverInfo = h.getServerInfo(true);
         
         context.serverAppVersion = h.getServerVersion(serverInfo);
@@ -252,16 +286,43 @@ public class NvConnection {
         }
 
         context.serverCodecModeSupport = (int)h.getServerCodecModeSupport(serverInfo);
+        // CLUE: Rubylight takes this device's keyboard layout (0x553E), 0 when absent
+        context.keyboardLayoutVersion = h.getKeyboardLayoutVersion(serverInfo);
 
         // CLUE: Rubylight extensions announced in serverinfo (com.clue.net.HostCapabilities)
         context.fecControlVersion = h.getFecControlVersion(serverInfo);
+        context.replaceConfirmation = com.clue.net.ReplaceConfirmation.supported(h.getNativeApiVersion(serverInfo));
+        context.hostDisplayParameters = com.clue.net.HostDisplayChoice.launchParameters(
+                h.hostDisplayAdvertised(serverInfo), context.streamConfig.getHostDisplay(),
+                context.streamConfig.getDisplayScale());
+        context.hostReportsFailures = com.clue.net.HostSession.listsLastFailure(serverInfo);
+        context.serverInfo = serverInfo; // CLUE: kept for com.clue.net (serverInfo())
+        context.textInputVersion = h.getTextInputVersion(serverInfo);
 
         context.negotiatedHdr = (context.streamConfig.getSupportedVideoFormats() & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0;
         if ((context.serverCodecModeSupport & 0x20200) == 0 && context.negotiatedHdr) {
             context.connListener.displayTransientMessage("Your PC GPU does not support streaming HDR. The stream will be SDR.");
             context.negotiatedHdr = false;
         }
-        
+
+        // CLUE: Rubylight Dolby Vision and HLG (com.clue.hdr.HdrFormats). Nothing changes unless a
+        // setting asked for one: the wanted mask is 0 then, and so is the format.
+        context.hdrFormat = 0;
+        context.hdrFormatUnavailable = false;
+        int clueHdrWanted = context.streamConfig.getHdrFormatsWanted();
+        if (context.negotiatedHdr && clueHdrWanted != 0) {
+            int hostFormats = h.getHdrFormats(serverInfo);
+            context.hdrFormat = com.clue.hdr.HdrFormats.pick(clueHdrWanted, hostFormats);
+            LimeLog.info("Rubylight HDR formats: wanted " + clueHdrWanted + ", host offers " + hostFormats +
+                    ", asking for " + com.clue.hdr.HdrFormats.name(context.hdrFormat));
+            if (context.hdrFormat == 0 && context.streamConfig.isHdrOnlyThroughFormat()) {
+                // This screen shows no HDR10: without the format the stream is SDR
+                context.connListener.displayTransientMessage("This PC does not offer Dolby Vision or HLG. The stream will be SDR.");
+                context.negotiatedHdr = false;
+                context.hdrFormatUnavailable = true;
+            }
+        }
+
         //
         // Decide on negotiated stream parameters now
         //
@@ -378,7 +439,21 @@ public class NvConnection {
     private boolean launchNotRunningApp(NvHTTP h, ConnectionContext context)
             throws IOException, XmlPullParserException {
         // Launch the app since it's not running
-        if (!h.launchApp(context, "launch", context.streamConfig.getApp().getAppId(), context.negotiatedHdr)) {
+        boolean launched;
+        try {
+            launched = h.launchApp(context, "launch", context.streamConfig.getApp().getAppId(), context.negotiatedHdr);
+        } catch (HostHttpResponseException e) {
+            // CLUE: another device plays a game here; the listener asks the user (replacePrompted)
+            if (com.clue.net.ReplaceConfirmation.isPrompt(context.replaceConfirmation, e.getErrorCode())) {
+                LimeLog.info("Launch: the host asks to confirm closing the running game");
+                replacePrompted = true;
+                return false;
+            }
+            throw e;
+        } finally {
+            context.confirmReplace = false; // CLUE: a yes answers one launch only
+        }
+        if (!launched) {
             context.connListener.displayMessage("Failed to launch application");
             return false;
         }
@@ -434,6 +509,15 @@ public class NvConnection {
                 // we must not invoke that functionality in parallel.
                 synchronized (MoonBridge.class) {
                     MoonBridge.setupBridge(videoDecoderRenderer, audioRenderer, connectionListener);
+                    // CLUE: the microphone stream is set up only when asked for and offered
+                    MoonBridge.clueMicSetRequested(context.streamConfig.getMicrophone());
+                    // CLUE: every connection says what it wants; 0 leaves the ANNOUNCE as it was
+                    MoonBridge.setRequestedHdrFormat(context.hdrFormat);
+                    // CLUE: an SDR fallback for a screen without HDR10 also drops the 10-bit formats
+                    int clueVideoFormats = context.streamConfig.getSupportedVideoFormats();
+                    if (context.hdrFormatUnavailable) {
+                        clueVideoFormats &= ~MoonBridge.VIDEO_FORMAT_MASK_10BIT;
+                    }
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
                             context.serverAppVersion, context.serverGfeVersion, context.rtspSessionUrl,
                             context.serverCodecModeSupport,
@@ -441,7 +525,7 @@ public class NvConnection {
                             context.streamConfig.getRefreshRate(), context.streamConfig.getBitrate(),
                             context.negotiatedPacketSize, context.negotiatedRemoteStreaming,
                             context.streamConfig.getAudioConfiguration().toInt(),
-                            context.streamConfig.getSupportedVideoFormats(),
+                            clueVideoFormats, // CLUE: see above
                             context.streamConfig.getClientRefreshRateX100(),
                             context.riKey.getEncoded(), ib.array(),
                             context.videoCapabilities,

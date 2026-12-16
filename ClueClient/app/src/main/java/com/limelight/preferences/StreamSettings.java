@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.widget.ListView;
 
@@ -32,7 +33,6 @@ import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
 import com.limelight.binding.video.MediaCodecHelper;
-import com.limelight.utils.Dialog;
 import com.limelight.utils.UiHelper;
 import com.clue.launcher.ClueScreen;
 
@@ -80,6 +80,13 @@ public class StreamSettings extends Activity {
         page.onResume();
     }
 
+    // CLUE: the Controller section's gyro strip lets its sensors go
+    @Override
+    protected void onPause() {
+        page.onPause();
+        super.onPause();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -104,6 +111,8 @@ public class StreamSettings extends Activity {
                 leaveTo(tab);
             }
         });
+        // CLUE: recreated (a language change on Android 13+): back to the same section and row
+        page.restoreState(savedInstanceState);
         // Android 9 needs the cutout from onAttachedToWindow() before it can build the lists
         if (Build.VERSION.SDK_INT != Build.VERSION_CODES.P) {
             reloadSettings();
@@ -117,6 +126,23 @@ public class StreamSettings extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
             backCallback = callback;
+        }
+    }
+
+    // CLUE: the section and row to come back to when Android recreates the screen
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        page.saveState(outState);
+    }
+
+    // CLUE: the microphone permission asked for by the microphone setting
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (!com.clue.audio.MicrophonePermission.onResult(this, requestCode, grantResults,
+                fragment != null ? fragment.findPreference(PreferenceConfiguration.MICROPHONE_PREF_STRING) : null,
+                page::refresh)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         }
     }
 
@@ -208,12 +234,22 @@ public class StreamSettings extends Activity {
     }
 
     @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        // CLUE: the live controller and a recording shortcut editor read the pad's sticks and hat
+        if (page.dispatchMotion(event)) {
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         // CLUE: full-screen like the launcher
         if (hasFocus) {
             ClueScreen.applyImmersive(this);
         }
+        page.onWindowFocusChanged(hasFocus); // CLUE: A works again once a row's screen is gone
     }
 
     public static class SettingsFragment extends PreferenceFragment {
@@ -306,6 +342,47 @@ public class StreamSettings extends Activity {
             nativeFramerateShown = true;
         }
 
+        // CLUE: turns off the Dolby Vision and HLG rows this device cannot use, with the reason in
+        // the preference's extras, which the Settings screen shows in place of the description
+        private void clueMarkHdrFormatRows(Display.HdrCapabilities hdrCaps) {
+            int displayMask = com.clue.hdr.HdrFormats.displayMask(hdrCaps != null ? hdrCaps.getSupportedHdrTypes() : null);
+            MediaCodecInfo hevc = MediaCodecHelper.findProbableSafeDecoder("video/hevc",
+                    MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10);
+            boolean hevcMain10 = false;
+            if (hevc != null) {
+                for (MediaCodecInfo.CodecProfileLevel pl : hevc.getCapabilitiesForType("video/hevc").profileLevels) {
+                    if (pl.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10) {
+                        hevcMain10 = true;
+                        break;
+                    }
+                }
+            }
+            // Asked only for a screen that shows Dolby Vision
+            boolean dvDecoder = (displayMask & com.clue.hdr.HdrFormats.DISPLAY_DOLBY_VISION) != 0 &&
+                    com.clue.hdr.DolbyVisionDecoder.find() != null;
+            clueMarkUnavailable(PreferenceConfiguration.DOLBY_VISION_PREF_STRING,
+                    com.clue.hdr.HdrSettings.dolbyVisionUnavailable(displayMask, dvDecoder, hevcMain10));
+            clueMarkUnavailable(PreferenceConfiguration.HLG_PREF_STRING,
+                    com.clue.hdr.HdrSettings.hlgUnavailable(displayMask, hevcMain10));
+        }
+
+        // CLUE: the native resolution and frame rate warnings are the Settings page's Clue dialog
+        // (OK, and the dialog's legend while it is up); the stock one had an unrelated Help button
+        private void clueWarn(int title, int text) {
+            if (getActivity() instanceof StreamSettings) {
+                ((StreamSettings) getActivity()).page.info(getString(title), getString(text));
+            }
+        }
+
+        private void clueMarkUnavailable(String key, int reason) {
+            Preference pref = findPreference(key);
+            if (pref == null || reason == 0) {
+                return;
+            }
+            pref.setEnabled(false);
+            pref.getExtras().putString(com.clue.settings.ClueSettingsPage.EXTRA_UNAVAILABLE, getString(reason));
+        }
+
         private void removeValue(String preferenceKey, String value, Runnable onMatched) {
             int matchingCount = 0;
 
@@ -376,6 +453,12 @@ public class StreamSettings extends Activity {
             addPreferencesFromResource(R.xml.preferences);
             PreferenceScreen screen = getPreferenceScreen();
 
+            // CLUE: turning the microphone on asks for Android's permission first
+            Preference microphone = findPreference(PreferenceConfiguration.MICROPHONE_PREF_STRING);
+            if (microphone != null) {
+                microphone.setOnPreferenceChangeListener(com.clue.audio.MicrophonePermission.listener(getActivity()));
+            }
+
             // CLUE: "About Clue" shows the version this APK was built as (clueVersion)
             Preference about = findPreference("clue_about");
             if (about != null) {
@@ -414,6 +497,7 @@ public class StreamSettings extends Activity {
                         (PreferenceCategory) findPreference("category_gamepad_settings");
                 category.removePreference(findPreference("checkbox_usb_bind_all"));
                 category.removePreference(findPreference("checkbox_usb_driver"));
+                category.removePreference(findPreference(com.clue.input.dualsense.DualSenseUsb.PREF)); // CLUE
             }
 
             // Remove PiP mode on devices where the feature is not available (some low RAM devices),
@@ -632,6 +716,18 @@ public class StreamSettings extends Activity {
                         (PreferenceCategory) findPreference("category_advanced_settings");
                 category.removePreference(findPreference("checkbox_enable_hdr"));
             }
+
+            // CLUE: Dolby Vision and HLG stay listed; a row this device cannot use is turned off
+            // and says why (com.clue.hdr.HdrSettings)
+            clueMarkHdrFormatRows(hdrCaps);
+            // CLUE: full chroma stays listed; without a hardware HEVC 4:4:4 decoder it is turned off and
+            // says why (com.clue.chroma.FullChroma)
+            clueMarkUnavailable(PreferenceConfiguration.YUV444_PREF_STRING,
+                    com.clue.chroma.FullChroma.unavailableReason(
+                            com.clue.chroma.FullChromaDecoder.find(null) != null));
+            // CLUE: ADPF hints stay listed; below Android 12 the row is turned off and says why
+            clueMarkUnavailable(com.clue.perf.DecoderHints.PREF,
+                    com.clue.perf.DecoderHints.unavailableReason(Build.VERSION.SDK_INT));
             // CLUE: upstream's SHIELD Android TV firmware workaround is gone (tablets only)
 
             // Add a listener to the FPS and resolution preference
@@ -655,10 +751,7 @@ public class StreamSettings extends Activity {
 
                     // If this is native resolution, show the warning dialog
                     if (isNativeRes) {
-                        Dialog.displayDialog(getActivity(),
-                                getResources().getString(R.string.title_native_res_dialog),
-                                getResources().getString(R.string.text_native_res_dialog),
-                                false);
+                        clueWarn(R.string.title_native_res_dialog, R.string.text_native_res_dialog); // CLUE
                     }
 
                     // Write the new bitrate value
@@ -677,10 +770,7 @@ public class StreamSettings extends Activity {
                     // If this is native frame rate, show the warning dialog
                     CharSequence[] values = ((ListPreference)preference).getEntryValues();
                     if (nativeFramerateShown && values[values.length - 1].toString().equals(newValue.toString())) {
-                        Dialog.displayDialog(getActivity(),
-                                getResources().getString(R.string.title_native_fps_dialog),
-                                getResources().getString(R.string.text_native_res_dialog),
-                                false);
+                        clueWarn(R.string.title_native_fps_dialog, R.string.text_native_res_dialog); // CLUE
                     }
 
                     // Write the new bitrate value

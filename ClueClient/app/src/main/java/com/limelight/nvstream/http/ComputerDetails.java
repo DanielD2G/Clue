@@ -79,6 +79,9 @@ public class ComputerDetails {
     // CLUE: Apollo server commands (from Artemis); null or empty on Sunshine/GFE
     public java.util.List<String> serverCommands;
 
+    // CLUE: the host takes a per-launch display choice and scale (com.clue.net.HostDisplayChoice)
+    public boolean hostDisplayChoice;
+
     // CLUE: every LAN address this PC has been seen at (most recent first, persisted).
     // localAddress alone is overwritten by each poll, which loses the direct path on
     // multi-homed hosts. See com.clue.net.LanPath.
@@ -153,6 +156,7 @@ public class ComputerDetails {
         this.runningGameId = details.runningGameId;
         this.rawAppList = details.rawAppList;
         this.serverCommands = details.serverCommands; // CLUE
+        this.hostDisplayChoice = details.hostDisplayChoice; // CLUE
 
         // CLUE: remember LAN addresses instead of only keeping the latest one
         if (details.lanAddresses != null) {

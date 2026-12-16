@@ -224,6 +224,9 @@ public final class StepOut extends FrameLayout {
             @Override
             public void onAnimationEnd(Animator animation) {
                 ViewGroup parent = (ViewGroup) getParent();
+                if (findFocus() != null) {
+                    focusAnchor();
+                }
                 if (parent != null) {
                     parent.removeView(StepOut.this);
                 }
@@ -233,6 +236,19 @@ public final class StepOut extends FrameLayout {
             }
         });
         anim.start();
+    }
+
+    // Removing the panel while it holds the focus would hand it to the window's first focusable
+    // view (Settings' first section, which then shows): the button it grew from, or the first of
+    // its parents that takes focus, gets it first. onClosed may still move it elsewhere.
+    private void focusAnchor() {
+        View v = anchor;
+        while (v != null && v.isAttachedToWindow()) {
+            if (v.isFocusable() && v.getVisibility() == VISIBLE && v.requestFocus()) {
+                return;
+            }
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
     }
 
     /**
@@ -443,6 +459,20 @@ public final class StepOut extends FrameLayout {
             }
             return true;
         }
+        if (isUnusedPadKey(code)) {
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * The pad keys a step-out or a Clue dialog gives no meaning (its legend shows only A and B). Taken
+     * so they do nothing: unhandled, Android's stock fallbacks turn X into A (picking the focused row,
+     * or "Quit game") and Y into Back, and LB/RB reached the screen behind.
+     */
+    public static boolean isUnusedPadKey(int code) {
+        return code == KeyEvent.KEYCODE_BUTTON_X || code == KeyEvent.KEYCODE_BUTTON_Y
+                || code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1
+                || code == KeyEvent.KEYCODE_BUTTON_START;
     }
 }
