@@ -403,6 +403,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
             addKey(chips, panel, pc, new String[]{"Shift", "Tab"}, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_TAB);
         }
         // Shortcuts imported from a file in Settings (Artemis' format)
+        boolean importFailed = false;
         String imported = game.getSharedPreferences(PREF_NAME, Activity.MODE_PRIVATE).getString(KEY_NAME, "");
         if (!TextUtils.isEmpty(imported)) {
             List<CustomShortcuts.Entry> shortcuts = new ArrayList<>();
@@ -410,7 +411,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 CustomShortcuts.parse(imported, shortcuts);
             } catch (Exception e) {
                 e.printStackTrace();
-                Toast.makeText(game, getString(R.string.wrong_import_format), Toast.LENGTH_SHORT).show();
+                importFailed = true; // said over the menu once it shows
             }
             for (CustomShortcuts.Entry sc : shortcuts) {
                 addKeyCodes(chips, panel, pc, new String[]{sc.name}, sc.keys);
@@ -452,7 +453,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     game.getString(R.string.clue_qm_end_session_sub, app, pc), v -> confirm(
                             getString(R.string.clue_qm_end_session_title),
                             game.getString(R.string.clue_qm_end_session_text, app, pc),
-                            getString(R.string.clue_qm_end_session),
+                            getString(R.string.clue_qm_end_session), false,
                             () -> panel.close(game::endSessionConfirmed)));
         }
         addBitrateRow(panel, pcTab);
@@ -475,12 +476,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 getString(R.string.game_menu_disconnect), () -> confirm(
                         getString(R.string.clue_qm_disconnect_title),
                         game.getString(R.string.clue_qm_disconnect_text, app, pc),
-                        getString(R.string.game_menu_disconnect),
+                        getString(R.string.game_menu_disconnect), false,
                         () -> panel.close(game::disconnect)),
                 getString(R.string.clue_qm_quit), () -> confirm(
                         game.getString(R.string.clue_qm_quit_title, app),
                         game.getString(R.string.clue_qm_quit_text, pc),
-                        getString(R.string.clue_qm_quit),
+                        getString(R.string.clue_qm_quit), true,
                         () -> panel.close(game::quitConfirmed)));
 
         panel.setOnClosed(() -> {
@@ -488,6 +489,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
         });
         currentDialog = panel.dialog();
         panel.show(device != null); // opened with a controller: start focused
+        if (importFailed) {
+            panel.note(getString(R.string.wrong_import_format));
+        }
     }
 
     // The Stream section's live bitrate, only on hosts that let the client change it (StreamBitrate).
@@ -541,18 +545,11 @@ public class GameMenu implements Game.GameMenuCallbacks {
         panel.toast(game.getString(R.string.clue_qm_sent_keys, TextUtils.join("+", parts), pc));
     }
 
-    // The mockups' confirm dialog: title, text, Cancel and the action, the action focused
-    private void confirm(String title, String text, String action, Runnable onAction) {
-        AlertDialog d = new AlertDialog.Builder(game, R.style.ClueDialog)
-                .setTitle(title)
-                .setMessage(text)
-                .setNegativeButton(R.string.clue_qm_cancel, null)
-                .setPositiveButton(action, (dialog, which) -> onAction.run())
-                .create();
-        confirmDialog = d; // CLUE: hideMenu closes it with the menu
-        d.show();
-        android.widget.Button b = d.getButton(AlertDialog.BUTTON_POSITIVE);
-        if (b != null) b.requestFocus();
+    // The mockups' confirm dialog: title, text, Cancel and the action, the action focused; a
+    // danger action (Quit, which loses what is unsaved) in the danger colour
+    private void confirm(String title, String text, String action, boolean danger, Runnable onAction) {
+        // CLUE: hideMenu closes it with the menu
+        confirmDialog = com.clue.ui.ClueDialog.confirm(game, title, text, action, danger, onAction, null);
     }
 
     @Override

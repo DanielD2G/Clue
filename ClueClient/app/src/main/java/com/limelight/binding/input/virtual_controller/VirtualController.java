@@ -11,7 +11,6 @@ import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
@@ -72,21 +71,21 @@ public class VirtualController {
         buttonConfigure.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String message;
+                int message; // CLUE: string resources (were hard-coded English)
 
                 if (currentMode == ControllerMode.Active){
                     currentMode = ControllerMode.MoveButtons;
-                    message = "Entering configuration mode (Move buttons)";
+                    message = R.string.clue_osc_config_move;
                 } else if (currentMode == ControllerMode.MoveButtons) {
                     currentMode = ControllerMode.ResizeButtons;
-                    message = "Entering configuration mode (Resize buttons)";
+                    message = R.string.clue_osc_config_resize;
                 } else {
                     currentMode = ControllerMode.Active;
                     VirtualControllerConfigurationLoader.saveProfile(VirtualController.this, context);
-                    message = "Exiting configuration mode";
+                    message = R.string.clue_osc_config_done;
                 }
 
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+                com.clue.ui.ClueToast.note(context, message); // CLUE: a Clue toast over the stream
 
                 buttonConfigure.invalidate();
 

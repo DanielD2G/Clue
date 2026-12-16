@@ -286,8 +286,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                                     getResources().getString(R.string.scut_not_paired));
 
                             // Display a toast to the user and quit the activity
-                            Toast.makeText(AppView.this, getResources().getText(R.string.scut_not_paired), Toast.LENGTH_SHORT).show();
                             toPcsPage(uuidString); // CLUE: where it can be paired again
+                            // CLUE: a Clue toast, which the PCs page shows once it is up
+                            com.clue.ui.ClueToast.note(AppView.this, R.string.scut_not_paired);
                         }
                     });
 
@@ -964,7 +965,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
     private void doSleep(final boolean quitRunningApp) {
         // Quit first when an app is retained for Resume, and wait while the host tears it down
         com.clue.launcher.PcPower.sleep(this, managerBinder, computer, quitRunningApp, true, (message, accepted) -> {
-            Toast.makeText(AppView.this, message, Toast.LENGTH_LONG).show();
+            if (accepted) { // CLUE: a Clue toast
+                com.clue.ui.ClueToast.done(AppView.this, message);
+            } else {
+                com.clue.ui.ClueToast.note(AppView.this, message);
+            }
             if (accepted) {
                 pcLeaving(); // the launcher shows it asleep, with Wake
             }
@@ -1033,11 +1038,9 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
             @Override
             public void help() {
-                new AlertDialog.Builder(AppView.this)
-                        .setTitle(R.string.clue_tab_help)
-                        .setMessage(R.string.clue_help_text)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
+                // CLUE: a Clue dialog, OK focused
+                com.clue.ui.ClueDialog.show(AppView.this, getString(R.string.clue_tab_help), getText(R.string.clue_help_text),
+                        null, null, null);
             }
 
             @Override
@@ -1175,7 +1178,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         }
         if (!pcCanWake()) {
             // CLUE: say why instead of sending a wake that can't arrive
-            Toast.makeText(this, getString(R.string.clue_pc_cant_wake, computerName), Toast.LENGTH_LONG).show();
+            com.clue.ui.ClueToast.note(this, getString(R.string.clue_pc_cant_wake, computerName));
             return;
         }
         pcWaking = true; // CLUE: the wake resets its state in the service, so its next answer counts
@@ -1293,7 +1296,7 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
             @Override
             public void onCreateShortcut(com.clue.launcher.GamePage.Item item) {
                 if (computer == null || !shortcutHelper.createPinnedGameShortcut(computer, app, cover)) {
-                    Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(AppView.this, R.string.unable_to_pin_shortcut); // CLUE: a Clue toast
                 }
             }
 
@@ -1362,11 +1365,11 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
                         playItem(it);
                         return;
                     }
-                    Toast.makeText(AppView.this, getString(R.string.clue_gp_session_done), Toast.LENGTH_SHORT).show();
+                    com.clue.ui.ClueToast.done(AppView.this, getString(R.string.clue_gp_session_done));
                 } else {
                     String msg = result != null && result.message != null ? result.message
                             : getString(R.string.clue_gp_session_failed, computerName);
-                    Toast.makeText(AppView.this, msg, Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(AppView.this, msg);
                 }
                 if (poller != null) {
                     poller.pollNow();
@@ -1440,25 +1443,18 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         home.menu(anchor, rows, 330);
     }
 
+    // CLUE: a Clue dialog with Clue's text field: Clear and OK, the field focused with the
+    // keyboard up; the Library filters as you type and the keyboard's Search closes it
     private void showSearch() {
-        final EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setHint(R.string.launcher_search_hint);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        final EditText input = com.clue.ui.ClueDialog.field(this, getString(R.string.launcher_search_hint),
+                EditorInfo.IME_ACTION_SEARCH);
         input.setText(home.query());
         input.setSelection(input.getText().length());
 
-        FrameLayout container = new FrameLayout(this);
-        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
-        container.setPadding(padding, padding / 2, padding, 0);
-        container.addView(input);
-
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.launcher_search)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.launcher_search_clear, (d, which) -> home.setQuery(""))
-                .create();
+        final AlertDialog dialog = com.clue.ui.ClueDialog.show(this, getString(R.string.launcher_search), null,
+                com.clue.ui.ClueDialog.fieldBox(this, input),
+                new CharSequence[]{getString(R.string.launcher_search_clear), getString(android.R.string.ok)},
+                new Runnable[]{() -> home.setQuery(""), null});
 
         // Results replace the Library as you type
         input.addTextChangedListener(new TextWatcher() {
@@ -1483,7 +1479,6 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         });
 
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-        dialog.show();
         input.requestFocus();
     }
 

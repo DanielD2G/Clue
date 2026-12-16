@@ -9,7 +9,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.PersistableBundle;
-import android.widget.Toast;
 
 import com.clue.net.BulkTraffic;
 import com.clue.net.ClipboardImage;
@@ -204,7 +203,11 @@ public final class ClipboardImages {
             return;
         }
         final int text = message(result, send);
-        ui(() -> Toast.makeText(host.activity(), text, Toast.LENGTH_SHORT).show());
+        if (result == ClipboardImage.Result.OK) {
+            com.clue.ui.ClueToast.done(host.activity(), host.activity().getText(text));
+        } else {
+            com.clue.ui.ClueToast.note(host.activity(), text);
+        }
     }
 
     /** What to tell the user after a request, for an image going to the PC when {@code send}. */

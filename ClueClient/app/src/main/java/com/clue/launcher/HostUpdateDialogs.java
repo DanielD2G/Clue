@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.widget.Button;
-import android.widget.Toast;
+import com.clue.ui.ClueToast;
 
 import com.clue.net.HostUpdate;
 import com.clue.net.HostUpdateFollower;
@@ -276,7 +276,7 @@ public final class HostUpdateDialogs {
                         }
                         p.setMessage(text);
                     } else if (last) {
-                        Toast.makeText(a, t != null ? t + ": " + text : text, Toast.LENGTH_LONG).show();
+                        ClueToast.note(a, t != null ? t + ": " + text : text);
                     }
                     changed.changed(d.uuid);
                 });

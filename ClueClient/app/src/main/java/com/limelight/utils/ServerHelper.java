@@ -2,7 +2,6 @@ package com.limelight.utils;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.widget.Toast;
 
 import com.limelight.AppView;
 import com.limelight.Game;
@@ -83,7 +82,7 @@ public class ServerHelper {
     public static void doStart(Activity parent, NvApp app, ComputerDetails computer,
                                ComputerManagerService.ComputerManagerBinder managerBinder) {
         if (computer.state == ComputerDetails.State.OFFLINE || computer.activeAddress == null) {
-            Toast.makeText(parent, parent.getResources().getString(R.string.pair_pc_offline), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(parent, R.string.pair_pc_offline); // CLUE: a Clue toast
             return;
         }
         parent.startActivity(createStartIntent(parent, app, computer, managerBinder));
@@ -128,12 +127,13 @@ public class ServerHelper {
                               final ComputerManagerService.ComputerManagerBinder managerBinder,
                               final Runnable onComplete) {
         // CLUE: the title as displayed, without the padding some hosts sort by
-        Toast.makeText(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + com.clue.ui.AppNames.display(app.getAppName()) + "...", Toast.LENGTH_SHORT).show();
+        com.clue.ui.ClueToast.note(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + com.clue.ui.AppNames.display(app.getAppName()) + "..."); // CLUE: a Clue toast
         new Thread(new Runnable() {
             @Override
             public void run() {
                 NvHTTP httpConn;
                 String message;
+                boolean quit = false; // CLUE: a check toast when it worked
                 try {
                     httpConn = new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
                             managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(parent));
@@ -142,14 +142,14 @@ public class ServerHelper {
                     if (com.clue.net.HostSession.quitNatively((post, path) -> host.nativeApi(post, path)) != null
                             || httpConn.quitApp()) {
                         message = parent.getResources().getString(R.string.applist_quit_success) + " " + com.clue.ui.AppNames.display(app.getAppName()); // CLUE
+                        quit = true;
                     } else {
                         message = parent.getResources().getString(R.string.applist_quit_fail) + " " + com.clue.ui.AppNames.display(app.getAppName()); // CLUE
                     }
                 } catch (HostHttpResponseException e) {
                     if (e.getErrorCode() == 599) {
-                        message = "This session wasn't started by this device," +
-                                " so it cannot be quit. End streaming on the original " +
-                                "device or the PC itself. (Error code: "+e.getErrorCode()+")";
+                        // CLUE: a string resource (was hard-coded English)
+                        message = parent.getResources().getString(R.string.clue_quit_not_this_device, e.getErrorCode());
                     }
                     else {
                         message = e.getMessage();
@@ -168,10 +168,16 @@ public class ServerHelper {
                 }
 
                 final String toastMessage = message;
+                final boolean toastDone = quit;
                 parent.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(parent, toastMessage, Toast.LENGTH_LONG).show();
+                        // CLUE: a Clue toast
+                        if (toastDone) {
+                            com.clue.ui.ClueToast.done(parent, toastMessage);
+                        } else {
+                            com.clue.ui.ClueToast.note(parent, toastMessage);
+                        }
                     }
                 });
             }

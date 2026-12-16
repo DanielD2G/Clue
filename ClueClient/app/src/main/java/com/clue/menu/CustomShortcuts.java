@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.text.TextUtils;
-import android.widget.Toast;
 
 import com.limelight.R;
 import com.clue.menu.FileUriUtils;
@@ -65,14 +64,14 @@ public final class CustomShortcuts {
         try {
             String json = FileUriUtils.openUriForRead(activity, uri);
             if (TextUtils.isEmpty(json)) {
-                Toast.makeText(activity, activity.getString(R.string.pref_empty_file), Toast.LENGTH_SHORT).show();
+                com.clue.ui.ClueToast.note(activity, R.string.pref_empty_file);
                 return;
             }
             store(activity.getSharedPreferences(GameMenu.PREF_NAME, Activity.MODE_PRIVATE).edit(), json);
-            Toast.makeText(activity, activity.getString(R.string.pref_import_success), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.done(activity, activity.getString(R.string.pref_import_success));
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(activity, activity.getString(R.string.pref_error_occurred) + e.getMessage(), Toast.LENGTH_SHORT).show();
+            com.clue.ui.ClueToast.note(activity, activity.getString(R.string.pref_error_occurred) + e.getMessage());
         }
     }
 

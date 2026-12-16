@@ -16,7 +16,6 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
 import android.view.InputDevice;
-import android.widget.Toast;
 
 import com.clue.input.dualsense.DualSenseUsb;
 import com.clue.input.dualsense.DualSenseUsbController;
@@ -191,7 +190,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
                     usbManager.requestPermission(device, PendingIntent.getBroadcast(UsbDriverService.this, 0, i, intentFlags));
                 } catch (SecurityException e) {
-                    Toast.makeText(this, this.getText(R.string.error_usb_prohibited), Toast.LENGTH_LONG).show();
+                    com.clue.ui.ClueToast.note(this, R.string.error_usb_prohibited); // CLUE: a Clue toast over the screen in front
                     if (stateListener != null) {
                         stateListener.onUsbPermissionPromptCompleted();
                     }

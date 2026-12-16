@@ -1,7 +1,7 @@
 package com.clue.launcher;
 
 import android.app.Activity;
-import android.widget.Toast;
+import com.clue.ui.ClueToast;
 
 import com.clue.net.PcSleep;
 import com.clue.net.PowerActions;
@@ -71,7 +71,11 @@ public final class PcPower {
             if (a.isFinishing()) {
                 return;
             }
-            Toast.makeText(a, message, Toast.LENGTH_LONG).show();
+            if (accepted) {
+                ClueToast.done(a, message);
+            } else {
+                ClueToast.note(a, message);
+            }
             if (result != null) {
                 result.done(accepted);
             }
