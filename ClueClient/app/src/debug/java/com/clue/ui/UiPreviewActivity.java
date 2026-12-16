@@ -180,7 +180,7 @@ public class UiPreviewActivity extends Activity {
     private void showMenu() {
         QuickMenuPanel p = new QuickMenuPanel(this);
         long start = System.currentTimeMillis() - 5047_000L;
-        p.setHeader(p.artGradient(0xFF1A9FFF, 0xFF1060B0), R.drawable.clue_ic_desktop, "Desktop", () -> {
+        p.setHeader(p.artGradient(ClueUi.DESKTOP, 0xFF0A7A8A), R.drawable.clue_ic_desktop, "Desktop", () -> {
             long s = (System.currentTimeMillis() - start) / 1000;
             return String.format(java.util.Locale.ROOT, "DanielsPC · 1904p · 165 FPS · AV1 · %d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
         });

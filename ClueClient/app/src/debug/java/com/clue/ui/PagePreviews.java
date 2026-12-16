@@ -190,7 +190,7 @@ final class PagePreviews {
         if (item.cover != null) {
             art.setImageDrawable(item.cover.getConstantState().newDrawable());
         } else if (item.kind == GamePage.KIND_MODE) {
-            art.setBackground(item.modeStyle == GamePage.STYLE_DESKTOP ? ClueUi.gradient(ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, 0)
+            art.setBackground(item.modeStyle == GamePage.STYLE_DESKTOP ? ClueUi.gradient(ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, 0)
                     : item.modeStyle == GamePage.STYLE_XBOX ? ClueUi.gradient(ClueUi.XBOX_A, ClueUi.XBOX_B, 0)
                     : ClueUi.gradient(ClueUi.SURFACE_RAISED, ClueUi.RAIL_BG, 0));
         } else {

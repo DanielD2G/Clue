@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLUE: app-wide look (dialogs, menus, settings, forms) matching the console launcher -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- CLUE: Clue green, the logo's mint (design/mockups/decision.md, "Accent: Clue green"); Desktop keeps the old blue -->
+    <!-- CLUE: Clue green, the logo's mint (design/mockups/decision.md, "Accent: Clue green"); Desktop is turquoise -->
     <color name="clue_accent">#FF3DDC97</color>
     <color name="clue_accent_dark">#FF25B576</color>
     <color name="clue_accent_focus_a">#FF5CE6AA</color>
     <color name="clue_accent_focus_b">#FF2FCB86</color>
     <color name="clue_ink">#FF04170E</color>
-    <color name="clue_desktop_blue">#FF1A9FFF</color>
-    <color name="clue_desktop_ink">#FF03111F</color>
+    <color name="clue_desktop">#FF1BC6D4</color>
+    <color name="clue_desktop_ink">#FF02191C</color>
     <!-- DroidDeck look tokens -->
     <color name="clue_accent_glow">#403DDC97</color>
     <color name="clue_surface_raised">#FF1A1D22</color>
@@ -120,12 +120,12 @@
         <item name="android:stateListAnimator">@animator/clue_press_primary</item>
     </style>
 
-    <!-- The Desktop mode button keeps Clue's original blue: modes keep their own colours, the green accent marks focus and actions -->
+    <!-- The Desktop mode button is turquoise: modes keep their own colours, the green accent marks focus and actions -->
     <style name="ClueDesktopButton" parent="CluePrimaryButton">
         <item name="android:background">@drawable/clue_button_desktop</item>
         <item name="android:textColor">@color/clue_desktop_ink</item>
-        <item name="android:outlineAmbientShadowColor" tools:targetApi="p">@color/clue_desktop_blue</item>
-        <item name="android:outlineSpotShadowColor" tools:targetApi="p">@color/clue_desktop_blue</item>
+        <item name="android:outlineAmbientShadowColor" tools:targetApi="p">@color/clue_desktop</item>
+        <item name="android:outlineSpotShadowColor" tools:targetApi="p">@color/clue_desktop</item>
     </style>
 
     <!-- The Xbox mode button: the primary button in Xbox green, with white ink and a green shadow -->

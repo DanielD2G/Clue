@@ -568,7 +568,7 @@ public final class LauncherHome {
         shelves.add(s);
     }
 
-    /** Mode cards: the launch buttons' look at card size (Desktop blue, Xbox green, the rest secondary). */
+    /** Mode cards: the launch buttons' look at card size (Desktop turquoise, Xbox green, the rest secondary). */
     private HomeViews.RingFrame modeCard(Item it) {
         boolean bright = it.style != STYLE_SECONDARY;
         HomeViews.RingFrame card = new HomeViews.RingFrame(c, ClueUi.dpf(c, 12),
@@ -578,7 +578,7 @@ public final class LauncherHome {
         if (bright) {
             card.setElevation(ClueUi.dpf(c, 6));
             if (Build.VERSION.SDK_INT >= 28) {
-                int glow = it.style == STYLE_DESKTOP ? ClueUi.DESKTOP_BLUE : ClueUi.XBOX_B;
+                int glow = it.style == STYLE_DESKTOP ? ClueUi.DESKTOP : ClueUi.XBOX_B;
                 card.setOutlineAmbientShadowColor(glow);
                 card.setOutlineSpotShadowColor(glow);
             }
@@ -600,7 +600,7 @@ public final class LauncherHome {
         nlp.leftMargin = dp(10);
         top.addView(name, nlp);
         col.addView(top);
-        TextView line = ClueUi.text(c, 12, it.style == STYLE_DESKTOP ? 0xB803111F : it.style == STYLE_XBOX ? 0xCCFFFFFF : ClueUi.TEXT_DIM, 400);
+        TextView line = ClueUi.text(c, 12, it.style == STYLE_DESKTOP ? 0xB802191C : it.style == STYLE_XBOX ? 0xCCFFFFFF : ClueUi.TEXT_DIM, 400);
         line.setSingleLine(false);
         line.setMaxLines(2);
         line.setLineSpacing(0, 1f);
@@ -615,7 +615,7 @@ public final class LauncherHome {
 
     private Drawable modeBackground(int style, float radiusDp) {
         if (style == STYLE_DESKTOP) {
-            return ClueUi.gradientButton(c, ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, radiusDp);
+            return ClueUi.gradientButton(c, ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, ClueUi.DESKTOP_FOCUS_A, ClueUi.DESKTOP_FOCUS_B, radiusDp);
         }
         if (style == STYLE_XBOX) {
             return ClueUi.gradientButton(c, ClueUi.XBOX_A, ClueUi.XBOX_B, ClueUi.XBOX_FOCUS_A, ClueUi.XBOX_FOCUS_B, radiusDp);
@@ -707,7 +707,7 @@ public final class LauncherHome {
 
     private Drawable modeArt(int style) {
         if (style == STYLE_DESKTOP) {
-            return ClueUi.gradient(ClueUi.DESKTOP_BLUE, ClueUi.DESKTOP_BLUE_DARK, 0);
+            return ClueUi.gradient(ClueUi.DESKTOP, ClueUi.DESKTOP_DARK, 0);
         }
         if (style == STYLE_XBOX) {
             return ClueUi.gradient(ClueUi.XBOX_A, ClueUi.XBOX_B, 0);
@@ -1067,7 +1067,7 @@ public final class LauncherHome {
         }
     }
 
-    /** 0 primary (accent), 1 Desktop blue, 2 Xbox green, 3 secondary. */
+    /** 0 primary (accent), 1 Desktop turquoise, 2 Xbox green, 3 secondary. */
     private Button heroButton(int kind, int icon, String label, String act) {
         int style = kind == 0 ? R.style.CluePrimaryButton : kind == 1 ? R.style.ClueDesktopButton
                 : kind == 2 ? R.style.ClueXboxButton : R.style.CluePrimaryButton;

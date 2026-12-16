@@ -55,11 +55,11 @@ public final class ClueUi {
     public static final int SET_NAVY = 0xFF0E3324;
     public static final int DANGER = 0xFFFF8A80;
     public static final int ONLINE = 0xFF3DDC97;
-    public static final int DESKTOP_BLUE = 0xFF1A9FFF;
-    public static final int DESKTOP_BLUE_DARK = 0xFF1487DB;
-    public static final int DESKTOP_FOCUS_A = 0xFF3AAEFF;
-    public static final int DESKTOP_FOCUS_B = 0xFF1A93EB;
-    public static final int DESKTOP_INK = 0xFF03111F;
+    public static final int DESKTOP = 0xFF1BC6D4;
+    public static final int DESKTOP_DARK = 0xFF0E9FB3;
+    public static final int DESKTOP_FOCUS_A = 0xFF44D6E2;
+    public static final int DESKTOP_FOCUS_B = 0xFF16B2C6;
+    public static final int DESKTOP_INK = 0xFF02191C;
     public static final int XBOX_A = 0xFF169C16;
     public static final int XBOX_B = 0xFF107C10;
     public static final int XBOX_FOCUS_A = 0xFF1FA81F;
@@ -155,7 +155,7 @@ public final class ClueUi {
     }
 
     /**
-     * The launch buttons' gradients: primary (accent), Desktop (blue), Xbox (green). Focused gets
+     * The launch buttons' gradients: primary (accent), Desktop (turquoise), Xbox (green). Focused gets
      * the lighter gradient with a 2dp white ring.
      */
     public static StateListDrawable gradientButton(Context c, int a, int b, int fa, int fb, float radiusDp) {
