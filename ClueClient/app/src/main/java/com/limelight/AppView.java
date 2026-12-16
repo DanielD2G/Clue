@@ -1497,6 +1497,12 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         if (com.clue.ui.StepOut.dispatchKey(launcherRoot, event)) {
             return true;
         }
+        // CLUE: a step-out holding the focus takes every key itself (B closes it, as Settings and the
+        // Quick Menu do). Handing B to the launcher first did nothing on Home ("B does nothing there"),
+        // went to Home from the Library with the menu left open, and X, Y, LB and RB acted behind it.
+        if (com.clue.ui.StepOut.isOpen(launcherRoot)) {
+            return super.dispatchKeyEvent(event);
+        }
         // CLUE: an open game page takes the controller until it closes
         if (com.clue.launcher.GamePage.dispatchKey(launcherRoot, event)) {
             return true;

@@ -192,6 +192,11 @@ public class PcView extends Activity { // CLUE: a router with no screen of its o
         if (com.clue.ui.StepOut.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
         }
+        // CLUE: a step-out holding the focus takes every key itself; the PCs page behind it would
+        // close on B instead of the menu
+        if (com.clue.ui.StepOut.isOpen(findViewById(R.id.launcher_root))) {
+            return super.dispatchKeyEvent(event);
+        }
         // CLUE: then the PCs page, while it is open (B, Y, and LB/RB stop there)
         if (com.clue.launcher.PcsPage.dispatchKey(findViewById(R.id.launcher_root), event)) {
             return true;
