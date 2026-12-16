@@ -107,7 +107,7 @@
     <string name="clue_settings_rumble_sub">For controllers without rumble motors</string>
     <string name="clue_settings_rumble_strength">Rumble strength</string>
     <string name="clue_settings_motion">Motion sensors</string>
-    <string name="clue_settings_motion_sub">Gyro aiming in games that support it</string>
+    <string name="clue_settings_motion_sub">Sends the controller\'s motion to the PC, for games that read it</string>
     <string name="clue_settings_motion_fallback">Use the tablet\'s sensors when the controller has none</string>
     <string name="clue_settings_autodetect">Detect controllers automatically</string>
     <string name="clue_settings_usb_driver">Xbox USB driver</string>

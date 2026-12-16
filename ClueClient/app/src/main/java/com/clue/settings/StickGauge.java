@@ -26,7 +26,7 @@ final class StickGauge extends View {
 
     StickGauge(Context c, String name, String trigger) {
         super(c);
-        this.name = name;
+        this.name = name.toUpperCase(c.getResources().getConfiguration().getLocales().get(0)); // drawn as a label
         this.trigger = trigger;
         line.setStyle(Paint.Style.STROKE);
         label.setTextAlign(Paint.Align.CENTER);
@@ -68,7 +68,7 @@ final class StickGauge extends View {
         float radius = Math.min(w / 2 - dp(10), (h - top - below) / 2 - dp(6));
         float cy = top + dp(6) + radius;
         line.setStrokeWidth(Math.max(1f, dp(1)));
-        text(c, name.toUpperCase(), cx, dp(9), dp(11), ClueUi.TEXT_DIM);
+        text(c, name, cx, dp(9), dp(11), ClueUi.TEXT_DIM);
 
         // The well, its quarters and its half way ring
         fill.setColor(0xFF0B0D10);

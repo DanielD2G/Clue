@@ -12,6 +12,7 @@ import android.text.TextUtils;
 import com.limelight.Game;
 import com.limelight.R;
 import com.clue.menu.GameInputDevice;
+import com.clue.input.gyro.GyroSettings;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.preferences.PreferenceConfiguration;
 
@@ -76,6 +77,53 @@ public class GameMenu implements Game.GameMenuCallbacks, PadMenu.Host {
     private void syncPadMenu() {
         if (padMenu != null) {
             padMenu.syncOpen();
+        }
+    }
+
+    // ---------- gyro aiming ----------
+
+    // The sensitivities the menu offers, in tenths (Settings has the whole range)
+    private static final int[] GYRO_SPEEDS = {5, 8, 10, 12, 15, 20, 25, 30, 40};
+
+    private static String speedLabel(int tenths) {
+        return (tenths % 10 == 0 ? String.valueOf(tenths / 10)
+                : String.format(java.util.Locale.getDefault(), "%.1f", tenths / 10f)) + "×";
+    }
+
+    private static int speedIndex(int tenths) {
+        int best = 0;
+        for (int i = 1; i < GYRO_SPEEDS.length; i++) {
+            if (Math.abs(GYRO_SPEEDS[i] - tenths) < Math.abs(GYRO_SPEEDS[best] - tenths)) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static int buttonIndex(int button) {
+        for (int i = 0; i < GyroSettings.BUTTONS.length; i++) {
+            if (GyroSettings.BUTTONS[i] == button) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    // The tile's line: off, or how it turns on
+    private String gyroState(GyroSettings g, String off) {
+        if (!g.on) {
+            return off;
+        }
+        String b = com.clue.input.Shortcut.name(g.button);
+        switch (g.mode) {
+            case GyroSettings.MODE_TOGGLE:
+                return game.getString(R.string.clue_gyro_state_toggle, b);
+            case GyroSettings.MODE_PAUSE:
+                return game.getString(R.string.clue_gyro_state_pause, b);
+            case GyroSettings.MODE_ALWAYS:
+                return getString(R.string.clue_gyro_state_always);
+            default:
+                return game.getString(R.string.clue_gyro_state_hold, b);
         }
     }
 
@@ -199,6 +247,20 @@ public class GameMenu implements Game.GameMenuCallbacks, PadMenu.Host {
                         if (oscRow[0] != null) oscRow[0].setSwitch(now);
                     });
         }
+        // Gyro aiming: the tile turns it on and off, the Input tab says how
+        final com.clue.ui.QuickMenuPanel.Tile[] gyroTile = new com.clue.ui.QuickMenuPanel.Tile[1];
+        final com.clue.ui.QuickMenuPanel.Row[] gyroRow = new com.clue.ui.QuickMenuPanel.Row[1];
+        final Runnable gyroShow = () -> {
+            GyroSettings g = bridge.gyroSettings();
+            gyroTile[0].set(gyroState(g, off), g.on);
+            if (gyroRow[0] != null) gyroRow[0].setSwitch(g.on);
+        };
+        GyroSettings gs = bridge.gyroSettings();
+        gyroTile[0] = panel.addTile(quick, R.drawable.clue_ic_gyro, getString(R.string.clue_qm_gyro),
+                gyroState(gs, off), gs.on, false, v -> {
+                    bridge.setGyroSetting(GyroSettings.KEY_ON, !bridge.gyroSettings().on);
+                    gyroShow.run();
+                });
         // Shown only while the tablet's microphone goes to the PC: mute stops the recording
         if (bridge.microphoneActive()) {
             final com.clue.ui.QuickMenuPanel.Tile[] micTile = new com.clue.ui.QuickMenuPanel.Tile[1];
@@ -269,6 +331,42 @@ public class GameMenu implements Game.GameMenuCallbacks, PadMenu.Host {
                         v -> panel.close(() -> run(o)));
             }
         }
+
+        panel.addSection(input, getString(R.string.clue_qm_sec_gyro));
+        gyroRow[0] = panel.addSwitchRow(input, getString(R.string.clue_qm_gyro), getString(R.string.clue_qm_gyro_sub), gs.on, v -> {
+            bridge.setGyroSetting(GyroSettings.KEY_ON, !bridge.gyroSettings().on);
+            gyroShow.run();
+        });
+        final String[] gyroModes = {getString(R.string.clue_gyro_mode_hold), getString(R.string.clue_gyro_mode_toggle),
+                getString(R.string.clue_gyro_mode_pause), getString(R.string.clue_gyro_mode_always)};
+        final com.clue.ui.QuickMenuPanel.Row[] gyroMode = new com.clue.ui.QuickMenuPanel.Row[1];
+        gyroMode[0] = panel.addValueRow(input, getString(R.string.clue_qm_gyro_mode), null, gyroModes[GyroSettings.modeIndex(gs.mode)],
+                v -> panel.choose(gyroMode[0].anchor(), gyroModes, GyroSettings.modeIndex(bridge.gyroSettings().mode), i -> {
+                    bridge.setGyroSetting(GyroSettings.KEY_MODE, GyroSettings.MODES[i]);
+                    gyroMode[0].setValue(gyroModes[i]);
+                    gyroShow.run();
+                }));
+        final String[] gyroButtons = new String[GyroSettings.BUTTONS.length];
+        for (int i = 0; i < gyroButtons.length; i++) {
+            gyroButtons[i] = com.clue.input.Shortcut.name(GyroSettings.BUTTONS[i]);
+        }
+        final com.clue.ui.QuickMenuPanel.Row[] gyroButton = new com.clue.ui.QuickMenuPanel.Row[1];
+        gyroButton[0] = panel.addValueRow(input, getString(R.string.clue_qm_gyro_button), null, com.clue.input.Shortcut.name(gs.button),
+                v -> panel.choose(gyroButton[0].anchor(), gyroButtons, buttonIndex(bridge.gyroSettings().button), i -> {
+                    bridge.setGyroSetting(GyroSettings.KEY_BUTTON, String.valueOf(GyroSettings.BUTTONS[i]));
+                    gyroButton[0].setValue(gyroButtons[i]);
+                    gyroShow.run();
+                }));
+        final String[] gyroSpeeds = new String[GYRO_SPEEDS.length];
+        for (int i = 0; i < gyroSpeeds.length; i++) {
+            gyroSpeeds[i] = speedLabel(GYRO_SPEEDS[i]);
+        }
+        final com.clue.ui.QuickMenuPanel.Row[] gyroSpeed = new com.clue.ui.QuickMenuPanel.Row[1];
+        gyroSpeed[0] = panel.addValueRow(input, getString(R.string.clue_qm_gyro_sensitivity), null, speedLabel(Math.round(gs.sensitivity * 10)),
+                v -> panel.choose(gyroSpeed[0].anchor(), gyroSpeeds, speedIndex(Math.round(bridge.gyroSettings().sensitivity * 10)), i -> {
+                    bridge.setGyroSetting(GyroSettings.KEY_SENSITIVITY, GYRO_SPEEDS[i]);
+                    gyroSpeed[0].setValue(gyroSpeeds[i]);
+                }));
 
         // ---- Keys ----
         List<com.clue.ui.QuickMenuPanel.Key> chips = new ArrayList<>();

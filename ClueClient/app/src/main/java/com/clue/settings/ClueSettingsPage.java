@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import android.hardware.input.InputManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,6 +16,7 @@ import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
 import android.view.Gravity;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -24,6 +29,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.clue.input.Shortcuts;
+import com.clue.input.gyro.GyroAim;
+import com.clue.input.gyro.GyroSettings;
 import com.clue.launcher.TopBar;
 import com.clue.ui.ClueDialog;
 import com.clue.ui.ClueLegend;
@@ -124,6 +131,14 @@ public final class ClueSettingsPage {
     private View liveCard;
     private StickGauge leftGauge, rightGauge;
     private final PadInput livePad = new PadInput();
+    // Its gyro strip, shown while gyro aiming is on: it runs here as in a stream
+    private GyroGauge gyroGauge;
+    private GyroAim gyroAim;
+    private GyroSettings gyroShown;
+    private SensorManager padGyro;   // the pad's gyroscope it found (null: none)
+    private String padGyroName;
+    private int padGyroVendor;
+    private int gyroPadFor = -2;     // the pad it last looked for one with
     private long liveHoldStart; // when B went down in the card (0: it isn't held)
     private int liveHoldKey; // B, or a pad's Back key (its Select on most): the held key, ringed on its button
     private final Runnable liveHoldTick = this::liveHoldTick;
@@ -151,6 +166,7 @@ public final class ClueSettingsPage {
         ImageView chevron;
         SettingsSlider slider;
         TextView num;
+        boolean numSized; // num is as wide as its widest value
         boolean open; // a step-out grew from its pill
     }
 
@@ -337,11 +353,25 @@ public final class ClueSettingsPage {
             llp.leftMargin = dp(12);
             item.addView(label, llp);
             item.setSelected(i == current);
+            item.setFocusedByDefault(i == current); // where a D-pad press after a touch brings the focus
             item.setOnClickListener(v -> {
+                boolean same = index == current;
                 selectSection(index);
-                // A on a section goes into its rows (a tap only selects it)
+                // A on a section goes into its rows (a tap only selects it): the one last on when it
+                // is the section showing, its first otherwise
                 if (!v.isInTouchMode() && !rows.isEmpty()) {
-                    rows.get(0).view.requestFocus();
+                    View back = same ? content.findViewById(v.getNextFocusRightId()) : null;
+                    (back != null ? back : rows.get(0).view).requestFocus();
+                } else if (v.isInTouchMode()) {
+                    // A tap leaves the focus (unseen) where the pad last had it, often another
+                    // section: the next D-pad press would show that one. Nothing focused, that press
+                    // brings the focus to this section instead (dispatchKey).
+                    View f = a.getCurrentFocus();
+                    if (f != null) {
+                        f.clearFocus();
+                    }
+                    legendRow = null; // the hints go back to the section list's, not a row of the last section
+                    updateLegend();
                 }
             });
             item.setOnFocusChangeListener((v, has) -> tintNav(index, true));
@@ -395,7 +425,9 @@ public final class ClueSettingsPage {
         current = index;
         lastSection = sections.get(index).id;
         from.setSelected(false);
+        from.setFocusedByDefault(false);
         to.setSelected(true);
+        to.setFocusedByDefault(true);
         tintNav(was, true);
         tintNav(index, true);
         pill.glideTo(from, to);
@@ -420,6 +452,7 @@ public final class ClueSettingsPage {
         summaryValue = null;
         scroll.removeAllViews();
         stopEditing();
+        stopGyro();
         live = null;
         liveCard = null;
         leftGauge = rightGauge = null;
@@ -491,19 +524,216 @@ public final class ClueSettingsPage {
         rightGauge = new StickGauge(a, a.getString(R.string.clue_live_stick_right), "RT");
         LinearLayout card = new LinearLayout(a);
         card.setId(View.generateViewId());
-        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
         card.setBackground(ClueUi.states(ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 16), ClueUi.STROKE, Math.max(1, dp(1))),
                 ClueUi.round(ClueUi.SURFACE, ClueUi.dpf(a, 16), ClueUi.ACCENT, dp(2)), null, 160, 160));
         card.setFocusable(true);
-        card.addView(leftGauge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        card.addView(live, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f));
-        card.addView(rightGauge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280));
+        LinearLayout pad = new LinearLayout(a);
+        pad.setOrientation(LinearLayout.HORIZONTAL);
+        pad.addView(leftGauge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        pad.addView(live, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f));
+        pad.addView(rightGauge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        card.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(252)));
+        gyroGauge = new GyroGauge(a);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(112));
+        gl.topMargin = dp(14);
+        card.addView(gyroGauge, gl);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(18);
         content.addView(card, lp);
         liveCard = card;
+        startGyro();
         updateLive();
+    }
+
+    // ---------- the live controller's gyro strip ----------
+
+    private void startGyro() {
+        SensorManager tablet = (SensorManager) a.getSystemService(Context.SENSOR_SERVICE);
+        gyroPadFor = -2;
+        findPadGyro();
+        gyroAim = new GyroAim(a, main, tablet, new GyroAim.Output() {
+            @Override
+            public void gyroMouse(short dx, short dy) {
+                if (gyroGauge != null) {
+                    gyroGauge.addMouse(dx, dy);
+                }
+            }
+
+            @Override
+            public void gyroStick() {
+                if (gyroGauge != null && gyroAim != null) {
+                    gyroGauge.setStick(gyroAim.stick());
+                }
+            }
+
+            @Override
+            public SensorManager padSensors() {
+                return padGyro;
+            }
+
+            @Override
+            public int padVendor() {
+                return padGyroVendor;
+            }
+        });
+        gyroAim.setPreview((yaw, pitch, speed, aiming) -> {
+            if (gyroGauge != null && gyroAim != null) {
+                gyroGauge.setMotion(yaw, pitch, speed, aiming, gyroAim.calibrated());
+            }
+        });
+        gyroShown = gyroAim.settings();
+        gyroGauge.setMouse(gyroShown.mouse);
+        gyroAim.setPaused(!a.hasWindowFocus());
+        listenPads(true);
+    }
+
+    // A pad came or went: the strip may move to its gyroscope, or back to the tablet's
+    private final InputManager.InputDeviceListener padsChanged = new InputManager.InputDeviceListener() {
+        @Override
+        public void onInputDeviceAdded(int id) {
+            padsChanged();
+        }
+
+        @Override
+        public void onInputDeviceRemoved(int id) {
+            padsChanged();
+        }
+
+        @Override
+        public void onInputDeviceChanged(int id) {
+            padsChanged();
+        }
+    };
+
+    private void padsChanged() {
+        if (gyroAim == null) {
+            return;
+        }
+        gyroPadFor = livePad.deviceId;
+        findPadGyro();
+        gyroAim.refreshSource();
+        updateGyro();
+    }
+
+    private boolean listeningPads;
+
+    // While the strip shows and the screen is resumed
+    private void listenPads(boolean on) {
+        if (on != listeningPads) {
+            listeningPads = on;
+            InputManager im = a.getSystemService(InputManager.class);
+            if (on) {
+                im.registerInputDeviceListener(padsChanged, main);
+            } else {
+                im.unregisterInputDeviceListener(padsChanged);
+            }
+        }
+    }
+
+    private void stopGyro() {
+        if (gyroAim != null) {
+            listenPads(false);
+            gyroAim.setPreview(null);
+            gyroAim.stop();
+        }
+        gyroAim = null;
+        gyroGauge = null;
+        padGyro = null;
+        padGyroName = null;
+    }
+
+    /** The settings changed (any row): gyro aiming takes them only when they did. */
+    private void applyGyro() {
+        if (gyroAim == null) {
+            return;
+        }
+        GyroSettings s = GyroSettings.load(a);
+        if (!s.sameAs(gyroShown)) {
+            gyroShown = s;
+            gyroAim.apply(s);
+            gyroGauge.setMouse(s.mouse);
+        }
+    }
+
+    // A pad with a gyroscope, as a stream finds one (ControllerHandler): Android 12 only for Sony and
+    // Nintendo pads (its InputDeviceSensorManager can crash otherwise), and only with the pad's motion
+    // sensors allowed. The pad last used first.
+    private void findPadGyro() {
+        padGyro = null;
+        padGyroName = null;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || !android.preference.PreferenceManager.getDefaultSharedPreferences(a)
+                        .getBoolean("checkbox_gamepad_motion_sensors", true)) {
+            return;
+        }
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (!PadInput.isPad(d) || (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                    && d.getVendorId() != 0x054c && d.getVendorId() != 0x057e)) {
+                continue;
+            }
+            SensorManager sm = d.getSensorManager();
+            if (sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null && (padGyro == null || id == livePad.deviceId)) {
+                padGyro = sm;
+                padGyroName = d.getName();
+                padGyroVendor = d.getVendorId();
+            }
+        }
+    }
+
+    /** The pad's buttons go to gyro aiming, and the strip says what it does. */
+    private void updateGyro() {
+        if (gyroAim == null) {
+            return;
+        }
+        if (livePad.deviceId != gyroPadFor) {
+            gyroPadFor = livePad.deviceId;
+            findPadGyro();
+            gyroAim.refreshSource();
+        }
+        gyroAim.onButtons(livePad.mask());
+        GyroSettings s = gyroShown;
+        boolean listening = gyroAim.from() != GyroAim.FROM_NONE;
+        String source = gyroAim.from() == GyroAim.FROM_PAD ? a.getString(R.string.clue_live_gyro_pad, padGyroName)
+                : a.getString(R.string.clue_live_gyro_tablet);
+        boolean aiming = gyroAim.active();
+        // While gyro aiming is on, held button or not (with no gyroscope yet, it says it waits for one)
+        boolean show = s.on;
+        if (show != (gyroGauge.getVisibility() == View.VISIBLE)) {
+            gyroGauge.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) {
+                gyroGauge.setAlpha(0f);
+                gyroGauge.animate().alpha(1f).setDuration(160).setInterpolator(ClueUi.EASE).start();
+            }
+        }
+        String button = gyroButtonName(s.button);
+        String state;
+        if (!listening) {
+            state = a.getString(R.string.clue_live_gyro_waiting);
+        } else if (GyroSettings.MODE_ALWAYS.equals(s.mode)) {
+            state = a.getString(R.string.clue_live_gyro_aiming);
+        } else if (GyroSettings.MODE_PAUSE.equals(s.mode)) {
+            state = a.getString(aiming ? R.string.clue_live_gyro_pause : R.string.clue_live_gyro_paused, button);
+        } else if (aiming) {
+            state = a.getString(R.string.clue_live_gyro_aiming);
+        } else {
+            state = a.getString(GyroSettings.MODE_TOGGLE.equals(s.mode) ? R.string.clue_live_gyro_toggle
+                    : R.string.clue_live_gyro_hold, button);
+        }
+        gyroGauge.setText(source, state, listening, aiming);
+    }
+
+    private String gyroButtonName(int button) {
+        String[] names = a.getResources().getStringArray(R.array.clue_gyro_button_names);
+        for (int i = 0; i < GyroSettings.BUTTONS.length && i < names.length; i++) {
+            if (GyroSettings.BUTTONS[i] == button) {
+                return names[i];
+            }
+        }
+        return names[0];
     }
 
     // ---------- a held slider ----------
@@ -658,6 +888,7 @@ public final class ClueSettingsPage {
         } else {
             live.setMessage(a.getString(R.string.clue_test_connect), a.getString(R.string.clue_test_connect_sub));
         }
+        updateGyro();
     }
 
     private void wireFocus() {
@@ -737,7 +968,8 @@ public final class ClueSettingsPage {
                 rv.num = ClueUi.text(a, 14, ClueUi.TEXT, 500);
                 rv.num.setGravity(Gravity.END);
                 rv.num.setEllipsize(null);
-                rv.num.setMinWidth(dp(64)); // 64dp, right-aligned; a longer value ("76.4 Mbps") grows it
+                rv.num.setMinWidth(dp(64)); // 64dp at least, right-aligned; refreshAll widens it to the widest value
+                rv.num.setFontFeatureSettings("tnum"); // digits of one width: 295 and 300 line up
                 LinearLayout.LayoutParams numLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 numLp.leftMargin = dp(14 - 9);
                 s.addView(rv.num, numLp);
@@ -775,6 +1007,12 @@ public final class ClueSettingsPage {
 
         row.setOnClickListener(v -> activate(rv));
         row.setOnFocusChangeListener((v, has) -> {
+            if (has) {
+                // Left goes to the section list; Right from it comes back here, not to the first row
+                for (View item : navItems) {
+                    item.setNextFocusRightId(v.getId());
+                }
+            }
             styleRow(rv);
             ((View) v.getParent()).invalidate(); // the card's separators around it
         });
@@ -814,6 +1052,7 @@ public final class ClueSettingsPage {
         for (RowView rv : rows) {
             refresh(rv, animate);
         }
+        applyGyro(); // the gyro rows change what its gyro strip does
         updateLive(); // the dead-zone sliders resize its circles
         if (summaryValue != null) {
             summaryValue.setText(text.summary(host));
@@ -837,6 +1076,13 @@ public final class ClueSettingsPage {
                 SeekBarPreference sp = (SeekBarPreference) rv.pref;
                 int v = sp.getValue();
                 rv.slider.setFraction((v - sp.getMin()) / (float) Math.max(1, sp.getMax() - sp.getMin()), animate);
+                if (!rv.numSized) {
+                    rv.numSized = true;
+                    // As wide as its widest value, so the track doesn't shift as the value changes
+                    float wide = Math.max(rv.num.getPaint().measureText(RowText.sliderText(sp, sp.getMax())),
+                            rv.num.getPaint().measureText(RowText.sliderText(sp, sp.getMin())));
+                    rv.num.setMinWidth(Math.max(dp(64), (int) Math.ceil(wide)));
+                }
                 rv.num.setText(RowText.sliderText(sp, v));
                 break;
             }
@@ -984,6 +1230,18 @@ public final class ClueSettingsPage {
     public void onWindowFocusChanged(boolean hasFocus) {
         if (hasFocus) {
             launching = false;
+        }
+        if (gyroAim != null) {
+            gyroAim.setPaused(!hasFocus); // the gyro strip listens only while the screen is in front
+            updateGyro();
+        }
+    }
+
+    /** From onPause: the gyro strip lets its sensors (and the pads' comings and goings) go. */
+    public void onPause() {
+        if (gyroAim != null) {
+            gyroAim.setPaused(true);
+            listenPads(false);
         }
     }
 
@@ -1245,6 +1503,13 @@ public final class ClueSettingsPage {
             return true;
         }
         switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT: {
+                // A slider not held by A doesn't move, and Left doesn't leave it for the section list
+                // either: there the next Up or Down would change the section (it follows focus)
+                RowView f = focusedRow();
+                return f != null && f.slider != null;
+            }
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_BUTTON_R1:
                 // LB/RB: the neighbouring tab (Settings is the last one)
@@ -1373,6 +1638,11 @@ public final class ClueSettingsPage {
         }
         entered = true;
         launching = false;
+        if (gyroAim != null) {
+            gyroAim.setPaused(!a.hasWindowFocus()); // a resume that kept the focus brings no focus change
+            listenPads(true);
+            padsChanged(); // a pad may have come or gone meanwhile
+        }
         if (!rows.isEmpty()) {
             refreshAll(false);
             updateLegend();
