@@ -53,7 +53,7 @@ Clue is a fork of [moonlight-android](https://github.com/moonlight-stream/moonli
   - **Xbox mode**: the Desktop display, with Windows in its Xbox mode. The host only publishes it on PCs whose Windows has it; its button is the green one, right after Desktop.
   - **Second screen**: adds a virtual display and leaves the monitor on.
   - **Mirror**: streams the PC's monitor as it is.
-- Modes are recognized by ID, never by name. Apps in the list always replace the monitor.
+- Modes are recognized by ID, never by name. The one exception is **Steam Big Picture**: no host gives it a fixed ID, and every Sunshine-family host ships it as "Steam Big Picture", so that exact name makes it a mode card after Xbox mode (`LaunchModes.BIG_PICTURE_ID`). Apps in the list always replace the monitor.
 
 ## Measurement
 

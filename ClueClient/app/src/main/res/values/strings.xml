@@ -331,6 +331,8 @@
     <string name="clue_mode_mirror_line">Shows your monitor as it is</string>
     <string name="clue_mode_xbox">Xbox mode</string>
     <string name="clue_mode_xbox_line">Your PC as a console, with Windows in Xbox mode</string>
+    <string name="clue_mode_big_picture">Big Picture</string>
+    <string name="clue_mode_big_picture_line">Steam on the whole screen, made for the controller</string>
 
     <!-- CLUE: DroidDeck-style quick menu and connecting screen -->
     <!-- CLUE: quick menu tabs and cards -->

@@ -18,6 +18,15 @@ public final class LaunchModes {
     public static final int MIRROR_ID = 2147483622;
     public static final int XBOX_ID = 2147483623;
 
+    /**
+     * Steam Big Picture as a mode: not a fixed ID, as the host never publishes one. Every
+     * Sunshine-family host (Sunshine, Apollo, Vibepollo, Rubylight) ships it under this name with
+     * an ID and UUID of its own, so it is the one mode told by its stock name. A renamed entry is
+     * a game again.
+     */
+    public static final int BIG_PICTURE_ID = 2147483624;
+    static final String BIG_PICTURE_NAME = "Steam Big Picture";
+
     private static final String UUID_TAIL = "-0000-4000-8000-00000000c1e0";
     public static final String DESKTOP_UUID = "7fffffe4" + UUID_TAIL;
     public static final String SECOND_SCREEN_UUID = "7fffffe5" + UUID_TAIL;
@@ -34,12 +43,20 @@ public final class LaunchModes {
         return appId == DESKTOP_ID || appId == SECOND_SCREEN_ID || appId == MIRROR_ID || appId == XBOX_ID;
     }
 
-    /** The mode an app is (one of the *_ID constants), by its fixed ID or its UUID; 0 for a game. */
+    /**
+     * The mode an app is (one of the *_ID constants), by its fixed ID or its UUID, or Steam Big
+     * Picture by its stock name; 0 for a game.
+     */
     public static int modeOf(NvApp app) {
         if (isModeId(app.getAppId())) {
             return app.getAppId();
         }
-        return modeOfUuid(app.getUuid());
+        int byUuid = modeOfUuid(app.getUuid());
+        if (byUuid != 0) {
+            return byUuid;
+        }
+        String name = app.getAppName();
+        return name != null && BIG_PICTURE_NAME.equalsIgnoreCase(name.trim()) ? BIG_PICTURE_ID : 0;
     }
 
     public static int modeOfUuid(String uuid) {
