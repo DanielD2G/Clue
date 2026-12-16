@@ -376,14 +376,21 @@ public final class QuickMenuPanel {
         pageHolder.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.scrollTo(0, 0);
         updateDefaultFocus();
-        // The page's first line goes up to the current tab
-        for (View v : pageState.get(index).firstLine) {
-            v.setNextFocusUpId(to.getId());
-        }
+        wireFirstLine();
         if (animate) {
             page.setAlpha(0f);
             page.setTranslationX(dir * 12 * dp);
             page.animate().alpha(1f).translationX(0f).setDuration(220).setInterpolator(ease).start();
+        }
+    }
+
+    // The selected page's first line goes up to its tab. Again in show(): the first tab is
+    // selected before its entries exist
+    private void wireFirstLine() {
+        if (selected < 0) return;
+        int up = tabViews.get(selected).getId();
+        for (View v : pageState.get(selected).firstLine) {
+            v.setNextFocusUpId(up);
         }
     }
 
@@ -918,6 +925,7 @@ public final class QuickMenuPanel {
     /** Opens it; {@code fromKeys} (opened with a controller or keyboard) focuses the first entry. */
     public void show(boolean fromKeys) {
         updateDefaultFocus();
+        wireFirstLine();
         dialog.show();
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, 1000);
