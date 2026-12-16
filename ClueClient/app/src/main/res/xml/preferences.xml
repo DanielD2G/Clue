@@ -343,6 +343,12 @@
             android:title="@string/clue_settings_yuv444"
             android:summary="@string/clue_settings_yuv444_sub"
             android:defaultValue="false" />
+        <!-- CLUE: ADPF performance hints, off by default until measured (com.clue.perf) -->
+        <CheckBoxPreference
+            android:key="checkbox_clue_adpf_hints"
+            android:title="@string/clue_settings_adpf_hints"
+            android:summary="@string/clue_settings_adpf_hints_sub"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_enable_perf_overlay"
             android:title="@string/title_enable_perf_overlay"

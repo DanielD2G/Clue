@@ -124,7 +124,9 @@ final class ClueSettingsSpec {
                         sw("checkbox_full_range", R.string.clue_settings_full_range, R.string.clue_settings_full_range_sub),
                         sw("checkbox_clue_dolby_vision", R.string.clue_settings_dolby_vision, R.string.clue_settings_dolby_vision_sub),
                         sw("checkbox_clue_hlg", R.string.clue_settings_hlg, R.string.clue_settings_hlg_sub),
-                        sw("checkbox_clue_yuv444", R.string.clue_settings_yuv444, R.string.clue_settings_yuv444_sub))));
+                        sw("checkbox_clue_yuv444", R.string.clue_settings_yuv444, R.string.clue_settings_yuv444_sub)),
+                new Group(R.string.clue_settings_group_performance,
+                        sw(com.clue.perf.DecoderHints.PREF, R.string.clue_settings_adpf_hints, R.string.clue_settings_adpf_hints_sub))));
         s.add(new Section("audio", R.string.clue_settings_audio, R.drawable.clue_ic_set_audio, R.string.clue_settings_audio_line, false,
                 new Group(R.string.clue_settings_group_sound,
                         choice("list_audio_config", R.string.clue_settings_speakers, 0,
