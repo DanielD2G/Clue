@@ -66,7 +66,7 @@ public final class GyroSettings {
     public String mode = MODE_HOLD;
     public int button = Shortcut.LT;
     public boolean buttonToGame = true;
-    public boolean mouse = true;
+    public boolean mouse = false; // the right stick by default: every game takes it
     public float sensitivity = 1f;  // 0.1 .. 5
     public float vertical = 1f;     // 0.25 .. 2, of the horizontal
     public boolean invertX, invertY;
@@ -84,7 +84,7 @@ public final class GyroSettings {
         s.mode = p.getString(KEY_MODE, MODE_HOLD);
         s.button = parseButton(p.getString(KEY_BUTTON, String.valueOf(Shortcut.LT)));
         s.buttonToGame = p.getBoolean(KEY_BUTTON_TO_GAME, true);
-        s.mouse = !OUTPUT_STICK.equals(p.getString(KEY_OUTPUT, OUTPUT_MOUSE));
+        s.mouse = OUTPUT_MOUSE.equals(p.getString(KEY_OUTPUT, OUTPUT_STICK));
         s.sensitivity = p.getInt(KEY_SENSITIVITY, 10) / 10f;
         s.vertical = p.getInt(KEY_VERTICAL, 100) / 100f;
         s.invertX = p.getBoolean(KEY_INVERT_X, false);

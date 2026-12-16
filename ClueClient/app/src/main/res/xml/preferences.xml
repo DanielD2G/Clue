@@ -90,7 +90,7 @@
             android:entries="@array/clue_gyro_output_names"
             android:entryValues="@array/clue_gyro_output_values"
             android:dependency="clue_gyro"
-            android:defaultValue="mouse" />
+            android:defaultValue="stick" />
         <com.limelight.preferences.SeekBarPreference
             android:key="clue_gyro_sensitivity"
             android:title="@string/clue_gyro_sensitivity"
