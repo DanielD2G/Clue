@@ -175,6 +175,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     public SensorManager padSensors() {
                         return cluePadGyro();
                     }
+
+                    @Override
+                    public int padVendor() {
+                        return cluePadGyroVendor;
+                    }
                 });
 
         // Create a HandlerThread to process battery state updates. These can be slow enough
@@ -485,10 +490,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     // CLUE: the first connected pad whose own sensors have a gyroscope (null: none, the tablet's is used)
+    private int cluePadGyroVendor; // CLUE: the vendor of the pad cluePadGyro() last found
+
     private SensorManager cluePadGyro() {
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             SensorManager sm = inputDeviceContexts.valueAt(i).sensorManager;
             if (sm != null && sm != deviceSensorManager && sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null) {
+                cluePadGyroVendor = inputDeviceContexts.valueAt(i).vendorId;
                 return sm;
             }
         }

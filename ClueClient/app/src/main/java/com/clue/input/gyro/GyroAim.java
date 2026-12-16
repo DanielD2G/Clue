@@ -31,6 +31,9 @@ public final class GyroAim implements SensorEventListener {
 
         /** A connected pad's own sensors when it has a gyroscope, or null. */
         SensorManager padSensors();
+
+        /** The USB vendor id of the pad {@link #padSensors} last returned: its sensors' axes depend on it. */
+        int padVendor();
     }
 
     /** Settings' test card: each gyro sample as the stream would use it. Null during a stream. */
@@ -62,6 +65,7 @@ public final class GyroAim implements SensorEventListener {
     private boolean stopped;
     private SensorManager registered;
     private boolean fromPad;
+    private boolean nintendo; // the pad's sensors come in the Switch's own axes
     private boolean wasOn;
     private long lastGyroNs, lastAccelNs;
     private Preview preview;
@@ -176,6 +180,7 @@ public final class GyroAim implements SensorEventListener {
             if (padSm != null) {
                 want = padSm;
                 pad = true;
+                nintendo = out.padVendor() == NINTENDO;
             } else {
                 want = tablet;
             }
@@ -230,10 +235,10 @@ public final class GyroAim implements SensorEventListener {
         // Into the pad's axes: x right, y toward its top edge, z out of its face
         float x, y, z;
         if (fromPad) {
-            // A pad's sensors come as a DualShock's (y out of the face, z toward the player)
-            x = v[0];
-            y = -v[2];
-            z = v[1];
+            int a = nintendo ? PAD_NINTENDO : PAD_DUALSHOCK;
+            x = padAxis(a, 0, v);
+            y = padAxis(a, 1, v);
+            z = padAxis(a, 2, v);
         } else {
             // The tablet's, turned with the screen
             switch (activity.getWindowManager().getDefaultDisplay().getRotation()) {
@@ -301,6 +306,22 @@ public final class GyroAim implements SensorEventListener {
                 out.gyroStick();
             }
         }
+    }
+
+    static final int NINTENDO = 0x057e;
+    static final int PAD_DUALSHOCK = 0, PAD_NINTENDO = 1;
+
+    /**
+     * A pad's sensor reading on one of its axes (0 right, 1 toward the top edge, 2 out of the face).
+     * Android passes on what the kernel driver reports: Sony's (and most pads') in a DualShock's
+     * axes (x right, y out of the face, z toward the player), Nintendo's in the Switch's own (x
+     * toward the top edge, y left, z out of the face); a Pro Controller lying still shows gravity on z.
+     */
+    static float padAxis(int frame, int axis, float[] v) {
+        if (frame == PAD_NINTENDO) {
+            return axis == 0 ? -v[1] : axis == 1 ? v[0] : v[2];
+        }
+        return axis == 0 ? v[0] : axis == 1 ? -v[2] : v[1];
     }
 
     private static float dt(long now, long last) {

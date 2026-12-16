@@ -130,12 +130,13 @@ public final class ClueSettingsPage {
     private View liveCard;
     private StickGauge leftGauge, rightGauge;
     private final PadInput livePad = new PadInput();
-    // Its gyro strip, shown while gyro aiming aims: it runs here as in a stream
+    // Its gyro strip, shown while gyro aiming is on: it runs here as in a stream
     private GyroGauge gyroGauge;
     private GyroAim gyroAim;
     private GyroSettings gyroShown;
     private SensorManager padGyro;   // the pad's gyroscope it found (null: none)
     private String padGyroName;
+    private int padGyroVendor;
     private int gyroPadFor = -2;     // the pad it last looked for one with
     private long liveHoldStart; // when B went down in the card (0: it isn't held)
     private final Runnable liveHoldTick = this::liveHoldTick;
@@ -556,6 +557,11 @@ public final class ClueSettingsPage {
             public SensorManager padSensors() {
                 return padGyro;
             }
+
+            @Override
+            public int padVendor() {
+                return padGyroVendor;
+            }
         });
         gyroAim.setPreview((yaw, pitch, speed, aiming) -> {
             if (gyroGauge != null && gyroAim != null) {
@@ -612,6 +618,7 @@ public final class ClueSettingsPage {
             if (sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null && (padGyro == null || id == livePad.deviceId)) {
                 padGyro = sm;
                 padGyroName = d.getName();
+                padGyroVendor = d.getVendorId();
             }
         }
     }
@@ -632,8 +639,8 @@ public final class ClueSettingsPage {
                 : padGyro != null && !GyroSettings.SOURCE_TABLET.equals(s.source);
         String source = pad ? a.getString(R.string.clue_live_gyro_pad, padGyroName) : a.getString(R.string.clue_live_gyro_tablet);
         boolean aiming = s.on && gyroAim.active();
-        // Only while it aims (the button held, toggled on, or always): otherwise the strip has nothing to show
-        boolean show = aiming && gyroAim.from() != GyroAim.FROM_NONE;
+        // While gyro aiming is on and has a gyroscope, held button or not
+        boolean show = s.on && gyroAim.from() != GyroAim.FROM_NONE;
         if (show != (gyroGauge.getVisibility() == View.VISIBLE)) {
             gyroGauge.setVisibility(show ? View.VISIBLE : View.GONE);
             if (show) {
@@ -1425,6 +1432,13 @@ public final class ClueSettingsPage {
             return true;
         }
         switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT: {
+                // A slider not held by A doesn't move, and Left doesn't leave it for the section list
+                // either: there the next Up or Down would change the section (it follows focus)
+                RowView f = focusedRow();
+                return f != null && f.slider != null;
+            }
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_BUTTON_R1:
                 // LB/RB: the neighbouring tab (Settings is the last one)
