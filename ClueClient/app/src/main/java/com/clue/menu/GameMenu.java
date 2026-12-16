@@ -23,7 +23,7 @@ import java.util.List;
  * <p>
  * Shown on back action in game activity.
  */
-public class GameMenu implements Game.GameMenuCallbacks {
+public class GameMenu implements Game.GameMenuCallbacks, PadMenu.Host {
 
     public static final long KEY_UP_DELAY = 25;
     private static final long TEST_GAME_FOCUS_DELAY = 10;
@@ -57,11 +57,26 @@ public class GameMenu implements Game.GameMenuCallbacks {
     private com.clue.ui.QuickMenuPanel currentPanel; // CLUE: its pending action goes with hideMenu
     // CLUE: runs the menu's actions that wait for the game window's focus; hideMenu drops them
     private final Handler handler = new Handler(Looper.getMainLooper());
+    // CLUE: the pads on Clue's USB driver, which drive the menu while it is open
+    private PadMenu padMenu;
 
     public GameMenu(Game game, QuickMenuBridge bridge) {
         this.game = game;
         this.bridge = bridge;
         this.dialogScreenContext = game;
+    }
+
+    /** Links the USB-driver pads (ControllerHandler) to the menu. */
+    public void attachPadMenu(PadMenu padMenu) {
+        this.padMenu = padMenu;
+        padMenu.setHost(this);
+    }
+
+    // The pads follow the menu: they drive it while it is open and go back to the stream after
+    private void syncPadMenu() {
+        if (padMenu != null) {
+            padMenu.syncOpen();
+        }
     }
 
     private String getString(int id) {
@@ -359,10 +374,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
         panel.setOnClosed(() -> {
             if (currentDialog == panel.dialog()) currentDialog = null;
+            syncPadMenu();
         });
         currentDialog = panel.dialog();
         currentPanel = panel;
         panel.show(device != null); // opened with a controller: start focused
+        syncPadMenu();
         if (importFailed) {
             panel.note(getString(R.string.wrong_import_format));
         }
@@ -454,10 +471,20 @@ public class GameMenu implements Game.GameMenuCallbacks {
             confirmDialog.dismiss();
         }
         confirmDialog = null;
+        syncPadMenu();
     }
 
     @Override
     public boolean isMenuOpen() {
         return currentDialog != null && currentDialog.isShowing();
+    }
+
+    // The window the USB-driver pads' keys go to: a confirmation over the menu, else the menu
+    @Override
+    public android.app.Dialog padKeyTarget() {
+        if (confirmDialog != null && confirmDialog.isShowing()) {
+            return confirmDialog;
+        }
+        return isMenuOpen() ? currentDialog : null;
     }
 }

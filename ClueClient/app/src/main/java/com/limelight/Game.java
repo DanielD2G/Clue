@@ -709,7 +709,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     }
                 }, clueMicrophone);
         clueQuickMenu.setStreamBitrate(clueBitrate); // CLUE: the quick menu's live bitrate row
-        gameMenuCallbacks = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
+        com.clue.menu.GameMenu clueGameMenu = new com.clue.menu.GameMenu(this, clueQuickMenu); // CLUE: game menu (Artemis)
+        clueGameMenu.attachPadMenu(controllerHandler.padMenu()); // CLUE: USB-driver pads drive it too
+        gameMenuCallbacks = clueGameMenu;
 
         // The connection will be started when the surface gets created
         streamView.getHolder().addCallback(this);

@@ -118,6 +118,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final VibratorManager deviceVibratorManager;
     private final SensorManager deviceSensorManager;
     private final Handler mainThreadHandler;
+    // CLUE: the game menu for pads on Clue's USB driver: their Start combo opens it, and while it is
+    // open their buttons move through it instead of reaching the PC (com.clue.menu.PadMenu)
+    private final com.clue.menu.PadMenu clueMenu;
     private final HandlerThread backgroundHandlerThread;
     private final Handler backgroundThreadHandler;
     private boolean hasGameController;
@@ -144,6 +147,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.deviceSensorManager = (SensorManager) activityContext.getSystemService(Context.SENSOR_SERVICE);
         this.inputManager = (InputManager) activityContext.getSystemService(Context.INPUT_SERVICE);
         this.mainThreadHandler = new Handler(Looper.getMainLooper());
+        this.clueMenu = new com.clue.menu.PadMenu(mainThreadHandler); // CLUE
 
         // Create a HandlerThread to process battery state updates. These can be slow enough
         // that they lead to ANRs if we do them on the main thread.
@@ -338,6 +342,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 mainThreadHandler.postDelayed(c.mouseEmulationRunnable, c.mouseEmulationReportPeriod);
             }
         }
+    }
+
+    // CLUE: the game menu's link to the USB-driver pads; GameMenu keeps it told whether it is open
+    public com.clue.menu.PadMenu padMenu() {
+        return clueMenu;
     }
 
     // CLUE: a connected controller for the game menu when it opened without one (touch, Back): a
@@ -2897,8 +2906,22 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                       float leftStickX, float leftStickY,
                                       float rightStickX, float rightStickY,
                                       float leftTrigger, float rightTrigger) {
-        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        UsbDeviceContext context = usbDeviceContexts.get(controllerId); // CLUE: was GenericControllerContext
         if (context == null) {
+            return;
+        }
+
+        // CLUE: the game menu. While it is open (and until the buttons the pad used in it are up)
+        // the pad drives the menu and nothing reaches the PC; otherwise only Start's edges are
+        // looked at, for the tap-then-hold combo that opens it. Nothing here allocates.
+        int clueChanged = buttonFlags ^ context.clueButtons;
+        context.clueButtons = buttonFlags;
+        if (clueMenu.open || context.clueMenuEdges.active()) {
+            if (clueUsbMenuReport(context, buttonFlags, leftStickX, leftStickY)) {
+                return;
+            }
+        } else if ((clueChanged & ControllerPacket.PLAY_FLAG) != 0 && clueUsbStartEdge(context, buttonFlags)) {
+            clueUsbMenuReport(context, buttonFlags, leftStickX, leftStickY);
             return;
         }
 
@@ -2929,6 +2952,62 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.inputMap = buttonFlags;
 
         sendControllerInputPacket(context);
+    }
+
+    // CLUE: a USB-driver pad's Start went down or up (input thread). On the release that completes
+    // the tap-then-hold combo, the pads go to the menu at once (so the reports after it reach
+    // nothing) and the menu is asked for on the UI thread. Returns whether the menu was asked for.
+    private boolean clueUsbStartEdge(UsbDeviceContext context, int buttonFlags) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if ((buttonFlags & ControllerPacket.PLAY_FLAG) != 0) {
+            context.clueStartCombo.down(now);
+            return false;
+        }
+        if (!context.clueStartCombo.up(now, START_DOWN_TIME_MOUSE_MODE_MS) || !prefConfig.enableBackMenu) {
+            return false;
+        }
+        clueMenu.open = true;
+        mainThreadHandler.post(context.clueOpenMenu);
+        return true;
+    }
+
+    // CLUE: a USB-driver pad's report while the game menu has the pads (input thread). Returns
+    // false when the pad goes back to the stream with this report.
+    private boolean clueUsbMenuReport(UsbDeviceContext context, int buttonFlags,
+                                      float leftStickX, float leftStickY) {
+        com.clue.menu.PadMenuKeys.Edges edges = context.clueMenuEdges;
+        if (!clueMenu.open) {
+            // The menu closed: the buttons the pad used in it are released before the PC sees it
+            // again, so the B or A that closed it doesn't reach the game
+            if ((buttonFlags & com.clue.menu.PadMenuKeys.BUTTON_FLAGS) != 0) {
+                return true;
+            }
+            edges.end();
+            return false;
+        }
+        int keys = com.clue.menu.PadMenuKeys.of(buttonFlags, leftStickX, leftStickY);
+        if (!edges.active()) {
+            // The menu took the pad: one neutral state, so nothing stays held on the PC while it is
+            // open (for the combo this is Start's release, sent before the menu is built). What is
+            // held now doesn't press anything in the menu.
+            edges.begin(keys);
+            context.inputMap = 0;
+            context.leftTrigger = 0;
+            context.rightTrigger = 0;
+            context.leftStickX = 0;
+            context.leftStickY = 0;
+            context.rightStickX = 0;
+            context.rightStickY = 0;
+            if (context.assignedControllerNumber) {
+                sendControllerInputPacket(context);
+            }
+            return true;
+        }
+        int changed = edges.update(keys);
+        if (changed != 0) {
+            clueMenu.post(com.clue.menu.PadMenuKeys.pressed(changed), com.clue.menu.PadMenuKeys.released(changed));
+        }
+        return true;
     }
 
     // CLUE: touchpad, motion and battery of a USB driver's pad (com.clue.input.dualsense), sent as
@@ -3418,6 +3497,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     class UsbDeviceContext extends GenericControllerContext {
         public AbstractController device;
+
+        // CLUE: the game menu on this pad (input thread, but clueOpenMenu): the last reported
+        // buttons, the Start combo, the menu's key edges, and the request for the menu
+        public int clueButtons;
+        public final com.clue.menu.UsbStartCombo clueStartCombo = new com.clue.menu.UsbStartCombo();
+        public final com.clue.menu.PadMenuKeys.Edges clueMenuEdges = new com.clue.menu.PadMenuKeys.Edges();
+        public final Runnable clueOpenMenu = () -> {
+            gestures.showGameMenu(UsbDeviceContext.this);
+            clueMenu.syncOpen(); // the menu may not open (no stream): the pads go back to it
+        };
 
         @Override
         public void destroy() {
