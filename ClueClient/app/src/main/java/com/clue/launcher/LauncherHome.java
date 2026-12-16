@@ -2109,6 +2109,7 @@ public final class LauncherHome {
     /** A step-out menu grown from {@code anchor} (mockups' Clue.stepOut). */
     public void menu(View anchor, List<MenuRow> rows, int widthDp) {
         if (StepOut.isOpen(root)) {
+            com.limelight.LimeLog.info("Launcher menu not opened: a step-out is still open"); // for a stuck press
             return;
         }
         LinearLayout panel = new LinearLayout(c);

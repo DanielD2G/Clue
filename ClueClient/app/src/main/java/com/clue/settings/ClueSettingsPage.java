@@ -192,6 +192,21 @@ public final class ClueSettingsPage {
             public void onHost(View chip) {
                 // The PC menu lives on Home and the Library
             }
+
+            @Override
+            public void onPower(View button) {
+                // The power menu needs the launcher (the PC's state, its confirms): Settings closes
+                // onto it and it opens there. Before, the button showed here and did nothing.
+                if (leaving) {
+                    return;
+                }
+                TopBar.openPowerOnReturn();
+                if (a.getIntent().getBooleanExtra(EXTRA_OVER_PAGE, false)) {
+                    leaveBack();
+                } else {
+                    leaveTo(TopBar.launcherTab());
+                }
+            }
         });
         // Search and the PC chip do nothing here: they show, but the controller passes them by
         bar.search().setFocusable(false);

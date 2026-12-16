@@ -462,6 +462,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
         // CLUE: back from Settings, the top bar's pill finishes its glide
         if (home != null) {
             home.onResume();
+            // CLUE: Settings' power button closed Settings: the power menu opens here, once the
+            // page has risen
+            if (com.clue.launcher.TopBar.takePowerOnReturn()) {
+                launcherRoot.postDelayed(() -> {
+                    if (!isFinishing() && home != null) {
+                        openPowerMenu(home.topBar().power());
+                    }
+                }, 320);
+            }
         }
         // CLUE: an open game page shows the main settings, which Settings may have just changed
         if (launcherRoot != null) {
@@ -1488,9 +1497,15 @@ public class AppView extends Activity { // CLUE: the launcher carousel replaces 
 
     private void openPowerMenu(View button) {
         List<com.clue.launcher.LauncherHome.MenuRow> rows = powerRows();
-        if (!rows.isEmpty()) {
-            home.menu(button, rows, 280);
+        if (rows.isEmpty()) {
+            // CLUE: never a silent press: say why (still checking, or nothing offered now) and hide
+            // the button if it was showing a stale state
+            com.clue.ui.ClueToast.note(this, pcChecking ? getString(R.string.clue_chip_checking, computerName)
+                    : getString(R.string.clue_power_none, computerName));
+            updatePowerButton();
+            return;
         }
+        home.menu(button, rows, 280);
     }
 
     // CLUE: the power button shows while the PC offers this device at least one action

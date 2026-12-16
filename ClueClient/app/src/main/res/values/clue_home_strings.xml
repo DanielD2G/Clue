@@ -19,6 +19,7 @@
     <string name="clue_legend_filter">Filter</string>
     <string name="clue_legend_favourite">Favourite</string>
     <string name="clue_legend_resume">Resume</string>
+    <string name="clue_power_none">%1$s offers no power actions right now</string>
     <string name="clue_help_text">Move with the D-pad. A selects, B goes back, Y opens the game page (its options are there too) and X searches. Hold A on a game for its menu. LB and RB switch between Home, Library and Settings.</string>
     <string name="clue_shelf_modes">Modes</string>
     <string name="clue_shelf_continue">Continue</string>
