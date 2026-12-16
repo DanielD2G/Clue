@@ -3180,7 +3180,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             finish();
             return;
         }
-        if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null) {
+        if (prefConfig != null && prefConfig.enableBackMenu && gameMenuCallbacks != null
+                && connected) { // CLUE: with no running stream, Back leaves the stream
             showGameMenu(null);
             return;
         }
@@ -3189,6 +3190,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void showGameMenu(com.clue.menu.GameInputDevice device) {
+        // CLUE: only over a running stream: not over the connecting or reconnect screen, where its
+        // entries would act on no stream (the Start combo, the five-finger tap, Back)
+        if (!connected) {
+            return;
+        }
         if (gameMenuCallbacks != null) {
             gameMenuCallbacks.showMenu(device);
         }
