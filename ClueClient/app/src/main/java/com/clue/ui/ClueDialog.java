@@ -186,6 +186,9 @@ public final class ClueDialog {
     // for nothing brings the navigation bar back over an immersive screen (the stream, the launcher)
     @SuppressWarnings("deprecation")
     static void showImmersive(android.app.Dialog d) {
+        // X, Y, LB, RB and Start mean nothing here (the buttons take A, Back takes B); unhandled,
+        // Android turned X into A on the focused button, "Quit game" included
+        d.setOnKeyListener((dialog, code, event) -> StepOut.isUnusedPadKey(code));
         Window w = d.getWindow();
         if (w != null) {
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY

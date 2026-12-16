@@ -443,6 +443,20 @@ public final class StepOut extends FrameLayout {
             }
             return true;
         }
+        if (isUnusedPadKey(code)) {
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * The pad keys a step-out or a Clue dialog gives no meaning (its legend shows only A and B). Taken
+     * so they do nothing: unhandled, Android's stock fallbacks turn X into A (picking the focused row,
+     * or "Quit game") and Y into Back, and LB/RB reached the screen behind.
+     */
+    public static boolean isUnusedPadKey(int code) {
+        return code == KeyEvent.KEYCODE_BUTTON_X || code == KeyEvent.KEYCODE_BUTTON_Y
+                || code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1
+                || code == KeyEvent.KEYCODE_BUTTON_START;
     }
 }
