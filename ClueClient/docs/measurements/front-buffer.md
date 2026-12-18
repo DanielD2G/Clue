@@ -71,6 +71,14 @@ pairing. Run the same moving scene, encoder, network and refresh rate for all
 passes. Record actual panel Hz from the trace. The device can cap the debug
 app at 120 Hz even with a 165 fps stream.
 
+Turn the performance overlay off for any run that judges the panel rate. The
+front-buffer layer gets no new buffers, so SurfaceFlinger's idle timer (2 s on
+the Legion) used to drop the panel to 30 Hz. `LinearFrontBuffer` now re-sends
+its frame rate vote once a second to prevent that. The overlay redraws every
+second, keeps SurfaceFlinger busy and hides a regression of that keep-alive.
+On 2026-12-18 a build without the keep-alive held 165 Hz with the overlay on
+and spent 64 % of the run at 30 Hz with it off.
+
 Use a direct-output build from the baseline commit and a build from this
 branch in alternating passes. From Git Bash in `ClueClient`, run the command
 for each installed build with the motion scene running on an idle host.
