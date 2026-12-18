@@ -5,6 +5,8 @@ import android.hardware.DataSpace;
 import android.hardware.HardwareBuffer;
 import android.opengl.GLES30;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.AttachedSurfaceControl;
 import android.view.Surface;
 import android.view.SurfaceControl;
@@ -18,12 +20,25 @@ import com.limelight.LimeLog;
  * pixels can cause block corruption. Request CPU-readable storage to discourage
  * compression and verify the actual allocation with the display dump.
  * All drawing stays on the GPU. There is no per-frame transaction or CPU copy.
+ *
+ * SurfaceFlinger never sees a new buffer on this layer, so its idle timer (2 s on the Legion)
+ * expires and the panel drops to its lowest mode (30 Hz) despite the vote below. A transaction
+ * that carries a frame rate vote counts as activity and resets that timer, so the same vote is
+ * sent again once a second from the main thread. The layer does not change, so SurfaceFlinger
+ * neither composites nor presents. The GL thread and the video path are not involved.
  */
 final class LinearFrontBuffer {
+    static final long KEEP_ALIVE_PERIOD_MS = 1000;
+
     private final SurfaceControl parent;
     private final int width, height, hint, fps;
     private HardwareBuffer buffer;
+    // Written on the GL thread (show, close), read by the keep-alive on the main thread.
     private SurfaceControl layer;
+    private final Object layerLock = new Object();
+    private final Handler keepAliveHandler = new Handler(Looper.getMainLooper());
+    private SurfaceControl.Transaction keepAliveTx;
+    private final Runnable keepAlive = this::keepAlive;
 
     // The parent belongs to SurfaceView. Only the child and its buffer are ours.
     static LinearFrontBuffer snapshot(SurfaceView view, int fps) {
@@ -91,27 +106,49 @@ final class LinearFrontBuffer {
         int inverse = hint;
         if (hint == SurfaceControl.BUFFER_TRANSFORM_ROTATE_90) inverse = SurfaceControl.BUFFER_TRANSFORM_ROTATE_270;
         if (hint == SurfaceControl.BUFFER_TRANSFORM_ROTATE_270) inverse = SurfaceControl.BUFFER_TRANSFORM_ROTATE_90;
-        layer = new SurfaceControl.Builder().setName("ClueLinearFront").setParent(parent)
-                .setOpaque(true).build();
+        SurfaceControl created = new SurfaceControl.Builder().setName("ClueLinearFront")
+                .setParent(parent).setOpaque(true).build();
         try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
-            t.setBuffer(layer, buffer).setBufferTransform(layer, inverse)
-                    .setDataSpace(layer, DataSpace.DATASPACE_SRGB)
-                    .setFrameRate(layer, fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
-                    .setLayer(layer, 1).setVisibility(layer, true).apply();
+            t.setBuffer(created, buffer).setBufferTransform(created, inverse)
+                    .setDataSpace(created, DataSpace.DATASPACE_SRGB)
+                    .setFrameRate(created, fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+                    .setLayer(created, 1).setVisibility(created, true).apply();
         }
+        synchronized (layerLock) {
+            layer = created;
+            keepAliveTx = new SurfaceControl.Transaction();
+        }
+        keepAliveHandler.postDelayed(keepAlive, KEEP_ALIVE_PERIOD_MS);
         LimeLog.info("Clue linear front buffer " + width + "x" + height + " hint=" + hint +
                 (Build.VERSION.SDK_INT >= 34 ? " id=" + buffer.getId() : ""));
     }
 
+    // Main thread. Re-sends the unchanged vote so SurfaceFlinger's idle timer never expires.
+    private void keepAlive() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        synchronized (layerLock) {
+            if (layer == null || !layer.isValid()) return;
+            keepAliveTx.setFrameRate(layer, fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE).apply();
+        }
+        keepAliveHandler.postDelayed(keepAlive, KEEP_ALIVE_PERIOD_MS);
+    }
+
     void close() {
         if (Build.VERSION.SDK_INT < 33) return;
+        keepAliveHandler.removeCallbacks(keepAlive);
         try {
-            if (layer != null) {
-                try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
-                    t.setVisibility(layer, false).reparent(layer, null).apply();
-                } finally {
-                    layer.release();
-                    layer = null;
+            synchronized (layerLock) {
+                if (keepAliveTx != null) {
+                    keepAliveTx.close();
+                    keepAliveTx = null;
+                }
+                if (layer != null) {
+                    try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+                        t.setVisibility(layer, false).reparent(layer, null).apply();
+                    } finally {
+                        layer.release();
+                        layer = null;
+                    }
                 }
             }
         } finally {
